@@ -9,7 +9,7 @@ import {
 	loadCommitments,
 	unlinkAsset,
 } from "#/commitments/storage";
-import { commitmentsAgainst, shownTakeHome } from "#/commitments/take-home";
+import { shownTakeHome } from "#/commitments/take-home";
 import { useShownCommitments } from "#/commitments/useShownCommitments";
 import { COMMITMENTS_WORDS } from "#/commitments/words";
 import {
@@ -72,11 +72,11 @@ import {
 	linkedLoan,
 	loanOwed,
 	type WhatYouOwn,
-	whatYouOwn,
 } from "./calculate";
 import { EDIT_CLASS, EPF_EDIT_ID, EpfForm, EpfRow } from "./EpfForm";
 import { EPF_HASH, editHashId } from "./epf";
 import { loadOwn, savedAge, saveEpf, syncAfter } from "./epf-store";
+import { ownFigures } from "./figures";
 import {
 	AsAtFields,
 	AsAtLine,
@@ -123,7 +123,7 @@ import {
 } from "./index";
 import { KindNote } from "./KindNote";
 import { KIND_ICONS } from "./kind-icons";
-import { type Measures, measures } from "./measures";
+import type { Measures } from "./measures";
 import { ProjectionLines } from "./ProjectionLines";
 import {
 	type EntryProjection,
@@ -528,13 +528,13 @@ function WhatYouOwnPage({ arrival }: { arrival: Arrival }) {
 		setSheet({ at: "closed" });
 		setFocusTo(ADD_ID);
 	};
-	const result = whatYouOwn(items, { age, lines, month });
-	// Commitments a month as Commitments' hero counts them: Salary's zakat line in, ended lines out.
-	const monthly = commitmentsAgainst(lines, takeHome, month).total;
-	const measured = measures(result, items, {
-		commitments: monthly,
-		takeHome: takeHome?.amount ?? null,
+	// The page's figures, as Your map's tiles work them out (ownFigures): commitments a month as
+	// Commitments' hero counts them, Salary's zakat line in, ended lines out.
+	const { result, measured } = ownFigures(items, {
 		age,
+		lines,
+		takeHome,
+		month,
 	});
 	const full = isFull(shownLoaded);
 	// Saved Details exist, whole or not: a link's details would replace them.

@@ -217,13 +217,13 @@ describe("Peta anda, gambaran keseluruhan: jubin", () => {
 		);
 	});
 
-	it("the five prompt tiles in Malay, each leading to the Malay page that fills it", async () => {
+	it("with Salary only, the five prompt tiles in Malay, each leading to the Malay page that fills it", async () => {
 		saved();
 		await visit("/ms/map");
 		const prompts = {
 			buffer: [
-				"Simpanan kecemasan Tambah harta anda untuk melihat berapa bulan komitmen yang dapat ditampungnya. Lihat Harta anda →",
-				"/ms/what-you-own",
+				"Simpanan kecemasan Tambah komitmen untuk melihat berapa bulan harta boleh guna sekarang dapat menampungnya. Lihat Komitmen →",
+				"/ms/commitments",
 			],
 			retire: [
 				"Simpanan persaraan KWSP Masukkan simpanan KWSP di Harta anda untuk melihat angka ini. Lihat Harta anda →",

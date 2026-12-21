@@ -24,12 +24,6 @@ export const PAGE = {
 	intro:
 		"Each figure comes from the page that holds its detail. Where a public body publishes a benchmark, it's shown with its source. Nothing is added up into a score.",
 	/**
-	 * After the intro, only while the net worth card shows (#319, copy §29, owner question 4 (a),
-	 * approved 2026-12-14): the card has no benchmark, so no signal, and the intro stays true.
-	 */
-	netWorth:
-		"Net worth, at the end, is What you own's figure: it has no benchmark, so it has no signal.",
-	/**
 	 * Under the projection (copy §14; spec #306, story 6; decision #280, 1): the Simulator tries
 	 * other figures, while Your map keeps EPF's own assumptions.
 	 */

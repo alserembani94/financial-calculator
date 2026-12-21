@@ -559,7 +559,7 @@ function Catalogue() {
 			<Section
 				id="tiles"
 				title="Overview patterns"
-				intro="Your map's overview (#419): Tile, the bento grid, SplitBar, ContourLines in a corner and BenchmarkScale's unlabelled band. Display only; arranging comes with #424."
+				intro="Your map's overview (#419): Tile, the bento grid, SplitBar, ContourLines in a corner and BenchmarkScale's unlabelled band; the tile pictures (#420): MonthCells, KindBars and OwnOweBar. Display only; arranging comes with #424."
 			>
 				<TilePatterns />
 			</Section>

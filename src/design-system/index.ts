@@ -105,8 +105,24 @@ export {
 	type BreakdownSegment,
 	type ChartSeries,
 } from "./patterns/BreakdownBar";
+// Tile pictures (#420).
+export {
+	type KindBar,
+	KindBars,
+	type KindBarsProps,
+} from "./patterns/KindBars";
 export { MeasureCard, type MeasureCardProps } from "./patterns/MeasureCard";
 export { MoneyField, type MoneyFieldProps } from "./patterns/MoneyField";
+export {
+	MonthCells,
+	type MonthCellsProps,
+} from "./patterns/MonthCells";
+export type { MarkFill } from "./patterns/mark-fill";
+export {
+	OwnOweBar,
+	type OwnOweBarProps,
+	type OwnOweSide,
+} from "./patterns/OwnOweBar";
 export {
 	ProjectionChart,
 	type ProjectionChartProps,

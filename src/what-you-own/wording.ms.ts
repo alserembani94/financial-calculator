@@ -57,11 +57,6 @@ export const HERO: Words<typeof en.HERO> = {
 	left: "Baki bulan ini selepas simpanan dan pelaburan",
 };
 
-export const ON_MAP: Words<typeof en.ON_MAP> = {
-	withoutEpf: (amount) => ["Tanpa KWSP: ", amount],
-	link: "Lihat Harta anda",
-};
-
 export const ACCESS: Words<typeof en.ACCESS> = {
 	now: {
 		name: "Boleh guna sekarang",

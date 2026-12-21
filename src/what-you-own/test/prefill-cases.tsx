@@ -291,7 +291,7 @@ export function prefillCases(w: PrefillWords) {
 			).toMatchObject({ amount: 4_500_000 });
 		});
 
-		it("Your map's net worth card counts the link's list, and its band doesn't link away", async () => {
+		it("Your map's Net worth tile counts the link's list, and its band doesn't link away", async () => {
 			savedOwn([bank(1, 100)]);
 			await visit(`${w.mapPath}#own=bank:5000&own=gold:1`);
 			expect(net()).toBe(500_100);

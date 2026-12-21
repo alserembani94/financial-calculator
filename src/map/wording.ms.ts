@@ -16,8 +16,6 @@ export const PAGE: Words<typeof en.PAGE> = {
 	heading: "Peta anda",
 	intro:
 		"Setiap angka diambil daripada halaman yang memaparkan butirannya. Penanda aras ditunjukkan, bersama sumbernya, hanya jika ada badan awam yang menerbitkannya. Angka-\u2060angka ini tidak digabungkan menjadi satu angka yang menilai kewangan anda.",
-	netWorth:
-		"Nilai bersih di hujung halaman ialah angka daripada Harta anda: tiada penanda aras untuknya, jadi tiada isyarat.",
 	simulator: "Cuba angka anda sendiri dalam Simulator",
 };
 

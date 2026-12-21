@@ -583,13 +583,13 @@ describe("Your map's overview: Take-home (stories 20 to 22)", () => {
 });
 
 describe("Your map's overview: prompt tiles (story 40, 44)", () => {
-	it("the five tiles still to come: a dashed prompt, a short line and the page that fills them", async () => {
+	it("with Salary only, the five tiles with nothing to show: a dashed prompt, a short line and the page that fills them (#420's three among them)", async () => {
 		saved();
 		await visit("/map");
 		const prompts = {
 			buffer: [
-				"Safety buffer Add what you own to see how many months of commitments it covers. See What you own →",
-				"/what-you-own",
+				"Safety buffer Add commitments to see how many months what's available now covers. See Commitments →",
+				"/commitments",
 			],
 			retire: [
 				"EPF retirement savings Add your EPF savings on What you own to see this. See What you own →",

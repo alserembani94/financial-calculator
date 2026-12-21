@@ -402,8 +402,6 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"whatYouOwn.FORM.removeConfirm": { name: ["Bank account"] },
 	"whatYouOwn.FORM.errors.too-large": { typed: ["RM 100,000,000.01"] },
 	"whatYouOwn.FORM.errors.year-too-large": { typed: ["RM 100,000,000.01"] },
-	// #319: Your map's net worth card, its amount's element as the card gives it.
-	"whatYouOwn.ON_MAP.withoutEpf": { figure: [amount("RM 12,500.00")] },
 	// #310: units × price lines, one unit and many, a price below a sen and one with 4 places.
 	"whatYouOwn.LIST.units": {
 		many: ["1250.5", "0.7321"],
@@ -588,6 +586,15 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 				{ label: "PCB", amount: 14_715 },
 			],
 		],
+	},
+	// #420: Safety buffer's months (none, usual, one, past the 12 cells), What you owe's count and
+	// Net worth's line without EPF, below zero too.
+	"overview.BUFFER.covers": { none: [0], usual: [25], one: [10], many: [153] },
+	"overview.BUFFER.cells": { none: [0], usual: [25], full: [120], past: [153] },
+	"overview.OWE.from": { one: [1], many: [3] },
+	"overview.NET_WORTH.withoutEpf": {
+		usual: [13_630_051],
+		below: [-8_749_950],
 	},
 	// #317: the Simulator's settings, result and chart.
 	"simulator.SETTINGS.retireHelp": { age: [30] },

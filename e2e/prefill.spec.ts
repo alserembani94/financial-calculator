@@ -406,7 +406,7 @@ for (const width of [320, 375] as const)
 		});
 
 // What you own (#320, decided on #283): `own` items and EPF's keys, held unsaved in the tab, on
-// What you own, Your map's net worth card and the Simulator; Replace swaps the whole list and takes
+// What you own, Your map's Net worth tile and the Simulator; Replace swaps the whole list and takes
 // the Simulator's include boxes back on; form hashes are never links.
 const OWN = {
 	"/what-you-own": {

@@ -68,7 +68,7 @@ export function UnsavedBand({
 	 */
 	linesElsewhere?: boolean;
 	/**
-	 * This page shows What you own's list (What you own, Your map's net worth card): otherwise the
+	 * This page shows What you own's list (What you own, Your map's Net worth tile): otherwise the
 	 * band links there when the link brought any of it (#320).
 	 */
 	ownShown?: boolean;
