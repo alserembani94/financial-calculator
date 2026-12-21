@@ -616,6 +616,139 @@ export function mapDragCases(W: DragWords) {
 			expect(localStorage.getItem(mapLayoutStorageKey)).toBe(theirs);
 		});
 
+		it("the browser taking the pointer mid-drag (pointercancel: a pen's pan, a native drag) puts the tile back: nothing kept, said (CR425-2)", async () => {
+			salary();
+			await visit();
+			await arrange();
+			boxed(tile("buffer") as Element, BUFFER_BOX);
+			pointer(card("buffer"), "pointerdown", 210, 110);
+			pointer(window, "pointermove", 310, 210);
+			expect(spot()).not.toBeNull();
+			// As a browser sends it: at what was pressed, bubbling to the window.
+			pointer(card("buffer"), "pointercancel", 310, 210);
+			expect(spot()).toBeNull();
+			expect(kept()).toBeNull();
+			expect(order()).toEqual(A4);
+			expect(status()).toHaveTextContent(W.cancelled(W.titles.buffer));
+		});
+
+		it("the window losing focus mid-drag puts the tile back; letting go later changes nothing (CR425-2)", async () => {
+			salary();
+			await visit();
+			await arrange();
+			boxed(tile("buffer") as Element, BUFFER_BOX);
+			pointer(card("buffer"), "pointerdown", 210, 110);
+			pointer(window, "pointermove", 310, 210);
+			act(() => {
+				window.dispatchEvent(new Event("blur"));
+			});
+			expect(spot()).toBeNull();
+			expect(status()).toHaveTextContent(W.cancelled(W.titles.buffer));
+			pointer(window, "pointermove", 320, 220);
+			pointer(window, "pointerup", 320, 220);
+			expect(kept()).toBeNull();
+			expect(order()).toEqual(A4);
+		});
+
+		it("Escape mid-drag, then let go on the title it was grabbed by: the click that makes isn't a pick (CR425-3)", async () => {
+			salary();
+			await visit();
+			await arrange();
+			const title = titleButton(W.titles.buffer);
+			pointer(title, "pointerdown", 10, 10);
+			pointer(window, "pointermove", 60, 60);
+			await userEvent.setup().keyboard("{Escape}");
+			expect(status()).toHaveTextContent(W.cancelled(W.titles.buffer));
+			pointer(window, "pointermove", 10, 10);
+			pointer(window, "pointerup", 10, 10);
+			act(() => {
+				title.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+			});
+			expect(titleButton(W.titles.buffer)).toHaveAttribute(
+				"aria-pressed",
+				"false",
+			);
+			expect(status()).toHaveTextContent(W.cancelled(W.titles.buffer));
+		});
+
+		it("a drag ended away from where it began makes no click: the next click on a title still picks it up", async () => {
+			salary();
+			await visit();
+			await arrange();
+			boxed(tile("buffer") as Element, BUFFER_BOX);
+			pointer(card("buffer"), "pointerdown", 210, 110);
+			pointer(window, "pointermove", 310, 210);
+			pointer(window, "pointerup", 310, 210);
+			expect(status()).toHaveTextContent(W.dropped(W.titles.buffer));
+			await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+			await userEvent.setup().click(titleButton(W.titles.owe));
+			expect(titleButton(W.titles.owe)).toHaveAttribute("aria-pressed", "true");
+		});
+
+		it("a tile picked up with the keyboard is put down when another is dragged", async () => {
+			salary();
+			await visit();
+			await arrange();
+			const user = userEvent.setup();
+			await user.click(titleButton(W.titles.owe));
+			expect(titleButton(W.titles.owe)).toHaveAttribute("aria-pressed", "true");
+			boxed(tile("buffer") as Element, BUFFER_BOX);
+			pointer(card("buffer"), "pointerdown", 210, 110);
+			pointer(window, "pointermove", 310, 210);
+			expect(titleButton(W.titles.owe)).toHaveAttribute(
+				"aria-pressed",
+				"false",
+			);
+			pointer(window, "pointerup", 310, 210);
+			expect(titleButton(W.titles.owe)).toHaveAttribute(
+				"aria-pressed",
+				"false",
+			);
+		});
+
+		it("let go where it started: nothing to keep", async () => {
+			salary();
+			await visit();
+			await arrange();
+			boxed(tile("buffer") as Element, BUFFER_BOX);
+			pointer(card("buffer"), "pointerdown", 210, 110);
+			pointer(window, "pointermove", 310, 210);
+			pointer(window, "pointermove", 212, 112);
+			pointer(window, "pointerup", 212, 112);
+			expect(status()).toHaveTextContent(W.dropped(W.titles.buffer));
+			expect(kept()).toBeNull();
+		});
+
+		it("a key other than Escape mid-drag doesn't stop it", async () => {
+			salary();
+			await visit();
+			await arrange();
+			boxed(tile("buffer") as Element, BUFFER_BOX);
+			pointer(card("buffer"), "pointerdown", 210, 110);
+			pointer(window, "pointermove", 310, 210);
+			await userEvent.setup().keyboard("{Shift}");
+			expect(spot()).not.toBeNull();
+			pointer(window, "pointerup", 310, 210);
+			expect(kept()?.desktop.order.map((i) => i.id)).toEqual(BUFFER_LAST);
+		});
+
+		it("a click on a title on a wider grid puts focus on it, so the arrow keys move the tile it picked up (CR425-1)", async () => {
+			salary();
+			await visit();
+			await arrange();
+			const user = userEvent.setup();
+			await user.click(titleButton(W.titles.buffer));
+			expect(titleButton(W.titles.buffer)).toHaveAttribute(
+				"aria-pressed",
+				"true",
+			);
+			expect(titleButton(W.titles.buffer)).toHaveFocus();
+			await user.keyboard("{ArrowRight}");
+			expect(status()).toHaveTextContent(
+				W.where(W.titles.buffer, 3, 1, W.small),
+			);
+		});
+
 		it("a drag isn't started from a tile's ⋯ button", async () => {
 			salary();
 			await visit();

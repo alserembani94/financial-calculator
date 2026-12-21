@@ -20,23 +20,23 @@ mapDragCases({
 	hiddenHeading: "Petak tersembunyi",
 	addBack: (title) => `Papar semula ${title}`,
 	dragHelp:
-		"Dengan tetikus: seret petak untuk mengalihkannya, seret sudutnya untuk menukar saiznya, atau seret ke Petak tersembunyi untuk menyembunyikannya. Seret keluar semula untuk memaparkannya.",
-	spot: "Diletakkan di sini",
-	dropToHide: "Lepaskan di sini untuk menyembunyikan petak.",
+		"Dengan tetikus: seret petak untuk mengalihkannya, seret sudutnya untuk menukar saiz, atau seret ke Petak tersembunyi untuk menyembunyikannya. Seret petak itu keluar semula untuk memaparkannya.",
+	spot: "Akan diletakkan di sini",
+	dropToHide: "Lepaskan di sini untuk menyembunyikan petak itu.",
 	where: (title, row, col, size) =>
 		`${title}, baris ${row} lajur ${col}, saiz ${size}.`,
 	small: "kecil",
 	dragging: (title) =>
-		`${title} diangkat. Lepaskan untuk meletakkannya, atau tekan Escape untuk mengembalikannya.`,
+		`${title} diangkat. Lepaskan untuk meletakkannya, atau tekan Escape untuk mengembalikannya ke tempat asal.`,
 	dropped: (title) => `${title} diletakkan.`,
 	cancelled: (title) => `${title} dikembalikan ke tempat asalnya.`,
 	overHidden: (title) => `Lepaskan untuk menyembunyikan ${title}.`,
 	hidden: (title) =>
 		`${title} disembunyikan dan dialihkan ke Petak tersembunyi.`,
 	shown: (title) => `${title} dipaparkan semula.`,
-	stillHidden: (title) => `${title} kekal disembunyikan.`,
+	stillHidden: (title) => `${title} kekal tersembunyi.`,
 	resizing: (title) =>
-		`Menukar saiz ${title}. Lepaskan untuk mengekalkannya, atau tekan Escape untuk mengembalikannya.`,
+		`Menukar saiz ${title}. Lepaskan untuk mengekalkan saiz baharu, atau tekan Escape untuk mengembalikan saiz asalnya.`,
 	resized: (title) => `Saiz ${title} ditukar.`,
 	dragStopped: (title) =>
 		`${title} dikembalikan ke tempat asalnya kerana susunan petak berubah mengikut lebar skrin.`,

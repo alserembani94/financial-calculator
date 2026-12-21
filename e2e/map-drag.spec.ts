@@ -51,13 +51,13 @@ const WORDS = {
 	"/ms": {
 		start: "Susun petak",
 		hidden: "Petak tersembunyi",
-		spot: "Diletakkan di sini",
-		dropToHide: "Lepaskan di sini untuk menyembunyikan petak.",
+		spot: "Akan diletakkan di sini",
+		dropToHide: "Lepaskan di sini untuk menyembunyikan petak itu.",
 		buffer: "Simpanan kecemasan",
 		networth: "Nilai bersih",
 		takehome: "Gaji bersih",
 		dragging: (t: string) =>
-			`${t} diangkat. Lepaskan untuk meletakkannya, atau tekan Escape untuk mengembalikannya.`,
+			`${t} diangkat. Lepaskan untuk meletakkannya, atau tekan Escape untuk mengembalikannya ke tempat asal.`,
 		dropped: (t: string) => `${t} diletakkan.`,
 		where: (t: string, r: number, c: number, s: string) =>
 			`${t}, baris ${r} lajur ${c}, saiz ${s}.`,
@@ -66,7 +66,7 @@ const WORDS = {
 		hiddenSaid: (t: string) =>
 			`${t} disembunyikan dan dialihkan ke Petak tersembunyi.`,
 		shown: (t: string) => `${t} dipaparkan semula.`,
-		stillHidden: (t: string) => `${t} kekal disembunyikan.`,
+		stillHidden: (t: string) => `${t} kekal tersembunyi.`,
 		resized: (t: string) => `Saiz ${t} ditukar.`,
 		dragStopped: (t: string) =>
 			`${t} dikembalikan ke tempat asalnya kerana susunan petak berubah mengikut lebar skrin.`,
@@ -561,7 +561,79 @@ test("a click on a title without moving still picks it up (the keyboard path); a
 	await expect(title).toHaveAttribute("aria-pressed", "false");
 });
 
+test("a mouse click on a tile's title on a wider grid puts focus there: the arrow keys move the tile it picked up (CR425-1)", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1440, height: 1400 });
+	await seed(page);
+	await openArranging(page);
+	const title = tile(page, "buffer").locator("[data-tile-title]");
+	await title.click();
+	await expect(title).toHaveAttribute("aria-pressed", "true");
+	await expect(title).toBeFocused();
+	const before = await gridBox(tile(page, "buffer"));
+	await title.press("ArrowRight");
+	await expect(status(page)).toContainText(`${WORDS[""].buffer}, row`);
+	await settled(page);
+	expect(await gridBox(tile(page, "buffer"))).not.toEqual(before);
+});
+
+test("the browser taking the pointer mid-drag (pointercancel) puts the tile back, nothing kept (CR425-2)", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1440, height: 1400 });
+	await seed(page);
+	await openArranging(page);
+	const start = await orders(page);
+	const held = await box(tile(page, "buffer"));
+	const target = await box(tile(page, "networth"));
+	const from = await pickUp(page, "buffer");
+	await moveOnto(page, from, held, target);
+	await expect(spot(page)).toBeVisible();
+	// As a browser sends it: at what was pressed, bubbling to the window.
+	await tile(page, "buffer").evaluate((li) =>
+		li.dispatchEvent(
+			new PointerEvent("pointercancel", {
+				pointerId: 1,
+				pointerType: "mouse",
+				bubbles: true,
+			}),
+		),
+	);
+	await expect(spot(page)).toHaveCount(0);
+	await expect(status(page)).toHaveText(WORDS[""].cancelled(WORDS[""].buffer));
+	await page.mouse.up();
+	expect(await kept(page)).toBeNull();
+	expect((await orders(page)).dom).toEqual(start.dom);
+});
+
+test("a wheel scroll mid-drag keeps the tile under the pointer (CR425-6)", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1440, height: 1100 });
+	await seed(page);
+	await openArranging(page);
+	await page.evaluate(() => window.scrollTo(0, 300));
+	await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(300);
+	const held = await box(tile(page, "buffer"));
+	const from = await pickUp(page, "buffer");
+	const to = { x: from.x + 40, y: from.y - 30 };
+	await page.mouse.move(to.x, to.y, { steps: 6 });
+	await expect(spot(page)).toBeVisible();
+	await page.mouse.wheel(0, 200);
+	await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(500);
+	await expect
+		.poll(async () =>
+			Math.round((await tile(page, "buffer").boundingBox())?.y ?? 0),
+		)
+		.toBe(Math.round(to.y - (from.y - held.y)));
+	await page.keyboard.press("Escape");
+	await page.mouse.up();
+});
+
 for (const [width, text] of [
+	// 3 columns (CR425-8): the other wider grid, which only the 900px kind change reached.
+	[1000, 100],
 	[1160, 100],
 	[1280, 100],
 	[1440, 100],
@@ -595,7 +667,7 @@ for (const [width, text] of [
 			await expect(title).toHaveAttribute("aria-pressed", "true");
 			return;
 		}
-		expect(cols).toBeGreaterThanOrEqual(3);
+		expect(cols).toBe(width === 1000 ? 3 : 4);
 		for (const handle of await page.locator("[data-resize-handle]").all()) {
 			const h = await handle.boundingBox();
 			const id = await handle.getAttribute("data-resize-handle");

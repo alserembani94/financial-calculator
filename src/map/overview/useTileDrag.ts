@@ -94,8 +94,11 @@ export interface TileDragOptions {
 	onStart: () => void;
 }
 
-/** Why a drag stopped before it was let go. */
-export type DragStop = "escape" | "kind" | "storage";
+/**
+ * Why a drag stopped before it was let go. `lost`: the browser took the pointer (pointercancel: a
+ * pen's pan, a native drag) or the window lost focus or went out of view mid-drag (CR425-2).
+ */
+export type DragStop = "escape" | "kind" | "storage" | "lost";
 
 /** The pointer and what it holds, for the handlers; never read while rendering. */
 interface Session {
@@ -254,6 +257,15 @@ export function useTileDrag({
 	);
 	// A drag ends with a click on what it started on: that click isn't a press.
 	const swallowClick = useRef(false);
+	// Stopped (Escape, a kind change, another tab) while the button is still down: the click its
+	// release makes isn't a press either (CR425-3).
+	const stoppedHeld = useRef(false);
+	const swallowNextClick = () => {
+		swallowClick.current = true;
+		setTimeout(() => {
+			swallowClick.current = false;
+		}, 0);
+	};
 
 	const view = (s: Session): DragView => ({
 		mode: s.mode,
@@ -335,10 +347,7 @@ export function useTileDrag({
 	const finish = (s: Session) => {
 		s.done = true;
 		session.current = null;
-		swallowClick.current = true;
-		setTimeout(() => {
-			swallowClick.current = false;
-		}, 0);
+		swallowNextClick();
 		const grid = gridOf(frame.current);
 		if (grid) before.current = rectsOf(grid);
 		unfollow(grid, s.id);
@@ -383,6 +392,7 @@ export function useTileDrag({
 		if (!s?.live || s.done) return;
 		s.done = true;
 		session.current = null;
+		stoppedHeld.current = why !== "lost";
 		const grid = gridOf(frame.current);
 		if (grid) before.current = rectsOf(grid);
 		unfollow(grid, s.id);
@@ -416,7 +426,11 @@ export function useTileDrag({
 		onMoveEnd(event) {
 			if (event.pointerType === "keyboard") return;
 			const s = session.current;
-			if (!s || s.done) return;
+			if (!s || s.done) {
+				if (stoppedHeld.current) swallowNextClick();
+				stoppedHeld.current = false;
+				return;
+			}
 			if (!s.live) {
 				session.current = null;
 				return;
@@ -434,6 +448,7 @@ export function useTileDrag({
 			session.current?.live
 		)
 			return;
+		stoppedHeld.current = false;
 		const target = event.target as Element;
 		// The tile's own controls, and the buttons around the grid, stay buttons.
 		if (target.closest("button:not([data-tile-title])")) return;
@@ -495,6 +510,13 @@ export function useTileDrag({
 			overTray: mode === "chip",
 		};
 		moveProps.onPointerDown?.(event);
+		// useMove's preventDefault keeps the browser from focusing what was pressed; a press on the
+		// title still picks the tile up for the arrow keys, so focus goes there as a click's would
+		// (CR425-1).
+		if (mode === "tile")
+			target
+				.closest<HTMLElement>("[data-tile-title]")
+				?.focus({ preventScroll: true });
 	};
 
 	const onClickCapture = (event: ReactMouseEvent<HTMLDivElement>) => {
@@ -540,16 +562,35 @@ export function useTileDrag({
 		window.scrollBy({ top: by, behavior: "instant" });
 		if (window.scrollY !== was) update();
 	});
+	// The browser took the pointer, or the person left the window: nothing is let go (CR425-2).
+	// Capture, so this runs before useMove's own pointercancel listener ends the move as a drop.
+	const onLost = useEffectEvent(() => stop("lost"));
+	const onHidden = useEffectEvent(() => {
+		if (document.visibilityState === "hidden") stop("lost");
+	});
+	// A wheel or keyboard scroll while held: the tile stays under the pointer (CR425-6).
+	const onScroll = useEffectEvent(() => update());
 	useEffect(() => {
 		if (!live) return;
 		const onKeyDown = (event: KeyboardEvent) => onKey(event);
+		const lost = () => onLost();
+		const hidden = () => onHidden();
+		const scrolled = () => onScroll();
 		window.addEventListener("keydown", onKeyDown, true);
+		window.addEventListener("pointercancel", lost, true);
+		window.addEventListener("blur", lost);
+		document.addEventListener("visibilitychange", hidden);
+		window.addEventListener("scroll", scrolled, { passive: true });
 		let handle = requestAnimationFrame(function tick() {
 			onFrame();
 			handle = requestAnimationFrame(tick);
 		});
 		return () => {
 			window.removeEventListener("keydown", onKeyDown, true);
+			window.removeEventListener("pointercancel", lost, true);
+			window.removeEventListener("blur", lost);
+			document.removeEventListener("visibilitychange", hidden);
+			window.removeEventListener("scroll", scrolled);
 			cancelAnimationFrame(handle);
 		};
 	}, [live]);
