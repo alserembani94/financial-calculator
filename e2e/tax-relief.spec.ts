@@ -13,6 +13,8 @@
 // reload, and their stress pair. #332 adds a prefilled link: its salary and commitments with the
 // band, an answer to its line kept in the tab only, dropped on Discard and kept on Replace. #335
 // adds the whole page in one go by keyboard: an entry, a line answered, TP1, the year and a link.
+// #439 adds "From What you own": SSPN's "For your own child?" by keyboard, What you own's figure
+// counted in place of a typed SSPN entry, kept on reload, and the block gone for another year.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -27,6 +29,7 @@ import {
 	setTextSize,
 	sideways,
 	THEME_KEY,
+	WHAT_YOU_OWN_KEY,
 } from "./page";
 import { salaryLabels } from "./words";
 
@@ -720,7 +723,7 @@ for (const path of PATHS)
 		await choose(page, A.tp1, A.yes);
 		await expect(page.locator('[data-figure="refund"]')).toHaveAttribute(
 			"data-sen",
-			"10998",
+			"11000",
 		);
 		await expect(page.getByText(A.tp1Yes)).toBeVisible();
 
@@ -755,7 +758,7 @@ for (const path of PATHS)
 		).toBeChecked();
 		await expect(page.locator('[data-figure="refund"]')).toHaveAttribute(
 			"data-sen",
-			String(212_148 - (201_150 - 130_200)),
+			String(212_150 - (201_150 - 130_200)),
 		);
 		const kept = (await stored(page)).years["2026"];
 		expect(kept.tp1).toBe("yes");
@@ -789,11 +792,12 @@ for (const path of PATHS)
 		);
 		expect(await sen(page, "refund")).toBe("3850");
 		// Zakat put on Form TP1 is this same answer (CR329-1): with TP1 Yes, PCB already takes both
-		// the reliefs and the zakat, so nothing comes back.
+		// the reliefs and the zakat, so nothing comes back: RM204.29 − RM108.50, up to RM95.80 a
+		// month, and the 12 months even out to RM2,451.50 less RM1,302 (CR443-2).
 		await choose(page, A.tp1, A.yes);
 		await expect(page.locator('[data-figure="pcb-year"]')).toHaveAttribute(
 			"data-sen",
-			String((20_429 - 10_850) * 12),
+			String(245_150 - 130_200),
 		);
 		expect(await sen(page, "refund")).toBe("0");
 	});
@@ -2052,8 +2056,9 @@ for (const path of PATHS)
 		// RM55,150.00 chargeable: RM1,500 + 11% of RM5,150.00 = RM2,066.50, so RM423.50 back.
 		await refundIs("42350");
 
-		// TP1 Yes, by keyboard: PCB counts every relief, RM2,066.50 ÷ 12 = RM172.21 a month, so
-		// only the 2 sen of rounding is left.
+		// TP1 Yes, by keyboard: PCB counts every relief, RM2,066.50 ÷ 12 = RM172.20 a month once
+		// cut to the sen and rounded to 5 sen (#443), and the 12 months come to RM2,066.50
+		// (CR443-2), so nothing comes back.
 		const tp1Yes = page
 			.getByRole("radiogroup", { name: A.tp1 })
 			.getByRole("radio", { name: A.yes, exact: true });
@@ -2061,7 +2066,7 @@ for (const path of PATHS)
 		await page.keyboard.press("Space");
 		await expect(tp1Yes).toBeChecked();
 		await expect(page.getByText(A.tp1Yes)).toBeVisible();
-		await refundIs("2");
+		await refundIs("0");
 
 		// The year by keyboard: 2025 has nothing of 2026's own, but the line's answer is the line's.
 		const years = page.getByRole("radiogroup", { name: WORDS[path].year });
@@ -2082,12 +2087,12 @@ for (const path of PATHS)
 			`${P.sports} RM 500.00`,
 		]);
 		await expect(tp1Yes).toBeChecked();
-		await refundIs("2");
+		await refundIs("0");
 
 		// Kept on reload, on the default year.
 		await page.reload();
 		await expect(tp1Yes).toBeChecked();
-		await refundIs("2");
+		await refundIs("0");
 		const saved = await stored(page);
 		expect(saved.lines).toEqual([
 			{ line: 1, kind: "insurance", countsAs: "lifeInsurance" },
@@ -2112,6 +2117,97 @@ for (const path of PATHS)
 		await expect(
 			page.locator('[data-list="checked"] [data-line="1"]'),
 		).toHaveCount(1);
-		await refundIs("2");
+		await refundIs("0");
 		expect(offsite).toEqual([]);
+	});
+
+const OWN_WORDS = {
+	"/tax-relief": {
+		heading: "From What you own",
+		ownChild: "For your own child?",
+		yes: "Yes",
+		setAside:
+			"Kept, but not counted: What you own's figure counts for this relief.",
+		source: "From What you own: SSPN, RM 2,500.00",
+	},
+	"/ms/tax-relief": {
+		heading: "Daripada Harta anda",
+		ownChild: "Untuk anak anda sendiri?",
+		yes: "Ya",
+		setAside:
+			"Disimpan, tetapi tidak dikira: angka dalam Harta anda dikira bagi pelepasan ini.",
+		source: "Daripada Harta anda: SSPN, RM 2,500.00",
+	},
+} satisfies Record<Path, unknown>;
+
+for (const path of PATHS)
+	test(`${path}: From What you own: SSPN's own-child question by keyboard, its figure counted in place of a typed entry, kept on reload, gone for 2025 (#439)`, async ({
+		page,
+	}) => {
+		const W = OWN_WORDS[path];
+		await fixClock(page);
+		await seedSalary(page);
+		await seedTax(page, {
+			years: {
+				2026: {
+					entries: [{ id: 1, relief: "sspn", amount: 400_000, name: "Typed" }],
+				},
+			},
+		});
+		await page.addInitScript(
+			([key, value]) => {
+				if (!sessionStorage.getItem("own-seeded")) {
+					localStorage.setItem(key, value);
+					sessionStorage.setItem("own-seeded", "1");
+				}
+			},
+			[
+				WHAT_YOU_OWN_KEY,
+				JSON.stringify({
+					version: 5,
+					items: [
+						{
+							id: 1,
+							kind: "sspn",
+							name: "",
+							asAt: "2026-12",
+							value: 1_200_000,
+							paidThisYear: { year: 2026, amount: 300_000 },
+							takenOutThisYear: { year: 2026, amount: 50_000 },
+						},
+					],
+				}),
+			],
+		);
+		await page.goto(path);
+		const block = page.getByRole("region", { name: W.heading });
+		await expect(block).toBeVisible();
+		const entry = page.locator('li[data-relief="sspn"]');
+		await expect(entry).not.toContainText(W.setAside);
+		const before = Number(await refund(page));
+		const yes = block
+			.getByRole("radiogroup", { name: W.ownChild })
+			.getByRole("radio", { name: W.yes, exact: true });
+		await yes.focus();
+		await page.keyboard.press("Space");
+		await expect(yes).toBeChecked();
+		await expect(entry).toContainText(W.setAside);
+		// RM4,000 typed set aside, RM2,500 from What you own counted: a smaller refund.
+		await expect
+			.poll(async () => Number(await refund(page)))
+			.toBeLessThan(before);
+		const limits = norm330(
+			(await page.locator('[data-limit="sspn"]').innerText()).replaceAll(
+				"\u00a0",
+				" ",
+			),
+		);
+		expect(limits).toContain(W.source);
+		const after = await refund(page);
+		await page.reload();
+		await expect(yes).toBeChecked();
+		expect(await refund(page)).toBe(after);
+		expect((await stored(page)).sspnOwnChild).toBe("yes");
+		await pick(page, "2025", "radio");
+		await expect(block).toHaveCount(0);
 	});

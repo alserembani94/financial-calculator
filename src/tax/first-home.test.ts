@@ -1,7 +1,7 @@
 // A first home's loan interest (#331, spec #305 stories 48-54, decided on #292 and #296): the
 // estimate against a hand-worked amortisation, the price bands' limits (above RM750,000 counts
 // nothing), the statement's figure over the estimate, the row with neither, and what it does to the
-// married example's refund (RM1,007.04, ./lines.test.ts), worked by hand.
+// married example's refund (RM1,007.00, ./lines.test.ts), worked by hand.
 
 import { describe, expect, it } from "vitest";
 import type { Line } from "#/commitments";

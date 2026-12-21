@@ -195,8 +195,8 @@ describe("Commitments from a prefilled link (#229): nothing saved", () => {
 			"Replace my details",
 			"Discard",
 		]);
-		// RM 8,000 at 40: RM 6,519.53 take-home.
-		expect(heroFigure("left-after")).toBe(String(651_953 - 181_940));
+		// RM 8,000 at 40: RM 6,519.50 take-home.
+		expect(heroFigure("left-after")).toBe(String(651_950 - 181_940));
 		expect(
 			screen.getByText(
 				"Take-home uses 2026 rules, from the salary in the link.",
