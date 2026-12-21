@@ -4,7 +4,9 @@
 // What's checked is what a person or a screen reader gets: what's said as a tile is picked up,
 // moves, is put down, hidden, brought back, resized or put back with Escape; where it lands (the
 // engine's moveTo for the cell under its top-left corner) and that the drop spot shows that place;
-// focus; the kept layout; and no drag on phone layouts.
+// focus; the kept layout; and no mouse drag on phone layouts. A finger presses and holds first
+// (#426): the hold is React Aria's useLongPress, timed for real (half a second), and a finger
+// that moves or is lifted before it picks nothing up.
 //
 // happy-dom draws no grid: the grid's tracks are given as the browser gives them (its computed
 // `grid-template-*`, 100px a track, no gaps), boxes are at 0,0 unless a test gives one, and the
@@ -40,6 +42,10 @@ export interface DragWords {
 	where: (title: string, row: number, col: number, size: string) => string;
 	small: string;
 	dragging: (title: string) => string;
+	/** Picked up by a finger's press and hold (#426). */
+	holding: (title: string) => string;
+	/** The touch screen's help line (#426). */
+	holdHelp: string;
 	dropped: (title: string) => string;
 	cancelled: (title: string) => string;
 	overHidden: (title: string) => string;
@@ -47,6 +53,7 @@ export interface DragWords {
 	shown: (title: string) => string;
 	stillHidden: (title: string) => string;
 	resizing: (title: string) => string;
+	holdResizing: (title: string) => string;
 	resized: (title: string) => string;
 	dragStopped: (title: string) => string;
 	resizeCancelled: (title: string) => string;
@@ -119,6 +126,70 @@ function pointer(
 	act(() => {
 		target.dispatchEvent(event);
 	});
+}
+
+/** A finger's pointer event: a contact area (React Aria takes a 0x0 one for a screen reader's). */
+function finger(target: EventTarget, type: string, x: number, y: number) {
+	const event = new PointerEvent(type, {
+		bubbles: true,
+		cancelable: true,
+		clientX: x,
+		clientY: y,
+		pointerId: 7,
+		button: type === "pointermove" ? -1 : 0,
+		pointerType: "touch",
+		isPrimary: true,
+		width: 20,
+		height: 20,
+	});
+	Object.defineProperty(event, "pageX", { value: x });
+	Object.defineProperty(event, "pageY", { value: y });
+	act(() => {
+		target.dispatchEvent(event);
+	});
+}
+
+/**
+ * A finger's event sent just after the hold's own timer has run, before React has drawn the drag
+ * or run its effects: React Aria's long press sends a pointercancel of its own just before it
+ * calls back, and this goes in the moment after (CR426-1).
+ */
+function rightAfterHold(
+	type: "pointerup" | "pointercancel",
+	x: number,
+	y: number,
+) {
+	const late = (e: Event) => {
+		if ((e as PointerEvent).pointerType !== "") return;
+		window.removeEventListener("pointercancel", late, true);
+		queueMicrotask(() => {
+			const event = new PointerEvent(type, {
+				bubbles: true,
+				pointerId: 7,
+				pointerType: "touch",
+				clientX: x,
+				clientY: y,
+				button: 0,
+			});
+			Object.defineProperty(event, "pageX", { value: x });
+			Object.defineProperty(event, "pageY", { value: y });
+			window.dispatchEvent(event);
+		});
+	};
+	window.addEventListener("pointercancel", late, true);
+}
+
+/** Holds as a person does: React Aria's long press is half a second. */
+const holdOn = () =>
+	act(() => new Promise<void>((done) => setTimeout(done, 560)));
+
+/** A touchmove from where the finger went down: true if the page took it from the browser. */
+function touchMoveTaken(target: EventTarget) {
+	const event = new Event("touchmove", { bubbles: true, cancelable: true });
+	act(() => {
+		target.dispatchEvent(event);
+	});
+	return event.defaultPrevented;
 }
 
 export function mapDragCases(W: DragWords) {
@@ -542,10 +613,16 @@ export function mapDragCases(W: DragWords) {
 					name: W.addBack(W.titles.networth),
 				}),
 			).toBeInTheDocument();
-			expect(tray().querySelector("[data-hidden-chip]")).toBeNull();
+			// A finger holds the chip out (#426); a mouse doesn't drag it here.
+			const chip = tray().querySelector('[data-hidden-chip="networth"]');
+			expect(chip?.className).not.toContain("cursor-grab");
 			expect(grid().querySelector("[data-resize-handle]")).toBeNull();
 			expect(screen.queryByText(W.dragHelp)).toBeNull();
 			pointer(card("owe"), "pointerdown", 10, 10);
+			pointer(window, "pointermove", 160, 160);
+			expect(spot()).toBeNull();
+			pointer(window, "pointerup", 160, 160);
+			pointer(chip as Element, "pointerdown", 10, 10);
 			pointer(window, "pointermove", 160, 160);
 			expect(spot()).toBeNull();
 			pointer(window, "pointerup", 160, 160);
@@ -579,15 +656,18 @@ export function mapDragCases(W: DragWords) {
 			]);
 		});
 
-		it("a touch doesn't drag on wider grids either: press-and-hold is #426", async () => {
+		it("a finger doesn't drag on wider grids without its hold (#426): a swipe straight away moves nothing", async () => {
 			salary();
 			await visit();
 			await arrange();
 			boxed(tile("buffer") as Element, BUFFER_BOX);
-			pointer(card("buffer"), "pointerdown", 210, 110, "touch");
-			pointer(window, "pointermove", 310, 210, "touch");
+			finger(card("buffer"), "pointerdown", 210, 110);
+			finger(window, "pointermove", 310, 210);
 			expect(spot()).toBeNull();
-			pointer(window, "pointerup", 310, 210, "touch");
+			await holdOn();
+			expect(spot()).toBeNull();
+			expect(status()).toHaveTextContent("");
+			finger(window, "pointerup", 310, 210);
 			expect(kept()).toBeNull();
 			expect(order()).toEqual(A4);
 		});
@@ -699,6 +779,8 @@ export function mapDragCases(W: DragWords) {
 			expect(spot()).not.toBeNull();
 			view.unmount();
 			expect(document.documentElement).not.toHaveAttribute("data-tile-drag");
+			// Nor is the next page left clipped sideways, as only arranging is (QA426-1, RE426-1).
+			expect(document.documentElement).not.toHaveAttribute("data-arranging");
 			pointer(window, "pointermove", 320, 220);
 			pointer(window, "pointerup", 320, 220);
 			expect(kept()).toBeNull();
@@ -1028,6 +1110,25 @@ export function mapDragCases(W: DragWords) {
 			expect(document.documentElement).not.toHaveAttribute("data-tile-drag");
 		});
 
+		it("while arranging, the page is clipped sideways (data-arranging on <html>), so nothing dragged or sliding widens it; not before, nor after Done (QA426-1)", async () => {
+			salary();
+			await visit();
+			expect(document.documentElement).not.toHaveAttribute("data-arranging");
+			const user = await arrange();
+			expect(document.documentElement).toHaveAttribute("data-arranging", "");
+			boxed(tile("buffer") as Element, BUFFER_BOX);
+			pointer(card("buffer"), "pointerdown", 210, 110);
+			pointer(window, "pointermove", 310, 210);
+			pointer(window, "pointerup", 310, 210);
+			expect(document.documentElement).toHaveAttribute("data-arranging", "");
+			await user.click(
+				document.querySelector<HTMLElement>(
+					"[data-arrange-toggle]",
+				) as HTMLElement,
+			);
+			expect(document.documentElement).not.toHaveAttribute("data-arranging");
+		});
+
 		it("a drag isn't started from a tile's ⋯ button", async () => {
 			salary();
 			await visit();
@@ -1039,6 +1140,550 @@ export function mapDragCases(W: DragWords) {
 			expect(spot()).toBeNull();
 			expect(kept()).toBeNull();
 			expect(status()?.textContent).not.toContain(W.titles.owe);
+		});
+	});
+
+	// Layout A on 2 columns: le le / le le / ta ta / bu re / ow ne / tx tx, 100px a cell.
+	const P2 = ["left", "takehome", "buffer", "retire", "owe", "networth", "tax"];
+	/** The phone grid as the browser would draw it: 2 columns and 6 rows of 100px, no gaps. */
+	const phone = () => {
+		grid().style.gridTemplateColumns = "100px 100px";
+		grid().style.gridTemplateRows = Array(6).fill("100px").join(" ");
+		act(() => {
+			for (const callback of observers) callback([]);
+		});
+	};
+	/** Safety buffer's box in layout A on 2 columns: row 4, column 1. */
+	const BUFFER_PHONE = { left: 0, top: 300, width: 100, height: 100 };
+	/** Safety buffer let go with its corner on row 5, column 2. */
+	const BUFFER_PHONE_AFTER = [
+		"left",
+		"takehome",
+		"retire",
+		"owe",
+		"networth",
+		"buffer",
+		"tax",
+	];
+
+	describe("Your map: press and hold to drag, with a finger (#426)", () => {
+		it("on a phone, held still for half a second, the tile is picked up: said, pressed and lifted; it follows the finger, the drop spot shows, and let go it's put down there: said, focus on it, kept", async () => {
+			salary();
+			const { container } = await visit(2);
+			phone();
+			await arrange();
+			boxed(tile("buffer") as Element, BUFFER_PHONE);
+			finger(card("buffer"), "pointerdown", 10, 310);
+			// Not yet, even most of the half second in: nothing said, nothing pressed, the page free
+			// to scroll. The half second is what lets a slow swipe scroll (QA426-4).
+			await act(() => new Promise<void>((done) => setTimeout(done, 440)));
+			expect(status()).toHaveTextContent("");
+			expect(touchMoveTaken(card("buffer"))).toBe(false);
+			await holdOn();
+			expect(status()).toHaveTextContent(W.holding(W.titles.buffer));
+			expect(status()).not.toHaveTextContent("Escape");
+			expect(titleButton(W.titles.buffer)).toHaveAttribute(
+				"aria-pressed",
+				"true",
+			);
+			// Lifted: above the others, and it alone no longer pans the page.
+			expect(tile("buffer")?.style.zIndex).toBe("30");
+			expect(tile("buffer")?.style.touchAction).toBe("none");
+			expect(tile("owe")?.style.touchAction).toBe("");
+			expect(document.documentElement).toHaveAttribute("data-tile-drag", "");
+			// Held, the finger moves the tile, not the page.
+			expect(touchMoveTaken(card("buffer"))).toBe(true);
+			// Its top-left corner over row 5, column 2.
+			finger(window, "pointermove", 110, 410);
+			expect(status()).toHaveTextContent(
+				W.where(W.titles.buffer, 5, 2, W.small),
+			);
+			expect(spot()).toHaveTextContent(W.spot);
+			expect(spot()?.style.getPropertyValue("--bento-col-2")).toBe(
+				"2 / span 1",
+			);
+			expect(spot()?.style.getPropertyValue("--bento-row-2")).toBe(
+				"5 / span 1",
+			);
+			expect(kept()).toBeNull();
+			expect(await axe(container)).toHaveNoViolations();
+			finger(window, "pointerup", 110, 410);
+			expect(spot()).toBeNull();
+			expect(status()).toHaveTextContent(
+				`${W.dropped(W.titles.buffer)} ${W.where(W.titles.buffer, 5, 2, W.small)}`,
+			);
+			expect(order()).toEqual(BUFFER_PHONE_AFTER);
+			expect(kept()?.phone.order.map((i) => i.id)).toEqual(BUFFER_PHONE_AFTER);
+			// The desktop layout is its own: still the usual order.
+			expect(kept()?.desktop.order.map((i) => i.id)).toEqual(P2);
+			await waitFor(() => expect(titleButton(W.titles.buffer)).toHaveFocus());
+			expect(titleButton(W.titles.buffer)).toHaveAttribute(
+				"aria-pressed",
+				"false",
+			);
+			// Let go, it pans the page again, and the page's touchmoves are the browser's.
+			expect(tile("buffer")?.style.touchAction).toBe("");
+			expect(tile("buffer")?.style.transform).toBe("");
+			expect(document.documentElement).not.toHaveAttribute("data-tile-drag");
+			expect(touchMoveTaken(card("buffer"))).toBe(false);
+		});
+
+		it("a swipe isn't a hold: a finger that moves first, is lifted first (a tap), or is taken by the browser for a scroll picks nothing up", async () => {
+			salary();
+			await visit(2);
+			phone();
+			await arrange();
+			boxed(tile("buffer") as Element, BUFFER_PHONE);
+			// Moved 11px before the hold: a scroll.
+			finger(card("buffer"), "pointerdown", 10, 310);
+			finger(window, "pointermove", 10, 299);
+			expect(touchMoveTaken(card("buffer"))).toBe(false);
+			await holdOn();
+			// A tap: lifted before the hold.
+			finger(card("buffer"), "pointerdown", 10, 310);
+			finger(window, "pointerup", 10, 310);
+			await holdOn();
+			// The browser scrolls the page with it.
+			finger(card("buffer"), "pointerdown", 10, 310);
+			finger(window, "pointercancel", 10, 310);
+			await holdOn();
+			expect(status()).toHaveTextContent("");
+			expect(spot()).toBeNull();
+			expect(tile("buffer")?.style.touchAction).toBe("");
+			finger(window, "pointermove", 110, 410);
+			finger(window, "pointerup", 110, 410);
+			expect(kept()).toBeNull();
+			expect(order()).toEqual(P2);
+			// A few pixels of a still hand is still a hold.
+			finger(card("buffer"), "pointerdown", 10, 310);
+			finger(window, "pointermove", 14, 316);
+			await holdOn();
+			expect(status()).toHaveTextContent(W.holding(W.titles.buffer));
+		});
+
+		it("held and let go without moving: put down where it was, nothing changed; the click a release can make doesn't pick it up for the keyboard", async () => {
+			salary();
+			await visit(2);
+			phone();
+			await arrange();
+			boxed(tile("buffer") as Element, BUFFER_PHONE);
+			const title = titleButton(W.titles.buffer);
+			finger(title, "pointerdown", 10, 310);
+			await holdOn();
+			// Another finger, down and up elsewhere, lets nothing go.
+			const other = new PointerEvent("pointerup", {
+				bubbles: true,
+				pointerId: 8,
+				pointerType: "touch",
+				clientX: 150,
+				clientY: 150,
+			});
+			act(() => {
+				window.dispatchEvent(other);
+			});
+			expect(status()).toHaveTextContent(W.holding(W.titles.buffer));
+			finger(window, "pointerup", 10, 310);
+			act(() => title.click());
+			expect(status()).toHaveTextContent(
+				`${W.dropped(W.titles.buffer)} ${W.where(W.titles.buffer, 4, 1, W.small)}`,
+			);
+			expect(title).toHaveAttribute("aria-pressed", "false");
+			expect(order()).toEqual(P2);
+			expect(kept()).toBeNull();
+			// A tap on the title still picks it up for the keyboard, as before.
+			finger(title, "pointerdown", 10, 310);
+			finger(window, "pointerup", 10, 310);
+			act(() => title.click());
+			expect(title).toHaveAttribute("aria-pressed", "true");
+		});
+
+		it("a finger lifted, or taken by the browser, in the moment between the hold and its drawing: put down, or cancelled with nothing kept, and the next hold still picks up (CR426-1)", async () => {
+			salary();
+			await visit(2);
+			phone();
+			await arrange();
+			boxed(tile("buffer") as Element, BUFFER_PHONE);
+			rightAfterHold("pointerup", 10, 310);
+			finger(card("buffer"), "pointerdown", 10, 310);
+			await holdOn();
+			expect(status()).toHaveTextContent(
+				`${W.dropped(W.titles.buffer)} ${W.where(W.titles.buffer, 4, 1, W.small)}`,
+			);
+			expect(document.documentElement).not.toHaveAttribute("data-tile-drag");
+			expect(tile("buffer")?.style.touchAction).toBe("");
+			expect(tile("buffer")?.style.zIndex).toBe("");
+			rightAfterHold("pointercancel", 10, 310);
+			finger(card("buffer"), "pointerdown", 10, 310);
+			await holdOn();
+			expect(status()).toHaveTextContent(W.cancelled(W.titles.buffer));
+			expect(document.documentElement).not.toHaveAttribute("data-tile-drag");
+			expect(tile("buffer")?.style.touchAction).toBe("");
+			// Nothing stuck: the next hold picks its tile up.
+			finger(card("owe"), "pointerdown", 10, 410);
+			await holdOn();
+			expect(status()).toHaveTextContent(W.holding(W.titles.owe));
+			finger(window, "pointerup", 10, 410);
+			expect(kept()).toBeNull();
+			expect(order()).toEqual(P2);
+		});
+
+		it("a second finger down while the first waits for its hold (a pinch, say): neither picks anything up (CR426-2)", async () => {
+			salary();
+			await visit(2);
+			phone();
+			await arrange();
+			finger(card("buffer"), "pointerdown", 10, 310);
+			await act(() => new Promise<void>((done) => setTimeout(done, 400)));
+			const down = new PointerEvent("pointerdown", {
+				bubbles: true,
+				cancelable: true,
+				pointerId: 9,
+				pointerType: "touch",
+				clientX: 10,
+				clientY: 410,
+				button: 0,
+				width: 20,
+				height: 20,
+				isPrimary: false,
+			});
+			act(() => {
+				card("owe").dispatchEvent(down);
+			});
+			await holdOn();
+			expect(status()).toHaveTextContent("");
+			expect(spot()).toBeNull();
+			expect(document.documentElement).not.toHaveAttribute("data-tile-drag");
+		});
+
+		it("the page hidden, or the window left, while a finger waits for its hold: nothing is picked up when the half second comes (CR426-3)", async () => {
+			salary();
+			await visit(2);
+			phone();
+			await arrange();
+			finger(card("buffer"), "pointerdown", 10, 310);
+			act(() => {
+				window.dispatchEvent(new Event("blur"));
+			});
+			await holdOn();
+			expect(status()).toHaveTextContent("");
+			finger(window, "pointerup", 10, 310);
+			finger(card("buffer"), "pointerdown", 10, 310);
+			Object.defineProperty(document, "visibilityState", {
+				configurable: true,
+				get: () => "hidden",
+			});
+			try {
+				act(() => {
+					document.dispatchEvent(new Event("visibilitychange"));
+				});
+				await holdOn();
+			} finally {
+				// The document's own getter again.
+				Reflect.deleteProperty(document, "visibilityState");
+			}
+			expect(status()).toHaveTextContent("");
+			expect(document.documentElement).not.toHaveAttribute("data-tile-drag");
+		});
+
+		it("held, then the browser takes the finger (pointercancel) or Escape is pressed: back where it was, said, nothing kept", async () => {
+			salary();
+			await visit(2);
+			phone();
+			await arrange();
+			boxed(tile("buffer") as Element, BUFFER_PHONE);
+			finger(card("buffer"), "pointerdown", 10, 310);
+			await holdOn();
+			finger(window, "pointermove", 110, 410);
+			expect(spot()).not.toBeNull();
+			finger(window, "pointercancel", 110, 410);
+			expect(spot()).toBeNull();
+			expect(status()).toHaveTextContent(W.cancelled(W.titles.buffer));
+			expect(tile("buffer")?.style.touchAction).toBe("");
+			finger(window, "pointerup", 110, 410);
+			expect(kept()).toBeNull();
+			finger(card("buffer"), "pointerdown", 10, 310);
+			await holdOn();
+			finger(window, "pointermove", 110, 410);
+			await userEvent.setup().keyboard("{Escape}");
+			expect(status()).toHaveTextContent(W.cancelled(W.titles.buffer));
+			finger(window, "pointerup", 110, 410);
+			expect(kept()).toBeNull();
+			expect(order()).toEqual(P2);
+		});
+
+		it("a hold on a phone onto Hidden tiles hides the tile; a hidden tile's chip held and dragged out comes back where it's let go", async () => {
+			salary();
+			await visit(2);
+			phone();
+			await arrange();
+			boxed(tray(), { left: 0, top: -200, width: 200, height: 100 });
+			boxed(tile("networth") as Element, {
+				left: 100,
+				top: 400,
+				width: 100,
+				height: 100,
+			});
+			finger(card("networth"), "pointerdown", 110, 410);
+			await holdOn();
+			finger(window, "pointermove", 50, -150);
+			expect(status()).toHaveTextContent(W.overHidden(W.titles.networth));
+			finger(window, "pointerup", 50, -150);
+			expect(status()).toHaveTextContent(W.hidden(W.titles.networth));
+			expect(kept()?.phone.hidden).toEqual(["networth"]);
+			expect(kept()?.desktop.hidden).toEqual([]);
+			await waitFor(() =>
+				expect(
+					within(tray()).getByRole("button", {
+						name: W.addBack(W.titles.networth),
+					}),
+				).toHaveFocus(),
+			);
+			boxed(tray(), { left: 0, top: -200, width: 200, height: 100 });
+			const chip = tray().querySelector('[data-hidden-chip="networth"]');
+			finger(chip as Element, "pointerdown", 50, -150);
+			// Not before the hold: a swipe over Hidden tiles scrolls.
+			expect(touchMoveTaken(chip as Element)).toBe(false);
+			await holdOn();
+			expect(status()).toHaveTextContent(W.holding(W.titles.networth));
+			expect(touchMoveTaken(chip as Element)).toBe(true);
+			// Held 24px from its corner: the corner onto row 1, column 1.
+			finger(window, "pointermove", 30, 30);
+			expect(status()).toHaveTextContent(
+				W.where(W.titles.networth, 1, 1, W.small),
+			);
+			finger(window, "pointerup", 30, 30);
+			expect(status()).toHaveTextContent(
+				`${W.shown(W.titles.networth)} ${W.where(W.titles.networth, 1, 1, W.small)}`,
+			);
+			expect(kept()?.phone.hidden).toEqual([]);
+			expect(kept()?.phone.order[0]?.id).toBe("networth");
+			expect((chip as HTMLElement).style.touchAction).toBe("");
+		});
+
+		it("a hold on a tile's ⋯ button opens nothing to drag; Done, a width change or another tab before the hold comes leaves nothing picked up", async () => {
+			salary();
+			await visit(2);
+			phone();
+			const user = await arrange();
+			const menu = grid().querySelector('[data-tile-menu="owe"]') as Element;
+			finger(menu, "pointerdown", 10, 410);
+			await holdOn();
+			finger(window, "pointerup", 10, 410);
+			expect(status()?.textContent).not.toContain(W.titles.owe);
+			// Another tab's arranging while the finger waits.
+			boxed(tile("buffer") as Element, BUFFER_PHONE);
+			finger(card("buffer"), "pointerdown", 10, 310);
+			act(() => {
+				window.dispatchEvent(
+					new StorageEvent("storage", { key: mapLayoutStorageKey }),
+				);
+			});
+			await holdOn();
+			finger(window, "pointerup", 10, 310);
+			expect(status()?.textContent ?? "").not.toContain(W.titles.buffer);
+			// The grid goes to 4 columns while it waits.
+			finger(card("buffer"), "pointerdown", 10, 310);
+			columns(4);
+			await holdOn();
+			finger(window, "pointerup", 10, 310);
+			expect(status()?.textContent ?? "").not.toContain(W.titles.buffer);
+			// Done while it waits.
+			phone();
+			finger(card("buffer"), "pointerdown", 10, 310);
+			const done = document.querySelector<HTMLElement>("[data-arrange-toggle]");
+			done?.focus();
+			await user.keyboard("{Enter}");
+			await holdOn();
+			finger(window, "pointerup", 10, 310);
+			expect(document.documentElement).not.toHaveAttribute("data-tile-drag");
+			expect(kept()).toBeNull();
+		});
+
+		it("held under Hidden tiles as it sticks to the top: not taken there until the tile has been out from under it and back; on a phone it lists no chips while a tile is held", async () => {
+			salary();
+			localStorage.setItem(
+				mapLayoutStorageKey,
+				JSON.stringify({
+					version: 1,
+					desktop: { order: [], hidden: [] },
+					phone: {
+						order: [
+							{ id: "left", w: 2, h: 2 },
+							{ id: "takehome", w: 2, h: 1 },
+							{ id: "buffer", w: 1, h: 1 },
+							{ id: "retire", w: 1, h: 1 },
+							{ id: "owe", w: 1, h: 1 },
+							{ id: "tax", w: 2, h: 1 },
+						],
+						hidden: ["networth"],
+					},
+				}),
+			);
+			await visit(2);
+			phone();
+			await arrange();
+			expect(
+				within(tray()).getByRole("button", {
+					name: W.addBack(W.titles.networth),
+				}),
+			).toBeInTheDocument();
+			// Hidden tiles over the finger, as once it's stuck at the top.
+			boxed(tray(), { left: 0, top: 250, width: 200, height: 100 });
+			boxed(tile("buffer") as Element, BUFFER_PHONE);
+			finger(card("buffer"), "pointerdown", 10, 310);
+			await holdOn();
+			expect(status()).toHaveTextContent(W.holding(W.titles.buffer));
+			// No chips while it's held: Add back comes back once it's let go.
+			expect(
+				within(tray()).queryByRole("button", {
+					name: W.addBack(W.titles.networth),
+				}),
+			).toBeNull();
+			expect(within(tray()).getByText(W.dropToHide)).toBeInTheDocument();
+			finger(window, "pointermove", 30, 320);
+			expect(status()).not.toHaveTextContent(W.overHidden(W.titles.buffer));
+			expect(tray()).not.toHaveAttribute("data-drop-over");
+			// Out from under it, then back: now it takes the tile.
+			finger(window, "pointermove", 30, 420);
+			finger(window, "pointermove", 30, 300);
+			expect(status()).toHaveTextContent(W.overHidden(W.titles.buffer));
+			finger(window, "pointerup", 30, 300);
+			expect(status()).toHaveTextContent(W.hidden(W.titles.buffer));
+			expect(kept()?.phone.hidden).toEqual(["networth", "buffer"]);
+			expect(
+				within(tray()).getByRole("button", {
+					name: W.addBack(W.titles.networth),
+				}),
+			).toBeInTheDocument();
+		});
+
+		it("held on a wider grid (a tablet): picked up and put down as on a phone, in the desktop layout", async () => {
+			salary();
+			await visit();
+			await arrange();
+			boxed(tile("buffer") as Element, BUFFER_BOX);
+			finger(card("buffer"), "pointerdown", 210, 110);
+			await holdOn();
+			expect(status()).toHaveTextContent(W.holding(W.titles.buffer));
+			finger(window, "pointermove", 310, 210);
+			finger(window, "pointerup", 310, 210);
+			expect(kept()?.desktop.order.map((i) => i.id)).toEqual(BUFFER_LAST);
+		});
+
+		it("a finger held on a tablet's corner handle changes the size, and what's said names the finger, not Escape (QA426-5)", async () => {
+			salary();
+			await visit();
+			await arrange();
+			boxed(tile("takehome") as Element, {
+				left: 200,
+				top: 0,
+				width: 200,
+				height: 100,
+			});
+			const handle = grid().querySelector('[data-resize-handle="takehome"]');
+			finger(handle as Element, "pointerdown", 390, 90);
+			await holdOn();
+			expect(status()).toHaveTextContent(W.holdResizing(W.titles.takehome));
+			expect(status()).not.toHaveTextContent("Escape");
+			finger(window, "pointermove", 300, 90);
+			expect(status()).toHaveTextContent(
+				W.where(W.titles.takehome, 1, 3, W.small),
+			);
+			finger(window, "pointerup", 300, 90);
+			expect(status()).toHaveTextContent(
+				`${W.resized(W.titles.takehome)} ${W.where(W.titles.takehome, 1, 3, W.small)}`,
+			);
+		});
+
+		it("on a phone, a tile held while focus is on an Add back (Hidden tiles lists no chips then): focus goes to the held tile's title, not the page (CR426-6)", async () => {
+			salary();
+			await visit(2);
+			phone();
+			await arrange();
+			boxed(tray(), { left: 0, top: -200, width: 200, height: 100 });
+			boxed(tile("networth") as Element, {
+				left: 100,
+				top: 400,
+				width: 100,
+				height: 100,
+			});
+			finger(card("networth"), "pointerdown", 110, 410);
+			await holdOn();
+			finger(window, "pointermove", 50, -150);
+			finger(window, "pointerup", 50, -150);
+			const addBack = within(tray()).getByRole("button", {
+				name: W.addBack(W.titles.networth),
+			});
+			await waitFor(() => expect(addBack).toHaveFocus());
+			boxed(tile("buffer") as Element, BUFFER_PHONE);
+			finger(card("buffer"), "pointerdown", 10, 310);
+			await holdOn();
+			expect(status()).toHaveTextContent(W.holding(W.titles.buffer));
+			expect(addBack).not.toBeInTheDocument();
+			expect(titleButton(W.titles.buffer)).toHaveFocus();
+			finger(window, "pointerup", 10, 310);
+		});
+
+		it("the touch help line shows where there's a touch screen, and not otherwise", async () => {
+			salary();
+			const coarse = vi.spyOn(window, "matchMedia");
+			coarse.mockImplementation(
+				(query: string) =>
+					({
+						matches: query === "(any-pointer: coarse)",
+						media: query,
+						onchange: null,
+						addEventListener: () => {},
+						removeEventListener: () => {},
+						addListener: () => {},
+						removeListener: () => {},
+						dispatchEvent: () => false,
+					}) as MediaQueryList,
+			);
+			const view = await visit(2);
+			phone();
+			await arrange();
+			expect(screen.getByText(W.holdHelp)).toBeInTheDocument();
+			// A hidden tile's chip shows it can be held.
+			view.unmount();
+			coarse.mockRestore();
+			await visit(2);
+			phone();
+			await arrange();
+			expect(screen.queryByText(W.holdHelp)).toBeNull();
+		});
+
+		it("on the desktop layout, a touch screen alone shows the touch help line, not the mouse's; with a mouse or trackpad too, both (QA426-7)", async () => {
+			salary();
+			const media = (fine: boolean) =>
+				vi.spyOn(window, "matchMedia").mockImplementation(
+					(query: string) =>
+						({
+							matches:
+								query === "(any-pointer: coarse)" ||
+								(fine && query === "(any-pointer: fine)"),
+							media: query,
+							onchange: null,
+							addEventListener: () => {},
+							removeEventListener: () => {},
+							addListener: () => {},
+							removeListener: () => {},
+							dispatchEvent: () => false,
+						}) as MediaQueryList,
+				);
+			let spy = media(false);
+			const view = await visit();
+			await arrange();
+			expect(screen.getByText(W.holdHelp)).toBeInTheDocument();
+			expect(screen.queryByText(W.dragHelp)).toBeNull();
+			view.unmount();
+			spy.mockRestore();
+			spy = media(true);
+			await visit();
+			await arrange();
+			expect(screen.getByText(W.holdHelp)).toBeInTheDocument();
+			expect(screen.getByText(W.dragHelp)).toBeInTheDocument();
+			spy.mockRestore();
 		});
 	});
 }

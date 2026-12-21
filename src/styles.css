@@ -649,6 +649,19 @@ h1[tabindex="-1"]:focus-visible {
 	overflow-anchor: none;
 }
 
+/*
+ * While Your map's tiles are arranged (#426, useTileDrag sets data-arranging on <html>): nothing runs
+ * off the page sideways. A tile held past the window's right edge, or a tile sliding to its place
+ * (Chromium counts a running slide), widened the page, and a phone's browser widens its layout to
+ * match: the page jumped about 110px and the bottom edge's auto-scroll went off screen (QA426-1).
+ * On #app, which is the window's width (<main> is narrower on wide screens, and a rule on html or
+ * body goes to the viewport, where it doesn't help). Clip, not hidden: it makes no scroll container,
+ * so Hidden tiles still sticks to the top.
+ */
+:root[data-arranging] #app {
+	overflow-x: clip;
+}
+
 /* A screen at least 37.5rem tall at the current text size: room for a sticky header (spec #13 §3). */
 @custom-variant tall (@media (min-height: 37.5rem));
 

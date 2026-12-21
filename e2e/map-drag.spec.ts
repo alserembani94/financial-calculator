@@ -3,7 +3,7 @@
 // Escape puts it back; the corner handle snaps to allowed sizes; Hidden tiles takes a tile and
 // gives it back; the others slide, unless motion is reduced (the device's or Petawang's Less
 // motion); a drag that crosses 840px stops with nothing changed; axe finds nothing mid-drag; no
-// drag on phone layouts (that's #426). Each result is said in English and Malay, and focus stays
+// mouse drag on phone layouts (a finger's press and hold is e2e/map-hold.spec.ts, #426). Each result is said in English and Malay, and focus stays
 // on the tile. The CSP (placement by style properties only) is checked on every test by the
 // fixture.
 
@@ -462,6 +462,9 @@ for (const prefix of ["", "/ms"] as const) {
 		// tiles (Malay, the tax tile) it can then cover the grid's top.
 		await page.mouse.move(g.x + 40, g.y + g.h / 2, { steps: 10 });
 		await expect(spot(page)).toBeVisible();
+		// On wider grids Hidden tiles sticks for a hidden tile dragged out too (#425; on phones it
+		// doesn't, #426).
+		await expect(tray).toHaveCSS("position", "sticky");
 		const tb2 = await tray.boundingBox();
 		await page.mouse.move((tb2?.x ?? 0) + 200, (tb2?.y ?? 0) + 20, {
 			steps: 10,
@@ -471,6 +474,19 @@ for (const prefix of ["", "/ms"] as const) {
 		await expect(status(page)).toHaveText(W.stillHidden(W.networth));
 		await expect(tile(page, "networth")).toHaveCount(0);
 		await expect(addBack).toBeFocused();
+		// On wider grids a tile dragged leaves Hidden tiles listing its chips (on phones it lists
+		// none while a tile is held, #426).
+		await tile(page, "buffer").evaluate((li) =>
+			li.scrollIntoView({ block: "center", behavior: "instant" }),
+		);
+		await settled(page);
+		const from3 = await pickUp(page, "buffer");
+		await page.mouse.move(from3.x + 10, from3.y + 10, { steps: 3 });
+		await expect(status(page)).toHaveText(W.dragging(W.buffer));
+		await expect(tray).toHaveCSS("position", "sticky");
+		await expect(chip).toBeVisible();
+		await page.keyboard.press("Escape");
+		await page.mouse.up();
 	});
 
 	test(`${prefix || "/en"}: a drag at 900px when the window narrows to 600px stops, said, nothing changed; letting go does nothing`, async ({
@@ -628,6 +644,37 @@ test("the browser taking the pointer mid-drag (pointercancel) puts the tile back
 	expect((await orders(page)).dom).toEqual(start.dom);
 });
 
+test("on a wide screen, a tile dragged into the side margin beside the page's column is still seen there: only the window's edge cuts it (QA426-1, RE426-3)", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1920, height: 1080 });
+	await seed(page);
+	await openArranging(page);
+	const column = await page
+		.locator("main")
+		.evaluate((main) => main.getBoundingClientRect().right);
+	// The column is narrower than the window here, so there's a margin to drag into.
+	expect(column).toBeLessThan(1920 - 200);
+	await tile(page, "tax").evaluate((li) =>
+		li.scrollIntoView({ block: "center", behavior: "instant" }),
+	);
+	const from = await pickUp(page, "tax");
+	await page.mouse.move(from.x + 40, from.y, { steps: 4 });
+	await page.mouse.move(1880, from.y, { steps: 12 });
+	await expect(spot(page)).toBeVisible();
+	// A point on the tile out in the margin is the tile's: nothing clips it at the column's edge.
+	const seen = await tile(page, "tax").evaluate((li, column) => {
+		const r = li.getBoundingClientRect();
+		const x = Math.min(r.right - 10, innerWidth - 10);
+		const hit = document.elementFromPoint(x, r.top + r.height / 2);
+		return { past: x > column, hit: hit !== null && li.contains(hit) };
+	}, column);
+	expect(seen).toEqual({ past: true, hit: true });
+	await page.keyboard.press("Escape");
+	await page.mouse.up();
+	expect(await kept(page)).toBeNull();
+});
+
 test("a wheel scroll mid-drag keeps the tile under the pointer (CR425-6)", async ({
 	page,
 }) => {
@@ -716,14 +763,15 @@ for (const [width, text] of [
 		expect(dom).toEqual(seen);
 	});
 
-test("phone width (390px): a mouse drag moves nothing and draws no drop spot (press-and-hold is #426)", async ({
+test("phone width (390px): a mouse drag moves nothing and draws no drop spot (a finger's press and hold is #426's, in map-hold.spec.ts)", async ({
 	page,
 }) => {
 	await page.setViewportSize({ width: 390, height: 900 });
 	await seed(page);
 	await openArranging(page);
 	await expect(grid(page)).toHaveAttribute("data-columns", "2");
-	await expect(page.locator("[data-hidden-chip]")).toHaveCount(0);
+	// No mouse help line here: a mouse doesn't drag on phones.
+	await expect(page.locator("[data-drag-help]")).toHaveCount(0);
 	const start = await orders(page);
 	const b = await box(tile(page, "buffer"));
 	await page.mouse.move(b.x + b.w / 2, b.y + b.h - 20);

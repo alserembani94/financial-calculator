@@ -28,6 +28,10 @@ mapDragCases({
 	small: "kecil",
 	dragging: (title) =>
 		`${title} diangkat. Lepaskan untuk meletakkannya, atau tekan Escape untuk mengembalikannya ke tempat asal.`,
+	holding: (title) =>
+		`${title} diangkat. Gerakkan jari untuk mengalihkannya, kemudian lepaskan untuk meletakkannya.`,
+	holdHelp:
+		"Pada skrin sentuh: tekan dan tahan petak untuk mengangkatnya, kemudian gerakkan jari untuk mengalihkannya, atau lepaskan di Petak tersembunyi untuk menyembunyikannya. Untuk memaparkannya semula, tekan dan tahan petak itu, kemudian seret keluar.",
 	dropped: (title) => `${title} diletakkan.`,
 	cancelled: (title) => `${title} dikembalikan ke tempat asalnya.`,
 	overHidden: (title) => `Lepaskan untuk menyembunyikan ${title}.`,
@@ -37,6 +41,8 @@ mapDragCases({
 	stillHidden: (title) => `${title} kekal tersembunyi.`,
 	resizing: (title) =>
 		`Menukar saiz ${title}. Lepaskan untuk mengekalkan saiz baharu, atau tekan Escape untuk mengembalikan saiz asalnya.`,
+	holdResizing: (title) =>
+		`Menukar saiz ${title}. Gerakkan jari untuk mengubah saiznya, kemudian lepaskan untuk mengekalkan saiz baharu.`,
 	resized: (title) => `Saiz ${title} ditukar.`,
 	dragStopped: (title) =>
 		`${title} dikembalikan ke tempat asalnya kerana susunan petak berubah mengikut lebar skrin.`,
