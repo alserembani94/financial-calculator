@@ -342,7 +342,7 @@ export interface Line {
 	 * latest statement. Whole sen, from `AMOUNT_MIN` to `AMOUNT_MAX`.
 	 */
 	amount: Sen;
-	/** The person's own name for it, such as "Myvi"; "" for none. */
+	/** The person's own name for it, such as "Everyday car"; "" for none. */
 	name: string;
 	/** The month it was entered or last edited, "2026-12": #223 counts from it. */
 	enteredIn: string;

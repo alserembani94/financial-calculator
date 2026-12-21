@@ -839,6 +839,29 @@ describe("zakat, a rebate counted once (#329, #297.3)", () => {
 		expect(self.refund).toBe(tp1.pcbYear - (tp1.taxAfter - 130_200));
 	});
 
+	it("says when zakat alone brings the tax to RM 0 (#439): at the tax before it or above, never below, unanswered or with no tax", () => {
+		// The single RM6,000 example's tax before zakat is RM2,451.50 (above).
+		const ofYear = (year: number) => ({
+			from: "commitments" as const,
+			monthly: 0,
+			byMonth: Array(12).fill(0),
+			year,
+		});
+		const covers = (year: number, zakatPaid?: "self" | "payroll") =>
+			workOut(withZakat, [], { zakat: ofYear(year), zakatPaid }).zakatCoversTax;
+		expect(covers(245_150, "self")).toBe(true);
+		expect(covers(245_151, "payroll")).toBe(true);
+		expect(covers(245_149, "self")).toBe(false);
+		expect(covers(245_150)).toBe(false);
+		expect(workOut(withZakat, []).zakatCoversTax).toBe(false);
+		// No tax before zakat: zakat isn't why it's RM 0.
+		const none = fromSalary(single(150_000), OPTIONS, 2026);
+		expect(
+			workOut(none, [], { zakat: ofYear(10_000), zakatPaid: "self" })
+				.zakatCoversTax,
+		).toBe(false);
+	});
+
 	it("floors: zakat above the tax brings it to 0, not below; zakat above PCB brings PCB to 0; the refund is never negative", () => {
 		// RM3,000 single: PCB RM13.33 a month. A RM500 zakat line a month is far above both.
 		const low = fromSalary(single(300_000), OPTIONS, 2026);

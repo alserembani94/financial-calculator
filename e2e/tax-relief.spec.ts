@@ -13,6 +13,8 @@
 // reload, and their stress pair. #332 adds a prefilled link: its salary and commitments with the
 // band, an answer to its line kept in the tab only, dropped on Discard and kept on Replace. #335
 // adds the whole page in one go by keyboard: an entry, a line answered, TP1, the year and a link.
+// #439 adds "From What you own": SSPN's "For your own child?" by keyboard, What you own's figure
+// counted in place of a typed SSPN entry, kept on reload, and the block gone for another year.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -27,6 +29,7 @@ import {
 	setTextSize,
 	sideways,
 	THEME_KEY,
+	WHAT_YOU_OWN_KEY,
 } from "./page";
 import { salaryLabels } from "./words";
 
@@ -2116,4 +2119,95 @@ for (const path of PATHS)
 		).toHaveCount(1);
 		await refundIs("0");
 		expect(offsite).toEqual([]);
+	});
+
+const OWN_WORDS = {
+	"/tax-relief": {
+		heading: "From What you own",
+		ownChild: "For your own child?",
+		yes: "Yes",
+		setAside:
+			"Kept, but not counted: What you own's figure counts for this relief.",
+		source: "From What you own: SSPN, RM 2,500.00",
+	},
+	"/ms/tax-relief": {
+		heading: "Daripada Harta anda",
+		ownChild: "Untuk anak anda sendiri?",
+		yes: "Ya",
+		setAside:
+			"Disimpan, tetapi tidak dikira: angka dalam Harta anda dikira bagi pelepasan ini.",
+		source: "Daripada Harta anda: SSPN, RM 2,500.00",
+	},
+} satisfies Record<Path, unknown>;
+
+for (const path of PATHS)
+	test(`${path}: From What you own: SSPN's own-child question by keyboard, its figure counted in place of a typed entry, kept on reload, gone for 2025 (#439)`, async ({
+		page,
+	}) => {
+		const W = OWN_WORDS[path];
+		await fixClock(page);
+		await seedSalary(page);
+		await seedTax(page, {
+			years: {
+				2026: {
+					entries: [{ id: 1, relief: "sspn", amount: 400_000, name: "Typed" }],
+				},
+			},
+		});
+		await page.addInitScript(
+			([key, value]) => {
+				if (!sessionStorage.getItem("own-seeded")) {
+					localStorage.setItem(key, value);
+					sessionStorage.setItem("own-seeded", "1");
+				}
+			},
+			[
+				WHAT_YOU_OWN_KEY,
+				JSON.stringify({
+					version: 5,
+					items: [
+						{
+							id: 1,
+							kind: "sspn",
+							name: "",
+							asAt: "2026-12",
+							value: 1_200_000,
+							paidThisYear: { year: 2026, amount: 300_000 },
+							takenOutThisYear: { year: 2026, amount: 50_000 },
+						},
+					],
+				}),
+			],
+		);
+		await page.goto(path);
+		const block = page.getByRole("region", { name: W.heading });
+		await expect(block).toBeVisible();
+		const entry = page.locator('li[data-relief="sspn"]');
+		await expect(entry).not.toContainText(W.setAside);
+		const before = Number(await refund(page));
+		const yes = block
+			.getByRole("radiogroup", { name: W.ownChild })
+			.getByRole("radio", { name: W.yes, exact: true });
+		await yes.focus();
+		await page.keyboard.press("Space");
+		await expect(yes).toBeChecked();
+		await expect(entry).toContainText(W.setAside);
+		// RM4,000 typed set aside, RM2,500 from What you own counted: a smaller refund.
+		await expect
+			.poll(async () => Number(await refund(page)))
+			.toBeLessThan(before);
+		const limits = norm330(
+			(await page.locator('[data-limit="sspn"]').innerText()).replaceAll(
+				"\u00a0",
+				" ",
+			),
+		);
+		expect(limits).toContain(W.source);
+		const after = await refund(page);
+		await page.reload();
+		await expect(yes).toBeChecked();
+		expect(await refund(page)).toBe(after);
+		expect((await stored(page)).sspnOwnChild).toBe("yes");
+		await pick(page, "2025", "radio");
+		await expect(block).toHaveCount(0);
 	});

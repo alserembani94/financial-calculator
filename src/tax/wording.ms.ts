@@ -4,6 +4,7 @@
 import { PCB_MINIMUM } from "#/breakdown";
 import { AMOUNT_MAX } from "#/commitments";
 import { formatRinggit, type Sen } from "#/design-system";
+import { NAME_MAX } from "#/site/device-list";
 import { formatDate, type Words } from "#/site/language";
 import type * as en from "./wording";
 
@@ -54,6 +55,9 @@ export const RESULT: Words<typeof en.RESULT> = {
 	taxAfter: "Cukai selepas pelepasan",
 	taxAfterNote: "Selepas pelepasan, derma dan rebat anda",
 	taxAfterNoteZakat: "Selepas pelepasan, derma dan rebat anda, termasuk zakat",
+	// Draf (#439).
+	zakatCoversTax:
+		"Zakat anda sudah mengurangkan cukai kepada RM\u00a00, jadi pelepasan tambahan tidak mengubah cukai selepas pelepasan.",
 	disabledInPcb:
 		"PCB di sini mengambil kira pelepasan orang kurang upaya, seperti dalam potongan gaji setelah majikan anda dimaklumkan. Jika majikan tidak dimaklumkan, PCB dalam slip gaji anda lebih tinggi, dan lebih banyak mungkin dikembalikan semasa anda mengisi borang cukai.",
 	estimate:
@@ -170,6 +174,9 @@ export const ENTRIES: Words<typeof en.ENTRIES> = {
 	notThisYear: (year) => `Bukan pelepasan bagi tahun ${year}`,
 	notThisYearNote: (year) =>
 		`Disimpan, tetapi tidak dikira bagi tahun ${year}.`,
+	// Draf (#439).
+	fromWhatYouOwn:
+		"Disimpan, tetapi tidak dikira: angka dalam Harta anda dikira bagi pelepasan ini.",
 };
 
 export const SHEET: Words<typeof en.SHEET> = {
@@ -179,7 +186,7 @@ export const SHEET: Words<typeof en.SHEET> = {
 	back: "Kembali ke senarai pelepasan",
 	amount: (year) => `Dibayar pada tahun ${year}`,
 	name: "Nama (pilihan)",
-	nameHint: 'Untuk rujukan anda sahaja, contohnya "Klinik gigi".',
+	nameHint: `Untuk rujukan anda sahaja, contohnya "Klinik gigi". Sehingga ${NAME_MAX} aksara.`,
 	limit: (cap) => `Had ${ringgit(cap)} setahun`,
 	fixed: (amount) => `Jumlah tetap ${ringgit(amount)} setahun`,
 	spouseNotApplied:
@@ -201,6 +208,9 @@ export const SHEET: Words<typeof en.SHEET> = {
 		`10% daripada ${formatRinggit(salaryYear)} ialah ${formatRinggit(cap)}`,
 	fromCommitments: (name) =>
 		`${name} anda daripada Komitmen sudah dikira di sini.`,
+	// Draf (#439).
+	fromWhatYouOwn:
+		"Angka dalam Harta anda sudah dikira bagi pelepasan ini. Entri di sini disimpan, tetapi tidak dikira.",
 	donationNoSalary: "Had 10% dikira setelah gaji anda disimpan.",
 	save: "Simpan",
 	saveChanges: "Simpan perubahan",
@@ -298,6 +308,10 @@ export const FROM_COMMITMENTS: Words<typeof en.FROM_COMMITMENTS> = {
 			`Anggaran: faedah lebih kurang ${formatRinggit(interest)} pada tahun ${year}, daripada baki terhutang, ansuran dan baki bulan dalam Komitmen. Penyata tahunan bank anda menunjukkan angka sebenar.`,
 		needed:
 			"Untuk mengira pelepasan ini, masukkan faedah daripada penyata tahunan bank anda, atau tambah baki terhutang dan baki bulan dalam Komitmen.",
+		// Draft (#437).
+		noEstimate: (monthly, months, owed) =>
+			`Tiada anggaran: ${formatRinggit(monthly)} sebulan selama ${months} bulan berjumlah ${formatRinggit(monthly * months)}, tidak melebihi baki ${formatRinggit(owed)} yang terhutang dalam Komitmen, jadi faedah tidak dapat dikira daripada angka ini. Masukkan faedah daripada penyata tahunan bank anda.`,
+		checkLink: "Semak butiran pinjaman dalam Komitmen",
 		neededEarlier: (year, thisYear) =>
 			`Untuk mengira pelepasan ini bagi tahun ${year}, masukkan faedah daripada penyata bank anda bagi tahun ${year}. Anggaran hanya dibuat bagi tahun ${thisYear}, daripada komitmen anda hari ini.`,
 		figureEstimate: (amount) => `Anggaran ${formatRinggit(amount)}`,
@@ -305,6 +319,28 @@ export const FROM_COMMITMENTS: Words<typeof en.FROM_COMMITMENTS> = {
 			"Bagi pinjaman bersama, had dibahagi antara peminjam mengikut bahagian faedah yang dibayar oleh setiap orang.",
 		link: "Tambah butiran pinjaman dalam Komitmen",
 	},
+};
+
+// Draf (#439).
+export const FROM_WHAT_YOU_OWN: Words<typeof en.FROM_WHAT_YOU_OWN> = {
+	heading: "Daripada Harta anda",
+	names: {
+		sspn: "SSPN",
+		prs: "PRS",
+		epfVoluntary: "Caruman sukarela KWSP",
+	},
+	yearFigure: (amount, year) => `${formatRinggit(amount)} pada tahun ${year}`,
+	sspnNet: (paidIn, takenOut) =>
+		`${formatRinggit(paidIn)} dibayar, tolak ${formatRinggit(takenOut)} yang dikeluarkan`,
+	ownChild: "Untuk anak anda sendiri?",
+	yes: "Ya",
+	no: "Tidak",
+	unanswered: "Tidak dikira sehingga anda memilih.",
+	notOwnChild:
+		"Tidak dikira: pelepasan SSPN hanya untuk simpanan bagi anak anda sendiri.",
+	withdrawnToZero:
+		"Tidak dikira: pengeluaran menjadikannya RM\u00a00. Pengeluaran untuk pengajian tinggi anak tidak mengurangkan pelepasan, jadi amaun SSPN yang anda isi di halaman ini dikira.",
+	change: { start: "Ubah", end: "di halaman Harta anda" },
 };
 
 export const LIMITS: Words<typeof en.LIMITS> = {
@@ -327,6 +363,9 @@ export const LIMITS: Words<typeof en.LIMITS> = {
 		`Daripada Komitmen: ${name}, ${formatRinggit(amount)}`,
 	commitmentsEstimate: (name, amount) =>
 		`Daripada Komitmen: ${name}, anggaran ${formatRinggit(amount)}`,
+	// Draf (#439).
+	whatYouOwn: (name, amount) =>
+		`Daripada Harta anda: ${name}, ${formatRinggit(amount)}`,
 	spilled: (amount) =>
 		`Daripada caruman sukarela KWSP, melebihi had pelepasan KWSP: ${formatRinggit(amount)}`,
 	empty:

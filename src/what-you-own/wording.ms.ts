@@ -4,9 +4,11 @@
 
 import { formatBasisPoints, formatRinggit } from "#/design-system";
 import { ASNB_FIXED_PRICE, PIDM_LIMIT } from "#/guides/savings-sources";
+import { SHOWN_TO } from "#/projection";
 import type { Span } from "#/projection/data";
 import { PROJECTION_MAX } from "#/projection/item";
 import { CLASS_B_ZAKAT_BP } from "#/projection/schemes";
+import { NAME_MAX } from "#/site/device-list";
 import {
 	formatDate,
 	formatMonth,
@@ -119,6 +121,9 @@ export const MEASURES: Words<typeof en.MEASURES> = {
 	// Draf (§22).
 	times: (tenths) => `${formatTenths(tenths)} kali`,
 	percent: (tenths) => `${formatTenths(tenths)}%`,
+	// Draf (#438). Bahasa Melayu tidak menukar kata nama mengikut bilangan: satu ayat untuk 1 dan lebih.
+	notShown: (count) =>
+		`Tidak dipaparkan kerana baki hutang bagi ${count} pinjaman belum dimasukkan.`,
 	householdsSource: `Isi rumah: Bank Negara Malaysia, ${FSR} (${formatDate(FSR_2025_H2.dated, "ms")}). Sebagai rujukan, bukan sasaran.`,
 	// Draf (§22).
 	householdsAsAt:
@@ -362,7 +367,7 @@ export const FORM: Words<typeof en.FORM> = {
 	// Draf (§17).
 	back: "Kembali ke senarai jenis harta",
 	name: "Nama (pilihan)",
-	nameHelp: "Apa-⁠apa yang membantu anda mengenalinya.",
+	nameHelp: `Apa-⁠apa yang membantu anda mengenalinya. Sehingga ${NAME_MAX} aksara.`,
 	value: "Nilai",
 	valueThing: "Harga jualannya hari ini",
 	valueThingHelp: "Anggaran anda sendiri.",
@@ -471,6 +476,20 @@ const senAUnit = (hundredths: number) =>
 /** Tahun-⁠tahun sesuatu julat, "2016 hingga 2025". */
 const yearsSpan = (years: Span) => `${years.from} hingga ${years.to}`;
 
+/** Unjuran dibundarkan kepada RM1,000: di bawah RM1,000, "kurang daripada RM 1,000" (CR438-1). Draf. */
+const about = (sen: number) =>
+	sen < SHOWN_TO
+		? `kurang daripada ${formatRinggit(SHOWN_TO, { whole: true })}`
+		: `kira-⁠kira ${formatRinggit(sen, { whole: true })}`;
+
+/** Julat yang dibundarkan: satu angka apabila kedua-⁠dua hujungnya sama (CR438-1). */
+const aboutRange = (low: number, high: number) =>
+	low === high
+		? about(low)
+		: low < SHOWN_TO
+			? `${about(low)} hingga ${about(high)}`
+			: `kira-⁠kira ${formatRinggit(low, { whole: true })} hingga ${formatRinggit(high, { whole: true })}`;
+
 /** Inflasi kepada satu tempat perpuluhan, "1.8%", seperti di Peta anda (CR316-5). */
 const inflationShown = (bp: number) =>
 	`${(Math.round(bp / 10) / 10).toFixed(1)}%`;
@@ -479,15 +498,15 @@ const inflationShown = (bp: number) =>
 export const PROJECTION: Words<typeof en.PROJECTION> = {
 	// Draf (§25).
 	atRange: (age, low, high, basis) =>
-		`Pada umur ${age}: kira-⁠kira ${formatRinggit(low)} hingga ${formatRinggit(high)} dalam nilai wang hari ini, berdasarkan ${basis}`,
+		`Pada umur ${age}: ${aboutRange(low, high)} dalam nilai wang hari ini, berdasarkan ${basis}`,
 	atOwn: (age, amount, rate) =>
-		`Pada umur ${age}: kira-⁠kira ${formatRinggit(amount)} dalam nilai wang hari ini, pada kadar anda ${formatBasisPoints(rate)} setahun`,
+		`Pada umur ${age}: ${about(amount)} dalam nilai wang hari ini, pada kadar anda ${formatBasisPoints(rate)} setahun`,
 	// Draf (§25).
 	atDeposit: (age, amount, rate) =>
-		`Pada umur ${age}: kira-⁠kira ${formatRinggit(amount)} dalam nilai wang hari ini, pada kadar deposit ${formatBasisPoints(rate)} setahun, dengan andaian deposit itu diperbaharui pada kadar yang sama`,
+		`Pada umur ${age}: ${about(amount)} dalam nilai wang hari ini, pada kadar deposit ${formatBasisPoints(rate)} setahun, dengan andaian deposit itu diperbaharui pada kadar yang sama`,
 	// Draf (§25).
 	beyond: (age) =>
-		`Pada umur ${age}: lebih daripada ${formatRinggit(PROJECTION_MAX)} dalam nilai wang hari ini, iaitu had kiraan halaman ini`,
+		`Pada umur ${age}: lebih daripada ${formatRinggit(PROJECTION_MAX, { whole: true })} dalam nilai wang hari ini, iaitu had kiraan halaman ini`,
 	// Draf (§25).
 	basis: (record, classB, years) =>
 		record === "epf"
@@ -524,6 +543,8 @@ export const PROJECTION: Words<typeof en.PROJECTION> = {
 	// Draf (§25).
 	epfNoSalary:
 		"Tiada gaji yang disimpan, jadi unjuran ini tidak mengambil kira caruman KWSP daripada gaji.",
+	// Draf (#438).
+	epfInvest: "Unit i\u2060-\u2060Invest tidak termasuk dalam unjuran ini.",
 	uses: (age) => `Unjuran menggunakan umur persaraan ${age}.`,
 	// Draf (§27).
 	changeAge: "Ubah umur persaraan di Simulator",

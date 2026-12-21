@@ -174,7 +174,7 @@ pageCases({
 	cancel: "Batal",
 	back: "Kembali ke senarai jenis harta",
 	name: "Nama (pilihan)",
-	nameHelp: "Apa-apa yang membantu anda mengenalinya.",
+	nameHelp: "Apa-apa yang membantu anda mengenalinya. Sehingga 40 aksara.",
 	value: "Nilai",
 	valueThing: "Harga jualannya hari ini",
 	valueThingHelp: "Anggaran anda sendiri.",
