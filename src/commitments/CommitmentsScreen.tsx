@@ -113,6 +113,7 @@ import {
 import { KIND_ICONS } from "./kind-icons";
 import { LearnMore } from "./LearnMore";
 import { DsrCard, NdiCard } from "./MeasureCards";
+import { removeNotes } from "./remove-notes";
 import {
 	cleanName,
 	NAME_MAX,
@@ -975,6 +976,7 @@ function Ended({
 			</span>
 			<InlineConfirm
 				question={FORM.removeConfirm(line.kind, line.name)}
+				notes={() => removeLines(FORM.removeGoes, line)}
 				yes={FORM.removeYes}
 				keep={FORM.removeKeep}
 				onYes={() => onRemove(line)}
@@ -1236,6 +1238,20 @@ function CommitmentForm({
 		flat && agreementMonths !== null ? monthsProblem(agreementMonths) : null;
 	const monthsLeftProblem =
 		hasDetails && monthsLeft !== null ? monthsProblem(monthsLeft) : null;
+	// Both months given: what's left of the agreement can't be more than the whole of it (#437).
+	// Months left's own range error comes first, in `monthsLeftError`.
+	const overAgreement =
+		flat &&
+		termProblem === null &&
+		monthsLeft !== null &&
+		agreementMonths !== null &&
+		monthsLeft > agreementMonths;
+	const monthsLeftError =
+		monthsLeftProblem !== null
+			? FORM.errors.monthsLeft
+			: overAgreement
+				? FORM.errors.monthsOverAgreement(agreementMonths)
+				: null;
 	const owedWrong = hasDetails && owed !== null ? owedProblem(owed) : null;
 	// About how much a flat rate is a year on the balance, once the rate and its months are given.
 	const onBalance =
@@ -1249,6 +1265,21 @@ function CommitmentForm({
 	// Both a monthly amount and an amount still owed: the monthly one is counted.
 	const bothGiven =
 		owed !== null && owedWrong === null ? FORM.details.bothGiven : "";
+	// More owed than the monthly amount pays in the months left (#437): a note, never a block, as a
+	// balloon, step-up or interest-only loan can show this. Each figure only once it can be saved.
+	const monthly =
+		hasDetails && amount !== null && problem === null
+			? monthlyAmount({ kind, amount, often })
+			: null;
+	const owedOver =
+		monthly !== null &&
+		owed !== null &&
+		owedWrong === null &&
+		monthsLeft !== null &&
+		monthsLeftProblem === null &&
+		owed > monthly * monthsLeft
+			? FORM.details.owedOverPayments(monthly, monthsLeft, owed)
+			: "";
 	const hint = (FORM.hint as Partial<Record<Kind, string>>)[kind];
 	// What a payment that isn't monthly counts a month, as it's typed: a BNPL plan's with its
 	// payments left, once they can be saved (#446).
@@ -1283,7 +1314,7 @@ function CommitmentForm({
 				[leftProblem, PAYMENTS_LEFT_ID],
 				[rateProblem, FLAT_RATE_ID],
 				[termProblem, AGREEMENT_MONTHS_ID],
-				[monthsLeftProblem, MONTHS_LEFT_ID],
+				[monthsLeftError, MONTHS_LEFT_ID],
 				[owedWrong, OWED_ID],
 			] satisfies [string | null, string][]
 		).flatMap(([wrong, id]) => (wrong === null ? [] : [id]));
@@ -1308,8 +1339,7 @@ function CommitmentForm({
 			const [first] = toFix;
 			// A detail to fix opens the details, if they were closed, so its error shows even when an
 			// earlier field takes focus (QA222-1). Focus goes to the first, after they've opened.
-			if (monthsLeftProblem !== null || owedWrong !== null)
-				setDetailsOpen(true);
+			if (monthsLeftError !== null || owedWrong !== null) setDetailsOpen(true);
 			if (first === MONTHS_LEFT_ID || first === OWED_ID)
 				requestAnimationFrame(() => document.getElementById(first)?.focus());
 			else document.getElementById(first)?.focus();
@@ -1468,12 +1498,8 @@ function CommitmentForm({
 								defaultValue={monthsLeft ?? undefined}
 								onLiveChange={setMonthsLeft}
 								onChange={(n) => setMonthsLeft(Number.isNaN(n) ? null : n)}
-								isInvalid={tried && monthsLeftProblem !== null}
-								errorMessage={
-									monthsLeftProblem === null
-										? undefined
-										: FORM.errors.monthsLeft
-								}
+								isInvalid={tried && monthsLeftError !== null}
+								errorMessage={monthsLeftError ?? undefined}
 								className="max-w-sm"
 							/>
 							<div className="flex flex-col">
@@ -1497,6 +1523,13 @@ function CommitmentForm({
 									data-note="both-given"
 								>
 									{bothGiven}
+								</p>
+								<p
+									aria-live="polite"
+									className="mt-2 text-small text-content-secondary empty:mt-0"
+									data-note="owed-over"
+								>
+									{owedOver}
 								</p>
 							</div>
 							<RadioGroup
@@ -1539,7 +1572,7 @@ function CommitmentForm({
 			<TextField
 				id={NAME_ID}
 				label={FORM.name}
-				description={FORM.nameHint}
+				description={FORM.nameHint[kind]}
 				value={name}
 				// Leading spaces don't count towards the limit, typed or pasted (QA218-2).
 				onChange={(typed) => setName(typed.trimStart().slice(0, NAME_MAX))}
@@ -1711,6 +1744,24 @@ function InterestChoice({
 	);
 }
 
+/**
+ * Under a line's "Remove {line}?", read as it opens (#437): its Tax relief answer goes with it, and
+ * the item on What you own it's linked to stays, unlinked. Only the parts that apply.
+ */
+function removeLines(
+	words: {
+		tax: string;
+		own: (kind: "property" | "vehicle", name: string) => string;
+	},
+	line: Line,
+): string[] {
+	const { tax, own } = removeNotes(line);
+	return [
+		...(tax ? [words.tax] : []),
+		...(own ? [words.own(own.kind, own.name)] : []),
+	];
+}
+
 /** "Remove this commitment", then the inline question with Remove and Keep. */
 function RemoveLine({
 	line,
@@ -1724,6 +1775,7 @@ function RemoveLine({
 		<div className="border-t border-line-neutral pt-4">
 			<InlineConfirm
 				question={FORM.removeConfirm(line.kind, line.name)}
+				notes={() => removeLines(FORM.removeGoes, line)}
 				yes={FORM.removeYes}
 				keep={FORM.removeKeep}
 				onYes={() => onRemove(line)}

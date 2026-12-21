@@ -36,8 +36,12 @@ import {
 import {
 	keepLinePartsMatching,
 	type LineParts,
+	loadTax,
 	NO_LINE_PARTS,
 	saveLineParts,
+	saveTax,
+	withSspnOwnChild,
+	type YesNo,
 } from "#/tax/storage";
 import { accountsAt, epfTotal, thisDay } from "#/what-you-own/epf";
 import { syncWithSalary } from "#/what-you-own/epf-store";
@@ -201,6 +205,16 @@ export function editUnsavedCommitments(lines: readonly Line[]) {
 export function editUnsavedTax(parts: LineParts) {
 	const unsaved = readUnsaved();
 	if (unsaved?.commitments) keepUnsaved({ ...unsaved, tax: parts });
+}
+
+/**
+ * Changes Tax relief's SSPN "For your own child?" while the link's What you own part shows
+ * (CR439-4): it stays in the tab, with that part, until Save or Discard. Nothing if the tab has no
+ * What you own part from a link.
+ */
+export function editUnsavedOwnChild(answer: YesNo) {
+	const unsaved = readUnsaved();
+	if (unsaved?.own) keepUnsaved({ ...unsaved, ownChild: answer });
 }
 
 /**
@@ -417,6 +431,9 @@ export function saveUnsaved() {
 	// What you own's part (#320) after the details: its EPF item is the newest figure, written
 	// through over the one the details just saved.
 	if (unsaved?.own) saveOwnFromLink(unsaved.own);
+	// Tax relief's SSPN answer given with that part (CR439-4).
+	if (unsaved?.own && unsaved.ownChild)
+		saveTax(withSspnOwnChild(loadTax().record, unsaved.ownChild));
 	if (unsaved?.commitments) {
 		// The link's lines are numbered from 1 in the tab; saved, they take ids never given on this
 		// device, so an answer kept about a replaced line (Tax relief's "Counts as") never passes

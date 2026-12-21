@@ -16,6 +16,7 @@ supplyReactAriaStrings("ms", siteMs.REACT_ARIA);
 measuresCases({
 	path: "/ms/what-you-own",
 	salaryPath: "/ms/salary",
+	commitmentsPath: "/ms/commitments",
 	heroLeft: "Baki bulan ini selepas simpanan dan pelaburan",
 	heading: "Berbanding komitmen anda",
 	monthsLabel: "Komitmen yang boleh ditampung",
@@ -33,6 +34,9 @@ measuresCases({
 		"Isi rumah: Bank Negara Malaysia, Tinjauan Kestabilan Kewangan, separuh kedua tahun 2025 (31 Mac 2026). Sebagai rujukan, bukan sasaran.",
 	householdsAsAt:
 		"Angka isi rumah ialah kedudukan pada akhir 2025. Ini data awalan yang mungkin disemak semula oleh BNM.",
+	notShown: (count) =>
+		`Tidak dipaparkan kerana baki hutang bagi ${count} pinjaman belum dimasukkan.`,
+	addOn: () => "Tambah di Komitmen",
 	sourceNote:
 		"Sumber: BNM, Tinjauan Kestabilan Kewangan, separuh kedua tahun 2025, Tambahan, Jadual A.1 (dibuka dalam tab baharu) . Disemak 12 Disember 2026.",
 	takeHome: "Gaji bersih",

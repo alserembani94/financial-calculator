@@ -96,6 +96,17 @@ async function pick(user: ReturnType<typeof userEvent.setup>, kind: string) {
 	return sheet();
 }
 
+/** Each kind's name example (#437), by the kind's Malay name on the picker. */
+const NAME_EXAMPLES: Record<string, string> = {
+	"Pinjaman rumah": "Rumah keluarga",
+	"Kad kredit": "Kad barang dapur",
+	"PTPTN atau pinjaman pendidikan": "Pinjaman ijazah",
+	"Beli sekarang, bayar kemudian": "Telefon baharu",
+	"Pinjaman lain": "Pinjaman koperasi",
+	Sewa: "Bilik dekat tempat kerja",
+	"Bayaran tetap lain": "Yuran gim",
+};
+
 describe("Commitments in Malay (#218)", () => {
 	it("the page: title, h1, intro, privacy line, empty state and the header's Komitmen", async () => {
 		const { container } = await visit();
@@ -197,7 +208,7 @@ describe("Commitments in Malay (#218)", () => {
 		expect(
 			within(form).getByRole("textbox", { name: "Nama (pilihan)" }),
 		).toHaveAccessibleDescription(
-			'Untuk rujukan anda sahaja, contohnya "Myvi".',
+			`Untuk rujukan anda sahaja, contohnya "${NAME_EXAMPLES[kind]}". Sehingga 40 aksara.`,
 		);
 		expect(
 			within(form).getByRole("button", { name: "Kembali ke jenis komitmen" }),
