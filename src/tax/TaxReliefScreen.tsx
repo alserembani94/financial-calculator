@@ -9,6 +9,9 @@ import {
 	Radio,
 	RadioGroup,
 	ResultFigure,
+	TwoColumnResult,
+	twoColumnPage,
+	useKeepFocusAcrossLayout,
 	Wordmark,
 } from "#/design-system";
 import { LG_QUERY, useMediaQuery } from "#/design-system/lib/useMediaQuery";
@@ -85,6 +88,9 @@ const FOCUS_FALLBACKS = [ADD_ID, FULL_ID] as const;
 /** "How tax relief works" (#334), linked from the page's top (copy §2 `page.toGuide`, PM334-4). */
 const GUIDE = sitePath("reliefs");
 const GUIDE_LINK_ID = "tax-relief-to-guide";
+
+/** The page's places in one column or two (`twoColumnPage`). */
+const columns = twoColumnPage();
 
 /**
  * Tax relief (spec #305, #326, #327): the possible refund when the person files, from their saved
@@ -171,6 +177,10 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 	const [sheet, setSheet] = useState<Sheet>({ at: "closed" });
 	// Limits used: under the result from `lg`, after the list on phones.
 	const wide = useMediaQuery(LG_QUERY);
+	// The result moves between the columns as the page crosses `lg` (a window resized, text
+	// zoomed): its focus and its open working-out are kept through the move (CR418-1).
+	useKeepFocusAcrossLayout(wide);
+	const [workingOpen, setWorkingOpen] = useState(false);
 	// Where focus goes once the sheet has closed, when what opened it is gone or has moved: a
 	// removed entry's row (Add), an edited entry's button, or the message once the list is full.
 	const setFocusTo = useFocusAfterClose(sheet.at === "closed", FOCUS_FALLBACKS);
@@ -271,6 +281,107 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 			hasSalary={salary !== null}
 		/>
 	);
+	const top = (
+		<div className="flex max-w-reading flex-col gap-2">
+			<h1 className="hyphens-auto font-display text-title-lg wrap-break-word">
+				{PAGE.heading}
+			</h1>
+			<p className="text-body text-content-secondary">{PAGE.intro}</p>
+			<p className="text-body text-content-secondary">{PAGE.onlyWorking}</p>
+			<p className="text-small text-content-secondary">{PAGE.privacy}</p>
+			<p>
+				<Link
+					id={GUIDE_LINK_ID}
+					href={href(GUIDE)}
+					className="min-h-11 items-center"
+				>
+					{PAGE.toGuide}
+				</Link>
+			</p>
+		</div>
+	);
+	const shownResult = figures ? (
+		<Result
+			figures={figures}
+			year={year}
+			fromLink={shown.unsaved !== null}
+			workingOpen={workingOpen}
+			onWorkingOpen={setWorkingOpen}
+		/>
+	) : (
+		<NoSalary />
+	);
+	const inputs = (
+		<>
+			<YearChoice
+				year={year}
+				onYear={chooseYear}
+				filing={opening.filing}
+				calendarYear={today.getFullYear()}
+			/>
+			{figures ? <Counted counted={figures.counted} /> : null}
+			{figures ? (
+				<Tp1Choice tp1={answers.tp1 ?? null} onTp1={(tp1) => answer({ tp1 })} />
+			) : null}
+			{figures?.zakat ? (
+				<ZakatChoice
+					figures={figures}
+					onPaid={(paid) => answer({ zakat: paid })}
+				/>
+			) : null}
+			<FromCommitments
+				year={year}
+				earlier={earlier}
+				thisYear={today.getFullYear()}
+				lines={lines}
+				asked={asked}
+				zakatQuestion={figures?.zakat ? ZAKAT.question : null}
+				fromLink={fromLink}
+				setAside={setAside}
+				onAnswer={(line, choice, price) =>
+					storeLines(
+						withAnswer(
+							lineRecord,
+							line,
+							choice.relief ?? "none",
+							choice.donation,
+							price,
+						),
+					)
+				}
+				onOverride={(line, amount) =>
+					storeLines(withOverride(lineRecord, year, line, amount))
+				}
+				onStatement={(line, amount) =>
+					storeLines(withStatement(lineRecord, year, line, amount))
+				}
+			/>
+			<FromWhatYouOwn
+				year={year}
+				rows={own}
+				ownChild={ownChild}
+				onOwnChild={answerOwnChild}
+			/>
+			<PaidInYear
+				year={year}
+				entries={entries}
+				setAside={setAside}
+				blocked={blocked}
+				notApplied={limits.flatMap((l) => (l.notApplied ? [l.relief] : []))}
+				onAdd={() => setSheet({ at: "pick" })}
+				onEdit={(entry) =>
+					setSheet({ at: "form", relief: entry.relief, entry })
+				}
+			/>
+		</>
+	);
+	const rest = (
+		<>
+			<GoodToKnow />
+			<Sources zakat={figures?.zakat != null} />
+		</>
+	);
+
 	return (
 		<div className="flex min-h-full flex-col">
 			{/* Read again after Discard, so its Add / Edit details follows the page (PM183-2). */}
@@ -301,110 +412,37 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 					if (year === linkYear) setYear(chosenYear() ?? opening.year);
 				}}
 			/>
-			{/* From `lg`, the top and the result share the first rows and the left column runs under
-			    the top, as on Commitments, so the left column stays right under the top however tall
-			    the result card; Limits used starts right under the result, and the left column's row
-			    grows, not the top's. */}
-			<main className="mx-auto flex w-full page-width flex-col gap-6 px-(--gutter-page) py-6 lg:grid lg:grid-cols-5 lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-8">
-				<div className="flex max-w-reading flex-col gap-2 lg:col-span-3 lg:row-start-1">
-					<h1 className="hyphens-auto font-display text-title-lg wrap-break-word">
-						{PAGE.heading}
-					</h1>
-					<p className="text-body text-content-secondary">{PAGE.intro}</p>
-					<p className="text-body text-content-secondary">{PAGE.onlyWorking}</p>
-					<p className="text-small text-content-secondary">{PAGE.privacy}</p>
-					<p>
-						<Link
-							id={GUIDE_LINK_ID}
-							href={href(GUIDE)}
-							className="min-h-11 items-center"
-						>
-							{PAGE.toGuide}
-						</Link>
-					</p>
-				</div>
-				<div className="lg:col-span-2 lg:col-start-4 lg:row-span-2 lg:row-start-1">
-					{figures ? (
-						<Result
-							figures={figures}
-							year={year}
-							fromLink={shown.unsaved !== null}
-						/>
-					) : (
-						<NoSalary />
-					)}
-				</div>
-				<div className="flex flex-col gap-6 lg:col-span-3 lg:col-start-1 lg:row-span-2 lg:row-start-2">
-					<YearChoice
-						year={year}
-						onYear={chooseYear}
-						filing={opening.filing}
-						calendarYear={today.getFullYear()}
-					/>
-					{figures ? <Counted counted={figures.counted} /> : null}
-					{figures ? (
-						<Tp1Choice
-							tp1={answers.tp1 ?? null}
-							onTp1={(tp1) => answer({ tp1 })}
-						/>
-					) : null}
-					{figures?.zakat ? (
-						<ZakatChoice
-							figures={figures}
-							onPaid={(paid) => answer({ zakat: paid })}
-						/>
-					) : null}
-					<FromCommitments
-						year={year}
-						earlier={earlier}
-						thisYear={today.getFullYear()}
-						lines={lines}
-						asked={asked}
-						zakatQuestion={figures?.zakat ? ZAKAT.question : null}
-						fromLink={fromLink}
-						setAside={setAside}
-						onAnswer={(line, choice, price) =>
-							storeLines(
-								withAnswer(
-									lineRecord,
-									line,
-									choice.relief ?? "none",
-									choice.donation,
-									price,
-								),
-							)
-						}
-						onOverride={(line, amount) =>
-							storeLines(withOverride(lineRecord, year, line, amount))
-						}
-						onStatement={(line, amount) =>
-							storeLines(withStatement(lineRecord, year, line, amount))
-						}
-					/>
-					<FromWhatYouOwn
-						year={year}
-						rows={own}
-						ownChild={ownChild}
-						onOwnChild={answerOwnChild}
-					/>
-					<PaidInYear
-						year={year}
-						entries={entries}
-						setAside={setAside}
-						blocked={blocked}
-						notApplied={limits.flatMap((l) => (l.notApplied ? [l.relief] : []))}
-						onAdd={() => setSheet({ at: "pick" })}
-						onEdit={(entry) =>
-							setSheet({ at: "form", relief: entry.relief, entry })
-						}
-					/>
-					{wide ? null : limitsCard}
-					<GoodToKnow />
-					<Sources zakat={figures?.zakat != null} />
+			{/* Below `lg`, one column: the top, the result, the questions and what's paid, Limits used,
+			    then good to know and the sources. From `lg`, two columns (spec #415, "Wider layout"):
+			    the top and the questions on the left; the result with Limits used on the right, in the
+			    column that stays in view while it fits; good to know and the sources under the
+			    questions. Reading order follows the columns there. */}
+			<main
+				className={columns.root({
+					className: "mx-auto w-full page-width px-(--gutter-page) py-6",
+				})}
+			>
+				{/* The questions keep their place in the tree at every width, so crossing `lg` (a
+				    window resized, text zoomed) keeps what's open and focused in them; the result,
+				    Limits used and the rest move. */}
+				<div data-column="inputs" className={columns.inputs()}>
+					{top}
+					{wide ? null : shownResult}
+					<div className="flex flex-col gap-6">
+						{inputs}
+						{wide ? null : limitsCard}
+						{wide ? null : rest}
+					</div>
 				</div>
 				{wide ? (
-					<div className="flex flex-col gap-6 lg:col-span-2 lg:col-start-4 lg:row-start-3">
+					<TwoColumnResult>
+						{shownResult}
 						{limitsCard}
+					</TwoColumnResult>
+				) : null}
+				{wide ? (
+					<div data-column="more" className={columns.more()}>
+						{rest}
 					</div>
 				) : null}
 			</main>
@@ -504,11 +542,16 @@ function Result({
 	figures,
 	year,
 	fromLink,
+	workingOpen,
+	onWorkingOpen,
 }: {
 	figures: TaxYear;
 	year: Year;
 	/** The salary is a prefilled link's, unsaved (#332): the lines naming it say so (PM332-1). */
 	fromLink: boolean;
+	/** "How this is worked out" is open: the page's, so it stays open as the result moves. */
+	workingOpen: boolean;
+	onWorkingOpen: (open: boolean) => void;
 }) {
 	const { RESULT } = useWords(TAX_WORDS);
 	const { pcbYear, taxAfter, refund, tp1, zakat } = figures;
@@ -568,7 +611,12 @@ function Result({
 							</p>
 						) : null}
 					</div>
-					<Working figures={figures} year={year} />
+					<Working
+						figures={figures}
+						year={year}
+						open={workingOpen}
+						onOpen={onWorkingOpen}
+					/>
 					<p>{RESULT.payslipGap}</p>
 					<p>{RESULT.mayOwe}</p>
 					<p>{RESULT.takeHome}</p>
@@ -590,7 +638,17 @@ function Result({
  * above it, when even the amount alone is wider than the card (a large salary at 200% text on a
  * 320px phone). `AmountRow` itself isn't used: its quiet "RM" is too faint on the result card.
  */
-function Working({ figures, year }: { figures: TaxYear; year: Year }) {
+function Working({
+	figures,
+	year,
+	open,
+	onOpen,
+}: {
+	figures: TaxYear;
+	year: Year;
+	open: boolean;
+	onOpen: (open: boolean) => void;
+}) {
 	const { WORKING } = useWords(TAX_WORDS);
 	const w = figures.working;
 	const rows: [string, Sen, string][] = [
@@ -606,7 +664,12 @@ function Working({ figures, year }: { figures: TaxYear; year: Year }) {
 		[WORKING.refund, figures.refund, "working-refund"],
 	];
 	return (
-		<Disclosure title={WORKING.title} level={3}>
+		<Disclosure
+			title={WORKING.title}
+			level={3}
+			isExpanded={open}
+			onExpandedChange={onOpen}
+		>
 			<ul
 				className="divide-y divide-line-neutral text-content-primary"
 				data-working=""
