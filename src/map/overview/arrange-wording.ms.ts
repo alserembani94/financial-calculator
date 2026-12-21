@@ -14,7 +14,7 @@ export const ARRANGE: Words<typeof en.ARRANGE> = {
 	dragHelp:
 		"Dengan tetikus: seret petak untuk mengalihkannya, seret sudutnya untuk menukar saiz, atau seret ke Petak tersembunyi untuk menyembunyikannya. Seret petak itu keluar semula untuk memaparkannya.",
 	holdHelp:
-		"Pada skrin sentuh: tekan dan tahan petak untuk mengangkatnya, kemudian gerakkan jari anda untuk mengalihkannya, atau lepaskan di atas Petak tersembunyi untuk menyembunyikannya. Tekan dan tahan petak tersembunyi, kemudian seret keluar untuk memaparkannya semula.",
+		"Pada skrin sentuh: tekan dan tahan petak untuk mengangkatnya, kemudian gerakkan jari untuk mengalihkannya, atau lepaskan di Petak tersembunyi untuk menyembunyikannya. Untuk memaparkannya semula, tekan dan tahan petak itu, kemudian seret keluar.",
 };
 
 export const DRAG: Words<typeof en.DRAG> = {
@@ -68,7 +68,7 @@ export const SAID: Words<typeof en.SAID> = {
 	dragging: (title: string) =>
 		`${title} diangkat. Lepaskan untuk meletakkannya, atau tekan Escape untuk mengembalikannya ke tempat asal.`,
 	holding: (title: string) =>
-		`${title} diangkat. Gerakkan jari anda untuk mengalihkannya, kemudian lepaskan untuk meletakkannya.`,
+		`${title} diangkat. Gerakkan jari untuk mengalihkannya, kemudian lepaskan untuk meletakkannya.`,
 	overHidden: (title: string) => `Lepaskan untuk menyembunyikan ${title}.`,
 	stillHidden: (title: string) => `${title} kekal tersembunyi.`,
 	resizing: (title: string) =>

@@ -49,9 +49,9 @@ const WORDS = {
 	"/ms": {
 		start: "Susun petak",
 		holdHelp:
-			"Pada skrin sentuh: tekan dan tahan petak untuk mengangkatnya, kemudian gerakkan jari anda untuk mengalihkannya, atau lepaskan di atas Petak tersembunyi untuk menyembunyikannya. Tekan dan tahan petak tersembunyi, kemudian seret keluar untuk memaparkannya semula.",
+			"Pada skrin sentuh: tekan dan tahan petak untuk mengangkatnya, kemudian gerakkan jari untuk mengalihkannya, atau lepaskan di Petak tersembunyi untuk menyembunyikannya. Untuk memaparkannya semula, tekan dan tahan petak itu, kemudian seret keluar.",
 		holding: (t: string) =>
-			`${t} diangkat. Gerakkan jari anda untuk mengalihkannya, kemudian lepaskan untuk meletakkannya.`,
+			`${t} diangkat. Gerakkan jari untuk mengalihkannya, kemudian lepaskan untuk meletakkannya.`,
 		dropped: (t: string) => `${t} diletakkan.`,
 		where: (t: string, r: number, c: number, s: string) =>
 			`${t}, baris ${r} lajur ${c}, saiz ${s}.`,
@@ -581,6 +581,80 @@ for (const s of SETUPS)
 			).toBe(true);
 		});
 	});
+
+test.describe("a phone (390px) with hidden tiles", () => {
+	test.use({ ...PHONE, viewport: { width: 390, height: 844 } });
+	test("a drag the browser takes (pointercancel) is put back without the grid jumping as Hidden tiles lists its chips again (CR426-4)", async ({
+		page,
+	}) => {
+		await seed(page, {
+			version: 1,
+			desktop: { order: [], hidden: [] },
+			phone: {
+				order: [
+					{ id: "left", w: 2, h: 2 },
+					{ id: "takehome", w: 2, h: 1 },
+					{ id: "buffer", w: 1, h: 1 },
+					{ id: "retire", w: 1, h: 1 },
+					{ id: "owe", w: 1, h: 1 },
+				],
+				hidden: ["networth", "tax"],
+			},
+		});
+		await openArranging(page);
+		const finger = await Finger.on(page);
+		const { at } = await bodyOf(page, "buffer");
+		const before = await box(tile(page, "takehome"));
+		await finger.hold(at.x, at.y);
+		await finger.move(at.x + 20, at.y + 20, 4);
+		await settled(page);
+		await page.evaluate(() =>
+			window.dispatchEvent(new PointerEvent("pointercancel")),
+		);
+		await expect(status(page)).toHaveText(
+			WORDS[""].cancelled(WORDS[""].buffer),
+		);
+		await expect(page.locator('[data-hidden-chip="networth"]')).toBeVisible();
+		await settled(page);
+		expect(
+			Math.abs((await box(tile(page, "takehome"))).y - before.y),
+		).toBeLessThanOrEqual(1);
+		await finger.up();
+	});
+
+	test("a second finger on another tile while the first waits for its hold picks nothing up (CR426-2)", async ({
+		page,
+	}) => {
+		await seed(page);
+		await openArranging(page);
+		const cdp = await page.context().newCDPSession(page);
+		const { at: a } = await bodyOf(page, "buffer");
+		const o = await box(tile(page, "owe"));
+		const b = { x: o.x + 24, y: o.y + 40 };
+		const touch = (
+			type: "touchStart" | "touchEnd",
+			points: { x: number; y: number }[],
+		) =>
+			cdp.send("Input.dispatchTouchEvent", {
+				type,
+				touchPoints: points.map((p, id) => ({
+					...p,
+					id,
+					radiusX: 8,
+					radiusY: 8,
+				})),
+			});
+		await touch("touchStart", [a]);
+		await page.waitForTimeout(400);
+		await touch("touchStart", [a, b]);
+		// Past the first finger's half second, short of the second's.
+		await page.waitForTimeout(250);
+		await expect(status(page)).toHaveText("");
+		await expect(page.locator("html")).not.toHaveAttribute("data-tile-drag");
+		await touch("touchEnd", []);
+		expect(await kept(page)).toBeNull();
+	});
+});
 
 const AXE = readFileSync(
 	join(import.meta.dirname, "../node_modules/axe-core/axe.min.js"),

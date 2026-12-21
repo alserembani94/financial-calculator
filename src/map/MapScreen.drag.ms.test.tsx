@@ -29,9 +29,9 @@ mapDragCases({
 	dragging: (title) =>
 		`${title} diangkat. Lepaskan untuk meletakkannya, atau tekan Escape untuk mengembalikannya ke tempat asal.`,
 	holding: (title) =>
-		`${title} diangkat. Gerakkan jari anda untuk mengalihkannya, kemudian lepaskan untuk meletakkannya.`,
+		`${title} diangkat. Gerakkan jari untuk mengalihkannya, kemudian lepaskan untuk meletakkannya.`,
 	holdHelp:
-		"Pada skrin sentuh: tekan dan tahan petak untuk mengangkatnya, kemudian gerakkan jari anda untuk mengalihkannya, atau lepaskan di atas Petak tersembunyi untuk menyembunyikannya. Tekan dan tahan petak tersembunyi, kemudian seret keluar untuk memaparkannya semula.",
+		"Pada skrin sentuh: tekan dan tahan petak untuk mengangkatnya, kemudian gerakkan jari untuk mengalihkannya, atau lepaskan di Petak tersembunyi untuk menyembunyikannya. Untuk memaparkannya semula, tekan dan tahan petak itu, kemudian seret keluar.",
 	dropped: (title) => `${title} diletakkan.`,
 	cancelled: (title) => `${title} dikembalikan ke tempat asalnya.`,
 	overHidden: (title) => `Lepaskan untuk menyembunyikan ${title}.`,

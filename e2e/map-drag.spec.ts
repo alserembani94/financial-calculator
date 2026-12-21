@@ -462,6 +462,9 @@ for (const prefix of ["", "/ms"] as const) {
 		// tiles (Malay, the tax tile) it can then cover the grid's top.
 		await page.mouse.move(g.x + 40, g.y + g.h / 2, { steps: 10 });
 		await expect(spot(page)).toBeVisible();
+		// On wider grids Hidden tiles sticks for a hidden tile dragged out too (#425; on phones it
+		// doesn't, #426).
+		await expect(tray).toHaveCSS("position", "sticky");
 		const tb2 = await tray.boundingBox();
 		await page.mouse.move((tb2?.x ?? 0) + 200, (tb2?.y ?? 0) + 20, {
 			steps: 10,
@@ -471,6 +474,19 @@ for (const prefix of ["", "/ms"] as const) {
 		await expect(status(page)).toHaveText(W.stillHidden(W.networth));
 		await expect(tile(page, "networth")).toHaveCount(0);
 		await expect(addBack).toBeFocused();
+		// On wider grids a tile dragged leaves Hidden tiles listing its chips (on phones it lists
+		// none while a tile is held, #426).
+		await tile(page, "buffer").evaluate((li) =>
+			li.scrollIntoView({ block: "center", behavior: "instant" }),
+		);
+		await settled(page);
+		const from3 = await pickUp(page, "buffer");
+		await page.mouse.move(from3.x + 10, from3.y + 10, { steps: 3 });
+		await expect(status(page)).toHaveText(W.dragging(W.buffer));
+		await expect(tray).toHaveCSS("position", "sticky");
+		await expect(chip).toBeVisible();
+		await page.keyboard.press("Escape");
+		await page.mouse.up();
 	});
 
 	test(`${prefix || "/en"}: a drag at 900px when the window narrows to 600px stops, said, nothing changed; letting go does nothing`, async ({

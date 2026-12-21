@@ -148,6 +148,36 @@ function finger(target: EventTarget, type: string, x: number, y: number) {
 	});
 }
 
+/**
+ * A finger's event sent just after the hold's own timer has run, before React has drawn the drag
+ * or run its effects: React Aria's long press sends a pointercancel of its own just before it
+ * calls back, and this goes in the moment after (CR426-1).
+ */
+function rightAfterHold(
+	type: "pointerup" | "pointercancel",
+	x: number,
+	y: number,
+) {
+	const late = (e: Event) => {
+		if ((e as PointerEvent).pointerType !== "") return;
+		window.removeEventListener("pointercancel", late, true);
+		queueMicrotask(() => {
+			const event = new PointerEvent(type, {
+				bubbles: true,
+				pointerId: 7,
+				pointerType: "touch",
+				clientX: x,
+				clientY: y,
+				button: 0,
+			});
+			Object.defineProperty(event, "pageX", { value: x });
+			Object.defineProperty(event, "pageY", { value: y });
+			window.dispatchEvent(event);
+		});
+	};
+	window.addEventListener("pointercancel", late, true);
+}
+
 /** Holds as a person does: React Aria's long press is half a second. */
 const holdOn = () =>
 	act(() => new Promise<void>((done) => setTimeout(done, 560)));
@@ -1242,6 +1272,94 @@ export function mapDragCases(W: DragWords) {
 			finger(window, "pointerup", 10, 310);
 			act(() => title.click());
 			expect(title).toHaveAttribute("aria-pressed", "true");
+		});
+
+		it("a finger lifted, or taken by the browser, in the moment between the hold and its drawing: put down, or cancelled with nothing kept, and the next hold still picks up (CR426-1)", async () => {
+			salary();
+			await visit(2);
+			phone();
+			await arrange();
+			boxed(tile("buffer") as Element, BUFFER_PHONE);
+			rightAfterHold("pointerup", 10, 310);
+			finger(card("buffer"), "pointerdown", 10, 310);
+			await holdOn();
+			expect(status()).toHaveTextContent(
+				`${W.dropped(W.titles.buffer)} ${W.where(W.titles.buffer, 4, 1, W.small)}`,
+			);
+			expect(document.documentElement).not.toHaveAttribute("data-tile-drag");
+			expect(tile("buffer")?.style.touchAction).toBe("");
+			expect(tile("buffer")?.style.zIndex).toBe("");
+			rightAfterHold("pointercancel", 10, 310);
+			finger(card("buffer"), "pointerdown", 10, 310);
+			await holdOn();
+			expect(status()).toHaveTextContent(W.cancelled(W.titles.buffer));
+			expect(document.documentElement).not.toHaveAttribute("data-tile-drag");
+			expect(tile("buffer")?.style.touchAction).toBe("");
+			// Nothing stuck: the next hold picks its tile up.
+			finger(card("owe"), "pointerdown", 10, 410);
+			await holdOn();
+			expect(status()).toHaveTextContent(W.holding(W.titles.owe));
+			finger(window, "pointerup", 10, 410);
+			expect(kept()).toBeNull();
+			expect(order()).toEqual(P2);
+		});
+
+		it("a second finger down while the first waits for its hold (a pinch, say): neither picks anything up (CR426-2)", async () => {
+			salary();
+			await visit(2);
+			phone();
+			await arrange();
+			finger(card("buffer"), "pointerdown", 10, 310);
+			await act(() => new Promise<void>((done) => setTimeout(done, 400)));
+			const down = new PointerEvent("pointerdown", {
+				bubbles: true,
+				cancelable: true,
+				pointerId: 9,
+				pointerType: "touch",
+				clientX: 10,
+				clientY: 410,
+				button: 0,
+				width: 20,
+				height: 20,
+				isPrimary: false,
+			});
+			act(() => {
+				card("owe").dispatchEvent(down);
+			});
+			await holdOn();
+			expect(status()).toHaveTextContent("");
+			expect(spot()).toBeNull();
+			expect(document.documentElement).not.toHaveAttribute("data-tile-drag");
+		});
+
+		it("the page hidden, or the window left, while a finger waits for its hold: nothing is picked up when the half second comes (CR426-3)", async () => {
+			salary();
+			await visit(2);
+			phone();
+			await arrange();
+			finger(card("buffer"), "pointerdown", 10, 310);
+			act(() => {
+				window.dispatchEvent(new Event("blur"));
+			});
+			await holdOn();
+			expect(status()).toHaveTextContent("");
+			finger(window, "pointerup", 10, 310);
+			finger(card("buffer"), "pointerdown", 10, 310);
+			Object.defineProperty(document, "visibilityState", {
+				configurable: true,
+				get: () => "hidden",
+			});
+			try {
+				act(() => {
+					document.dispatchEvent(new Event("visibilitychange"));
+				});
+				await holdOn();
+			} finally {
+				// The document's own getter again.
+				Reflect.deleteProperty(document, "visibilityState");
+			}
+			expect(status()).toHaveTextContent("");
+			expect(document.documentElement).not.toHaveAttribute("data-tile-drag");
 		});
 
 		it("held, then the browser takes the finger (pointercancel) or Escape is pressed: back where it was, said, nothing kept", async () => {

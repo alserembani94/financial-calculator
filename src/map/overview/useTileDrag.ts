@@ -688,7 +688,13 @@ export function useTileDrag({
 			if (hold.current === h) forget();
 			else h.off();
 		}
-		forget();
+		// A second finger while the first waits (a pinch, say) isn't a hold: neither picks anything up.
+		// React Aria's long press times the first finger only, so it would pick up the second's tile
+		// at the first's half second.
+		if (hold.current) {
+			forget();
+			return;
+		}
 		hold.current = h;
 		window.addEventListener("pointermove", moved, true);
 		window.addEventListener("pointerup", lifted, true);
@@ -861,7 +867,12 @@ export function useTileDrag({
 	});
 	// The browser took the pointer, or the person left the window: nothing is let go (CR425-2).
 	// Capture, so this runs before useMove's own pointercancel listener ends the move as a drop.
-	const onLost = useEffectEvent(() => stop("lost"));
+	// Only a drag: React Aria's long press sends a pointercancel of its own just before the hold.
+	const onLost = useEffectEvent(() => {
+		if (session.current?.live) stop("lost");
+	});
+	// Leaving the window or the page also forgets a finger's hold that hasn't come yet.
+	const onLeft = useEffectEvent(() => stop("lost"));
 	const onHidden = useEffectEvent(() => {
 		if (document.visibilityState === "hidden") stop("lost");
 	});
@@ -872,7 +883,8 @@ export function useTileDrag({
 	// down here, where it was (#426). Another finger's lift ends nothing.
 	const onLetGo = useEffectEvent((event: PointerEvent) => {
 		const s = session.current;
-		if (s?.live && !s.done && event.pointerId === s.pointerId) finish(s);
+		if (s?.touch && s.live && !s.done && event.pointerId === s.pointerId)
+			finish(s);
 	});
 	// A finger's drag moves the tile, not the page (#426).
 	const onTouchMove = useEffectEvent((event: TouchEvent) => {
@@ -888,37 +900,26 @@ export function useTileDrag({
 	useEffect(() => {
 		if (!live) return;
 		const onKeyDown = (event: KeyboardEvent) => onKey(event);
-		const lost = () => onLost();
-		const hidden = () => onHidden();
 		const scrolled = () => onScroll();
 		const resized = () => onResize();
 		const held = (event: TouchEvent) => onTouchMove(event);
-		const up = (event: PointerEvent) => onLetGo(event);
 		// No scroll anchoring while the grid reflows under the pointer: Chromium would move the page
 		// by hundreds of pixels to keep a tile above it still (QA425-1).
 		const root = document.documentElement;
 		root.setAttribute(LIVE_ATTRIBUTE, "");
 		window.addEventListener("keydown", onKeyDown, true);
-		window.addEventListener("pointercancel", lost, true);
-		window.addEventListener("blur", lost);
-		document.addEventListener("visibilitychange", hidden);
 		window.addEventListener("scroll", scrolled, { passive: true });
 		window.addEventListener("resize", resized);
 		window.addEventListener("touchmove", held, { passive: false });
-		window.addEventListener("pointerup", up);
 		let handle = requestAnimationFrame(function tick() {
 			onFrame();
 			handle = requestAnimationFrame(tick);
 		});
 		return () => {
 			window.removeEventListener("keydown", onKeyDown, true);
-			window.removeEventListener("pointercancel", lost, true);
-			window.removeEventListener("blur", lost);
-			document.removeEventListener("visibilitychange", hidden);
 			window.removeEventListener("scroll", scrolled);
 			window.removeEventListener("resize", resized);
 			window.removeEventListener("touchmove", held);
-			window.removeEventListener("pointerup", up);
 			root.removeAttribute(LIVE_ATTRIBUTE);
 			cancelAnimationFrame(handle);
 		};
@@ -927,12 +928,30 @@ export function useTileDrag({
 	// While arranging, the grid and Hidden tiles listen to touchmoves, not passively: a browser asks
 	// the page before it pans for a touch that starts there, so once a hold has picked a tile up, the
 	// page can keep that finger from scrolling (onTouchMove). Before the hold it never does.
+	//
+	// Ending a drag is listened for all the while too, not only once it's drawn (CR426-1): a hold
+	// comes from a timer, and a finger lifted, or taken by the browser, before the drag's effects
+	// ran would otherwise leave the tile held with no finger on it, and nothing else picked up.
 	useEffect(() => {
 		const root = frame.current;
 		if (!enabled || !root) return;
 		const held = (event: TouchEvent) => onTouchMove(event);
+		const up = (event: PointerEvent) => onLetGo(event);
+		const lost = () => onLost();
+		const left = () => onLeft();
+		const hidden = () => onHidden();
 		root.addEventListener("touchmove", held, { passive: false });
-		return () => root.removeEventListener("touchmove", held);
+		window.addEventListener("pointerup", up);
+		window.addEventListener("pointercancel", lost, true);
+		window.addEventListener("blur", left);
+		document.addEventListener("visibilitychange", hidden);
+		return () => {
+			root.removeEventListener("touchmove", held);
+			window.removeEventListener("pointerup", up);
+			window.removeEventListener("pointercancel", lost, true);
+			window.removeEventListener("blur", left);
+			document.removeEventListener("visibilitychange", hidden);
+		};
 	}, [enabled, frame]);
 
 	// Arranging ended (Done from the keyboard) or this kind went away mid-drag: stopped, silently.
