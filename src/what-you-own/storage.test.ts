@@ -75,8 +75,8 @@ describe("What you own's saved list", () => {
 				item({ id: 2, kind: "epf" as ValueItem["kind"] }),
 				item({ id: 3, kind: "unittrust" }),
 				{ ...item({ id: 4 }), kind: "car" },
-				// Values out of bounds, or not whole sen.
-				item({ id: 5, value: 0 }),
+				// Values out of bounds, or not whole sen: RM 0.00 only on a bank account (#450).
+				item({ id: 5, kind: "fd", value: 0 }),
 				item({ id: 6, value: 10_000_000_001 }),
 				item({ id: 7, value: 12.5 }),
 				{ ...item({ id: 8 }), value: "100" },
@@ -88,6 +88,7 @@ describe("What you own's saved list", () => {
 				"bank",
 				item({ id: 9, value: 10_000_000_000 }),
 				item({ id: 10, value: 1 }),
+				item({ id: 11, value: 0 }),
 			],
 		});
 		expect(loadWhatYouOwn()).toEqual({
@@ -96,6 +97,7 @@ describe("What you own's saved list", () => {
 				item({ id: 3, kind: "unittrust" }),
 				item({ id: 9, value: 10_000_000_000 }),
 				item({ id: 10, value: 1 }),
+				item({ id: 11, value: 0 }),
 			],
 			blocked: false,
 			// Ids 2 and 4 to 8 look like items, so a save keeps them (CR307-1); the rest don't.

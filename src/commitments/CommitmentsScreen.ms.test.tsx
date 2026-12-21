@@ -519,7 +519,7 @@ describe("Commitments in Malay: DSR and NDI (#220)", () => {
 				"Di luar kumpulan yang ditandakan oleh analisis BNM",
 				"Cara ia dikira",
 				'Gaji bersih (RM 4,268.20) tolak pinjaman dan kredit sebulan (RM 1,154.83). Ini ukuran Bank Negara Malaysia, jadi bayaran bulanan lain seperti sewa tidak ditolak. Itu dikira dalam "Baki selepas komitmen".',
-				"BNM juga menyatakan bahawa RM 1,000 jauh lebih rendah daripada perbelanjaan yang digariskan oleh Belanjawanku KWSP (2023) bagi seorang bujang di bandar besar: RM 1,840 hingga RM 2,440 sebulan.",
+				"BNM juga menyatakan bahawa RM 1,000 jauh lebih rendah daripada perbelanjaan yang digariskan oleh Belanjawanku KWSP (2023) bagi seorang bujang di bandar besar: RM 1,840 hingga RM 2,440 sebulan. Jumlah itu untuk seorang sahaja, bukan seisi rumah. Belanjawanku juga mempunyai angka bagi jenis isi rumah yang berbeza.",
 				"Pemberi pinjaman menetapkan NDI minimum masing-⁠masing. Itu amalan mereka, bukan penanda aras.",
 				"Sumber: BNM, Tinjauan Kestabilan Kewangan, separuh pertama 2024 (dibuka dalam tab baharu) . Disemak 10 Disember 2026.",
 			].join(" "),
@@ -790,6 +790,10 @@ describe("Commitments in Malay: how interest is charged and loan details (#222)"
 		expect(read(form)).toContain("Sila masukkan kadar dari 0.01% hingga 30%");
 		await user.clear(rate);
 		await user.type(rate, "3");
+		// A rate without its months (#453).
+		expect(read(form)).toContain(
+			"Masukkan tempoh perjanjian dalam bulan untuk melihat kadar itu setahun atas baki.",
+		);
 		await user.type(months, "500");
 		await save(user, form);
 		expect(read(form)).toContain(

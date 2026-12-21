@@ -678,7 +678,8 @@ const inflationShown = (bp: number) =>
 export const PROJECTION = {
 	/**
 	 * A published record's range, with what it rests on (`basis`). Draft (§25): §5's "At {age}: about
-	 * {amount} in today's money" is one figure, and ADR-0003 asks for a range.
+	 * {amount} in today's money" is one figure, and ADR-0003 asks for a range. A range whose ends
+	 * round alike is one figure, so an empty bank account reads "less than RM 1,000" (#450, CR438-1).
 	 */
 	atRange: (age: number, low: Sen, high: Sen, basis: string) =>
 		`At ${age}: ${aboutRange(low, high)} in today's money, on ${basis}`,

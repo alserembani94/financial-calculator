@@ -1065,7 +1065,7 @@ describe("Commitments: DSR and NDI (#220)", () => {
 				"Outside the group BNM's analysis flags",
 				"How this is worked out",
 				"Take-home (RM 4,268.20) minus loans and credit a month (RM 1,154.83). It's Bank Negara Malaysia's measure, so other monthly payments such as rent aren't taken off. That's what \"Left after commitments\" does.",
-				"BNM also notes that RM 1,000 is well below what EPF's Belanjawanku (2023) guides a single person in a major city to spend: RM 1,840 to RM 2,440 a month.",
+				"BNM also notes that RM 1,000 is well below what EPF's Belanjawanku (2023) guides a single person in a major city to spend: RM 1,840 to RM 2,440 a month. Those amounts are for one person, not a household. Belanjawanku has figures for other households too.",
 				"Lenders set their own minimum NDI. That's their practice, not a benchmark.",
 				"Source: BNM, Financial Stability Review, first half 2024 (opens in a new tab) . Checked 10 December 2026.",
 			].join(" "),
@@ -1789,15 +1789,33 @@ describe("Commitments: how interest is charged and loan details (#222)", () => {
 		// Details are no link's key: no name (#193).
 		expect(rate).not.toHaveAttribute("name");
 		expect(months).not.toHaveAttribute("name");
-		await user.type(rate, "3");
-		// Not until both are given.
+		// Nothing until a rate is given.
 		expect(onBalance()).toBe("");
+		await user.type(rate, "3");
+		// A rate without its months: they're needed to work it out (#453).
+		expect(onBalance()).toBe(
+			"Enter the months in the agreement to see that rate a year on the balance.",
+		);
 		await user.type(months, "84");
 		expect(onBalance()).toBe("That's about 5.57% a year on the balance.");
 		await user.clear(months);
 		await user.type(months, "12");
 		expect(onBalance()).toBe("That's about 5.49% a year on the balance.");
+		// Months that can't be saved: their error says so after Save, not this line.
 		await user.clear(months);
+		await user.type(months, "500");
+		expect(onBalance()).toBe("");
+		await user.clear(months);
+		expect(onBalance()).toBe(
+			"Enter the months in the agreement to see that rate a year on the balance.",
+		);
+		// A rate that can't be saved: its own error, not this line.
+		await user.clear(rate);
+		await user.type(rate, "31");
+		expect(onBalance()).toBe("");
+		await user.clear(rate);
+		expect(onBalance()).toBe("");
+		await user.type(rate, "3");
 		await user.type(months, "84");
 		expect(await axe(form)).toHaveNoViolations();
 		await save(user, form);

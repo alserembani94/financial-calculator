@@ -232,7 +232,7 @@ describe("Tax relief in Malay, with a saved salary (#326)", () => {
 		])
 			expect(text).toContain(line);
 		expect(text).toContain(
-			"Bagaimana zakat anda dibayar? Zakat: RM 1,736.04, tidak dikira sehingga anda memilih cara ia dibayar Majikan menolaknya daripada PCB saya (melalui potongan gaji atau Borang TP1) Saya bayar sendiri Zakat ditolak terus daripada cukai, sekali sahaja: daripada Gaji atau Komitmen, bukan kedua-duanya.",
+			"Bagaimana zakat anda dibayar? Zakat: RM 1,736.04, tidak dikira sehingga anda memilih cara ia dibayar RM 144.67 sebulan × 12 Majikan menolaknya daripada PCB saya (melalui potongan gaji atau Borang TP1) Saya bayar sendiri Zakat ditolak terus daripada cukai, sekali sahaja: daripada Gaji atau Komitmen, bukan kedua-duanya.",
 		);
 		expect(text).toContain(
 			"Disemak 12 Disember 2026. PPZ, Zakat pendapatan dan nisab tahunan (dibuka dalam tab baharu) Disemak 5 November 2026.",
@@ -245,6 +245,22 @@ describe("Tax relief in Malay, with a saved salary (#326)", () => {
 		await visit();
 		expect(read(resultCard())).toContain(
 			"Tiada bayaran balik daripada apa yang dimasukkan di sini.",
+		);
+	});
+
+	it("a year chosen is kept for the visit in this tab, on the Malay page too (#449)", async () => {
+		savedSalary();
+		const { unmount } = await visit();
+		await userEvent
+			.setup()
+			.click(within(yearGroup()).getByRole("radio", { name: "2025" }));
+		unmount();
+		await visit();
+		expect(
+			within(yearGroup()).getByRole("radio", { name: "2025" }),
+		).toBeChecked();
+		expect(read(resultCard())).toContain(
+			"Menggunakan peraturan tahun 2025, daripada gaji yang anda simpan.",
 		);
 	});
 

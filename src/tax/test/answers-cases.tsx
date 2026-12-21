@@ -64,6 +64,8 @@ export interface AnswersWords {
 	zakatOnce: string;
 	/** The card's first line while unanswered: the zakat, not counted yet. */
 	zakatAmountUnanswered: (zakat: string) => string;
+	/** How the year's zakat is made up (#452): a month's figure × the months. */
+	zakatWorking: (monthly: string, months: number) => string;
 	zakatPayrollNote: string;
 	zakatSelfNote: string;
 	taxAfterNote: string;
@@ -474,7 +476,7 @@ export function answersCases(W: AnswersWords) {
 			expect(description(group)).toBe(W.zakatOnce);
 			expect(read(cardOf(group))).toBe(
 				norm(
-					`${W.zakatQuestion} ${W.zakatAmountUnanswered("RM 1,302.00")} ${W.zakatPayroll} ${W.zakatSelf} ${W.zakatOnce}`,
+					`${W.zakatQuestion} ${W.zakatAmountUnanswered("RM 1,302.00")} ${W.zakatWorking("RM 108.50", 12)} ${W.zakatPayroll} ${W.zakatSelf} ${W.zakatOnce}`,
 				),
 			);
 			expect(
@@ -536,6 +538,10 @@ export function answersCases(W: AnswersWords) {
 				screen.getAllByRole("radiogroup", { name: W.zakatQuestion }),
 			).toHaveLength(1);
 			expect(sen("zakat")).toBe("144000");
+			// The line's month × 12, not Salary's (#452).
+			expect(read(cardOf(zakatGroup() as HTMLElement))).toContain(
+				W.zakatWorking("RM 120.00", 12),
+			);
 			expect(sen("tax-after")).toBe(String(245_150 - 144_000));
 		});
 

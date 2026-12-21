@@ -101,6 +101,11 @@ export const RECORD_MAX = ITEMS_MAX + 1;
 
 /** The smallest value an item takes: anything above RM 0.00 (EPF's 0.00 is #311's). */
 export const VALUE_MIN: Sen = 1;
+/**
+ * The smallest value a kind takes: RM 0.00 for a bank account, which can be empty and still be
+ * kept (#450); `VALUE_MIN` for every other kind, where RM 0.00 means there's nothing to list.
+ */
+export const valueMin = (kind: Kind): Sen => (kind === "bank" ? 0 : VALUE_MIN);
 /** The largest value an item takes: RM 100,000,000.00 (spec #306, "Limits"; copy §10.3). */
 export const VALUE_MAX: Sen = 10_000_000_000;
 
@@ -257,7 +262,7 @@ interface ItemBase {
 export interface ValueItem extends ItemBase {
 	kind: FormKind;
 	/**
-	 * Its value at `asAt`, as typed: from `VALUE_MIN` to `VALUE_MAX`. Never grown to today. A shared
+	 * Its value at `asAt`, as typed: from `valueMin(kind)` to `VALUE_MAX`. Never grown to today. A shared
 	 * property's or vehicle's whole value: what counts is the person's share of it (`countedValue`).
 	 */
 	value: Sen;
@@ -381,12 +386,18 @@ const FORM_OPTIONAL = [
 /** Why a share can't be saved (#314 drafts, copy §23), or null when it can. */
 export type ShareProblem = "not-number" | "decimals" | "range";
 
-/** Why a value can't be saved (copy §10.3), or null when it can. */
-export type ValueProblem = "empty" | "zero" | "too-large";
+/**
+ * Why a value can't be saved (copy §10.3), or null when it can. "negative" is below 0.00 where 0.00
+ * is allowed, a bank account's (#450, PM450-1): "above RM 0.00" would name a limit it doesn't have.
+ */
+export type ValueProblem = "empty" | "zero" | "negative" | "too-large";
 
-export function valueProblem(value: Sen | null): ValueProblem | null {
+export function valueProblem(
+	value: Sen | null,
+	min: Sen = VALUE_MIN,
+): ValueProblem | null {
 	if (value === null) return "empty";
-	if (value < VALUE_MIN) return "zero";
+	if (value < min) return min === 0 ? "negative" : "zero";
 	if (value > VALUE_MAX) return "too-large";
 	return null;
 }

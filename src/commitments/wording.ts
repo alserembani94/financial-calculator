@@ -223,6 +223,9 @@ export const FORM = {
 		agreementMonths: "Months in the agreement (optional)",
 		onBalance: (bp: number) =>
 			`That's about ${percent(bp)} a year on the balance.`,
+		/** In `onBalance`'s place while a flat rate is given without its months (#453). Draft. */
+		monthsNeeded:
+			"Enter the months in the agreement to see that rate a year on the balance.",
 	},
 	/** "Add loan details (optional)" (#222, copy §5.1, §5.2). */
 	details: {
@@ -512,7 +515,12 @@ export const NDI = {
 	workingTitle: WORKING_TITLE,
 	working: (takeHome: Sen, loans: Sen) =>
 		`Take-home (${formatRinggit(takeHome)}) minus loans and credit a month (${formatRinggit(loans)}). It's Bank Negara Malaysia's measure, so other monthly payments such as rent aren't taken off. That's what "Left after commitments" does.`,
-	belanjawanku: `BNM also notes that ${LOW} is well below what EPF's Belanjawanku (${belanjawanku.year}) guides a single person in a major city to spend: ${wholeRinggit(belanjawanku.low)} to ${wholeRinggit(belanjawanku.high)} a month.`,
+	/**
+	 * BNM's remark, as the copy has it, then whose figure it is (#448), in the source's own scope
+	 * (BNM: "for single individuals"; CR448-1): one person's, never a household's, and no household
+	 * figure is given (ADR-0001). The sentences after the range are drafts.
+	 */
+	belanjawanku: `BNM also notes that ${LOW} is well below what EPF's Belanjawanku (${belanjawanku.year}) guides a single person in a major city to spend: ${wholeRinggit(belanjawanku.low)} to ${wholeRinggit(belanjawanku.high)} a month. Those amounts are for one person, not a household. Belanjawanku has figures for other households too.`,
 	lenders:
 		"Lenders set their own minimum NDI. That's their practice, not a benchmark.",
 	/** The source's title, in a source note after its publisher (`SourceNote`, PM220-2). */

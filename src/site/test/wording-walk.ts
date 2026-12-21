@@ -371,6 +371,8 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	},
 	"tax.ZAKAT.amount": { year: [130_200] },
 	"tax.ZAKAT.amountUnanswered": { year: [130_200] },
+	"tax.ZAKAT.working": { year: [10_088, 12], ended: [5_000, 6] },
+	"tax.ZAKAT.workingYearly": { yearly: [100_000] },
 	"tax.WORKING.rebates": {
 		none: [{ personal: null, zakat: false }],
 		zakat: [{ personal: null, zakat: true }],
@@ -445,6 +447,8 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	// #316: projections: a range on each record, an own rate below zero, a deposit, and the lines.
 	"whatYouOwn.PROJECTION.atRange": {
 		range: [60, 120_151_607, 164_977_005, "KWSP 2016"],
+		// An empty bank account's: both ends RM 0.00, one figure (#450).
+		same: [60, 0, 0, "KWSP 2016"],
 	},
 	"whatYouOwn.PROJECTION.atOwn": {
 		own: [60, 2_500_000, 600],

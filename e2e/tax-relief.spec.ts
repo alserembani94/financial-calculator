@@ -1,6 +1,6 @@
 // Tax relief in a real browser (#326): the page with Salary only, in English and Malay. The result
 // first on a phone and beside the year and Already counted from laptop width; the year option, its
-// filing-season default and that it isn't saved; "See what's included"; the card without a salary
+// filing-season default, the year chosen kept for the visit in its tab only (#449); "See what's included"; the card without a salary
 // and its way to Salary's form; axe in light and dark; and nothing clipped or sideways at 320px with
 // 200% text. The Tools menu's cards are site-header.spec.ts's. #327 adds what was paid in the year:
 // the sheet's tiles, add, edit and remove, Limits used, each year apart and kept on reload, and the
@@ -135,8 +135,9 @@ const atRest = async (page: Page) => {
 };
 
 for (const path of PATHS)
-	test(`${path}: on a phone, the result first; a year chosen works out that year and isn't kept`, async ({
+	test(`${path}: on a phone, the result first; a year chosen works out that year, kept for the visit in this tab only (#449)`, async ({
 		page,
+		context,
 	}) => {
 		const offsite = forbidOffsite(page);
 		const W = WORDS[path];
@@ -158,13 +159,27 @@ for (const path of PATHS)
 		await pick(page, "2025", "radio");
 		await expect(year.getByRole("radio", { name: "2025" })).toBeChecked();
 		await expect(card).toContainText(W.rules(2025));
+		// Kept for the visit: a reload in this tab opens on it (#449).
 		await page.reload();
 		await expect(
 			page
 				.getByRole("radiogroup", { name: W.year })
+				.getByRole("radio", { name: "2025" }),
+		).toBeChecked();
+		await expect(resultCard(page, path)).toContainText(W.rules(2025));
+		// Never on the device: another tab opens on the default.
+		const other = await context.newPage();
+		await other.clock.setFixedTime(new Date("2026-12-10T09:00:00"));
+		await other.goto(path);
+		await expect(
+			other
+				.getByRole("radiogroup", { name: W.year })
 				.getByRole("radio", { name: "2026" }),
 		).toBeChecked();
-		await expect(resultCard(page, path)).toContainText(W.rules(2026));
+		await expect(resultCard(other, path)).toContainText(W.rules(2026));
+		expect(
+			await page.evaluate(() => Object.keys(localStorage).join(",")),
+		).not.toContain("year");
 		expect(offsite).toEqual([]);
 	});
 
@@ -637,6 +652,7 @@ const ANSWERS = {
 		zakat: "How is your zakat paid?",
 		payroll: "My employer takes it off my PCB (through payroll or Form TP1)",
 		self: "I pay it myself",
+		zakatWorking: "RM 108.50 a month × 12",
 		working: "How this is worked out",
 	},
 	"/ms/tax-relief": {
@@ -653,6 +669,7 @@ const ANSWERS = {
 		payroll:
 			"Majikan menolaknya daripada PCB saya (melalui potongan gaji atau Borang TP1)",
 		self: "Saya bayar sendiri",
+		zakatWorking: "RM 108.50 sebulan × 12",
 		working: "Cara ia dikira",
 	},
 } satisfies Record<Path, unknown>;
@@ -785,6 +802,12 @@ for (const path of PATHS)
 			"data-sen",
 			"3850",
 		);
+		// The year's zakat shows its working (#452): Salary's RM108.50 a month × 12.
+		expect(
+			(
+				await page.locator('[data-note="zakat-working"]').innerText()
+			).replaceAll("\u00a0", " "),
+		).toBe(A.zakatWorking);
 		await choose(page, A.zakat, A.payroll);
 		await expect(page.locator('[data-figure="pcb-year"]')).toHaveAttribute(
 			"data-sen",
@@ -1464,7 +1487,8 @@ for (const width of [320, 375] as const)
 			for (const year of [2026, 2025] as const) {
 				await page.goto(path);
 				await page.getByRole("region", { name: W.heading }).waitFor();
-				if (year === 2025) await pick(page, "2025", "radio");
+				// Each year chosen: the one chosen last is kept for the visit in this tab (#449).
+				await pick(page, String(year), "radio");
 				// 2026 has the statement's figure; 2025, an earlier year, asks for its own (CR331-1).
 				await lineRow(page, 1)
 					.locator(

@@ -1118,7 +1118,7 @@ describe("/llms.txt: prefilled links for What you own (#320, decided on #283)", 
 		"",
 		"| Key | Meaning | Values |",
 		"| --- | --- | --- |",
-		"| `own` | Something they own, and its value now | `<type>:<value>`. Types: `bank` (bank account), `fd` (fixed deposit), `asnb` (ASNB unit trust), `th` (Tabung Haji), `unittrust` (another unit trust), `prs`, `sspn`, `shares` (shares, ETFs or REITs), `gold`, `property`, `vehicle` (car or motorbike), `otherinvest` (another investment), `other` (another thing they own). Value in ringgit as for `gross`, RM0.01 to RM100,000,000: `own=asnb:12000` |",
+		"| `own` | Something they own, and its value now | `<type>:<value>`. Types: `bank` (bank account), `fd` (fixed deposit), `asnb` (ASNB unit trust), `th` (Tabung Haji), `unittrust` (another unit trust), `prs`, `sspn`, `shares` (shares, ETFs or REITs), `gold`, `property`, `vehicle` (car or motorbike), `otherinvest` (another investment), `other` (another thing they own). Value in ringgit as for `gross`, RM0.01 (RM0 for `bank`) to RM100,000,000: `own=asnb:12000` |",
 		"| `epfs` | EPF Akaun Sejahtera now (before 55) | Ringgit, as for `gross`, up to RM5,000,000 |",
 		"| `epff` | EPF Akaun Fleksibel now (before 55) | Ringgit, as for `gross`, up to RM5,000,000 |",
 		"",
@@ -1183,7 +1183,8 @@ describe("/llms.txt: prefilled links for What you own (#320, decided on #283)", 
 		for (const type of types)
 			expect([type, usable(`own=${type}:500`)]).toEqual([type, true]);
 		for (const [inside, outside] of [
-			["own=bank:0.01", "own=bank:0"],
+			["own=fd:0.01", "own=fd:0"],
+			["own=bank:0", "own=bank:-0.01"],
 			["own=bank:100000000", "own=bank:100000000.01"],
 			["own=asnb:12000", "own=epf:12000"],
 			["epfs=5000000", "epfs=5000000.01"],
