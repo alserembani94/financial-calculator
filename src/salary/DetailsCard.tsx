@@ -119,6 +119,13 @@ export function DetailsCard({
 		STATUS_LABEL,
 		salaryError,
 	} = useWords(SALARY_WORDS);
+	// A line under the options whose name alone can mislead (#447).
+	const statusHint = (s: MaritalStatus) =>
+		s === "married-spouse-not-working"
+			? FIELDS.status.notWorkingHelp
+			: s === "divorced-or-widowed"
+				? FIELDS.status.divorcedHelp
+				: null;
 	const headingId = useId();
 	const formId = useId();
 	const showForm = wide || open;
@@ -231,20 +238,23 @@ export function DetailsCard({
 							value={status.value || null}
 							onChange={(v) => status.onChange(v as MaritalStatus)}
 						>
-							{STATUSES.map((s) => (
-								<Radio key={s} value={s}>
-									{s === "married-spouse-not-working" ? (
-										<span className="flex flex-col">
-											<span>{STATUS_LABEL[s]}</span>
-											<span className="text-small text-content-secondary">
-												{FIELDS.status.notWorkingHelp}
+							{STATUSES.map((s) => {
+								const hint = statusHint(s);
+								return (
+									<Radio key={s} value={s}>
+										{hint ? (
+											<span className="flex flex-col">
+												<span>{STATUS_LABEL[s]}</span>
+												<span className="text-small text-content-secondary">
+													{hint}
+												</span>
 											</span>
-										</span>
-									) : (
-										STATUS_LABEL[s]
-									)}
-								</Radio>
-							))}
+										) : (
+											STATUS_LABEL[s]
+										)}
+									</Radio>
+								);
+							})}
 						</RadioGroup>
 						{status.value !== "single" ? (
 							<NumberField

@@ -29,6 +29,9 @@ export const ALLOWED: Record<string, readonly string[]> = {
 	"simulator.CHART.keyTiers": ["Short marks"],
 	// A rule of the page, not of saving (copy §11's Malay).
 	"simulator.RESULT.notAbove": ["Umur persaraan mesti lebih tinggi"],
+	// "Less than RM 1,000", before a figure that rounds below it (CR438-1): an amount's size, never
+	// "kurang" as short of something.
+	"simulator.RESULT.lessThan": ["Kurang daripada"],
 	// KWSP's own name for its Adequate Savings tier.
 	"simulator.RESULT.benchmarks.adequate": ["Simpanan Mencukupi"],
 	"simulator.CHART.tiers.adequate": ["Simpanan Mencukupi"],

@@ -105,12 +105,24 @@ export function accountsAt(
 	};
 }
 
+/**
+ * EPF's yearly limit on voluntary contributions, for the route they're paid by (#445): i-Topup
+ * doesn't count towards it; any other route, or none given (the Simulator's what-if extra has no
+ * route of its own), does. A projection counts a year's voluntary amount only up to it; the entry
+ * itself is never blocked (#279, 6).
+ */
+export const voluntaryYearCap = (
+	route: VoluntaryRoute | null | undefined,
+): Sen | null => (route === "topup" ? null : VOLUNTARY_YEAR_LIMIT);
+
 /** Whether a voluntary amount a month passes EPF's yearly limit, for the route it's paid by. */
 export const pastYearLimit = (
 	monthly: Sen | null,
-	route: VoluntaryRoute | null,
-) =>
-	route === "simpan" && monthly !== null && monthly * 12 > VOLUNTARY_YEAR_LIMIT;
+	route: VoluntaryRoute | null | undefined,
+) => {
+	const cap = voluntaryYearCap(route);
+	return cap !== null && monthly !== null && monthly * 12 > cap;
+};
 
 /**
  * Why a typed amount can't be saved: below 0.00, which the fields keep as typed so the form can say
