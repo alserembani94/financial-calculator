@@ -75,7 +75,7 @@ epfCases({
 	moved:
 		"At 55 KWSP moved your three accounts into Akaun 55. Update these from i\u2060-\u2060Akaun.",
 	combined:
-		"This is the one figure you gave on Your map for Akaun 55 and Akaun Emas together. If you know each account's balance, enter them on their own.",
+		"This is one figure for Akaun 55 and Akaun Emas together, as it was given. If you know each account's balance, enter them on their own.",
 	errAccount: (typed) =>
 		`${typed} is more than this page can keep (RM 5,000,000.00 an account).`,
 	errMonthly: (typed) =>

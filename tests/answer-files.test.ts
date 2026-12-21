@@ -22,6 +22,7 @@ import { yearFacts } from "../src/breakdown/index.ts";
 import { sources } from "../src/breakdown/sources.ts";
 import { LATEST_YEAR, YEARS } from "../src/breakdown/years.ts";
 import { LINES_MAX } from "../src/commitments/index.ts";
+import { TITLE as OVERVIEW_TITLE } from "../src/map/overview/wording.ts";
 import { OWN_MAX, readLink } from "../src/prefill/link.ts";
 import { TERMS } from "../src/salary/wording.ts";
 import { ONE_LINE } from "../src/seo/brand.ts";
@@ -785,11 +786,12 @@ describe("/llms.txt", () => {
 			`${ORIGIN}/simulator`,
 			`${simulator.description} Sources: EPF's dividend record and Retirement Income Adequacy figures, DOSM's consumer price index and wage survey, and the published records of ASNB, Tabung Haji, SSPN and BNM's savings rates.`,
 		]);
-		// Your map (#68): its description, then the sources it rests on.
+		// Your map (#68; the overview since #419, #423): its description, then the sources its tiles
+		// rest on.
 		expect(links[5].slice(1)).toEqual([
-			"Your map: EPF retirement savings at 60",
+			"Your map: your money on one screen",
 			`${ORIGIN}/map`,
-			"See where your EPF retirement savings could be by 60, in today's ringgit, next to EPF's Basic Savings, from the lowest to the highest dividend. Sources: EPF's dividend record, EPF's Retirement Income Adequacy figures and DOSM's consumer price index.",
+			"See your figures from Salary, Commitments, What you own and Tax relief on one screen, as each page shows them. Everything stays on your device. Sources: BNM and PIDM (Left after commitments), EPF's dividend record and Retirement Income Adequacy figures and DOSM's consumer price index (EPF retirement savings), and the Income Tax Act 1967, LHDN's Form TP1 notes and Public Ruling 7/2025 (Tax relief this year).",
 		]);
 		// The education pages (#38), How tax relief works (#334), What is CCRIS? (#224), How loan
 		// interest works (#225), Kinds of savings and investments (#308) and the About page (#39), each
@@ -867,7 +869,7 @@ describe("/llms.txt: prefilled links (#186)", () => {
 			text.indexOf("\n### Commitments"),
 		);
 
-	it("ends with the section as tested with four assistants (#131), word for word", () => {
+	it("ends with the section as tested with four assistants (#131), word for word, with Your map's line and example as the overview (#423)", () => {
 		expect(section(files["llms.txt"])).toBe(
 			[
 				"## Prefilled links",
@@ -877,7 +879,7 @@ describe("/llms.txt: prefilled links (#186)", () => {
 				"Start links with `/go/`:",
 				"",
 				`- \`${ORIGIN}/go/salary#…\`: the salary breakdown (EPF, SOCSO, EIS, PCB, take-home, the employer's cost).`,
-				`- \`${ORIGIN}/go/map#…\`: EPF retirement savings at 60, next to EPF's Basic Savings.`,
+				`- \`${ORIGIN}/go/map#…\`: Your map, their figures from Salary, Commitments, What you own and Tax relief on one screen (see Your map below).`,
 				`- If the person writes in Malay, add \`ms/\`: \`${ORIGIN}/go/ms/salary#…\`. Keys stay in English.`,
 				"",
 				"Join keys with `&`. Leave out anything the person didn't tell you; the page asks for it. Don't guess values.",
@@ -909,7 +911,7 @@ describe("/llms.txt: prefilled links (#186)", () => {
 				"",
 				"- Monthly salary RM8,000, age 30, married, spouse working, two children:",
 				`  \`${ORIGIN}/go/salary#gross=8000&age=30&status=married&spouse=working&kids=2\``,
-				"- Same person, with RM85,000 in Syariah EPF savings, to see savings at 60:",
+				"- Same person, with RM85,000 in Syariah EPF savings, to see their figures on Your map, EPF retirement savings at 60 among them:",
 				`  \`${ORIGIN}/go/map#gross=8000&age=30&status=married&spouse=working&kids=2&epf=85000&epftype=syariah\``,
 				`- In Malay, salary RM4,500, age 26, single, ${YEARS[0]} rules:`,
 				`  \`${ORIGIN}/go/ms/salary#gross=4500&age=26&status=single&year=${YEARS[0]}\``,
@@ -1105,8 +1107,12 @@ describe("/llms.txt: prefilled links for Commitments (#229)", () => {
 });
 
 describe("/llms.txt: prefilled links for What you own (#320, decided on #283)", () => {
+	// Up to Your map's own part (#423), which its own tests below read.
 	const section = (text: string) =>
-		text.slice(text.indexOf("### What you own"));
+		text.slice(
+			text.indexOf("### What you own"),
+			text.indexOf("\n### Your map"),
+		);
 	const SECTION = [
 		"### What you own",
 		"",
@@ -1135,9 +1141,9 @@ describe("/llms.txt: prefilled links for What you own (#320, decided on #283)", 
 		"",
 	].join("\n");
 
-	it("ends the file with the section, word for word, with #283's line", () => {
+	it("holds the section, word for word, with #283's line, before Your map's (#423)", () => {
 		expect(section(files["llms.txt"])).toBe(SECTION);
-		expect(files["llms.txt"].endsWith(SECTION)).toBe(true);
+		expect(files["llms.txt"]).toContain(`${SECTION}\n### Your map\n`);
 		expect(SECTION).toContain(
 			"\nUse only figures the person gave. Never suggest an instrument, platform or product.\n",
 		);
@@ -1248,6 +1254,133 @@ describe("/llms.txt: prefilled links for What you own (#320, decided on #283)", 
 		expect(english).not.toMatch(/\/ms\b|ms\/|Malay/);
 		expect(english).toContain(
 			`  \`${ORIGIN}/go/what-you-own#own=bank:5000&own=th:20000\``,
+		);
+	});
+});
+
+describe("/llms.txt: Your map as the overview (#423, spec #415 story 88)", () => {
+	const section = (text: string) => text.slice(text.indexOf("### Your map"));
+	const SECTION = [
+		"### Your map",
+		"",
+		`\`${ORIGIN}/go/map#…\` opens Your map: one screen of tiles, each a figure from another page, worked out the way that page works it out. The tiles show figures. Two of them set a figure beside a public line, with its source, as their pages do: the debt service ratio beside BNM's 60% line, and EPF retirement savings beside EPF's Basic Savings. Nothing else is rated, and Your map doesn't add the tiles up into one number. Add \`ms/\` for Malay, as for the other pages.`,
+		"",
+		"It takes every key above, in any mix: the salary keys (`gross`, `age`, `status`, `spouse`, `kids`, `skbbk`, `zakat`, `wife`) with `epf`, `epftype` and `year`, the commitment keys and the What you own keys. The salary, the commitments and what they own each stand on their own: a part the link leaves out shows what the person saved for it, if anything. Saving replaces only the parts the link carried, as on those pages. `epf`, `epftype` and `year` go with the salary keys: saving a link with any of them replaces the saved salary details too, so give them with the salary, age and the rest the person told you.",
+		"",
+		"| Tile | What it shows | Keys that fill it |",
+		"| --- | --- | --- |",
+		"| Left after commitments | Take-home less the month's commitments, the debt service ratio (DSR) against BNM's 60% line, and BNM's net disposable income (NDI) | The salary keys and the commitment keys |",
+		"| Take-home | Take-home a month, and how the gross salary splits into take-home, EPF, SOCSO, EIS and PCB | The salary keys |",
+		"| Safety buffer | About how many months of commitments the things they own that are available now would cover | `own`, `epff` and the commitment keys, with `zakat` when it's paid through salary |",
+		"| EPF retirement savings | A range for EPF retirement savings at 60, in today's ringgit, next to EPF's Basic Savings | `gross`, `age`, `epf`, `epftype` and `year` |",
+		"| What you owe | What's still owed on the loans and cards on Commitments | The commitment keys: `card` carries the amount owed; a loan's is added on Commitments |",
+		"| Net worth | What they own, EPF included, less what they owe, and the figure without EPF | `own`, `epf`, `epfs`, `epff` and the commitment keys |",
+		"| Tax relief this year | The possible refund when they file, the tax reliefs counted, and how many of the limits used still have room | The salary keys and `year`. Reliefs are added on Tax relief: no key carries them |",
+		"",
+		"A tile the link doesn't fill, with nothing saved for it, asks for what it needs and links to the page that holds it.",
+		"",
+		"The person can move, resize and hide the tiles, on their own device. No key does that: a link never carries or changes how the tiles are arranged.",
+		"",
+		"As on every page, the values go after `#`, never after `?`. Use only figures the person gave. Don't add a verdict on the figures, and never suggest an instrument, platform or product.",
+		"",
+		"#### Examples",
+		"",
+		"- Salary RM5,000, age 30, single; a car loan of RM706.70 a month and a credit card owing RM3,000; RM20,000 in a bank account; EPF RM45,000 in Akaun Persaraan:",
+		`  \`${ORIGIN}/go/map#gross=5000&age=30&status=single&loan=car:706.70&card=3000&own=bank:20000&epf=45000\``,
+		"- The same person, in Malay:",
+		`  \`${ORIGIN}/go/ms/map#gross=5000&age=30&status=single&loan=car:706.70&card=3000&own=bank:20000&epf=45000\``,
+		"",
+	].join("\n");
+
+	it("ends the file with the section, word for word", () => {
+		expect(section(files["llms.txt"])).toBe(SECTION);
+		expect(files["llms.txt"].endsWith(SECTION)).toBe(true);
+	});
+
+	it("names Your map's seven tiles, in their usual order, by their titles on the page", () => {
+		const tiles = [...SECTION.matchAll(/^\| ([^|`]+?) \| [^|]+ \| [^|]+ \|$/gm)]
+			.map((m) => m[1])
+			.filter((name) => name !== "Tile" && name !== "---");
+		expect(tiles).toEqual(Object.values(OVERVIEW_TITLE));
+	});
+
+	it("names only keys the link reader reads, and every one it does", () => {
+		const named = new Set(
+			[...SECTION.matchAll(/`([a-z]+)`/g)]
+				.map((m) => m[1])
+				.filter((key) => !["ms"].includes(key)),
+		);
+		// Each changes what a link reads, beside a married salary (`wife` counts only when married).
+		const base = (key: string) =>
+			["gross=5000", "status=married"]
+				.filter((pair) => !pair.startsWith(`${key}=`))
+				.join("&");
+		for (const key of named)
+			expect([key, readLink(`${base(key)}&${key}=1`)]).not.toEqual([
+				key,
+				readLink(base(key)),
+			]);
+		// Every key but the commitment and What you own ones the section names by group, and `v`.
+		expect([...named].sort()).toEqual(
+			[
+				"gross",
+				"age",
+				"status",
+				"spouse",
+				"kids",
+				"skbbk",
+				"zakat",
+				"wife",
+				"year",
+				"own",
+				"epf",
+				"epftype",
+				"card",
+				"epfs",
+				"epff",
+			].sort(),
+		);
+		// No key for the arrangement: a link with one is no link at all.
+		for (const key of ["layout", "order", "hidden", "size", "tiles"])
+			expect(readLink(`${key}=1`).kind).toBe("none");
+	});
+
+	it("examples the link reader reads whole, with every part a tile reads", () => {
+		const examples = [
+			...section(files["llms.txt"]).matchAll(/`https?:\/\/[^#`]+#([^`]+)`/g),
+		]
+			.map((m) => m[1])
+			.filter((hash) => hash !== "…");
+		// The English example and, in a Malay build, the same link for /ms/map (PM423-1).
+		expect(examples).toHaveLength(2);
+		expect(examples[1]).toBe(examples[0]);
+		const link = readLink(examples[0]);
+		expect(link).toMatchObject({
+			kind: "values",
+			notes: { unusable: false, askedYear: null },
+			values: {
+				salary: 500_000,
+				age: 30,
+				status: "single",
+				savings: 4_500_000,
+			},
+			lines: [
+				{ kind: "car", amount: 70_670 },
+				{ kind: "card", amount: 300_000 },
+			],
+			own: {
+				items: [{ kind: "bank", value: 2_000_000 }],
+				sejahtera: null,
+				fleksibel: null,
+			},
+		});
+	});
+
+	it("leaves out the Malay address and example in a build without the Malay pages", async () => {
+		const english = section((await emitted(PAGES, false))["llms.txt"]);
+		expect(english).not.toMatch(/\/ms\b|ms\/|Malay/);
+		expect(english).toContain(
+			`  \`${ORIGIN}/go/map#gross=5000&age=30&status=single&loan=car:706.70&card=3000&own=bank:20000&epf=45000\``,
 		);
 	});
 });

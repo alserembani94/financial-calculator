@@ -243,10 +243,16 @@ describe("Your map from a prefilled link: saved Details", () => {
 		expect(keptText()).toBe(before);
 	});
 
-	it("never fills what the link left out from the saved Details", async () => {
+	it("never fills what the link left out from the saved Details; EPF, What you own's since #311 and kept by Save, shows as saved (CR423-1)", async () => {
 		saved();
 		await visit("/map#gross=8000&age=40");
-		expect(norm(field().value)).toBe("");
+		// The link's salary, not the saved RM 5,000.00.
+		expect(
+			document
+				.querySelector('[data-tile="takehome"] [data-figure="gross"]')
+				?.getAttribute("data-sen"),
+		).toBe("800000");
+		expect(field().value).toBe(formatRinggit(4_500_000));
 	});
 
 	it.each([
@@ -603,11 +609,12 @@ const record = () =>
 const SAVED_DONE = "Saved as your details on this device";
 
 describe("Your map from a prefilled link: the year at Save and Discard (RE185-3)", () => {
-	it("Save keeps the link's year for this page view, unsaved (Y4)", async () => {
+	it("Save drops the link's year, never saved, so every tile is on the year its page opens on (PM423-3; was kept for the visit, Y4)", async () => {
 		await visit("/map#gross=5000&age=30&epf=45000&year=2025");
+		expect(rulesYear()).toBe("2025");
 		await userEvent.setup().click(saveButton() as HTMLElement);
 		await waitFor(() => expect(saveButton()).toBeNull());
-		expect(rulesYear()).toBe("2025");
+		expect(rulesYear()).toBe("2026");
 	});
 
 	it("Discard drops the link's year (Y5)", async () => {

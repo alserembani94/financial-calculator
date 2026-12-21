@@ -928,7 +928,7 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		const meta = (key: string) =>
 			one(new RegExp(`<meta (?:name|property)="${key}" content="([^"]*)"`));
 		expect(one(/<title>([^<]*)<\/title>/)).toBe(
-			"Your map: EPF retirement savings at 60 · Petawang",
+			"Your map: your money on one screen · Petawang",
 		);
 		expect(meta("description")).toBe(page.description);
 		expect(one(/<link rel="canonical" href="([^"]*)"/)).toBe(`${ORIGIN}/map`);

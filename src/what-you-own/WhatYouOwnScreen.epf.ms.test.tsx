@@ -91,7 +91,7 @@ epfCases({
 	moved:
 		"Pada umur 55, KWSP telah memindahkan simpanan ketiga-tiga akaun anda ke Akaun 55. Kemas kini angka ini berdasarkan i\u2060-\u2060Akaun.",
 	combined:
-		"Ini ialah satu angka yang anda masukkan di Peta anda bagi gabungan Akaun 55 dan Akaun Emas. Jika anda tahu baki setiap akaun, masukkan baki itu secara berasingan.",
+		"Angka ini diberikan sebagai satu jumlah gabungan bagi Akaun 55 dan Akaun Emas. Jika anda tahu baki setiap akaun, masukkan baki itu secara berasingan.",
 	errAccount: (typed) =>
 		`${typed} melebihi had halaman ini (RM 5,000,000.00 setiap akaun).`,
 	errMonthly: (typed) =>

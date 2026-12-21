@@ -645,3 +645,174 @@ for (const width of [320, 375] as const)
 			await page.evaluate(() => document.fonts.ready);
 			expect(await sideways(page)).toBe(0);
 		});
+
+// Your map's overview from a link (#423, stories 45 to 47): a link with every part fills every
+// tile under the band, in English and Malay; Save keeps the figures, Discard brings back what's
+// saved; the kept tile layout is never read or changed by a link.
+const MAP_LINK =
+	"gross=5123.45&age=37&status=single&loan=car:706.71&card=3123.45&own=bank:12345.67&own=asnb:2345.67&epf=67891&epfs=1234.56";
+const MAP_VALUES = ["5123", "706.71", "3123", "12345", "67891", "1234.56"];
+const MAP_LAYOUT_KEY = "petawang-map-layout";
+/** Net worth first, in both kinds: an arrangement no link could make. */
+const KEPT_LAYOUT = JSON.stringify({
+	version: 1,
+	desktop: {
+		order: [
+			{ id: "networth", w: 1, h: 1 },
+			{ id: "left", w: 2, h: 2 },
+			{ id: "takehome", w: 2, h: 1 },
+			{ id: "buffer", w: 1, h: 1 },
+			{ id: "retire", w: 2, h: 1 },
+			{ id: "owe", w: 1, h: 1 },
+			{ id: "tax", w: 1, h: 1 },
+		],
+		hidden: [],
+	},
+	phone: {
+		order: [
+			{ id: "networth", w: 1, h: 1 },
+			{ id: "left", w: 2, h: 2 },
+			{ id: "takehome", w: 2, h: 1 },
+			{ id: "buffer", w: 1, h: 1 },
+			{ id: "retire", w: 1, h: 1 },
+			{ id: "owe", w: 1, h: 1 },
+			{ id: "tax", w: 2, h: 1 },
+		],
+		hidden: [],
+	},
+});
+/** Each tile's figure and the attribute holding its number. */
+const TILE_FIGURES = [
+	["left", "left-after", "data-sen"],
+	["takehome", "take-home", "data-sen"],
+	["buffer", "months", "data-tenths"],
+	["retire", "retire", "data-now"],
+	["owe", "owe", "data-sen"],
+	["networth", "net-worth", "data-sen"],
+	["tax", "refund", "data-sen"],
+] as const;
+const tileFigures = (page: Page) =>
+	page.evaluate(
+		(each) =>
+			Object.fromEntries(
+				each.map(([tile, figure, attribute]) => [
+					tile,
+					document
+						.querySelector(`[data-tile="${tile}"] [data-figure="${figure}"]`)
+						?.getAttribute(attribute) ?? null,
+				]),
+			),
+		TILE_FIGURES as unknown as [string, string, string][],
+	);
+const tileOrder = (page: Page) =>
+	page
+		.locator("[data-tile]")
+		.evaluateAll((tiles) =>
+			tiles.map((tile) => (tile as HTMLElement).dataset.tile),
+		);
+
+for (const [path, w] of [
+	["/map", OWN["/what-you-own"]],
+	["/ms/map", OWN["/ms/what-you-own"]],
+] as const) {
+	test(`${path}: a link fills every tile under the band, in the kept layout; Discard brings back the saved figures and the layout stays as kept (#423)`, async ({
+		page,
+	}) => {
+		const requests = recordRequests(page);
+		await page.setViewportSize({ width: 1280, height: 900 });
+		await page.goto(path);
+		await seed(page, [[MAP_LAYOUT_KEY, KEPT_LAYOUT]]);
+		await page.reload();
+		await expect(page.locator('[data-tile="left"]')).toBeVisible();
+		const saved = await tileFigures(page);
+		const order = await tileOrder(page);
+		expect(order[0]).toBe("networth");
+
+		await page.goto(`${path}?utm_source=chatgpt.com#${MAP_LINK}`);
+		await expect(band(page, w.title)).toBeVisible();
+		await expect(page).toHaveURL(
+			new RegExp(`${path}\\?utm_source=chatgpt\\.com$`),
+		);
+		// Every tile shows a figure from the link: none of them the saved one, none a prompt.
+		await expect(page.locator('[data-figure="retire"]')).toHaveAttribute(
+			"data-now",
+			"6789100",
+		);
+		const fromLink = await tileFigures(page);
+		for (const [tile, figure] of Object.entries(fromLink)) {
+			expect([tile, figure]).not.toEqual([tile, null]);
+			expect([tile, figure]).not.toEqual([tile, saved[tile]]);
+		}
+		expect(fromLink).toMatchObject({
+			// The card owing RM 3,123.45, less nothing else owed.
+			owe: "312345",
+			// RM 14,691.34 owned, EPF's RM 69,125.56, less the card.
+			networth: String(1_469_134 + 6_912_556 - 312_345),
+		});
+		expect(await tileOrder(page)).toEqual(order);
+		expect(await stored(page, MAP_LAYOUT_KEY)).toBe(KEPT_LAYOUT);
+		expect(await stored(page, SALARY_KEY)).toBe(SAVED_SALARY());
+
+		await page.getByRole("button", { name: w.discard }).click();
+		await expect(page.locator(":focus")).toContainText(w.discarded);
+		await expect(band(page, w.title)).toHaveCount(0);
+		expect(await tileFigures(page)).toEqual(saved);
+		expect(await tileOrder(page)).toEqual(order);
+		expect(await stored(page, MAP_LAYOUT_KEY)).toBe(KEPT_LAYOUT);
+		// No request carried a link value, to this site or any other.
+		expect(
+			requests.filter((r) => MAP_VALUES.some((v) => r.includes(v))),
+		).toEqual([]);
+	});
+
+	test(`${path}: Save keeps every tile's figures from the link, on a reload with no band, and keeps no layout (#423)`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto(`${path}#${MAP_LINK}`);
+		await expect(band(page, w.title)).toBeVisible();
+		await expect(page.locator('[data-figure="retire"]')).toHaveAttribute(
+			"data-now",
+			"6789100",
+		);
+		const fromLink = await tileFigures(page);
+		await page.getByRole("button", { name: w.save }).click();
+		await expect(page.locator(":focus")).toHaveText(w.saved);
+		await page.reload();
+		await expect(page.locator('[data-tile="left"]')).toBeVisible();
+		await expect(band(page, w.title)).toHaveCount(0);
+		expect(await tileFigures(page)).toEqual(fromLink);
+		expect(await stored(page, MAP_LAYOUT_KEY)).toBeNull();
+	});
+}
+
+// A link's year (PM423-2, PM423-3): before Save the About line names it beside Take-home's rules,
+// as the EPF and tax tiles use it; Save drops it, never saved, so the tax tile and the Tax relief
+// page it opens are on one year.
+test("/map: a link's year shows in the About line while the tiles use it; after Save the tax tile and Tax relief are on one year (#423)", async ({
+	page,
+}) => {
+	await page.goto("/map#gross=8000&age=35&status=single&year=2025");
+	const about = page.locator("[data-about]");
+	const refund = page.locator('[data-tile="tax"] [data-note="refund"]');
+	await expect(about).toContainText(
+		"2026 rules (2025 rules for EPF retirement savings and Tax relief this year)",
+	);
+	await expect(refund).toContainText("for 2025");
+	await page.getByRole("button", { name: "Save as my details" }).click();
+	await expect(page.locator(":focus")).toHaveText(
+		"Saved as your details on this device",
+	);
+	await expect(refund).toContainText("for 2026");
+	await expect(about).not.toContainText("2025");
+	await page
+		.locator('[data-tile="tax"]')
+		.getByRole("link", { name: "Tax relief this year" })
+		.click();
+	await expect(page).toHaveURL(/\/tax-relief$/);
+	await expect(
+		page
+			.getByRole("radiogroup", { name: "Financial year" })
+			.getByRole("radio", { name: "2026" }),
+	).toBeChecked();
+});

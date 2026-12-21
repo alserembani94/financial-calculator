@@ -81,7 +81,7 @@ describe("Your map: the page", () => {
 		const { router } = await visit("/map");
 		expect(routeId(router)).toBe("/map");
 		expect(document.title).toBe(
-			"Your map: EPF retirement savings at 60 · Petawang",
+			"Your map: your money on one screen · Petawang",
 		);
 		expect(document.title).toBe(entry("map").title);
 		const h1 = screen.getByRole("heading", { level: 1 });
@@ -566,7 +566,7 @@ describe("Getting there and back (W8)", () => {
 			expect(routeId(router)).toBe("/salary");
 			await waitFor(() => expect(document.activeElement?.tagName).toBe("H1"));
 			expect(titles.titles).toEqual([
-				"Your map: EPF retirement savings at 60 · Petawang",
+				"Your map: your money on one screen · Petawang",
 				entry("salary").title,
 			]);
 			expect(focus.stops).toEqual([

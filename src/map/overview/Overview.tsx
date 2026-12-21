@@ -62,7 +62,7 @@ import type { TaxRecord, YesNo } from "#/tax/storage";
 import { TAX_WORDS } from "#/tax/words";
 import { chosenYear, openingYear } from "#/tax/year";
 import type { WhatYouOwn } from "#/what-you-own/calculate";
-import { EPF_HASH } from "#/what-you-own/epf";
+import { accountsAt, EPF_HASH, epfTotal, isFrom55 } from "#/what-you-own/epf";
 import { ownFigures } from "#/what-you-own/figures";
 import { withFigures } from "#/what-you-own/form-parts";
 import { type Item, isEpfItem } from "#/what-you-own/index";
@@ -133,6 +133,11 @@ export interface TaxInput {
 	record: TaxRecord;
 	/** The record the answers about lines come from: with a link's lines, the link's own. */
 	lineRecord: TaxRecord;
+	/**
+	 * The year a prefilled link asked for, while Tax relief offers it (#423): Tax relief opens on it
+	 * then (CR332-2), so the tile does too. Null otherwise, and after Discard.
+	 */
+	linkYear: Year | null;
 	/** SSPN's "For your own child?" (#439): a link's answer while its What you own part shows, else saved. */
 	ownChild: YesNo | undefined;
 }
@@ -699,6 +704,9 @@ const DETAIL_FROM_LG = "hidden @tile-lg/tile:block";
  * - No salary and age: the prompt to add the salary, leading to Salary.
  * - From 60: Your map's words for no projection from 60.
  * - No EPF retirement savings now: the prompt to add EPF on What you own's EPF form.
+ * - EPF's other accounts but Akaun Persaraan at 0.00 (a link of `epfs` or `epff` only, with none
+ *   kept, or What you own so): the prompt to add Akaun Persaraan, not a projection from RM 0
+ *   (CR423-5).
  * No by-age line (#404, until KWSP agrees), no "on track".
  */
 function useRetireTile(
@@ -724,6 +732,22 @@ function useRetireTile(
 			href: href("/salary"),
 			see: SEE.salary,
 			line: RETIRE.noSalary,
+		};
+	const epf = ownItems.find(isEpfItem);
+	const accounts = epf
+		? accountsAt(epf.epf, details.age, epf.combined).accounts
+		: null;
+	if (
+		savingsNow === 0 &&
+		accounts !== null &&
+		!isFrom55(accounts) &&
+		epfTotal(accounts) > 0
+	)
+		return {
+			variant: "prompt",
+			href: `${href("/what-you-own")}${EPF_HASH}`,
+			see: SEE.whatYouOwn,
+			line: RETIRE.noPersaraan,
 		};
 	const result = projection(details, savingsNow, {
 		savings: savingsType,
@@ -917,9 +941,10 @@ function useRetireTile(
  * - A salary, nothing added: the refund from Salary's own reliefs, and "No reliefs added" (#406, 3).
  * - A refund of 0: the page's reason under it, TP1's when answered Yes (PM422-4).
  * - A link's salary: the refund's line says the estimate is from it (PM422-3).
+ * - A link's year that Tax relief offers: that year, as the page opens on it (#423).
  */
 function useTaxTile(
-	{ salary, salaryFromLink, record, lineRecord, ownChild }: TaxInput,
+	{ salary, salaryFromLink, record, lineRecord, linkYear, ownChild }: TaxInput,
 	lines: readonly Line[],
 	ownItems: readonly Item[],
 	month: string,
@@ -931,10 +956,12 @@ function useTaxTile(
 	// The year Tax relief opens on this month (CR422-1): in the filing season (January to April) the
 	// year being filed for, else the latest year whose rules are law, so the tile and the page give
 	// one figure, and a new year whose rules aren't in Petawang yet never empties the tile.
-	// A year chosen on Tax relief earlier in this tab comes first, as the page opens on it (#449).
+	// A prefilled link's year, when Tax relief offers it, as the page opens on it (#423); else a year
+	// chosen on Tax relief earlier in this tab (#449).
 	const calendar = Number(month.slice(0, 4));
 	const [chosen] = useState(chosenYear);
 	const year =
+		linkYear ??
 		chosen ??
 		openingYear(new Date(calendar, Number(month.slice(5, 7)) - 1, 1)).year;
 	const {
