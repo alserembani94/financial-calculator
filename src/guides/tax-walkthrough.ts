@@ -6,7 +6,7 @@
 
 import { CONFIG } from "#/breakdown/data";
 import { rm, type Sen } from "#/breakdown/money";
-import { epf } from "#/breakdown/rules";
+import { annualTax, epf, pcbMonths } from "#/breakdown/rules";
 import type { Year } from "#/breakdown/years";
 import {
 	donationsIn,
@@ -223,7 +223,11 @@ export function walkthroughFigures(
 	const taxForYear = Math.max(0, atRates - taken - zakat);
 
 	const pcbMonth = salaryFigures.pcb;
-	const pcbOnSalary = pcbMonth * 12;
+	// The 12 deductions LHDN's method makes on Salary's tax, not the average × 12, so rounding
+	// adds nothing to the refund (CR443-4).
+	const pcbOnSalary = pcbMonths(
+		annualTax({ salary, employeeEpf: salaryFigures.employeeEpf, year }),
+	).reduce((total, month) => total + month, 0);
 	const pcbOnBonus =
 		bonus === 0
 			? 0

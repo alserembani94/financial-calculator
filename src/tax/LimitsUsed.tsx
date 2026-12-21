@@ -220,7 +220,7 @@ function LimitRow({
 	entries: readonly Source[];
 	after?: ReactNode;
 }) {
-	const { LIMITS } = useWords(TAX_WORDS);
+	const { LIMITS, FROM_WHAT_YOU_OWN } = useWords(TAX_WORDS);
 	const sourceName = useSourceName();
 	const lineName = useLineName();
 	return (
@@ -254,13 +254,23 @@ function LimitRow({
 				{entries.map((entry) => (
 					<span
 						key={sourceKey(entry)}
-						data-source={entry.line ? "commitments" : "here"}
+						data-source={
+							entry.line ? "commitments" : entry.own ? "what-you-own" : "here"
+						}
 					>
-						{entry.line
-							? (entry.estimate
-									? LIMITS.commitmentsEstimate
-									: LIMITS.commitments)(lineName(entry.line).name, entry.amount)
-							: LIMITS.here(sourceName(year, entry), entry.amount)}
+						{entry.own
+							? LIMITS.whatYouOwn(
+									FROM_WHAT_YOU_OWN.names[entry.own],
+									entry.amount,
+								)
+							: entry.line
+								? (entry.estimate
+										? LIMITS.commitmentsEstimate
+										: LIMITS.commitments)(
+										lineName(entry.line).name,
+										entry.amount,
+									)
+								: LIMITS.here(sourceName(year, entry), entry.amount)}
 					</span>
 				))}
 				{after}

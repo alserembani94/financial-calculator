@@ -38,6 +38,14 @@ export interface FirstHomeWords {
 	islamic: string;
 	estimate: (interest: string, year: number) => string;
 	needed: string;
+	/** In `needed`'s place when the loan's figures give no estimate (#437). */
+	noEstimate: (
+		monthly: string,
+		months: number,
+		total: string,
+		owed: string,
+	) => string;
+	checkLink: string;
 	neededEarlier: (year: number, thisYear: number) => string;
 	figureEstimate: (amount: string) => string;
 	today: (year: number) => string;
@@ -446,6 +454,95 @@ export function firstHomeCases(W: FirstHomeWords) {
 			).toBeNull();
 			expect(row()?.querySelector('[data-figure="line-year"]')).toBeNull();
 			expect(await axe(container)).toHaveNoViolations();
+		});
+
+		it.each([
+			// RM420,000 owed, RM2,000 a month for 12 months: RM24,000, far short (#437's report).
+			[42_000_000, 12, "RM 2,000.00", "RM 24,000.00", "RM 420,000.00"],
+			// Exactly paid off: no interest left to work out, so no estimate either.
+			[2_400_000, 12, "RM 2,000.00", "RM 24,000.00", "RM 24,000.00"],
+		])("owed %j over %j months left: no estimate, and the row says why in one line (#437)", async (owed, monthsLeft, monthly, total, owedText) => {
+			savedSalary();
+			saveCommitments([{ ...HOUSE, owed, monthsLeft }]);
+			savedTax({
+				lines: [
+					{
+						line: 1,
+						kind: "house",
+						countsAs: "firstHomeLoanInterest",
+						price: "low",
+					},
+				],
+			});
+			const { container } = await visit();
+			const why = row()?.querySelector('[data-note="house-no-estimate"]');
+			const [line, link] = [...(why?.querySelectorAll("p") ?? [])].map((p) =>
+				nbsp(norm(p.textContent ?? "")),
+			);
+			expect(line).toBe(
+				nbsp(W.noEstimate(monthly, monthsLeft, total, owedText)),
+			);
+			expect(link).toBe(W.checkLink);
+			// Not the line asking for details already given.
+			expect(row()?.querySelector('[data-note="house-needed"]')).toBeNull();
+			expect(row()?.querySelector('[data-note="house-estimate"]')).toBeNull();
+			expect(inRow().getByRole("link", { name: W.checkLink })).toHaveAttribute(
+				"href",
+				W.commitmentsPath,
+			);
+			expect(row()?.querySelector('[data-figure="line-year"]')).toBeNull();
+			expect(await axe(container)).toHaveNoViolations();
+		});
+
+		it("one sen more paid than owed gives an estimate, and no reason line (#437)", async () => {
+			savedSalary();
+			// RM2,000.00 × 12 = RM24,000.00, owed a sen less.
+			saveCommitments([{ ...HOUSE, owed: 2_399_999, monthsLeft: 12 }]);
+			savedTax({
+				lines: [
+					{
+						line: 1,
+						kind: "house",
+						countsAs: "firstHomeLoanInterest",
+						price: "low",
+					},
+				],
+			});
+			await visit();
+			expect(
+				row()?.querySelector('[data-note="house-no-estimate"]'),
+			).toBeNull();
+			expect(
+				row()?.querySelector('[data-note="house-estimate"]'),
+			).not.toBeNull();
+		});
+
+		it("short figures in an earlier year: only the earlier year's line, not why there's no estimate (CR437-2)", async () => {
+			savedSalary();
+			saveCommitments([{ ...HOUSE, owed: 42_000_000, monthsLeft: 12 }]);
+			savedTax({
+				lines: [
+					{
+						line: 1,
+						kind: "house",
+						countsAs: "firstHomeLoanInterest",
+						price: "low",
+					},
+				],
+			});
+			await visit();
+			const user = userEvent.setup();
+			expect(
+				row()?.querySelector('[data-note="house-no-estimate"]'),
+			).not.toBeNull();
+			await user.click(screen.getByRole("radio", { name: "2025" }));
+			await waitFor(() =>
+				expect(note("house-needed")).toBe(W.neededEarlier(2025, 2026)),
+			);
+			expect(
+				row()?.querySelector('[data-note="house-no-estimate"]'),
+			).toBeNull();
+			expect(inRow().queryByRole("link", { name: W.checkLink })).toBeNull();
 		});
 
 		it("Doesn't count: the agreement-date note, and no band or interest asked", async () => {

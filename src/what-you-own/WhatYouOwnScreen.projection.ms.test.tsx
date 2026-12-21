@@ -65,8 +65,15 @@ projectionCases({
 		`Umur yang dimasukkan dalam borang KWSP (${age}) sudah mencapai atau melebihi umur persaraan yang digunakan (${retire}), jadi tiada unjuran ditunjukkan.`,
 	epfNoSalary:
 		"Tiada gaji yang disimpan, jadi unjuran ini tidak mengambil kira caruman KWSP daripada gaji.",
+	epfInvest: "Unit i\u2060-\u2060Invest tidak termasuk dalam unjuran ini.",
+	atOne: (age, amount, basis) =>
+		`Pada umur ${age}: kira-kira ${amount} dalam nilai wang hari ini, berdasarkan ${basis}`,
+	atLess: (age, basis) =>
+		`Pada umur ${age}: kurang daripada RM 1,000 dalam nilai wang hari ini, berdasarkan ${basis}`,
+	atLessOwn: (age, rate) =>
+		`Pada umur ${age}: kurang daripada RM 1,000 dalam nilai wang hari ini, pada kadar anda ${rate} setahun`,
 	beyond: (age) =>
-		`Pada umur ${age}: lebih daripada RM 1,000,000,000,000.00 dalam nilai wang hari ini, iaitu had kiraan halaman ini`,
+		`Pada umur ${age}: lebih daripada RM 1,000,000,000,000 dalam nilai wang hari ini, iaitu had kiraan halaman ini`,
 	ownRate: "Kadar anda setahun (pilihan)",
 	ownRateHelp:
 		"Petawang tidak mencadangkan kadar. Tanpanya, item ini tidak diunjurkan.",
@@ -77,5 +84,5 @@ projectionCases({
 	yes: "Ya",
 	no: "Tidak",
 	rateMarket: "Sila masukkan kadar antara −50.00% hingga 50.00% setahun.",
-	rateScheme: "Sila masukkan kadar antara 0.00% hingga 50.00% setahun.",
+	rateScheme: "Sila masukkan kadar antara 0.00% hingga 15.00% setahun.",
 });

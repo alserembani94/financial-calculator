@@ -53,6 +53,11 @@ export interface AmountTableRow {
 	label: string;
 	/** One amount in whole sen per column id. */
 	amounts: Record<string, Sen>;
+	/**
+	 * Words shown once across every amount column, in place of amounts that would all read the same:
+	 * "More than RM 1,000,000,000,000" where the Simulator's figures stop (PM438-1, QA438-2).
+	 */
+	across?: string;
 }
 
 export interface AmountTableProps {
@@ -146,18 +151,30 @@ export function AmountTable({
 								>
 									{row.label}
 								</th>
-								{columns.map((column) => (
+								{row.across !== undefined ? (
 									<td
-										key={column.id}
-										data-figure={figures ? `${row.id}-${column.id}` : undefined}
-										data-sen={
-											figures ? (row.amounts[column.id] ?? 0) : undefined
-										}
+										colSpan={columns.length}
+										data-figure={figures ? `${row.id}-across` : undefined}
 										className={s.cell()}
 									>
-										<Money sen={row.amounts[column.id] ?? 0} whole={whole} />
+										{row.across}
 									</td>
-								))}
+								) : (
+									columns.map((column) => (
+										<td
+											key={column.id}
+											data-figure={
+												figures ? `${row.id}-${column.id}` : undefined
+											}
+											data-sen={
+												figures ? (row.amounts[column.id] ?? 0) : undefined
+											}
+											className={s.cell()}
+										>
+											<Money sen={row.amounts[column.id] ?? 0} whole={whole} />
+										</td>
+									))
+								)}
 							</tr>
 						))}
 					</tbody>
@@ -169,28 +186,39 @@ export function AmountTable({
 						<p className={s.groupLabel({ isTotal: row === total })}>
 							{row.label}
 						</p>
-						<dl className={s.pairs()}>
-							{columns.map((column) => (
-								<div key={column.id} className={s.pair()}>
-									<dt className={s.pairLabel()}>{column.label}</dt>
-									<dd
-										data-figure={figures ? `${row.id}-${column.id}` : undefined}
-										data-sen={
-											figures ? (row.amounts[column.id] ?? 0) : undefined
-										}
-										className={s.pairAmount({
-											class: breakable ? undefined : "whitespace-nowrap",
-										})}
-									>
-										<Money
-											sen={row.amounts[column.id] ?? 0}
-											breakable={breakable}
-											whole={whole}
-										/>
-									</dd>
-								</div>
-							))}
-						</dl>
+						{row.across !== undefined ? (
+							<p
+								data-figure={figures ? `${row.id}-across` : undefined}
+								className={s.pairs({ class: "text-body text-content-primary" })}
+							>
+								{row.across}
+							</p>
+						) : (
+							<dl className={s.pairs()}>
+								{columns.map((column) => (
+									<div key={column.id} className={s.pair()}>
+										<dt className={s.pairLabel()}>{column.label}</dt>
+										<dd
+											data-figure={
+												figures ? `${row.id}-${column.id}` : undefined
+											}
+											data-sen={
+												figures ? (row.amounts[column.id] ?? 0) : undefined
+											}
+											className={s.pairAmount({
+												class: breakable ? undefined : "whitespace-nowrap",
+											})}
+										>
+											<Money
+												sen={row.amounts[column.id] ?? 0}
+												breakable={breakable}
+												whole={whole}
+											/>
+										</dd>
+									</div>
+								))}
+							</dl>
+						)}
 					</li>
 				))}
 			</ul>
