@@ -329,6 +329,23 @@ export function prefillCases(W: PrefillWords) {
 			expect(await axe(container)).toHaveNoViolations();
 		});
 
+		it("a link's year comes before the year chosen in this tab; Discard goes back to that one (#449)", async () => {
+			// In the filing season, the default is 2025: the link's year too, and 2026 chosen earlier.
+			vi.setSystemTime(new Date("2026-02-15T09:00:00"));
+			sessionStorage.setItem("petawang-tax-year", "2026");
+			await visit(`${W.path}#gross=6000&age=30&status=single&year=2025`);
+			expect(screen.getByRole("radio", { name: "2025" })).toBeChecked();
+			// Not kept until the person chooses it.
+			expect(sessionStorage.getItem("petawang-tax-year")).toBe("2026");
+			await userEvent
+				.setup()
+				.click(within(band()).getByRole("button", { name: W.discard }));
+			expect(
+				await screen.findByText(W.discarded, { exact: false }),
+			).toBeTruthy();
+			expect(screen.getByRole("radio", { name: "2026" })).toBeChecked();
+		});
+
 		it("Save keeps the link's year for the visit, and writes no year", async () => {
 			await visit(`${W.path}#gross=6000&age=30&status=single&year=2025`);
 			await userEvent
@@ -338,6 +355,8 @@ export function prefillCases(W: PrefillWords) {
 			expect(screen.getByRole("radio", { name: "2025" })).toBeChecked();
 			expect(note("rules")).toBe(W.rules(2025));
 			expect(localStorage.getItem(salaryStorageKey)).not.toContain("2025");
+			// For the visit: in this tab's sessionStorage, read again on the next visit (#449).
+			expect(sessionStorage.getItem("petawang-tax-year")).toBe("2025");
 		});
 
 		it("a year the page doesn't offer opens on the default", async () => {

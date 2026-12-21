@@ -36,7 +36,7 @@ pageCases({
 	settings: "Tetapan anda",
 	retire: "Umur persaraan",
 	retireHelp: (age) => `Melebihi umur anda (${age}), sehingga 100.`,
-	retireError: "Sila masukkan umur sebagai nombor bulat, sehingga 100.",
+	retireError: "Sila masukkan umur sebagai nombor bulat, dari 1 hingga 100.",
 	raise: "Kenaikan gaji setahun",
 	raiseHelp:
 		"Sebagai rujukan, gaji bulanan median warganegara Malaysia pada tahun 2025 ialah RM 2,940.00 (DOSM). Ini bukan ramalan.",
@@ -51,6 +51,15 @@ pageCases({
 	range: (low, high) => `Antara ${low} dan ${high}`,
 	nominal: (amount, year) =>
 		`Dalam ringgit tahun ${year}, sebelum mengambil kira inflasi: kira-kira ${amount}`,
+	moreThan: "Lebih daripada",
+	nominalBeyond: (year) =>
+		`Dalam ringgit tahun ${year}, sebelum mengambil kira inflasi: lebih daripada RM 1,000,000,000,000`,
+	chartBeyond: "Lebih daripada RM 1,000,000,000,000",
+	lessThan: "Kurang daripada",
+	nominalLess: (year) =>
+		`Dalam ringgit tahun ${year}, sebelum mengambil kira inflasi: kurang daripada RM 1,000`,
+	beyond:
+		"Sesetengah angka di sini berhenti pada RM 1,000,000,000,000, iaitu had kiraan halaman ini.",
 	count: (n, fromSalary) =>
 		n === 0
 			? "Jumlah ini hanya merangkumi KWSP daripada gaji anda."
@@ -129,6 +138,11 @@ pageCases({
 		extra: (amount) => `, serta tambahan ${amount} sebulan sebagai andaian`,
 		at: (age, amount) =>
 			`Anggaran pertengahan pada umur ${age}: kira-kira ${amount}`,
+		atLess: (age) =>
+			`Anggaran pertengahan pada umur ${age}: kurang daripada RM 1,000`,
+		atBeyond: (age) =>
+			`Anggaran pertengahan pada umur ${age}: lebih daripada RM 1,000,000,000,000`,
+		epfInvest: "Unit i\u2060-\u2060Invest tidak termasuk dalam unjuran ini.",
 		out: "Tidak disertakan dalam jumlah.",
 		epfBasis: "Berdasarkan dividen KWSP dari 2016 hingga 2025",
 		bankBasis:
@@ -136,6 +150,7 @@ pageCases({
 		whatIf: (rate) => `Pada kadar andaian ${rate} setahun`,
 		noRecord: "Tiada rekod awam: masukkan kadar di sini atau di Harta anda",
 		thing: "Tidak diunjurkan: barang milik anda",
+		sspn: "Simpanan SSPN biasanya dikeluarkan untuk pendidikan anak.",
 		edit: "Ubah di Harta anda",
 		editLabel: (name) => `Ubah di Harta anda: ${name}`,
 		tryOther: "Cuba angka lain di sini",
@@ -145,10 +160,14 @@ pageCases({
 		note: "Angka ini hanya untuk dicuba di sini. Angka di Harta anda tidak berubah.",
 		extraError: (most) =>
 			`Sila masukkan jumlah dari RM 0.00 hingga ${most} sebulan.`,
+		rateError: (min, max) =>
+			`Sila masukkan kadar dari ${min} hingga ${max} setahun.`,
 		epfMinimum:
 			"Simpanan KWSP Konvensional mempunyai dividen minimum 2.50% setahun mengikut undang-undang.",
 		yearLimit: (yearly) =>
 			`Ini bersamaan ${yearly} setahun. Had KWSP bagi caruman sukarela seperti i-Simpan ialah RM 100,000.00 setahun.`,
+		epfYearCap:
+			"Dalam unjuran ini, caruman sukarela dikira hanya sehingga had tahunan KWSP, iaitu RM 100,000.00.",
 		names: {
 			epf: "KWSP",
 			bank: "Akaun bank",

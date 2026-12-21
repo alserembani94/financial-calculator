@@ -276,7 +276,8 @@ describe("the scheme records", () => {
 		expect(data.source.title).toMatch(/\S/);
 		expect(data.source.url).toMatch(url);
 		expect(isDay(data.checkedOn)).toBe(true);
-		expect(data.checkedOn).toBe("2026-12-12");
+		// ASNB's record was checked again when ASB's FY2026 was declared.
+		expect(data.checkedOn).toBe(data === asnb ? "2026-12-20" : "2026-12-12");
 		expect(isDay(data.nextExpected)).toBe(true);
 		expect(data.nextExpected > data.checkedOn).toBe(true);
 	});
@@ -295,9 +296,9 @@ describe("the scheme records", () => {
 	it("ASNB: ASB's last 10 years, distribution plus bonus, never the special bonuses: 4.25 to 7.25, median 5.63", () => {
 		expect(SCHEME_RECORDS.asnb).toMatchObject({
 			range: { lowest: 425, median: 563, highest: 725 },
-			years: { from: 2016, to: 2025 },
+			years: { from: 2017, to: 2026 },
 			count: 10,
-			latest: { year: 2025, rate: 575, declared: "2025-12-19" },
+			latest: { year: 2026, rate: 600, declared: "2026-12-17" },
 			publisher: "PNB",
 		});
 		// The special bonuses are in the file, kept apart, and not counted.
@@ -364,7 +365,7 @@ describe("the scheme records", () => {
 				Object.entries(years).map(([year, entry]) => [year, f(entry)]),
 			);
 
-		it("ASB: distribution and bonus, sen a unit, FY2015 to FY2025 (row 1; FY2015 is outside the record)", () => {
+		it("ASB: distribution and bonus, sen a unit, FY2015 to FY2026 (row 1; FY2015 and FY2016 are outside the record)", () => {
 			expect(
 				pick(
 					asnb.funds.ASB.years as Record<
@@ -385,6 +386,8 @@ describe("the scheme records", () => {
 				"2023": [4.25, 1.0],
 				"2024": [5.5, 0.25],
 				"2025": [5.2, 0.55],
+				// PNB's release, 17 Dec 2026: one figure, no bonus.
+				"2026": [6.0, 0],
 			});
 		});
 
@@ -406,7 +409,11 @@ describe("the scheme records", () => {
 						e.declared ? [[year, e.declared]] : [],
 					),
 				),
-			).toEqual({ "2024": "2024-12-24", "2025": "2025-12-19" });
+			).toEqual({
+				"2024": "2024-12-24",
+				"2025": "2025-12-19",
+				"2026": "2026-12-17",
+			});
 			expect(asnb.classB.zakatPercent).toBe(2.57);
 		});
 
