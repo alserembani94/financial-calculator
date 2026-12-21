@@ -389,7 +389,7 @@ const MAP_TEXT: Record<
 	// for the specialist pass.
 	en: {
 		description:
-			"See your figures from Salary, Commitments, What you own and Tax relief on one screen, each from its own page. What you enter stays on your device.",
+			"See your figures from Salary, Commitments, What you own and Tax relief on one screen, as each page shows them. Everything stays on your device.",
 		name: "Your map",
 		line: "Your figures from the other pages, on one screen.",
 		alt: "Petawang: Your map. Your figures from the other pages, on one screen.",

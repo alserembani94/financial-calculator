@@ -789,7 +789,7 @@ describe("/llms.txt", () => {
 		expect(links[5].slice(1)).toEqual([
 			"Your map: your money on one screen",
 			`${ORIGIN}/map`,
-			"See your figures from Salary, Commitments, What you own and Tax relief on one screen, each from its own page. What you enter stays on your device. Sources: BNM and PIDM (Left after commitments), EPF's dividend record and Retirement Income Adequacy figures and DOSM's consumer price index (EPF retirement savings), and the Income Tax Act 1967, LHDN's Form TP1 notes and Public Ruling 7/2025 (Tax relief this year).",
+			"See your figures from Salary, Commitments, What you own and Tax relief on one screen, as each page shows them. Everything stays on your device. Sources: BNM and PIDM (Left after commitments), EPF's dividend record and Retirement Income Adequacy figures and DOSM's consumer price index (EPF retirement savings), and the Income Tax Act 1967, LHDN's Form TP1 notes and Public Ruling 7/2025 (Tax relief this year).",
 		]);
 		// The education pages (#38), How tax relief works (#334), What is CCRIS? (#224), How loan
 		// interest works (#225), Kinds of savings and investments (#308) and the About page (#39), each
@@ -1260,7 +1260,7 @@ describe("/llms.txt: Your map as the overview (#423, spec #415 story 88)", () =>
 	const SECTION = [
 		"### Your map",
 		"",
-		`\`${ORIGIN}/go/map#…\` opens Your map: one screen of tiles, each a figure from another page, worked out the way that page works it out. The tiles only show figures. Your map doesn't rate them or add them up into one number. Add \`ms/\` for Malay, as for the other pages.`,
+		`\`${ORIGIN}/go/map#…\` opens Your map: one screen of tiles, each a figure from another page, worked out the way that page works it out. The tiles show figures. Two of them set a figure beside a public line, with its source, as their pages do: the debt service ratio beside BNM's 60% line, and EPF retirement savings beside EPF's Basic Savings. Nothing else is rated, and Your map doesn't add the tiles up into one number. Add \`ms/\` for Malay, as for the other pages.`,
 		"",
 		"It takes every key above, in any mix: the salary keys (`gross`, `age`, `status`, `spouse`, `kids`, `skbbk`, `zakat`, `wife`) with `epf`, `epftype` and `year`, the commitment keys and the What you own keys. The salary, the commitments and what they own each stand on their own: a part the link leaves out shows what the person saved for it, if anything. Saving replaces only the parts the link carried, as on those pages. `epf`, `epftype` and `year` go with the salary keys: saving a link with any of them replaces the saved salary details too, so give them with the salary, age and the rest the person told you.",
 		"",
@@ -1280,9 +1280,11 @@ describe("/llms.txt: Your map as the overview (#423, spec #415 story 88)", () =>
 		"",
 		"As on every page, the values go after `#`, never after `?`. Use only figures the person gave. Don't add a verdict on the figures, and never suggest an instrument, platform or product.",
 		"",
-		"#### Example",
+		"#### Examples",
 		"",
-		"- In Malay, salary RM5,000, age 30, single; a car loan of RM706.70 a month and a credit card owing RM3,000; RM20,000 in a bank account; EPF RM45,000 in Akaun Persaraan:",
+		"- Salary RM5,000, age 30, single; a car loan of RM706.70 a month and a credit card owing RM3,000; RM20,000 in a bank account; EPF RM45,000 in Akaun Persaraan:",
+		`  \`${ORIGIN}/go/map#gross=5000&age=30&status=single&loan=car:706.70&card=3000&own=bank:20000&epf=45000\``,
+		"- The same person, in Malay:",
 		`  \`${ORIGIN}/go/ms/map#gross=5000&age=30&status=single&loan=car:706.70&card=3000&own=bank:20000&epf=45000\``,
 		"",
 	].join("\n");
@@ -1346,7 +1348,9 @@ describe("/llms.txt: Your map as the overview (#423, spec #415 story 88)", () =>
 		]
 			.map((m) => m[1])
 			.filter((hash) => hash !== "…");
-		expect(examples).toHaveLength(1);
+		// The English example and, in a Malay build, the same link for /ms/map (PM423-1).
+		expect(examples).toHaveLength(2);
+		expect(examples[1]).toBe(examples[0]);
 		const link = readLink(examples[0]);
 		expect(link).toMatchObject({
 			kind: "values",

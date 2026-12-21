@@ -328,7 +328,7 @@ function ownLinks(malay: boolean): string[] {
  * arranges the tiles (story 47). After What you own's, as its own section, so the sections tested
  * with assistants don't change. The tiles are Your map's (`src/map/overview/Overview.tsx`), the keys
  * the link reader's (`src/prefill/link.ts`): tests/answer-files.test.ts reads each example through
- * the reader. The Malay start address and example only in a build with the Malay pages, as above.
+ * the reader. The Malay start address, and a Malay example beside the English one, only in a build with the Malay pages.
  */
 function mapLinks(malay: boolean): string[] {
 	const go = (page: string) => absolute(`/go/${page}`);
@@ -337,7 +337,7 @@ function mapLinks(malay: boolean): string[] {
 	return [
 		"### Your map",
 		"",
-		`\`${go("map")}#…\` opens Your map: one screen of tiles, each a figure from another page, worked out the way that page works it out. The tiles only show figures. Your map doesn't rate them or add them up into one number.${malay ? " Add `ms/` for Malay, as for the other pages." : ""}`,
+		`\`${go("map")}#…\` opens Your map: one screen of tiles, each a figure from another page, worked out the way that page works it out. The tiles show figures. Two of them set a figure beside a public line, with its source, as their pages do: the debt service ratio beside BNM's 60% line, and EPF retirement savings beside EPF's Basic Savings. Nothing else is rated, and Your map doesn't add the tiles up into one number.${malay ? " Add `ms/` for Malay, as for the other pages." : ""}`,
 		"",
 		"It takes every key above, in any mix: the salary keys (`gross`, `age`, `status`, `spouse`, `kids`, `skbbk`, `zakat`, `wife`) with `epf`, `epftype` and `year`, the commitment keys and the What you own keys. The salary, the commitments and what they own each stand on their own: a part the link leaves out shows what the person saved for it, if anything. Saving replaces only the parts the link carried, as on those pages. `epf`, `epftype` and `year` go with the salary keys: saving a link with any of them replaces the saved salary details too, so give them with the salary, age and the rest the person told you.",
 		"",
@@ -357,17 +357,14 @@ function mapLinks(malay: boolean): string[] {
 		"",
 		"As on every page, the values go after `#`, never after `?`. Use only figures the person gave. Don't add a verdict on the figures, and never suggest an instrument, platform or product.",
 		"",
-		"#### Example",
+		"#### Examples",
 		"",
+		"- Salary RM5,000, age 30, single; a car loan of RM706.70 a month and a credit card owing RM3,000; RM20,000 in a bank account; EPF RM45,000 in Akaun Persaraan:",
+		`  \`${go("map")}#${example}\``,
+		// The English example in every build, the Malay one beside it in a Malay build (PM423-1).
 		...(malay
-			? [
-					"- In Malay, salary RM5,000, age 30, single; a car loan of RM706.70 a month and a credit card owing RM3,000; RM20,000 in a bank account; EPF RM45,000 in Akaun Persaraan:",
-					`  \`${go("ms/map")}#${example}\``,
-				]
-			: [
-					"- Salary RM5,000, age 30, single; a car loan of RM706.70 a month and a credit card owing RM3,000; RM20,000 in a bank account; EPF RM45,000 in Akaun Persaraan:",
-					`  \`${go("map")}#${example}\``,
-				]),
+			? ["- The same person, in Malay:", `  \`${go("ms/map")}#${example}\``]
+			: []),
 		"",
 	];
 }

@@ -260,7 +260,7 @@ describe("the Your map entry (#68)", () => {
 			file: "map.html",
 			title: "Your map: your money on one screen · Petawang",
 			description:
-				"See your figures from Salary, Commitments, What you own and Tax relief on one screen, each from its own page. What you enter stays on your device.",
+				"See your figures from Salary, Commitments, What you own and Tax relief on one screen, as each page shows them. Everything stays on your device.",
 			og: {
 				title: "Your map: your money on one screen",
 				name: "Your map",
