@@ -13,7 +13,7 @@ import { useWords } from "#/site/page-language";
 import { SITE_WORDS } from "#/site/words";
 import { breakAfterCommas } from "./break-after-commas";
 import { asksNewYear, isStale, maturedIn } from "./current";
-import { type Item, isEpfItem, MATURITY_YEARS_AHEAD } from "./index";
+import { type Item, isEpfItem, MATURITY_YEARS_AHEAD, NO_MONTH } from "./index";
 import { WHAT_YOU_OWN_WORDS } from "./words";
 
 export const MONTH_ID = "own-as-at-month";
@@ -72,9 +72,6 @@ export function maturityYears(now: string, saved?: string): number[] {
 		? [...years, savedYear].sort((a, b) => b - a)
 		: years;
 }
-
-/** An optional month's choice for none given (#315). */
-export const NO_MONTH = "none";
 
 /**
  * An "as at" month (copy §10.1): a month and a year, from this year back `YEARS_BACK`, with a

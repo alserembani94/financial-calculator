@@ -1,6 +1,5 @@
 import { useRouter } from "@tanstack/react-router";
-import { ArrowLeft } from "lucide-react";
-import { type FormEvent, useEffect, useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Button as RACButton, Link as RACLink } from "react-aria-components";
 import type { Line } from "#/commitments";
 import {
@@ -19,15 +18,10 @@ import {
 	Disclosure,
 	formatRinggit,
 	Link,
-	MoneyField,
-	NumberField,
 	ownLineLink,
-	Radio,
-	RadioGroup,
 	ResultFigure,
 	type Sen,
 	SourceNote,
-	TextField,
 	TwoColumnResult,
 	twoColumnPage,
 	useKeepFocusAcrossLayout,
@@ -48,18 +42,16 @@ import { oldestChecked, SCHEME_RECORDS } from "#/projection/schemes";
 import { shownDetails } from "#/salary/shown";
 import { salaryStorageKey, saveMapParts } from "#/salary/storage";
 import { simulatorStorageKey } from "#/simulator/storage";
-import { cleanName, NAME_MAX, thisMonth } from "#/site/device-list";
+import { thisMonth } from "#/site/device-list";
 import { useLang, usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
 import { EDIT_HASH, SiteHeader } from "#/site/SiteHeader";
-import { InlineConfirm } from "#/site/sheet/InlineConfirm";
 import {
 	AddSheet,
 	PickList,
 	PickTileBody,
 	pickTile,
 	useFocusAfterClose,
-	useFocusOnOpen,
 } from "#/site/sheet/sheet";
 import { SITE_WORDS } from "#/site/words";
 import { breakAfterCommas } from "./break-after-commas";
@@ -70,60 +62,33 @@ import {
 	countedValue,
 	LOAN_KIND,
 	linkedLoan,
-	loanOwed,
 	type WhatYouOwn,
 } from "./calculate";
 import { EDIT_CLASS, EPF_EDIT_ID, EpfForm, EpfRow } from "./EpfForm";
 import { EPF_HASH, editHashId } from "./epf";
 import { loadOwn, savedAge, saveEpf, syncAfter } from "./epf-store";
 import { ownFigures } from "./figures";
-import {
-	AsAtFields,
-	AsAtLine,
-	CurrentLines,
-	MONTH_ID,
-	maturityYears,
-	NO_MONTH,
-	ROW,
-	withFigures,
-	YEAR_ID,
-	YearAmountField,
-	yearsFor,
-} from "./form-parts";
+import { AsAtLine, CurrentLines, ROW, withFigures } from "./form-parts";
 import { linkFigure, shownItems } from "./from-link";
 import { dropHeldLoan, heldLoan } from "./from-loan";
 import {
-	asAtProblem,
-	depositMonthsProblem,
 	type Entry,
 	type EpfItem,
 	edited,
 	type FormKind,
 	type Item,
 	isEpfItem,
-	isOwnRateKind,
-	isPaidInKind,
 	isShareKind,
-	isTakenOutKind,
-	isThing,
-	isUnitsKind,
 	type Kind,
-	ownRateProblem,
 	PICKER_GROUPS,
 	PICKER_ORDER,
 	pickerGroupOf,
-	rateProblem,
-	SHARE_FULL,
 	type ShareKind,
-	type UnitsKind,
-	VALUE_MAX,
-	valueMin,
-	valueProblem,
-	yearAmountProblem,
 } from "./index";
 import { KindNote } from "./KindNote";
 import { KIND_ICONS } from "./kind-icons";
 import type { Measures } from "./measures";
+import { OwnForm } from "./OwnForm";
 import { ProjectionLines } from "./ProjectionLines";
 import {
 	type ProjectionPlan,
@@ -131,7 +96,6 @@ import {
 	projectionPlan,
 	savedSettings,
 } from "./projections";
-import { ClassBField, OWN_RATE_ID, OwnRateField } from "./RateFields";
 import { HOUSEHOLD_RATIOS } from "./sources";
 import {
 	epfItemIn,
@@ -142,13 +106,6 @@ import {
 	saveWhatYouOwn,
 	whatYouOwnStorageKey,
 } from "./storage";
-import {
-	formatSen,
-	formatShare,
-	isDecimal,
-	readShare,
-	readUnits,
-} from "./units";
 import { WHAT_YOU_OWN_WORDS } from "./words";
 
 /**
@@ -172,31 +129,6 @@ type Sheet =
 	  }
 	| { at: "epf"; picked: boolean };
 
-/** The form's fields' fixed ids: one form shows at a time, so they're never repeated. */
-const NAME_ID = "own-name";
-const VALUE_ID = "own-value";
-/** A units item's fields, and their help (#310). */
-const UNITS_ID = "own-units";
-const PRICE_ID = "own-price";
-const UNITS_HELP_ID = "own-units-help";
-/** A property's or vehicle's share and loan (#314). */
-const SHARE_ID = "own-share";
-const LOAN_ID = "own-loan";
-/** A fixed deposit's rate and months, and the year's amounts paid in and taken out (#315). */
-const RATE_ID = "own-rate";
-const PLACED_MONTH_ID = "own-placed-month";
-const PLACED_YEAR_ID = "own-placed-year";
-const MATURITY_MONTH_ID = "own-maturity-month";
-const MATURITY_YEAR_ID = "own-maturity-year";
-const PAID_ID = "own-paid";
-const TAKEN_ID = "own-taken";
-/** The loan choice's "No loan". */
-const NO_LOAN = "none";
-/**
- * The most characters units or a price take, typed or pasted (CR310-4): "RM 99,999,999,999.9999"
- * with room for spaces. Any product of two numbers that long is past an item's most already.
- */
-const DECIMAL_TYPED_MAX = 24;
 /**
  * "Add what you own", or the message in its place once the list is full: whichever shows takes
  * focus when the sheet closes and the button that opened it is gone.
@@ -1705,588 +1637,4 @@ function KindTile({
 			</PickTileBody>
 		</RACButton>
 	);
-}
-
-/**
- * A kind's form (copy §10.1): an optional name, the value (a thing's is what it would sell for
- * today, at the person's estimate), and the month the value was true, this month unless changed.
- * A unit trust, shares or gold take units (grams) and a price a unit in place of the value, with
- * their total as it's typed (copy §10.2, #310). Errors show once Save is pressed, then follow the
- * field (copy §10.3). Editing, Remove asks inline before it removes, as Commitments' does.
- */
-function OwnForm({
-	kind,
-	item,
-	loans,
-	linked,
-	linkable,
-	fromLink = false,
-	month: pageMonth,
-	onBack,
-	onCancel,
-	onSave,
-	onRemove,
-}: {
-	kind: FormKind;
-	/** The item being edited; none when adding. */
-	item?: Item;
-	/** A property's or vehicle's loans on Commitments it can be linked to (#314); none for others. */
-	loans: readonly Line[];
-	/** The loan it's linked to as the form opens, if any. */
-	linked: number | undefined;
-	/**
-	 * Whether a loan can be linked: not while Commitments' record holds a line this build can't
-	 * read, as no link is written then (CR314-4). The choice gives way to a line saying so.
-	 */
-	linkable: boolean;
-	/** The list is a prefilled link's, unsaved (#320): the choice gives way to a line saying so. */
-	fromLink?: boolean;
-	/** The page's month: a loan past its last month owes nothing more. */
-	month: string;
-	onBack: () => void;
-	onCancel: () => void;
-	/** The item, and for a property or vehicle the loan chosen (null for "No loan", #314). */
-	onSave: (entry: Entry, loan: number | null | undefined) => void;
-	onRemove: (item: Item) => void;
-}) {
-	const { FORM, LIST, itemName } = useWords(WHAT_YOU_OWN_WORDS);
-	const { lineName } = useWords(COMMITMENTS_WORDS);
-	// While adding there's no Remove to offer (CR307-14).
-	const errors = item ? FORM.errors : { ...FORM.errors, ...FORM.errorsAdding };
-	// This month, as the form opens: the default "as at", and the latest it takes.
-	const [now] = useState(() => thisMonth());
-	const [name, setName] = useState(item?.name ?? "");
-	const [value, setValue] = useState<Sen | null>(
-		item && "value" in item ? item.value : null,
-	);
-	const [units, setUnits] = useState(item && "units" in item ? item.units : "");
-	const [price, setPrice] = useState(item && "price" in item ? item.price : "");
-	const [year, setYear] = useState((item?.asAt ?? now).slice(0, 4));
-	const [month, setMonth] = useState((item?.asAt ?? now).slice(5, 7));
-	const [years] = useState(() => yearsFor(now, item?.asAt));
-	const asAt = `${year}-${month}`;
-	const [tried, setTried] = useState(false);
-	// A property's or vehicle's share, as typed (#314): "100" until it's changed.
-	const shared = isShareKind(kind);
-	const [shareText, setShareText] = useState(() =>
-		formatShare(
-			item && "share" in item ? (item.share ?? SHARE_FULL) : SHARE_FULL,
-		),
-	);
-	const shareRead = readShare(shareText);
-	const share = typeof shareRead === "number" ? shareRead : null;
-	const shareProblem =
-		!shared || typeof shareRead === "number" ? null : shareRead.problem;
-	// The loan chosen, by its id as text, "none" for No loan. One no longer offered reads as none.
-	const [loanChoice, setLoanChoice] = useState(() =>
-		linked !== undefined && loans.some(({ id }) => id === linked)
-			? String(linked)
-			: NO_LOAN,
-	);
-	const loan = linkable
-		? loans.find(({ id }) => String(id) === loanChoice)
-		: undefined;
-	// A fixed deposit's rate and months (#315): each optional, the months "Not given" until chosen.
-	const deposit = kind === "fd";
-	const kept = item && !isEpfItem(item) && "value" in item ? item : undefined;
-	const [rate, setRate] = useState<number | null>(kept?.rate ?? null);
-	const [placedMonth, setPlacedMonth] = useState(
-		kept?.placed?.slice(5, 7) ?? NO_MONTH,
-	);
-	const [placedYear, setPlacedYear] = useState(
-		(kept?.placed ?? now).slice(0, 4),
-	);
-	const [placedYears] = useState(() => yearsFor(now, kept?.placed));
-	const [maturityMonth, setMaturityMonth] = useState(
-		kept?.maturity?.slice(5, 7) ?? NO_MONTH,
-	);
-	const [maturityYear, setMaturityYear] = useState(
-		(kept?.maturity ?? now).slice(0, 4),
-	);
-	const [maturityYearsOffered] = useState(() =>
-		maturityYears(now, kept?.maturity),
-	);
-	const placed =
-		deposit && placedMonth !== NO_MONTH
-			? `${placedYear}-${placedMonth}`
-			: undefined;
-	const maturity =
-		deposit && maturityMonth !== NO_MONTH
-			? `${maturityYear}-${maturityMonth}`
-			: undefined;
-	const rateWrong = deposit ? rateProblem(rate) : null;
-	// The person's own rate and ASNB's Class B answer (#316): kept for the projection.
-	const ownRateKind = isOwnRateKind(kind) ? kind : null;
-	const [ownRate, setOwnRate] = useState<number | null>(
-		item && "ownRate" in item ? (item.ownRate ?? null) : null,
-	);
-	const ownRateWrong =
-		ownRateKind !== null && ownRateProblem(ownRateKind, ownRate) !== null;
-	const [classB, setClassB] = useState(
-		kept?.kind === "asnb" && kept.classB === true,
-	);
-	const monthsWrong = deposit
-		? depositMonthsProblem(placed, maturity, now)
-		: null;
-	// SSPN's and PRS's amount paid in this year, and SSPN's taken out (#315): the field is this
-	// year's. An earlier year's figure stays as it is, labelled with its year, until this year's is
-	// typed in its place.
-	const thisYear = Number(now.slice(0, 4));
-	const paying = isPaidInKind(kind);
-	const takingOut = isTakenOutKind(kind);
-	const [paid, setPaid] = useState<Sen | null>(
-		kept?.paidThisYear?.year === thisYear ? kept.paidThisYear.amount : null,
-	);
-	const [taken, setTaken] = useState<Sen | null>(
-		kept?.takenOutThisYear?.year === thisYear
-			? kept.takenOutThisYear.amount
-			: null,
-	);
-	const paidBefore =
-		kept?.paidThisYear && kept.paidThisYear.year < thisYear
-			? kept.paidThisYear
-			: undefined;
-	const takenBefore =
-		kept?.takenOutThisYear && kept.takenOutThisYear.year < thisYear
-			? kept.takenOutThisYear
-			: undefined;
-	const paidWrong = paying && yearAmountProblem(paid) !== null;
-	const takenWrong = takingOut && yearAmountProblem(taken) !== null;
-	// A unit trust, shares or gold from a prefilled link is one value (#320): its form keeps it so.
-	const byUnits = isUnitsKind(kind) && !(item && "value" in item);
-	const problem = byUnits ? null : valueProblem(value, valueMin(kind));
-	const reading = readUnits(units, price);
-	const unitsProblem = byUnits ? problemOf(reading.units) : null;
-	const priceProblem = byUnits ? problemOf(reading.price) : null;
-	const dateProblem = asAtProblem(asAt, thisMonth());
-	const thing = isThing(kind);
-	useFocusOnOpen(NAME_ID);
-	const submit = (event: FormEvent) => {
-		event.preventDefault();
-		const entry = entryFor(kind, byUnits, {
-			name: cleanName(name),
-			asAt,
-			value,
-			units: isDecimal(reading.units) ? reading.units.text : null,
-			price: isDecimal(reading.price) ? reading.price.text : null,
-			share,
-		});
-		// The first field that's wrong, in the form's order, takes focus.
-		const first = (
-			[
-				[problem !== null, VALUE_ID],
-				[unitsProblem !== null, UNITS_ID],
-				[
-					priceProblem !== null || (byUnits && reading.total !== null),
-					PRICE_ID,
-				],
-				[shareProblem !== null, SHARE_ID],
-				[dateProblem !== null, MONTH_ID],
-				[rateWrong !== null, RATE_ID],
-				[ownRateWrong, OWN_RATE_ID],
-				[monthsWrong === "placed-future", PLACED_MONTH_ID],
-				[monthsWrong === "matures-before", MATURITY_MONTH_ID],
-				[paidWrong, PAID_ID],
-				[takenWrong, TAKEN_ID],
-			] as const
-		).find(([wrong]) => wrong)?.[1];
-		// `entry` is null while units or a price don't read, so their problems stop a save there.
-		if (first === undefined && entry) {
-			const paidFigure =
-				paid !== null ? { year: thisYear, amount: paid } : paidBefore;
-			const takenFigure =
-				taken !== null ? { year: thisYear, amount: taken } : takenBefore;
-			const current = {
-				...(deposit && rate !== null && { rate }),
-				...(placed !== undefined && { placed }),
-				...(maturity !== undefined && { maturity }),
-				...(paying && paidFigure && { paidThisYear: paidFigure }),
-				...(takingOut && takenFigure && { takenOutThisYear: takenFigure }),
-				...(ownRateKind !== null && ownRate !== null && { ownRate }),
-				...(kind === "asnb" && classB && { classB: true as const }),
-			};
-			// No choice shown, nothing to link: the item's link, if any, stays as it is.
-			onSave(
-				{ ...entry, ...current },
-				shared && linkable ? (loan?.id ?? null) : undefined,
-			);
-		} else {
-			setTried(true);
-			document.getElementById(first ?? MONTH_ID)?.focus();
-		}
-	};
-	const errorFor = (wrong: typeof problem) =>
-		wrong === null
-			? undefined
-			: wrong === "too-large"
-				? withFigures(errors["too-large"](formatRinggit(value ?? VALUE_MAX)))
-				: errors[wrong];
-	// The price carries what's wrong with units × price, once both are numbers above zero: it's a
-	// field, so the message is announced with it and Save can focus it; the Total isn't (CR310 Q6).
-	const priceError =
-		priceProblem !== null
-			? errors[priceProblem]
-			: reading.total === "too-large" && reading.sen !== null
-				? withFigures(errors["too-large"](formatSen(reading.sen)))
-				: reading.total === "zero"
-					? errors["total-zero"]
-					: undefined;
-	const gold = kind === "gold";
-	// The item as typed, once its value and share read: what the share counts for, and what's left
-	// after the loan chosen (#314).
-	const typed: Item | null =
-		isShareKind(kind) && value !== null && problem === null && share !== null
-			? {
-					id: item?.id ?? 0,
-					kind,
-					name,
-					asAt,
-					value,
-					...(share < SHARE_FULL && { share }),
-				}
-			: null;
-	const after = typed && loan ? afterLoan(typed, loan, pageMonth) : null;
-	return (
-		<form
-			noValidate
-			onSubmit={submit}
-			className="flex flex-col gap-4 text-content-primary"
-		>
-			{item ? null : (
-				<Button
-					variant="tertiary"
-					aria-label={FORM.back}
-					className="-ms-2 min-w-11 self-start px-0 no-underline"
-					onPress={onBack}
-				>
-					<ArrowLeft aria-hidden="true" />
-				</Button>
-			)}
-			<TextField
-				id={NAME_ID}
-				label={FORM.name}
-				description={FORM.nameHelp}
-				value={name}
-				// Leading spaces don't count towards the limit, typed or pasted, as on Commitments.
-				onChange={(typed) => setName(typed.trimStart().slice(0, NAME_MAX))}
-				className="max-w-sm"
-			/>
-			{byUnits ? (
-				<div className="flex flex-col gap-3">
-					{/* TextField, not NumberField: units and a price are kept as the exact decimal text
-					    typed (spec #306), which NumberField would turn into a floating-point number. */}
-					<div className="flex flex-wrap gap-3">
-						<TextField
-							id={UNITS_ID}
-							label={gold ? FORM.grams : FORM.units}
-							inputMode="decimal"
-							autoComplete="off"
-							maxLength={DECIMAL_TYPED_MAX}
-							value={units}
-							onChange={setUnits}
-							aria-describedby={UNITS_HELP_ID}
-							isInvalid={tried && unitsProblem !== null}
-							errorMessage={
-								unitsProblem === null ? undefined : errors[unitsProblem]
-							}
-							className="min-w-0 flex-1 basis-40"
-						/>
-						<TextField
-							id={PRICE_ID}
-							label={gold ? FORM.priceGram : FORM.priceUnit}
-							inputMode="decimal"
-							autoComplete="off"
-							maxLength={DECIMAL_TYPED_MAX}
-							value={price}
-							onChange={setPrice}
-							aria-describedby={UNITS_HELP_ID}
-							isInvalid={tried && priceError !== undefined}
-							errorMessage={priceError}
-							className="min-w-0 flex-1 basis-40"
-						/>
-					</div>
-					<p id={UNITS_HELP_ID} className="text-small text-content-secondary">
-						{FORM.unitsHelp}
-					</p>
-					{reading.sen === null ? null : (
-						<p
-							className="flex flex-wrap justify-between gap-x-3 text-body"
-							data-figure="total"
-							data-sen={String(reading.sen)}
-						>
-							<span>{FORM.total}</span>
-							<span className="min-w-0 tabular-nums wrap-anywhere">
-								{breakAfterCommas(formatSen(reading.sen))}
-							</span>
-						</p>
-					)}
-				</div>
-			) : (
-				<MoneyField
-					id={VALUE_ID}
-					label={thing ? FORM.valueThing : FORM.value}
-					description={thing ? FORM.valueThingHelp : undefined}
-					defaultValue={item && "value" in item ? item.value : undefined}
-					maxValue={VALUE_MAX}
-					onLiveChange={setValue}
-					onChange={setValue}
-					isInvalid={tried && problem !== null}
-					errorMessage={errorFor(problem)}
-					className="max-w-sm"
-				/>
-			)}
-			{shared ? (
-				<div className="flex flex-col gap-3">
-					{/* TextField, not NumberField: a share is read as typed, in whole-number arithmetic. */}
-					<TextField
-						id={SHARE_ID}
-						label={FORM.share}
-						description={FORM.shareHelp}
-						inputMode="decimal"
-						autoComplete="off"
-						maxLength={DECIMAL_TYPED_MAX}
-						value={shareText}
-						onChange={setShareText}
-						isInvalid={tried && shareProblem !== null}
-						errorMessage={
-							shareProblem === null
-								? undefined
-								: errors[`share-${shareProblem}`]
-						}
-						className="max-w-sm"
-					/>
-					{typed !== null && share !== null && share < SHARE_FULL ? (
-						<p
-							className="flex flex-wrap justify-between gap-x-3 text-body"
-							data-figure="share-value"
-							data-sen={countedValue(typed)}
-						>
-							<span>{FORM.shareValue}</span>
-							<span className="min-w-0 tabular-nums wrap-anywhere">
-								{breakAfterCommas(formatRinggit(countedValue(typed)))}
-							</span>
-						</p>
-					) : null}
-				</div>
-			) : null}
-			{isShareKind(kind) ? (
-				!linkable ? (
-					<p
-						className="text-small text-content-secondary"
-						data-note={fromLink ? "loans-from-link" : "loans-unreadable"}
-					>
-						{fromLink ? FORM.loansFromLink : FORM.loansUnreadable}
-					</p>
-				) : loans.length === 0 ? (
-					<p className="text-small text-content-secondary" data-note="no-loans">
-						{FORM.noLoans[kind]}
-					</p>
-				) : (
-					<div className="flex flex-col gap-3">
-						<RadioGroup
-							id={LOAN_ID}
-							label={FORM.loanQuestion}
-							value={loanChoice}
-							onChange={setLoanChoice}
-						>
-							{loans.map((line) => {
-								const owed = loanOwed(line, pageMonth);
-								const loanName = lineName(line.kind, line.name);
-								const option =
-									owed === null
-										? FORM.loanOptionNotGiven(loanName)
-										: FORM.loanOption(loanName, owed);
-								// The amount breaks only after a comma, and stays whole where it fits
-								// (QA310-1); its name is the same words, as one string.
-								return (
-									<Radio
-										key={line.id}
-										value={String(line.id)}
-										aria-label={option}
-									>
-										{withFigures(option)}
-									</Radio>
-								);
-							})}
-							<Radio value={NO_LOAN}>{FORM.noLoan}</Radio>
-						</RadioGroup>
-						{/* With no amount owed given, the choice says so, and there's nothing to take off. */}
-						{after?.after == null ? null : (
-							<p
-								className="flex flex-wrap justify-between gap-x-3 text-body"
-								data-figure="after-loan"
-								data-sen={after.after}
-							>
-								<span>{FORM.afterLoan}</span>
-								<span className="min-w-0 tabular-nums wrap-anywhere">
-									{breakAfterCommas(formatRinggit(after.after))}
-								</span>
-							</p>
-						)}
-					</div>
-				)
-			) : null}
-			<AsAtFields
-				legend={FORM.asAt}
-				help={FORM.asAtHelp}
-				monthId={MONTH_ID}
-				yearId={YEAR_ID}
-				month={month}
-				year={year}
-				years={years}
-				onMonth={setMonth}
-				onYear={setYear}
-				invalid={tried && dateProblem !== null}
-			/>
-			{deposit ? (
-				<>
-					<NumberField
-						id={RATE_ID}
-						label={FORM.rate}
-						formatOptions={{
-							style: "percent",
-							minimumFractionDigits: 2,
-							maximumFractionDigits: 2,
-						}}
-						// No minValue: a minus sign shows the error on Save, not a silent
-						// revert (QA316-1).
-						defaultValue={rate === null ? undefined : rate / 10_000}
-						onLiveChange={(n) => setRate(toBasisPoints(n))}
-						onChange={(n) => setRate(toBasisPoints(n))}
-						isInvalid={tried && rateWrong !== null}
-						errorMessage={rateWrong === null ? undefined : errors.rate}
-						className="max-w-sm"
-					/>
-					<AsAtFields
-						legend={FORM.placed}
-						monthId={PLACED_MONTH_ID}
-						yearId={PLACED_YEAR_ID}
-						month={placedMonth}
-						year={placedYear}
-						years={placedYears}
-						onMonth={setPlacedMonth}
-						onYear={setPlacedYear}
-						invalid={tried && monthsWrong === "placed-future"}
-						none={FORM.notGiven}
-					/>
-					<AsAtFields
-						legend={FORM.matures}
-						help={FORM.maturedNote}
-						monthId={MATURITY_MONTH_ID}
-						yearId={MATURITY_YEAR_ID}
-						month={maturityMonth}
-						year={maturityYear}
-						years={maturityYearsOffered}
-						onMonth={setMaturityMonth}
-						onYear={setMaturityYear}
-						invalid={tried && monthsWrong === "matures-before"}
-						none={FORM.notGiven}
-						error={errors["matures-before"]}
-					/>
-				</>
-			) : null}
-			{kind === "asnb" ? (
-				<ClassBField classB={classB} onClassB={setClassB} />
-			) : null}
-			{ownRateKind !== null ? (
-				<OwnRateField
-					kind={ownRateKind}
-					rate={ownRate}
-					onRate={setOwnRate}
-					invalid={tried}
-					classB={classB}
-				/>
-			) : null}
-			{paying ? (
-				<YearAmountField
-					id={PAID_ID}
-					label={FORM.paidIn(thisYear)}
-					amount={paid}
-					before={paidBefore && LIST.paidIn(paidBefore.year, paidBefore.amount)}
-					helpId={takingOut ? `${TAKEN_ID}-help` : undefined}
-					onChange={setPaid}
-					invalid={tried && paidWrong}
-				/>
-			) : null}
-			{takingOut ? (
-				<YearAmountField
-					id={TAKEN_ID}
-					label={FORM.takenOut(thisYear)}
-					amount={taken}
-					before={
-						takenBefore && LIST.takenOut(takenBefore.year, takenBefore.amount)
-					}
-					onChange={setTaken}
-					invalid={tried && takenWrong}
-				/>
-			) : null}
-			<div className="flex flex-wrap gap-2">
-				<Button type="submit">{FORM.save}</Button>
-				<Button variant="secondary" onPress={onCancel}>
-					{FORM.cancel}
-				</Button>
-			</div>
-			{item ? (
-				<div className="border-t border-line-neutral pt-4">
-					<InlineConfirm
-						question={FORM.removeConfirm(itemName(item.kind, item.name))}
-						yes={FORM.remove}
-						keep={FORM.removeKeep}
-						onYes={() => onRemove(item)}
-						trigger={(ask) => (
-							<Button
-								variant="tertiary"
-								className="px-0"
-								aria-label={FORM.removeLabel(
-									itemName(item.kind, item.name),
-									countedValue(item),
-								)}
-								{...ask}
-							>
-								{FORM.remove}
-							</Button>
-						)}
-					/>
-				</div>
-			) : null}
-		</form>
-	);
-}
-
-/** A rate typed as a percent, in hundredths of a percent; null when empty. */
-const toBasisPoints = (n: number | null) =>
-	n === null || Number.isNaN(n) ? null : Math.round(n * 10_000);
-
-/** What's wrong with a typed number, if anything. */
-const problemOf = (read: ReturnType<typeof readUnits>["units"]) =>
-	isDecimal(read) ? null : read.problem;
-
-/**
- * The item a form saves, but for its id: its kind's own fields, once they read; null while they
- * don't.
- */
-function entryFor(
-	kind: FormKind,
-	byUnits: boolean,
-	fields: {
-		name: string;
-		asAt: string;
-		value: Sen | null;
-		units: string | null;
-		price: string | null;
-		/** A property's or vehicle's share, in hundredths of a percent (#314); null while it doesn't read. */
-		share: number | null;
-	},
-): Entry | null {
-	const { name, asAt, value, units, price, share } = fields;
-	if (byUnits && isUnitsKind(kind))
-		return units === null || price === null
-			? null
-			: { kind: kind satisfies UnitsKind, name, asAt, units, price };
-	if (value === null) return null;
-	const entry = { kind, name, asAt, value };
-	if (!isShareKind(kind)) return entry;
-	if (share === null) return null;
-	// All of it is no share, as on an item saved before #314.
-	return share < SHARE_FULL ? { ...entry, share } : entry;
 }
