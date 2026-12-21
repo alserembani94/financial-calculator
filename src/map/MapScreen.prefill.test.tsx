@@ -243,10 +243,16 @@ describe("Your map from a prefilled link: saved Details", () => {
 		expect(keptText()).toBe(before);
 	});
 
-	it("never fills what the link left out from the saved Details", async () => {
+	it("never fills what the link left out from the saved Details; EPF, What you own's since #311 and kept by Save, shows as saved (CR423-1)", async () => {
 		saved();
 		await visit("/map#gross=8000&age=40");
-		expect(norm(field().value)).toBe("");
+		// The link's salary, not the saved RM 5,000.00.
+		expect(
+			document
+				.querySelector('[data-tile="takehome"] [data-figure="gross"]')
+				?.getAttribute("data-sen"),
+		).toBe("800000");
+		expect(field().value).toBe(formatRinggit(4_500_000));
 	});
 
 	it.each([

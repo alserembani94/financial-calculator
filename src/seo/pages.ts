@@ -397,11 +397,11 @@ const MAP_TEXT: Record<
 	},
 	ms: {
 		description:
-			"Angka anda daripada Gaji, Komitmen, Harta anda dan Pelepasan cukai dalam satu skrin, setiap satu daripada halamannya. Semuanya kekal pada peranti anda.",
+			"Angka anda daripada Gaji, Komitmen, Harta anda dan Pelepasan cukai dalam satu skrin, sama seperti di setiap halaman itu. Semuanya kekal pada peranti anda.",
 		name: "Peta anda",
 		line: "Angka anda daripada halaman lain, dalam satu skrin.",
 		alt: "Petawang: peta anda. Angka anda daripada halaman lain, dalam satu skrin.",
-		app: "Gambaran keseluruhan wang Petawang",
+		app: "Gambaran keseluruhan kewangan Petawang",
 	},
 };
 
@@ -427,7 +427,7 @@ function mapEntry(year: number, who: Who | null, graph: GraphLang): PageEntry {
 		// llms.txt lists the English pages only, so its text stays English (#113).
 		...(lang === "en"
 			? {
-					llms: "Sources: BNM and PIDM (Left after commitments), EPF's dividend record and Retirement Income Adequacy figures and DOSM's consumer price index (EPF retirement savings), and Tax relief's own (Tax relief this year).",
+					llms: "Sources: BNM and PIDM (Left after commitments), EPF's dividend record and Retirement Income Adequacy figures and DOSM's consumer price index (EPF retirement savings), and the Income Tax Act 1967, LHDN's Form TP1 notes and Public Ruling 7/2025 (Tax relief this year).",
 				}
 			: {}),
 	};

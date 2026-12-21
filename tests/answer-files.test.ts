@@ -789,7 +789,7 @@ describe("/llms.txt", () => {
 		expect(links[5].slice(1)).toEqual([
 			"Your map: your money on one screen",
 			`${ORIGIN}/map`,
-			"See your figures from Salary, Commitments, What you own and Tax relief on one screen, each from its own page. What you enter stays on your device. Sources: BNM and PIDM (Left after commitments), EPF's dividend record and Retirement Income Adequacy figures and DOSM's consumer price index (EPF retirement savings), and Tax relief's own (Tax relief this year).",
+			"See your figures from Salary, Commitments, What you own and Tax relief on one screen, each from its own page. What you enter stays on your device. Sources: BNM and PIDM (Left after commitments), EPF's dividend record and Retirement Income Adequacy figures and DOSM's consumer price index (EPF retirement savings), and the Income Tax Act 1967, LHDN's Form TP1 notes and Public Ruling 7/2025 (Tax relief this year).",
 		]);
 		// The education pages (#38), How tax relief works (#334), What is CCRIS? (#224), How loan
 		// interest works (#225), Kinds of savings and investments (#308) and the About page (#39), each
@@ -1262,13 +1262,13 @@ describe("/llms.txt: Your map as the overview (#423, spec #415 story 88)", () =>
 		"",
 		`\`${ORIGIN}/go/map#…\` opens Your map: one screen of tiles, each a figure from another page, worked out the way that page works it out. The tiles only show figures. Your map doesn't rate them or add them up into one number. Add \`ms/\` for Malay, as for the other pages.`,
 		"",
-		"It takes every key above, in any mix: the salary keys (`gross`, `age`, `status`, `spouse`, `kids`, `skbbk`, `zakat`, `wife`), `year`, the commitment keys and the What you own keys. The salary, the commitments and what they own each stand on their own: a part the link leaves out shows what the person saved for it, if anything. Saving replaces only the parts the link carried, as on those pages.",
+		"It takes every key above, in any mix: the salary keys (`gross`, `age`, `status`, `spouse`, `kids`, `skbbk`, `zakat`, `wife`) with `epf`, `epftype` and `year`, the commitment keys and the What you own keys. The salary, the commitments and what they own each stand on their own: a part the link leaves out shows what the person saved for it, if anything. Saving replaces only the parts the link carried, as on those pages. `epf`, `epftype` and `year` go with the salary keys: saving a link with any of them replaces the saved salary details too, so give them with the salary, age and the rest the person told you.",
 		"",
 		"| Tile | What it shows | Keys that fill it |",
 		"| --- | --- | --- |",
 		"| Left after commitments | Take-home less the month's commitments, the debt service ratio (DSR) against BNM's 60% line, and BNM's net disposable income (NDI) | The salary keys and the commitment keys |",
 		"| Take-home | Take-home a month, and how the gross salary splits into take-home, EPF, SOCSO, EIS and PCB | The salary keys |",
-		"| Safety buffer | About how many months of commitments the things they own that are available now would cover | `own` and the commitment keys |",
+		"| Safety buffer | About how many months of commitments the things they own that are available now would cover | `own`, `epff` and the commitment keys, with `zakat` when it's paid through salary |",
 		"| EPF retirement savings | A range for EPF retirement savings at 60, in today's ringgit, next to EPF's Basic Savings | `gross`, `age`, `epf`, `epftype` and `year` |",
 		"| What you owe | What's still owed on the loans and cards on Commitments | The commitment keys: `card` carries the amount owed; a loan's is added on Commitments |",
 		"| Net worth | What they own, EPF included, less what they owe, and the figure without EPF | `own`, `epf`, `epfs`, `epff` and the commitment keys |",

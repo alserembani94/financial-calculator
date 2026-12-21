@@ -268,7 +268,7 @@ describe("the Your map entry (#68)", () => {
 				rules: "Using 2026 rules.",
 				alt: "Petawang: Your map. Your figures from the other pages, on one screen, using 2026 rules.",
 			},
-			llms: "Sources: BNM and PIDM (Left after commitments), EPF's dividend record and Retirement Income Adequacy figures and DOSM's consumer price index (EPF retirement savings), and Tax relief's own (Tax relief this year).",
+			llms: "Sources: BNM and PIDM (Left after commitments), EPF's dividend record and Retirement Income Adequacy figures and DOSM's consumer price index (EPF retirement savings), and the Income Tax Act 1967, LHDN's Form TP1 notes and Public Ruling 7/2025 (Tax relief this year).",
 			dateModified: "2026-12-21",
 		});
 		// Indexed: the empty state explains the page, and nothing personal is in the shell.

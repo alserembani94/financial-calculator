@@ -88,10 +88,11 @@ function mapDetails(
 		return {
 			details: input,
 			// A link with EPF's other accounts but no `epf`: its EPF item's figure, as What you own
-			// shows it (#320).
+			// shows it (#320). A link with no EPF at all: What you own's saved figure, at the link's
+			// age, as Save keeps it (#311) and the Net worth tile counts it (CR423-1).
 			savingsNow:
 				savings === null && linkEpf === null
-					? null
+					? sharedSavings(input.age)
 					: {
 							amount: savings ?? linkFigure(linkEpf as EpfItem, input.age),
 							band: savingsBandAt(input.age),

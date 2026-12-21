@@ -265,6 +265,19 @@ export function mapPrefillTileCases(W: PrefillTileWords) {
 			);
 			expect([...withFigure].sort()).toEqual([...filled].sort());
 		});
+
+		it("a link without EPF over EPF saved on What you own: the EPF tile projects from the saved EPF, as Net worth counts it and as Save then shows it (CR423-1)", async () => {
+			await visit(`${path}#gross=8000&age=40&epf=200000`);
+			await userEvent.setup().click(button(W.save));
+			cleanup();
+			await visit(`${path}#${SALARY}`);
+			expect(band()).not.toBeNull();
+			const fromLink = figures();
+			expect(variants().retire).toBe("plain");
+			expect(fromLink["retire.retire.data-now"]).toBe("20000000");
+			await userEvent.setup().click(button(W.replace));
+			expect(figures()).toEqual(fromLink);
+		});
 	});
 
 	describe("Your map's link keys (#423, story 46): each one llms.txt gives feeds the tile it did on the old page", () => {
@@ -350,6 +363,20 @@ export function mapPrefillTileCases(W: PrefillTileWords) {
 				`own=bank:5000&epf=45000&epff=3000`,
 				`own=bank:5000&epf=45000`,
 				"networth.net-worth.data-sen",
+			],
+			// Akaun Fleksibel is available now, and zakat through salary a commitment, as llms.txt's
+			// Safety buffer row says (CR423-2).
+			[
+				"epff (Safety buffer)",
+				`${BASE}&loan=car:500&epff=3000`,
+				`${BASE}&loan=car:500`,
+				"buffer.available.data-sen",
+			],
+			[
+				"zakat (Safety buffer)",
+				`${BASE}&loan=car:500&own=bank:5000&zakat=1`,
+				`${BASE}&loan=car:500&own=bank:5000`,
+				"buffer.available.data-commitments",
 			],
 		])("%s", async (_, withKey, without, figure) => {
 			const a = (await read(withKey))[figure];
