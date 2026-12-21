@@ -16,8 +16,13 @@ import { formatDate } from "#/site/language";
 export const PAGE = {
 	back: "Back to your salary",
 	heading: "Your map",
+	/**
+	 * Under the h1. Since the overview (#419, CR419-4): most tiles have no benchmark, so it says
+	 * where each figure comes from, and that a benchmark shows only where a public body publishes
+	 * one. Owner wording question, build/419/fix.md.
+	 */
 	intro:
-		"Each measure next to a published benchmark, with its own signal. Nothing is added up into a score.",
+		"Each figure comes from the page that holds its detail. Where a public body publishes a benchmark, it's shown with its source. Nothing is added up into a score.",
 	/**
 	 * After the intro, only while the net worth card shows (#319, copy §29, owner question 4 (a),
 	 * approved 2026-12-14): the card has no benchmark, so no signal, and the intro stays true.
@@ -222,9 +227,4 @@ export const STATES = {
 		from75
 			? "No projection from 60: EPF's tiers are measured at 60. From 75 no EPF is paid."
 			: "No projection from 60: EPF's tiers are measured at 60. From 60 you pay no EPF and your employer pays 4%.",
-	empty: {
-		title: "Your map starts from your salary",
-		body: "Add your salary and age, and Your map shows where your EPF retirement savings could be by 60, next to EPF's Basic Savings.",
-		link: "Add your salary",
-	},
 } as const;

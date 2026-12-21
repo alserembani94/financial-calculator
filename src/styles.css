@@ -318,6 +318,8 @@
 	/* The page's widest step (#416): content, header and footer are up to 80rem from xl. The page-width
 	   utility below holds all three steps. */
 	--container-page-xl: 80rem;
+	/* Your map's widest page from md to lg (#419): page-width-wide below. */
+	--container-page-wide-md: 70rem;
 	/* The reading measure (#416): about 68 characters a line, for articles, guides and long
 	   explanations, so their lines don't grow with the wider page. As max-w-reading. In ch, so it
 	   follows the text size. The older 42rem reading columns are about 67ch of body text, so they
@@ -527,6 +529,25 @@ h1[tabindex="-1"]:focus-visible {
 	}
 }
 
+/* Your map's page width (#419, owner decision on #411's columns): page-width, but from md (840px)
+   to lg it takes the screen less its gutters, up to --container-page-wide-md (70rem), so the bento
+   gets 3 columns from an 840px screen. At lg and xl it's page-width, lined up with the header and
+   footer again. Capped at 70rem so the grid stays under bento-4 (68rem, its width at lg) until lg.
+   Its reading text keeps the measure with md:reading-paragraphs. With mx-auto and
+   px-(--gutter-page). */
+@utility page-width-wide {
+	max-width: var(--container-2xl);
+	@variant md {
+		max-width: var(--container-page-wide-md);
+	}
+	@variant lg {
+		max-width: var(--container-6xl);
+	}
+	@variant xl {
+		max-width: var(--container-page-xl);
+	}
+}
+
 /* A column's paragraphs keep to the reading measure (#416), where the column itself must stay wide
    for its cards and tables: Salary's results from xl. In each paragraph's own ch, so smaller text
    keeps about the same number of characters a line. */
@@ -681,4 +702,41 @@ h1[tabindex="-1"]:focus-visible {
 	:root:not([data-motion="full"])::view-transition-group(*) {
 		animation: none;
 	}
+}
+
+/*
+ * Your map's tiles and bento grid (#419, spec #415 "Design system changes"). Container widths, in
+ * rem so 200% text counts:
+ * - bento-2/3/4: the grid's own container (`@container/bento`) gives 1 column below 18rem, 2 from
+ *   18rem, 3 from 49.5rem and 4 from 68rem. 2 or fewer columns use the phone layout. 49.5rem and
+ *   68rem are the grid's width on Your map (page-width-wide) on an 840px and a 1160px screen at
+ *   100% text: 840px less two 1.5rem gutters, and lg's 72rem page less two 2rem gutters. So 3
+ *   columns from 840px and 4 from 1160px (#411, story 87); with larger text, fewer.
+ * - tile-*: a tile's whole width, border and padding included (Tile's container is a frame around
+ *   the card). The title link stacks under its icon below tile-link, as the "See …" link hides;
+ *   the hero figure steps up from title-sm to title-md at tile-link, title-lg at tile-sm and
+ *   amount-hero at tile-md; from tile-lg the hero's contour lines show and a tile shows its larger
+ *   picture (Take-home's BreakdownBar, in place of its strip).
+ * line-mark: the border of a non-text mark (a prompt tile's dashed edge, empty month cells), 3:1
+ * against every surface in light and dark (WCAG 1.4.11): content-tertiary's ink.
+ */
+@theme inline {
+	--container-bento-2: 18rem;
+	--container-bento-3: 49.5rem;
+	--container-bento-4: 68rem;
+	--container-tile-link: 12rem;
+	--container-tile-sm: 16rem;
+	--container-tile-md: 24rem;
+	--container-tile-lg: 28rem;
+	--color-line-mark: var(--app-content-tertiary);
+}
+
+/* A tile's amount (#419, QA419-2): kept on one line, a leading minus with "RM", and never broken
+   inside. Its step (the figure's font size, 1em here) holds every usual amount; a longer one shrinks
+   to the line it's in, the figure's own container (100cqi). --figure-chars is the amount's length,
+   set by TileFigure. An amount sets 0.56 to 0.59em a character in this face's tabular figures
+   (measured in Chromium, "-RM 872.80" the widest); 0.6em leaves room for CI's wider text. */
+@utility figure-fit {
+	white-space: nowrap;
+	font-size: min(1em, calc(100cqi / (var(--figure-chars, 1) * 0.6)));
 }

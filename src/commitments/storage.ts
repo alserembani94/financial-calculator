@@ -216,6 +216,20 @@ export function loadCommitments(): Loaded {
 	};
 }
 
+/**
+ * Whether a list was ever saved and is still kept, even an empty one (#419): Your map counts a
+ * saved Commitments with no lines as RM 0, a DSR of 0%, rather than asking for commitments. This
+ * tab's copy counts too, while storage refuses.
+ */
+export function commitmentsSaved(): boolean {
+	if (session) return true;
+	try {
+		return localStorage.getItem(commitmentsStorageKey) !== null;
+	} catch {
+		return false;
+	}
+}
+
 /** What's kept, parsed: null for nothing kept, undefined for something that isn't JSON. */
 function storedRaw(): unknown {
 	try {

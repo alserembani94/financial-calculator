@@ -47,6 +47,7 @@ import {
 } from "#/design-system";
 import { FinancePatterns } from "#/showcase/FinancePatterns";
 import { PageLayouts } from "#/showcase/PageLayouts";
+import { TilePatterns } from "#/showcase/TilePatterns";
 import { CONTROLS, DISPLAY } from "#/site/wording";
 
 export const Route = createFileRoute("/showcase/")({ component: Catalogue });
@@ -507,6 +508,11 @@ function Catalogue() {
 								edges lined up
 							</li>
 							<li>
+								page-width-wide · page-width, but the screen less its gutters
+								(up to 70rem, --container-page-wide-md) from md to lg · Your
+								map's content, so its bento has 3 columns from 840px
+							</li>
+							<li>
 								max-w-reading · --container-reading · 68ch · articles, guides
 								and long explanations, at every width
 							</li>
@@ -548,6 +554,14 @@ function Catalogue() {
 				intro="Data display built on the components: the take-home figure, breakdowns, signals and measures. No screens or flows; those come with the UX."
 			>
 				<FinancePatterns />
+			</Section>
+
+			<Section
+				id="tiles"
+				title="Overview patterns"
+				intro="Your map's overview (#419): Tile, the bento grid, SplitBar, ContourLines in a corner and BenchmarkScale's unlabelled band. Display only; arranging comes with #424."
+			>
+				<TilePatterns />
 			</Section>
 
 			<Section

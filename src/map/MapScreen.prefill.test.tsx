@@ -98,7 +98,13 @@ const field = () =>
 	screen.getByRole("textbox", {
 		name: "Akaun Persaraan now",
 	}) as HTMLInputElement;
-const EMPTY = "Your map starts from your salary";
+const EMPTY = "Nothing on your map yet";
+/**
+ * Something saved or brought by a link, but no salary and age Your map can use: the overview
+ * asks for the salary (#419), where the empty state used to show.
+ */
+const NO_DETAILS =
+	"Add your salary and age to see what's left after commitments.";
 
 /**
  * happy-dom doesn't hide a closed panel's links (hidden="until-found"), so axe runs with the
@@ -180,7 +186,7 @@ describe("Your map from a prefilled link: nothing saved", () => {
 	it("without salary or age: the empty state, with the band above", async () => {
 		const { container } = await visit("/map#gross=5000&epf=45000");
 		expect(band()).not.toBeNull();
-		expect(screen.getByRole("heading", { name: EMPTY })).toBeInTheDocument();
+		expect(screen.getByText(NO_DETAILS)).toBeInTheDocument();
 		expect(screen.queryAllByRole("textbox")).toEqual([]);
 		expect(await axeOpen(container)).toHaveNoViolations();
 	});
@@ -371,7 +377,7 @@ describe("Your map from a prefilled link: saved Details", () => {
 		await waitFor(() =>
 			expect(text(document.activeElement)).toBe("Link details discarded."),
 		);
-		expect(screen.getByRole("heading", { name: EMPTY })).toBeInTheDocument();
+		expect(screen.getByText(NO_DETAILS)).toBeInTheDocument();
 	});
 
 	it("Discard is for good: a later visit in this tab shows the saved Details", async () => {
@@ -402,7 +408,7 @@ describe("Your map from a prefilled link: the notes", () => {
 		expect(text(band())).toBe(
 			`${TITLE} ${LINE_NEW} ${UNUSABLE} Save as my details Discard`,
 		);
-		expect(screen.getByRole("heading", { name: EMPTY })).toBeInTheDocument();
+		expect(screen.getByText(NO_DETAILS)).toBeInTheDocument();
 	});
 
 	it("notes a rules year Petawang doesn't have, and uses the latest", async () => {
@@ -831,7 +837,7 @@ describe("Save and Replace (#184)", () => {
 			age: null,
 			savingsNow: null,
 		});
-		expect(screen.getByRole("heading", { name: EMPTY })).toBeInTheDocument();
+		expect(screen.getByText(NO_DETAILS)).toBeInTheDocument();
 		expect(
 			screen.getByRole("link", { name: "Add details" }),
 		).toBeInTheDocument();

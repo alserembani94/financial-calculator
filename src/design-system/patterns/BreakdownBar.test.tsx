@@ -99,3 +99,32 @@ describe("BreakdownBar", () => {
 		expect(await axe(container)).toHaveNoViolations();
 	});
 });
+
+describe("BreakdownBar's strip", () => {
+	it("is the bar alone, one image named by its label, a segment per part above zero in its series' fill", () => {
+		const { container } = renderInApp(
+			<BreakdownBar
+				variant="strip"
+				label="Of RM 5,000.00 gross: Take-home RM 4,268.20, …"
+				segments={[...segments, { series: "pcb", label: "Zakat", amount: 0 }]}
+			/>,
+		);
+		const image = screen.getByRole("img", {
+			name: "Of RM 5,000.00 gross: Take-home RM 4,268.20, …",
+		});
+		// No legend, no caption: the label carries every figure.
+		expect(container.querySelector("ul, figure, figcaption")).toBeNull();
+		expect(image.textContent).toBe("");
+		const parts = [...image.querySelectorAll<HTMLElement>("[data-series]")];
+		expect(parts.map((p) => [p.dataset.series, p.style.flexGrow])).toEqual([
+			["takehome", "426820"],
+			["epf", "55000"],
+			["socso", "6190"],
+			["eis", "990"],
+			["pcb", "11000"],
+		]);
+		// The same fills as the full bar's.
+		expect(parts[1].className).toContain("bg-chart-epf");
+		expect(image.className).toContain("h-2.5");
+	});
+});

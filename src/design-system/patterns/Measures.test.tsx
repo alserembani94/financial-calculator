@@ -8,6 +8,15 @@ import { renderInApp } from "../test/render";
 import { BenchmarkScale } from "./BenchmarkScale";
 import { MeasureCard } from "./MeasureCard";
 import { Signal } from "./Signal";
+
+/** A node's text as it reads, each block and span apart from the next. */
+const readText = (node: Element | null) => {
+	const copy = node?.cloneNode(true) as Element | undefined;
+	for (const part of copy?.querySelectorAll("p, div, span") ?? [])
+		part.append(" ");
+	return (copy?.textContent ?? "").replace(/\s+/g, " ").trim();
+};
+
 import { SourceNote } from "./SourceNote";
 
 /** A source line's words, as every page passes them. */
@@ -262,5 +271,30 @@ describe("MeasureCard", () => {
 			</main>,
 		);
 		expect(await axe(container)).toHaveNoViolations();
+	});
+});
+
+describe("BenchmarkScale with an unlabelled band", () => {
+	it("shades the band with no key; the text alternative is the caller's", () => {
+		const { container } = renderInApp(
+			<BenchmarkScale
+				min={0}
+				max={100}
+				value={27}
+				benchmark={60}
+				concernSide="above"
+				valueLabel="27%"
+				benchmarkLabel="BNM 60%"
+				band={{ from: 30, to: 40 }}
+			/>,
+		);
+		const band = container.querySelector("[data-band]") as HTMLElement;
+		expect([band.style.left, band.style.right]).toEqual(["30%", "60%"]);
+		expect(
+			screen.getByRole("img", { name: "27%. BNM 60%." }),
+		).toBeInTheDocument();
+		expect(readText(container.firstElementChild)).toBe("27% BNM 60%");
+		// No key under the scale, not even an empty one.
+		expect(container.querySelector("p")).toBeNull();
 	});
 });

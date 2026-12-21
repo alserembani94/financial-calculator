@@ -501,8 +501,3 @@ export const ON_SALARY: Words<typeof en.ON_SALARY> = {
 	none: "Masukkan komitmen anda untuk melihat baki selepas semuanya dibayar.",
 	add: "Masukkan komitmen",
 };
-
-export const ON_MAP: Words<typeof en.ON_MAP> = {
-	link: "Lihat komitmen anda",
-	none: "Masukkan pinjaman dan kredit anda untuk melihat DSR dan NDI.",
-};

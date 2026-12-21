@@ -3,6 +3,7 @@
 // viewed on Salary.
 
 import {
+	type Breakdown,
 	breakdown,
 	DEFAULT_OPTIONS,
 	type DetailsInput,
@@ -36,15 +37,21 @@ export interface TakeHome {
 	fromLink?: true;
 }
 
+/** A take-home, with the whole breakdown it came from (Your map's Take-home tile, #419). */
+export interface Pay {
+	takeHome: TakeHome;
+	breakdown: Breakdown;
+}
+
 /**
- * The take-home of these Details under the latest year's rules, with these Options' SKBBK, zakat
- * and wife's deduction; null unless the Details are whole and valid.
+ * The breakdown of these Details under the latest year's rules, with these Options' SKBBK, zakat
+ * and wife's deduction, and the take-home it gives; null unless the Details are whole and valid.
  */
-export function takeHomeOf(
+export function payOf(
 	details: DetailsInput,
 	options: Pick<Options, "skbbk" | "zakat" | "wifeDeduction">,
 	fromLink = false,
-): TakeHome | null {
+): Pay | null {
 	if (!isComplete(details)) return null;
 	const year = LATEST_YEAR;
 	const result = breakdown(details, {
@@ -55,11 +62,26 @@ export function takeHomeOf(
 		wifeDeduction: options.wifeDeduction,
 	});
 	return {
-		amount: result.takeHome,
-		year,
-		zakat: result.zakat?.monthly ?? null,
-		...(fromLink && { fromLink: true as const }),
+		takeHome: {
+			amount: result.takeHome,
+			year,
+			zakat: result.zakat?.monthly ?? null,
+			...(fromLink && { fromLink: true as const }),
+		},
+		breakdown: result,
 	};
+}
+
+/**
+ * The take-home of these Details under the latest year's rules, with these Options' SKBBK, zakat
+ * and wife's deduction; null unless the Details are whole and valid.
+ */
+export function takeHomeOf(
+	details: DetailsInput,
+	options: Pick<Options, "skbbk" | "zakat" | "wifeDeduction">,
+	fromLink = false,
+): TakeHome | null {
+	return payOf(details, options, fromLink)?.takeHome ?? null;
 }
 
 /**
@@ -71,10 +93,15 @@ export function takeHomeOf(
  * Unsaved details from a prefilled link aren't used: `shownTakeHome` takes them first.
  */
 export function savedTakeHome(shown: Shown = shownDetails()): TakeHome | null {
+	return savedPay(shown)?.takeHome ?? null;
+}
+
+/** `savedTakeHome` with its breakdown. */
+function savedPay(shown: Shown): Pay | null {
 	const { saved } = shown;
 	if (saved.kind === "empty" || saved.saved === null) return null;
 	const { salary, age, status, children } = saved.saved;
-	return takeHomeOf({ salary, age, status, children }, saved.saved);
+	return payOf({ salary, age, status, children }, saved.saved);
 }
 
 /**
@@ -85,11 +112,19 @@ export function savedTakeHome(shown: Shown = shownDetails()): TakeHome | null {
  * what it left out is never filled from what's saved.
  */
 export function shownTakeHome(shown: Shown = shownDetails()): TakeHome | null {
+	return shownPay(shown)?.takeHome ?? null;
+}
+
+/**
+ * `shownTakeHome` with the breakdown it came from, so a page showing the split (Your map's
+ * Take-home tile, #419) shows Salary's own figures for the same Details.
+ */
+export function shownPay(shown: Shown = shownDetails()): Pay | null {
 	const { unsaved } = shown;
-	if (unsaved === null) return savedTakeHome(shown);
+	if (unsaved === null) return savedPay(shown);
 	const { salary, age, status, children, skbbk, zakat, wifeDeduction } =
 		unsaved.values;
-	return takeHomeOf(
+	return payOf(
 		{ salary, age, status: shownStatus(status), children: children ?? 0 },
 		{
 			skbbk: skbbk ?? DEFAULT_OPTIONS.skbbk,

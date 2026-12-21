@@ -679,13 +679,3 @@ export const ON_SALARY = {
 	/** With none saved: the way to Commitments. */
 	add: "Add your commitments",
 };
-
-/**
- * Your map's DSR and NDI (copy §12, #228): the cards are `DSR` and `NDI`'s, with this link under
- * them; with no loans and credit counted, a card in their place under Salary's card's title, with
- * this link when any line is saved and Salary's `ON_SALARY.add` when none is.
- */
-export const ON_MAP = {
-	link: "See your commitments",
-	none: "Add your loans and credit to see your DSR and NDI.",
-} as const;

@@ -78,7 +78,7 @@ test("a reload keeps the unsaved details; another tab doesn't see them", async (
 	await expect(other.getByRole("heading", { level: 1 })).toBeVisible();
 	await expect(band(other)).toHaveCount(0);
 	await expect(
-		other.getByRole("heading", { name: "Your map starts from your salary" }),
+		other.getByRole("heading", { name: "Nothing on your map yet" }),
 	).toBeVisible();
 	await other.close();
 });

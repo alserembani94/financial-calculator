@@ -86,10 +86,8 @@ const WORDS = {
 		see: "See your commitments",
 		none: "Add your commitments to see what's left after them.",
 		add: "Add your commitments",
-		dsr: "Debt service ratio (DSR)",
-		ndi: "Net disposable income (NDI)",
-		noLoans: "Add your loans and credit to see your DSR and NDI.",
 		h1: "Your commitments",
+		tile: "Left after commitments",
 	},
 	ms: {
 		prefix: "/ms",
@@ -101,10 +99,8 @@ const WORDS = {
 		see: "Lihat komitmen anda",
 		none: "Masukkan komitmen anda untuk melihat baki selepas semuanya dibayar.",
 		add: "Masukkan komitmen",
-		dsr: "Nisbah khidmat hutang (DSR)",
-		ndi: "Pendapatan boleh guna bersih (NDI)",
-		noLoans: "Masukkan pinjaman dan kredit anda untuk melihat DSR dan NDI.",
 		h1: "Komitmen anda",
+		tile: "Baki selepas komitmen",
 	},
 } as const;
 
@@ -134,7 +130,7 @@ const SIZES = [
 for (const lang of ["en", "ms"] as const)
 	for (const size of SIZES) {
 		const W = WORDS[lang];
-		test(`${lang} ${size.name}: Salary's card and Your map's DSR and NDI show Commitments' figures, and link to it`, async ({
+		test(`${lang} ${size.name}: Salary's card and Your map's Left after commitments tile show Commitments' figures, and link to it`, async ({
 			page,
 		}) => {
 			const offsite = forbidOffsite(page);
@@ -164,27 +160,26 @@ for (const lang of ["en", "ms"] as const)
 			);
 			await expect(page.locator('[data-figure="take-home"]')).toBeVisible();
 
+			// Your map's Left after commitments tile (#419): Commitments' own figures, and its link.
 			await page.goto(`${W.prefix}/map`);
-			const dsr = page.getByRole("region", { name: W.dsr });
-			const ndi = page.getByRole("region", { name: W.ndi });
-			await expect(dsr).toBeVisible();
-			await expect(ndi).toBeVisible();
-			await expect(dsr.locator('[data-figure="dsr"]')).toHaveAttribute(
+			const tile = page.locator('[data-tile="left"]');
+			await expect(tile).toBeVisible();
+			for (const key of ["left-after", "take-home", "ndi"])
+				await expect(
+					tile.locator(`[data-figure="${key}"]`),
+					key,
+				).toHaveAttribute("data-sen", shown[key] as string);
+			await expect(tile.locator('[data-figure="dsr"]')).toHaveAttribute(
 				"data-basis-points",
 				shown.dsr as string,
 			);
-			await expect(ndi.locator('[data-figure="ndi"]')).toHaveAttribute(
-				"data-sen",
-				shown.ndi as string,
-			);
-			const see = page.getByRole("link", { name: W.see });
-			await see.click();
+			await page.getByRole("link", { name: W.tile }).click();
 			await expect(page).toHaveURL(new RegExp(`${W.prefix}/commitments$`));
 			await expect(page.getByRole("heading", { level: 1 })).toHaveText(W.h1);
 			expect(offsite).toEqual([]);
 		});
 
-		test(`${lang} ${size.name}: with nothing saved, Salary's card and Your map's line lead to Commitments`, async ({
+		test(`${lang} ${size.name}: with an empty list saved, Salary's card leads to Commitments and Your map shows a DSR of 0%`, async ({
 			page,
 		}) => {
 			await page.setViewportSize(size);
@@ -194,31 +189,33 @@ for (const lang of ["en", "ms"] as const)
 			expect(norm(await card.innerText())).toBe(
 				`${W.title} ${W.none} ${W.add}`,
 			);
+			// Saved with no lines: RM 0 of commitments, a DSR of 0% on Your map (#419, story 42).
 			await page.goto(`${W.prefix}/map`);
-			// In a card under Salary's card's title, an h2 like the DSR and NDI cards' (CR228-3).
-			const noLoans = salaryCard(page, W.title);
-			expect(norm(await noLoans.innerText())).toBe(
-				`${W.title} ${W.noLoans} ${W.add}`,
+			const tile = page.locator('[data-tile="left"]');
+			await expect(tile.locator('[data-figure="dsr"]')).toHaveAttribute(
+				"data-basis-points",
+				"0",
 			);
-			await expect(page.getByRole("region", { name: W.dsr })).toHaveCount(0);
-			await expect(page.getByRole("region", { name: W.ndi })).toHaveCount(0);
-			await page.getByRole("link", { name: W.add }).click();
+			await page.getByRole("link", { name: W.tile }).click();
 			await expect(page).toHaveURL(new RegExp(`${W.prefix}/commitments$`));
 		});
 
-		test(`${lang} ${size.name}: with payments only, Your map's card leads to the commitments saved`, async ({
+		test(`${lang} ${size.name}: with payments only, Your map's tile shows a DSR of 0%`, async ({
 			page,
 		}) => {
 			await page.setViewportSize(size);
 			await seed(page, [{ kind: "rent", amount: 100_000 }]);
 			await page.goto(`${W.prefix}/map`);
-			const noLoans = salaryCard(page, W.title);
-			expect(norm(await noLoans.innerText())).toBe(
-				`${W.title} ${W.noLoans} ${W.see}`,
+			// Payments only: no loans and credit, a DSR of 0%; what's left counts the rent (#419).
+			const tile = page.locator('[data-tile="left"]');
+			await expect(tile.locator('[data-figure="dsr"]')).toHaveAttribute(
+				"data-basis-points",
+				"0",
 			);
-			await expect(page.getByRole("link", { name: W.add })).toHaveCount(0);
-			await page.getByRole("link", { name: W.see }).click();
-			await expect(page).toHaveURL(new RegExp(`${W.prefix}/commitments$`));
+			await expect(tile.locator('[data-figure="left-after"]')).toHaveAttribute(
+				"data-sen",
+				String(426_820 - 100_000),
+			);
 		});
 	}
 
@@ -226,7 +223,7 @@ for (const lang of ["en", "ms"] as const)
 const TEXT = "main :is(p, span, a, h2, h3, li, button, dd, dt)";
 
 for (const width of [320, 375])
-	test(`no sideways scroll at ${width}px with 200% text: Salary's card and Your map's cards, in both languages`, async ({
+	test(`no sideways scroll at ${width}px with 200% text: Salary's card and Your map's tiles, in both languages`, async ({
 		page,
 	}) => {
 		await page.setViewportSize({ width, height: 900 });
@@ -262,12 +259,17 @@ for (const width of [320, 375])
 			if (map > 0) wide.push(`${lang} Your map by ${map}px`);
 			for (const each of await runsPast(page, TEXT, "main"))
 				wide.push(`${lang} Your map: ${each}`);
-			for (const name of [W.dsr, W.ndi]) {
-				const inner = await page
-					.getByRole("region", { name })
-					.evaluate((e) => e.scrollWidth - e.clientWidth);
-				if (inner > 0) wide.push(`${lang} ${name} scrolls by ${inner}px`);
-			}
+			// Nothing runs out of a tile, or scrolls inside it (#419).
+			for (const each of await runsPast(
+				page,
+				'[data-tile="left"] :is(p, span, a, h2, li)',
+				'[data-tile="left"]',
+			))
+				wide.push(`${lang} Your map's hero tile: ${each}`);
+			const inner = await page
+				.locator('[data-tile="left"] > *')
+				.evaluate((e) => e.scrollWidth - e.clientWidth);
+			if (inner > 0) wide.push(`${lang} the hero tile scrolls by ${inner}px`);
 		}
 		expect(wide).toEqual([]);
 	});
@@ -296,7 +298,7 @@ const axeViolations = (page: Page) =>
 	});
 
 for (const lang of ["en", "ms"] as const)
-	test(`${lang}: axe finds nothing on Salary's card and Your map's cards, in light and dark`, async ({
+	test(`${lang}: axe finds nothing on Salary's card and Your map's tiles, in light and dark`, async ({
 		browser,
 	}) => {
 		const W = WORDS[lang];

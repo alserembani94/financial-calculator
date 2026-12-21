@@ -1,7 +1,8 @@
 // The page's width steps and the reading measure in a real browser (#416, spec #415 "Wider layout
 // (whole app)"). From xl (85rem, 1360px) the header, the footer and every page's content are up to
-// 80rem wide with their edges lined up; below it the 42rem and 72rem steps are unchanged. Reading
-// text keeps to about 68ch at every width the page grows to.
+// 80rem wide with their edges lined up; below it the 42rem and 72rem steps are unchanged, but for
+// Your map's content from md to lg (#419, wideMap). Reading text keeps to about 68ch at every width
+// the page grows to.
 
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -43,19 +44,28 @@ const FILLED = [
 	"/simulator",
 ].flatMap((path) => [`${path}#${LINK}`, `/ms${path}#${LINK}`]);
 
-/**
- * Your map's content is still 42rem at every width: #419 makes it the overview, at the page's
- * width. Only its `main` is let off, and only at exactly that width, so this fails once Map's
- * content lines up: then delete it.
- */
-const MAP_MAIN = 42 * REM;
-const isMap = (path: string) => /^(\/ms)?\/map(#|$)/.test(path);
-
 /** The page's width at a screen width: 42rem, 72rem from lg (72.5rem), 80rem from xl (85rem). */
 function pageStep(width: number): number {
 	if (width >= 85 * REM) return 80 * REM;
 	if (width >= 72.5 * REM) return 72 * REM;
 	return 42 * REM;
+}
+
+/**
+ * Your map's content from md (52.5rem, 840px) to lg: the screen less its gutters, up to 70rem, so
+ * its overview gets 3 columns from 840px (#419, the owner's decision on #411's columns). Its header
+ * and footer keep the page's step; from lg Your map is the page's width again.
+ */
+const WIDE = /^(\/ms)?\/map(#|$)/;
+function wideMap(path: string, width: number): boolean {
+	return WIDE.test(path) && width >= 52.5 * REM && width < 72.5 * REM;
+}
+
+/** The content's (main's) width on a page at a screen width. */
+function mainStep(path: string, width: number): number {
+	return wideMap(path, width)
+		? Math.min(70 * REM, width)
+		: Math.min(pageStep(width), width);
 }
 
 interface Box {
@@ -96,7 +106,8 @@ function centredBlocks(page: Page): Promise<Box[]> {
 					el.checkVisibility() &&
 					s.maxWidth !== "none" &&
 					s.marginLeft === s.marginRight &&
-					Number.parseFloat(s.marginLeft) > 0 &&
+					// Your map's content fills a screen under 70rem from md, so it has no margins.
+					(Number.parseFloat(s.marginLeft) > 0 || el.matches("main")) &&
 					(el.closest("header, footer") !== null ||
 						el.matches("main, footer, section[aria-labelledby] > div"))
 				);
@@ -133,26 +144,21 @@ async function widthProblems(page: Page, path: string, width: number) {
 	if (!path.startsWith("/no-such-page") && !found.has("footer"))
 		problems.push(`${path} ${width}px: no footer found`);
 	const edges = new Set<string>();
-	let mapAllowanceUsed = false;
 	for (const b of blocks) {
-		if (isMap(path) && b.what === "main") {
-			mapAllowanceUsed = true;
-			if (Math.abs(b.width - Math.min(MAP_MAIN, width)) > 0.5)
-				problems.push(`${path} ${width}px: Map's main is ${b.width}px`);
-			continue;
-		}
-		if (Math.abs(b.width - step) > 0.5)
+		// Your map's wider content (md to lg) is centred on its own step, its edges not lined up.
+		const own = b.what === "main" && wideMap(path, width);
+		const want = own ? mainStep(path, width) : step;
+		if (Math.abs(b.width - want) > 0.5)
 			problems.push(
-				`${path} ${width}px: ${b.what} is ${b.width}px, not ${step}px`,
+				`${path} ${width}px: ${b.what} is ${b.width}px, not ${want}px`,
 			);
-		if (Math.abs(b.left - (width - step) / 2) > 0.5)
+		if (Math.abs(b.left - (width - want) / 2) > 0.5)
 			problems.push(`${path} ${width}px: ${b.what} isn't centred (${b.left})`);
-		edges.add(`${b.contentLeft.toFixed(1)}..${b.contentRight.toFixed(1)}`);
+		if (!own)
+			edges.add(`${b.contentLeft.toFixed(1)}..${b.contentRight.toFixed(1)}`);
 	}
 	if (edges.size !== 1)
 		problems.push(`${path} ${width}px: content edges differ: ${[...edges]}`);
-	if (isMap(path) && !mapAllowanceUsed)
-		problems.push(`${path} ${width}px: Map's allowance unused: delete it`);
 	return problems;
 }
 
@@ -170,8 +176,9 @@ for (const width of [1360, 1440, 1920] as const)
 		expect(problems).toEqual([]);
 	});
 
-// No change below xl: the 42rem and 72rem steps, at each side of each step, as before #416.
-for (const width of [768, 1159, 1160, 1280, 1359] as const)
+// No change below xl: the 42rem and 72rem steps, at each side of each step, as before #416, but for
+// Your map's content from md to lg (wideMap).
+for (const width of [768, 839, 840, 1159, 1160, 1280, 1359] as const)
 	test(`${width}px: the page keeps its ${pageStep(width) / REM}rem step`, async ({
 		page,
 	}) => {
@@ -182,14 +189,39 @@ for (const width of [768, 1159, 1160, 1280, 1359] as const)
 			await open(page, path);
 			problems.push(...(await widthProblems(page, path, width)));
 			// The reading measure starts at xl: below it no paragraph has a width of its own (QA416-3).
-			for (const capped of await page.evaluate(() =>
-				[...document.querySelectorAll("main p")]
-					.filter((p) => getComputedStyle(p).maxWidth !== "none")
-					.map((p) => p.textContent?.slice(0, 40)),
-			))
-				problems.push(`${path} ${width}px: paragraph capped: ${capped}`);
+			// Your map's starts at md, where its content gets wider than 42rem (#419).
+			const ownMeasure = WIDE.test(path) && width >= 52.5 * REM;
+			const paragraphs = await page.evaluate(() =>
+				[...document.querySelectorAll("main p")].map((p) => ({
+					text: p.textContent?.slice(0, 40),
+					capped: getComputedStyle(p).maxWidth !== "none",
+				})),
+			);
+			for (const p of paragraphs)
+				if (p.capped !== ownMeasure)
+					problems.push(
+						`${path} ${width}px: paragraph ${p.capped ? "capped" : "not capped"}: ${p.text}`,
+					);
 		}
 		expect(problems).toEqual([]);
+	});
+
+// The exception is used: between md and lg Your map's content is wider than its header (so a
+// change that drops page-width-wide fails here, not only in map-overview's column count).
+for (const width of [840, 1000, 1159] as const)
+	test(`${width}px: Your map's content is wider than the page, its header and footer aren't`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width, height: 900 });
+		for (const path of ["/map", "/ms/map"]) {
+			await open(page, path);
+			const blocks = await centredBlocks(page);
+			const main = blocks.find((b) => b.what === "main");
+			expect(main?.width, path).toBeCloseTo(mainStep(path, width), 0);
+			expect(main?.width ?? 0, path).toBeGreaterThan(42 * REM);
+			for (const b of blocks.filter((b) => b.what !== "main"))
+				expect(b.width, `${path} ${b.what}`).toBeCloseTo(42 * REM, 0);
+		}
 	});
 
 /**
@@ -254,6 +286,32 @@ for (const width of [1440, 1920] as const)
 		for (const path of [...PAGES, ...FILLED]) {
 			await open(page, path);
 			for (const line of await longLines(page)) long.push(`${path}: ${line}`);
+		}
+		expect(long).toEqual([]);
+	});
+
+// Your map's wider content from md to lg keeps its text to the measure too (#419), empty, from a
+// link, and with saved details.
+for (const width of [840, 1159] as const)
+	test(`${width}px: no line of text on Your map is over 70ch`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width, height: 900 });
+		const long: string[] = [];
+		const paths = ["/map", "/ms/map"];
+		for (const path of [...paths, ...paths.map((p) => `${p}#${LINK}`)]) {
+			await open(page, path);
+			for (const line of await longLines(page)) long.push(`${path}: ${line}`);
+		}
+		await page.goto(`/salary#${LINK}`);
+		await page.getByRole("button", { name: "Save as my details" }).click();
+		await expect(
+			page.getByText("Saved as your details on this device"),
+		).toBeVisible();
+		for (const path of paths) {
+			await open(page, path);
+			for (const line of await longLines(page))
+				long.push(`${path} saved: ${line}`);
 		}
 		expect(long).toEqual([]);
 	});

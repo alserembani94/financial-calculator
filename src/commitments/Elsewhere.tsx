@@ -1,15 +1,14 @@
 // Commitments elsewhere on the site (#228, spec #205 "Salary and Your map", copy §12): Salary's
-// card and Your map's DSR and NDI. Both take the lines the page shows (the saved ones, or a
-// prefilled link's while they show, #229) and the take-home of the Details the page shows, read this
-// month as the page arrives, and count them with the one call Commitments makes
-// (`commitmentsAgainst`), so every figure and signal is the one Commitments shows. Neither shows
-// "Left after commitments": the full comparison stays on Commitments.
+// card. It takes the lines the page shows (the saved ones, or a prefilled link's while they show,
+// #229) and the take-home of the Details the page shows, read this month as the page arrives, and
+// counts them with the one call Commitments makes (`commitmentsAgainst`), so every figure is the
+// one Commitments shows. Your map's DSR and NDI cards became its Left after commitments tile (#419,
+// src/map/overview), which counts with the same call.
 
 import { useState } from "react";
 import { Card, formatRinggit, Link } from "#/design-system";
 import { usePageHref, useWords } from "#/site/page-language";
 import type { Line } from "./index";
-import { DsrCard, NdiCard } from "./MeasureCards";
 import { thisMonth } from "./storage";
 import { commitmentsAgainst, type TakeHome } from "./take-home";
 import { COMMITMENTS_WORDS } from "./words";
@@ -102,50 +101,5 @@ export function CommitmentsOnSalary({
 				</Link>
 			</div>
 		</Card>
-	);
-}
-
-/**
- * Your map's DSR and NDI (story 68, 69): Commitments' own cards from the same `Measures`, with the
- * way to Commitments under them. With no loans and credit counted there's no DSR or NDI, so neither
- * card shows: a card in their place, an h2 like theirs (CR228-3), says how to see them, and links
- * "See your commitments" when any line is saved, "Add your commitments" only when none is (PM228-2).
- * Nothing without a take-home above zero.
- */
-export function CommitmentsOnMap({
-	takeHome,
-	lines,
-}: {
-	takeHome: TakeHome;
-	/** The lines the page shows: the saved ones, or a link's while they show (#229). */
-	lines: readonly Line[];
-}) {
-	const { ON_MAP, ON_SALARY } = useWords(COMMITMENTS_WORDS);
-	const href = usePageHref();
-	const month = useMonth();
-	const { measures } = commitmentsAgainst(lines, takeHome, month);
-	if (measures === null) return null;
-	if (measures.dsr === null)
-		return (
-			<Card>
-				<h2 className="text-title-sm">{ON_SALARY.title}</h2>
-				<p className="text-body">{ON_MAP.none}</p>
-				<div>
-					<Link href={href("/commitments")} className="min-h-11 items-center">
-						{lines.length > 0 ? ON_MAP.link : ON_SALARY.add}
-					</Link>
-				</div>
-			</Card>
-		);
-	return (
-		<>
-			<DsrCard measures={measures} />
-			<NdiCard measures={measures} />
-			<div>
-				<Link href={href("/commitments")} className="min-h-11 items-center">
-					{ON_MAP.link}
-				</Link>
-			</div>
-		</>
 	);
 }

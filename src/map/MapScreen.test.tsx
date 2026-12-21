@@ -101,7 +101,7 @@ describe("Your map: the page", () => {
 		).toHaveAttribute("href", "/salary");
 		expect(
 			screen.getByText(
-				"Each measure next to a published benchmark, with its own signal. Nothing is added up into a score.",
+				"Each figure comes from the page that holds its detail. Where a public body publishes a benchmark, it's shown with its source. Nothing is added up into a score.",
 			),
 		).toBeInTheDocument();
 		// The header's links (#121; spec #85 had none but the wordmark): the wordmark, the site's
@@ -119,17 +119,17 @@ describe("Your map: the page", () => {
 });
 
 describe("Your map: no saved Details", () => {
-	it("explains what it shows and links to the Salary screen, in place of the field and the measure", async () => {
+	it("with nothing saved: the welcome block, linking to the Salary screen, in place of the overview, the field and the measure (#419)", async () => {
 		const { container } = await visit("/map");
 		expect(
 			screen.getByRole("heading", {
 				level: 2,
-				name: "Your map starts from your salary",
+				name: "Nothing on your map yet",
 			}),
 		).toBeInTheDocument();
 		expect(
 			screen.getByText(
-				"Add your salary and age, and Your map shows where your EPF retirement savings could be by 60, next to EPF's Basic Savings.",
+				"Your map brings together what you add on each page. Start with Salary.",
 			),
 		).toBeInTheDocument();
 		expect(
@@ -146,16 +146,27 @@ describe("Your map: no saved Details", () => {
 		expect(await axe(container)).toHaveNoViolations();
 	});
 
+	// Saved, but not Details Your map can use: the overview asks for the salary, with no field.
 	it.each([
 		["a salary that isn't valid", { salary: 100 }],
 		["no age", { age: null }],
-		["something that isn't Details", null],
 	])("treats %s as no Details", async (_, more) => {
-		if (more === null) localStorage.setItem(salaryStorageKey, "[1,2]");
-		else saved(more);
+		saved(more);
 		await visit("/map");
 		expect(
-			screen.getByRole("heading", { name: "Your map starts from your salary" }),
+			screen.getByText(
+				"Add your salary and age to see what's left after commitments.",
+			),
+		).toBeInTheDocument();
+		expect(screen.queryAllByRole("textbox")).toEqual([]);
+		expect(measure()).toBeNull();
+	});
+
+	it("treats something that isn't Details as nothing saved: the welcome block", async () => {
+		localStorage.setItem(salaryStorageKey, "[1,2]");
+		await visit("/map");
+		expect(
+			screen.getByRole("heading", { name: "Nothing on your map yet" }),
 		).toBeInTheDocument();
 		expect(screen.queryAllByRole("textbox")).toEqual([]);
 	});
@@ -877,7 +888,7 @@ describe("Your map: the field and its states", () => {
 		expect(localStorage.getItem(whatYouOwnStorageKey)).toBeNull();
 		await removed(salaryStorageKey);
 		expect(
-			screen.getByRole("heading", { name: "Your map starts from your salary" }),
+			screen.getByRole("heading", { name: "Nothing on your map yet" }),
 		).toBeInTheDocument();
 		expect(localStorage.getItem(whatYouOwnStorageKey)).toBeNull();
 		expect(localStorage.getItem(salaryStorageKey)).toBeNull();
@@ -1525,7 +1536,7 @@ describe("Remembered on this device (#89): the privacy note and Clear", () => {
 			"Cleared from this device",
 		);
 		expect(
-			screen.getByRole("heading", { name: "Your map starts from your salary" }),
+			screen.getByRole("heading", { name: "Nothing on your map yet" }),
 		).toBeInTheDocument();
 		expect(screen.queryAllByRole("textbox")).toEqual([]);
 		expect(measure()).toBeNull();
@@ -1663,7 +1674,7 @@ describe("Remembered on this device (#89): storage that won't keep it", () => {
 		blockStorage();
 		const { container } = await visit("/map");
 		expect(
-			screen.getByRole("heading", { name: "Your map starts from your salary" }),
+			screen.getByRole("heading", { name: "Nothing on your map yet" }),
 		).toBeInTheDocument();
 		expect(screen.getByText(BLOCKED_NOTE)).toBeInTheDocument();
 		expect(clearButton()).toBeNull();
@@ -1734,7 +1745,7 @@ describe("Remembered on this device (#89): storage that won't keep it", () => {
 		unmount();
 		await visit("/map");
 		expect(
-			screen.getByRole("heading", { name: "Your map starts from your salary" }),
+			screen.getByRole("heading", { name: "Nothing on your map yet" }),
 		).toBeInTheDocument();
 	});
 
@@ -1787,7 +1798,7 @@ describe("Remembered on this device (#89): storage that won't keep it", () => {
 		localStorage.setItem(salaryStorageKey, "{not json");
 		await visit("/map");
 		expect(
-			screen.getByRole("heading", { name: "Your map starts from your salary" }),
+			screen.getByRole("heading", { name: "Nothing on your map yet" }),
 		).toBeInTheDocument();
 		expect(screen.getByText(SAVED_NOTE)).toBeInTheDocument();
 	});
@@ -2279,202 +2290,5 @@ describe("Dividends for: conventional or Syariah savings (#90)", () => {
 	});
 });
 
-describe("Your map: DSR and NDI from Commitments (#228, copy §12)", () => {
-	const lines = (...each: Record<string, unknown>[]) =>
-		localStorage.setItem(
-			"petawang-commitments",
-			JSON.stringify({
-				lines: each.map((line, i) => ({
-					id: i + 1,
-					name: "",
-					enteredIn: "2026-12",
-					...line,
-				})),
-			}),
-		);
-	const dsr = () =>
-		screen.queryByRole("region", { name: "Debt service ratio (DSR)" });
-	const ndi = () =>
-		screen.queryByRole("region", { name: "Net disposable income (NDI)" });
-	const NONE = "Add your loans and credit to see your DSR and NDI.";
-	const follows = (a: Node, b: Node) =>
-		Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-
-	const SAVINGS = {
-		savingsNow: {
-			amount: 4_500_000,
-			band: "under-55",
-			enteredOn: "2026-12-01",
-		},
-	};
-
-	it("shows Commitments' DSR and NDI cards after the working, with the way to Commitments", async () => {
-		saved(SAVINGS);
-		lines({ kind: "car", amount: 115_483 }, { kind: "rent", amount: 100_000 });
-		const { container } = await visit("/map");
-		const dsrCard = dsr() as HTMLElement;
-		const ndiCard = ndi() as HTMLElement;
-		// RM 5,000, age 30: take-home RM 4,268.20; loans RM 1,154.83 (the rent isn't counted).
-		expect(
-			dsrCard
-				.querySelector('[data-figure="dsr"]')
-				?.getAttribute("data-basis-points"),
-		).toBe("2706");
-		expect(text(dsrCard)).toMatch(
-			/^Debt service ratio \(DSR\) 27\.06% 27\.06% of your take-home goes to loans and credit\. Below BNM's 60% high-DSR line /,
-		);
-		expect(
-			within(dsrCard).getByRole("heading", {
-				name: "Debt service ratio (DSR)",
-				level: 2,
-			}),
-		).toBeInTheDocument();
-		expect(
-			ndiCard.querySelector('[data-figure="ndi"]')?.getAttribute("data-sen"),
-		).toBe("311337");
-		expect(text(ndiCard)).toMatch(
-			/^Net disposable income \(NDI\) RM 3,113\.37 RM 3,113\.37 a month left after loans and credit\. Outside the group BNM's analysis flags /,
-		);
-		const link = screen.getByRole("link", { name: "See your commitments" });
-		expect(link).toHaveAttribute("href", "/commitments");
-		// After the measure and its working, before the privacy note; DSR, NDI, then the link.
-		const working = screen.getByRole("button", {
-			name: "How this is worked out",
-		});
-		expect(follows(measure() as HTMLElement, dsrCard)).toBe(true);
-		expect(follows(working, dsrCard)).toBe(true);
-		expect(follows(dsrCard, ndiCard)).toBe(true);
-		expect(follows(ndiCard, link)).toBe(true);
-		expect(follows(link, screen.getByText(SAVED_NOTE))).toBe(true);
-		// No "Left after commitments" figure on Your map (spec #205). NDI's working still names it,
-		// as on Commitments: the card is Commitments' own.
-		expect(container.querySelector('[data-figure="left-after"]')).toBeNull();
-		expect(document.body.textContent).not.toMatch(
-			/Left after commitments a month/,
-		);
-		expect(screen.queryByText(NONE)).toBeNull();
-		// With the working open: happy-dom doesn't hide a closed panel's links.
-		await openWorking();
-		expect(await axe(container)).toHaveNoViolations();
-	});
-
-	it("above BNM's 60%: the concern sides, as on Commitments", async () => {
-		saved({ salary: 300_000 });
-		lines({ kind: "house", amount: 180_000 });
-		await visit("/map");
-		expect(text(dsr())).toContain("Above BNM's 60% high-DSR line");
-		expect(text(dsr())).toContain(
-			"BNM's stress tests found borrowers with a DSR above 60% up to 5.5 times more likely to default in a severe downturn.",
-		);
-		expect(text(ndi())).toContain(
-			"Under RM 1,000 with a DSR above 60%, the pair BNM's analysis flags",
-		);
-	});
-
-	it("with no loans and credit counted, no cards, but a card saying how to see them", async () => {
-		saved();
-		for (const [each, link] of [
-			[[], "Add your commitments"],
-			// Payments only, and a loan whose last month was November, which isn't counted: there are
-			// commitments to see (PM228-2).
-			[[{ kind: "rent", amount: 100_000 }], "See your commitments"],
-			[
-				[{ kind: "car", amount: 115_483, monthsLeft: 2, enteredIn: "2026-10" }],
-				"See your commitments",
-			],
-		] as const) {
-			lines(...each);
-			const { container, unmount } = await visit("/map");
-			expect(dsr()).toBeNull();
-			expect(ndi()).toBeNull();
-			expect(container.querySelector("[data-figure='dsr']")).toBeNull();
-			// An h2 like the cards it stands in for (CR228-3).
-			const card = screen.getByRole("heading", {
-				name: "Your commitments",
-				level: 2,
-			}).parentElement as HTMLElement;
-			expect(card).toContainElement(screen.getByText(NONE));
-			const links = within(card).getAllByRole("link");
-			expect(links.map((a) => a.textContent)).toEqual([link]);
-			expect(links[0]).toHaveAttribute("href", "/commitments");
-			expect(
-				screen.getAllByRole("link", { name: /your commitments$/ }),
-			).toEqual(links);
-			unmount();
-		}
-	});
-
-	it("at 60 and over too: DSR and NDI don't depend on age", async () => {
-		saved({ age: 62 });
-		lines({ kind: "car", amount: 115_483 });
-		await visit("/map");
-		expect(text(measure())).toMatch(/60/);
-		expect(
-			screen.queryByRole("button", { name: "How this is worked out" }),
-		).toBeNull();
-		expect(dsr()).not.toBeNull();
-		expect(ndi()).not.toBeNull();
-	});
-
-	it("nothing without a saved salary, and nothing once Clear saved details has cleared it", async () => {
-		lines({ kind: "car", amount: 115_483 });
-		const first = await visit("/map");
-		expect(dsr()).toBeNull();
-		expect(screen.queryByText(NONE)).toBeNull();
-		first.unmount();
-
-		saved();
-		lines({ kind: "car", amount: 115_483 });
-		await visit("/map");
-		expect(dsr()).not.toBeNull();
-		await clearSaved(userEvent.setup());
-		await waitFor(() => expect(dsr()).toBeNull());
-		expect(ndi()).toBeNull();
-		expect(screen.queryByText(NONE)).toBeNull();
-	});
-
-	it("while a link's unsaved details show, from their take-home; the saved salary's after Discard (#229)", async () => {
-		saved();
-		lines({ kind: "car", amount: 115_483 });
-		await visit("/map#gross=8000&age=40&epf=45000");
-		expect(measure()).not.toBeNull();
-		// RM 8,000 at 40, single: take-home RM 6,519.53.
-		expect(
-			dsr()
-				?.querySelector('[data-figure="dsr"]')
-				?.getAttribute("data-basis-points"),
-		).toBe("1771");
-		expect(screen.queryByText(NONE)).toBeNull();
-		await userEvent
-			.setup()
-			.click(screen.getByRole("button", { name: "Discard" }));
-		await waitFor(() =>
-			expect(
-				dsr()
-					?.querySelector('[data-figure="dsr"]')
-					?.getAttribute("data-basis-points"),
-			).toBe("2706"),
-		);
-	});
-
-	it("after Save of a link's details: the cards, from the salary just saved (CR228-4)", async () => {
-		lines({ kind: "car", amount: 115_483 });
-		await visit("/map#gross=8000&age=40&epf=45000");
-		await userEvent
-			.setup()
-			.click(screen.getByRole("button", { name: "Save as my details" }));
-		await screen.findByText("Saved as your details on this device");
-		// RM 8,000, age 40, single: take-home RM 6,519.50 (PCB rounded up to 5 sen, #443), this year's rules.
-		expect(
-			dsr()
-				?.querySelector('[data-figure="dsr"]')
-				?.getAttribute("data-basis-points"),
-		).toBe("1771");
-		expect(
-			ndi()?.querySelector('[data-figure="ndi"]')?.getAttribute("data-sen"),
-		).toBe(String(651_950 - 115_483));
-		expect(
-			screen.getByRole("link", { name: "See your commitments" }),
-		).toHaveAttribute("href", "/commitments");
-	});
-});
+// Your map's DSR and NDI cards (#228) became the Left after commitments tile (#419): their
+// figure checks are in MapScreen.overview.test.tsx.

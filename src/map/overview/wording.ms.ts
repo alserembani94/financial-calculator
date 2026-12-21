@@ -1,0 +1,76 @@
+// Malay words for Your map's overview (#419). Written from the meaning with CONTEXT.md's Malay
+// terms (the tile titles, gaji bersih, komitmen, pelepasan cukai) and docs/brand.md's Malay voice
+// (anda, no English words in a Malay sentence), reviewed by the Malay specialist. Each export is
+// typed as its English one (`Words`), so a missing string fails `tsc`.
+//
+// "Add" is said as the other pages say it: "Masukkan" for one amount typed into a field (gaji,
+// simpanan KWSP: Salary's, Tax relief's and the Simulator's "Masukkan gaji"), "Tambah" for items put
+// on a list (komitmen, pinjaman, harta, pelepasan: Commitments' "Tambah komitmen", What you own's
+// "Tambah harta", Tax relief's "Tambah pelepasan"). "Add your salary" is "Masukkan gaji" on every page.
+
+import { formatRinggit } from "#/design-system";
+import type { Words } from "#/site/language";
+import type * as en from "./wording";
+
+export const TITLE: Words<typeof en.TITLE> = {
+	left: "Baki selepas komitmen",
+	takehome: "Gaji bersih",
+	buffer: "Simpanan kecemasan",
+	retire: "Simpanan persaraan KWSP",
+	owe: "Jumlah yang anda berhutang",
+	networth: "Nilai bersih",
+	tax: "Pelepasan cukai tahun ini",
+};
+
+export const OVERVIEW: Words<typeof en.OVERVIEW> = "Gambaran keseluruhan";
+
+export const ABOUT: Words<typeof en.ABOUT> = {
+	line: ({ age, status, children, year }) =>
+		`Tentang anda: umur ${age} · ${status} · ${
+			children === 0 ? "tiada anak" : `${children} anak`
+		} · peraturan tahun ${year}`,
+};
+
+export const WELCOME: Words<typeof en.WELCOME> = {
+	title: "Peta anda masih kosong",
+	body: "Peta anda menghimpunkan apa yang anda masukkan di setiap halaman. Mulakan dengan Gaji.",
+	list: "Apa yang akan dipaparkan di sini",
+	link: "Masukkan gaji",
+};
+
+export const A_MONTH: Words<typeof en.A_MONTH> = "sebulan";
+
+export const SEE: Words<typeof en.SEE> = {
+	commitments: "Lihat Komitmen",
+	salary: "Lihat Gaji",
+	whatYouOwn: "Lihat Harta anda",
+	taxRelief: "Lihat Pelepasan cukai",
+};
+
+export const LEFT: Words<typeof en.LEFT> = {
+	noSalary: "Masukkan gaji dan umur untuk melihat baki selepas komitmen.",
+	beforeCommitments: "Gaji bersih, sebelum komitmen",
+	addCommitments: "Tambah komitmen untuk melihat bakinya.",
+	split: { commitments: "Komitmen", left: "Baki" },
+	sources: "Sumber: BNM, PIDM",
+	ndi: (sen) =>
+		`Pendapatan boleh guna bersih (NDI), ukuran BNM yang menolak pinjaman dan kredit sahaja: ${formatRinggit(sen)} sebulan`,
+};
+
+export const TAKE_HOME: Words<typeof en.TAKE_HOME> = {
+	noSalary: "Masukkan gaji dan umur untuk melihat gaji bersih anda.",
+	from: (gross) => `Daripada gaji kasar ${formatRinggit(gross)}`,
+	strip: (gross, parts) =>
+		`Daripada gaji kasar ${formatRinggit(gross)}: ${parts
+			.map(({ label, amount }) => `${label} ${formatRinggit(amount)}`)
+			.join(", ")}.`,
+};
+
+export const PROMPT: Words<typeof en.PROMPT> = {
+	buffer:
+		"Tambah harta anda untuk melihat berapa bulan komitmen yang dapat ditampungnya.",
+	retire: "Masukkan simpanan KWSP di Harta anda untuk melihat angka ini.",
+	owe: "Tambah pinjaman anda di Komitmen untuk melihat angka ini.",
+	networth: "Tambah harta anda untuk melihat angka ini.",
+	tax: "Tambah pelepasan cukai anda untuk melihat angka ini.",
+};

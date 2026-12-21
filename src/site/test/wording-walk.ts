@@ -25,6 +25,8 @@ import * as educationEn from "#/education/wording";
 import * as educationMs from "#/education/wording.ms";
 import * as guidesEn from "#/guides/wording";
 import * as guidesMs from "#/guides/wording.ms";
+import * as overviewEn from "#/map/overview/wording";
+import * as overviewMs from "#/map/overview/wording.ms";
 import * as mapEn from "#/map/wording";
 import * as mapMs from "#/map/wording.ms";
 import * as prefillEn from "#/prefill/wording";
@@ -57,6 +59,7 @@ export const MODULES = {
 	education: [educationEn, educationMs],
 	about: [aboutEn, aboutMs],
 	map: [mapEn, mapMs],
+	overview: [overviewEn, overviewMs],
 	articles: [articlesEn, articlesMs],
 	prefill: [prefillEn, prefillMs],
 	commitments: [commitmentsEn, commitmentsMs],
@@ -554,6 +557,38 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"map.CHART.tiers.adequate": TIER_AMOUNTS,
 	"map.CHART.tiers.enhanced": TIER_AMOUNTS,
 	"map.CHART.age": { age: [45], age57: [57] },
+	// Your map's overview (#419, CR419-3): the About line for each status and 0, 1 and 2 children.
+	// The status is Salary's label, passed in: its Malay one, as the Malay page passes, so the walk
+	// reads the line as /ms shows it.
+	"overview.ABOUT.line": Object.fromEntries(
+		STATUSES.flatMap((status) =>
+			[0, 1, 2].map((children) => [
+				`${status}-${children}`,
+				[
+					{
+						age: 30,
+						status: salaryMs.STATUS_LABEL[status],
+						children,
+						year: 2026,
+					},
+				],
+			]),
+		),
+	),
+	"overview.LEFT.ndi": { usual: [428_453], under: [62_720] },
+	"overview.TAKE_HOME.from": { usual: [500_000] },
+	"overview.TAKE_HOME.strip": {
+		usual: [
+			500_000,
+			[
+				{ label: "Take-home", amount: 426_820 },
+				{ label: "EPF", amount: 55_000 },
+				{ label: "SOCSO", amount: 2_475 },
+				{ label: "EIS", amount: 990 },
+				{ label: "PCB", amount: 14_715 },
+			],
+		],
+	},
 	// #317: the Simulator's settings, result and chart.
 	"simulator.SETTINGS.retireHelp": { age: [30] },
 	"simulator.SETTINGS.raiseHelp": { wage: [294_000, 2025] },

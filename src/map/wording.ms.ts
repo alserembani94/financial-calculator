@@ -15,7 +15,7 @@ export const PAGE: Words<typeof en.PAGE> = {
 	back: "Kembali ke pecahan gaji",
 	heading: "Peta anda",
 	intro:
-		"Setiap ukuran dibandingkan dengan penanda aras yang diterbitkan, dan setiap satu ada isyaratnya sendiri. Ukuran-\u2060ukuran ini tidak digabungkan menjadi satu angka.",
+		"Setiap angka diambil daripada halaman yang memaparkan butirannya. Penanda aras ditunjukkan, bersama sumbernya, hanya jika ada badan awam yang menerbitkannya. Angka-\u2060angka ini tidak digabungkan menjadi satu angka yang menilai kewangan anda.",
 	netWorth:
 		"Nilai bersih di hujung halaman ialah angka daripada Harta anda: tiada penanda aras untuknya, jadi tiada isyarat.",
 	simulator: "Cuba angka anda sendiri dalam Simulator",
@@ -186,9 +186,4 @@ export const STATES: Words<typeof en.STATES> = {
 		from75
 			? "Tiada unjuran mulai umur 60, kerana tahap simpanan KWSP diukur pada umur itu. Mulai umur 75, tiada caruman KWSP langsung."
 			: "Tiada unjuran mulai umur 60, kerana tahap simpanan KWSP diukur pada umur itu. Kini anda tidak lagi mencarum, dan majikan anda mencarum 4%.",
-	empty: {
-		title: "Peta anda bermula dengan gaji anda",
-		body: "Masukkan gaji dan umur anda. Peta anda akan menunjukkan anggaran simpanan persaraan KWSP anda menjelang umur 60, berbanding Simpanan Asas KWSP.",
-		link: "Masukkan gaji anda",
-	},
 };

@@ -1,10 +1,9 @@
 import { ArrowLeft } from "lucide-react";
 import { useEffect, useId, useState } from "react";
-import { type Details, isComplete, type Year } from "#/breakdown";
+import { type Details, isComplete, LATEST_YEAR, type Year } from "#/breakdown";
 import { EPF_STOPS_AT_AGE } from "#/breakdown/rules";
-import { CommitmentsOnMap } from "#/commitments/Elsewhere";
 import { commitmentsStorageKey, loadCommitments } from "#/commitments/storage";
-import { shownTakeHome } from "#/commitments/take-home";
+import { shownPay } from "#/commitments/take-home";
 import { useShownCommitments } from "#/commitments/useShownCommitments";
 import {
 	Card,
@@ -12,7 +11,6 @@ import {
 	formatRinggit,
 	InlineAlert,
 	Link,
-	MapSketch,
 	MeasureCard,
 	MoneyField,
 	ProjectionChart,
@@ -61,6 +59,7 @@ import {
 	today,
 } from "#/salary/storage";
 import { useErrorTiming, useSettled } from "#/salary/timing";
+import { SALARY_WORDS } from "#/salary/words";
 import { usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
 import { SiteHeader } from "#/site/SiteHeader";
@@ -79,6 +78,10 @@ import { linkFigure, shownItems } from "#/what-you-own/from-link";
 import type { EpfItem } from "#/what-you-own/index";
 import { NetWorthOnMap, showsNetWorth } from "#/what-you-own/OnMap";
 import { loadWhatYouOwn, whatYouOwnStorageKey } from "#/what-you-own/storage";
+import { otherPagesKept } from "./overview/kept";
+import { TILE_IDS } from "./overview/layout";
+import { Overview } from "./overview/Overview";
+import { OVERVIEW_WORDS } from "./overview/words";
 import { MAP_WORDS } from "./words";
 
 const SAVINGS_KINDS: readonly Savings[] = ["conventional", "syariah"];
@@ -299,8 +302,12 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 	// you own does, a link's details showing or not; and Commitments, unless a link's lines show
 	// here, unsaved, which don't read what's saved (#229). The DSR and NDI cards follow with it.
 	const [epfSeen, setEpfSeen] = useState(0);
+	// Commitments or Tax relief kept on this device, even an empty list (#419): read again with what
+	// they hold, after Save, Discard, Clear and another tab's change.
+	const [othersKept, setOthersKept] = useState(otherPagesKept);
 	useEffect(() => {
 		const onStorage = (event: StorageEvent) => {
+			setOthersKept(otherPagesKept());
 			if (
 				!fromLink &&
 				(event.key === null || event.key === commitmentsStorageKey)
@@ -339,6 +346,7 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 		reload();
 		setRestored(details && rulesYear ? { ...details, rulesYear } : details);
 		setOwn(readOwnAgain);
+		setOthersKept(otherPagesKept());
 	};
 	// Clear is offered while there's a saved record, or this tab's copy of one (storage full), and
 	// it's what's showing. Never with storage blocked: there's nothing saved to clear, as on Salary.
@@ -352,10 +360,19 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 	useEffect(() => {
 		if (cleared) document.getElementById(CLEARED_ID)?.focus();
 	}, [cleared]);
-	// DSR and NDI (#228): the lines shown against the take-home of the Details shown, as Commitments
-	// works them out: a link's, unsaved, while they show (#229). Read again with `shown`, after Save,
-	// Discard and Clear.
-	const takeHome = shownTakeHome(shown);
+	// The take-home of the Details shown, with Salary's breakdown, for the overview's tiles, and the
+	// lines against it, as Commitments works them out: a link's, unsaved, while they show (#229).
+	// Read again with `shown`, after Save, Discard and Clear.
+	const pay = shownPay(shown);
+	const takeHome = pay?.takeHome ?? null;
+	const ownItems = shownItems(own.items, link?.own);
+	// Nothing saved at all, and no link's details (story 39): the welcome block, not the grid.
+	const nothingSaved =
+		!hasSaved &&
+		link === null &&
+		!othersKept.commitments &&
+		!othersKept.tax &&
+		ownItems.length === 0;
 	// The calendar year picks Basic Savings at 60 and names the year of turning 60.
 	const year = new Date().getFullYear();
 	return (
@@ -387,7 +404,9 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 					showAgain();
 				}}
 			/>
-			<main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-(--gutter-page) py-6">
+			{/* The page's width (#416), wider from md to lg so the overview gets 3 columns from 840px
+			    (#419, page-width-wide); lines of text keep to the reading measure from md. */}
+			<main className="mx-auto flex w-full page-width-wide flex-col gap-6 px-(--gutter-page) py-6 md:reading-paragraphs">
 				<div className="flex flex-col items-start gap-2">
 					<Link
 						href={href("/salary")}
@@ -400,57 +419,65 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 					{/* With the net worth card, the intro says it has no benchmark, so no signal (#319,
 					    copy §29, owner question 4 (a)): only then, as the card is there only then. */}
 					<p className="text-body text-content-secondary">
-						{showsNetWorth(shownItems(own.items, link?.own))
+						{showsNetWorth(ownItems)
 							? `${PAGE.intro} ${PAGE.netWorth}`
 							: PAGE.intro}
 					</p>
+					{details ? (
+						<AboutYou details={details} year={takeHome?.year} />
+					) : null}
 				</div>
 				{cleared ? (
 					<div id={CLEARED_ID} tabIndex={-1} className="outline-none">
 						<InlineAlert tone="positive" title={DEVICE.cleared} />
 					</div>
 				) : null}
-				{details === null ? (
-					<EmptyState />
-				) : details.age >= RETIREMENT_AGE ? (
-					<SixtyOrOver from75={details.age >= EPF_STOPS_AT_AGE} />
+				{nothingSaved ? (
+					<Welcome />
 				) : (
-					<Projection
-						key={unsavedFigure ? "unsaved" : `saved-${epfSeen}`}
-						details={details}
-						shared={!unsavedFigure}
-						savedSavings={restored?.savingsNow ?? null}
-						savedType={restored?.savingsType ?? "conventional"}
-						rulesYear={restored?.rulesYear}
-						year={year}
-						keep={
-							unsavedFigure
-								? (parts) => {
-										keepInUnsaved(details.age)(parts);
-										refreshLink();
-									}
-								: keepSaved
-						}
-						keepAtOnce={unsavedFigure}
+					<Overview
+						pay={pay}
+						lines={lines}
+						hasCommitments={fromLink || othersKept.commitments}
 					/>
 				)}
-				{/* Under the projection: the Simulator tries other figures, and Your map keeps EPF's own
+				{/* The retirement projection and its EPF field stay under the overview, in their 42rem
+				    column, until the EPF retirement savings tile replaces them (#421). */}
+				<div className="flex w-full max-w-2xl flex-col gap-6">
+					{details === null ? null : details.age >= RETIREMENT_AGE ? (
+						<SixtyOrOver from75={details.age >= EPF_STOPS_AT_AGE} />
+					) : (
+						<Projection
+							key={unsavedFigure ? "unsaved" : `saved-${epfSeen}`}
+							details={details}
+							shared={!unsavedFigure}
+							savedSavings={restored?.savingsNow ?? null}
+							savedType={restored?.savingsType ?? "conventional"}
+							rulesYear={restored?.rulesYear}
+							year={year}
+							keep={
+								unsavedFigure
+									? (parts) => {
+											keepInUnsaved(details.age)(parts);
+											refreshLink();
+										}
+									: keepSaved
+							}
+							keepAtOnce={unsavedFigure}
+						/>
+					)}
+					{/* Under the projection: the Simulator tries other figures, and Your map keeps EPF's own
 				    assumptions (#319; decision #280, 1). Wherever there are details to project from. */}
-				{details === null ? null : (
-					<div>
-						<Link href={href("/simulator")} className="min-h-11 items-center">
-							{PAGE.simulator}
-						</Link>
-					</div>
-				)}
-				{takeHome ? (
-					<CommitmentsOnMap takeHome={takeHome} lines={lines} />
-				) : null}
-				<NetWorthOnMap
-					items={shownItems(own.items, link?.own)}
-					age={own.age}
-					lines={lines}
-				/>
+					{details === null ? null : (
+						<div>
+							<Link href={href("/simulator")} className="min-h-11 items-center">
+								{PAGE.simulator}
+							</Link>
+						</div>
+					)}
+					{/* Net worth stays as its card until its tile (#420). */}
+					<NetWorthOnMap items={ownItems} age={own.age} lines={lines} />
+				</div>
 				<div className="flex flex-col items-start gap-1 border-t border-line-neutral pt-(--gap-stack)">
 					<p className="text-small text-content-secondary">
 						{notKept ? PRIVACY.blocked : PRIVACY.saved}
@@ -464,6 +491,7 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 								setShown(shownDetails());
 								setRestored(null);
 								setOwn(readOwnAgain);
+								setOthersKept(otherPagesKept());
 								setCleared(true);
 							}}
 						/>
@@ -475,20 +503,62 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 	);
 }
 
-function EmptyState() {
-	const { STATES } = useWords(MAP_WORDS);
+/**
+ * With nothing saved at all (#419, story 39): one block, with the tiles that will appear and the
+ * way to Salary, in place of the grid.
+ */
+function Welcome() {
+	const { TITLE, WELCOME } = useWords(OVERVIEW_WORDS);
 	const href = usePageHref();
+	const headingId = useId();
+	const listId = useId();
 	return (
-		<Card>
-			<MapSketch drawIn={false} className="w-40 max-w-full" />
-			<h2 className="text-title-sm">{STATES.empty.title}</h2>
-			<p className="text-body text-content-secondary">{STATES.empty.body}</p>
-			<div>
-				<Link href={href("/salary")} className="min-h-11 items-center">
-					{STATES.empty.link}
-				</Link>
-			</div>
-		</Card>
+		<section aria-labelledby={headingId} data-welcome="">
+			<Card>
+				<h2 id={headingId} className="text-title-sm">
+					{WELCOME.title}
+				</h2>
+				<p className="text-body text-content-secondary">{WELCOME.body}</p>
+				<p id={listId} className="text-small font-semibold">
+					{WELCOME.list}
+				</p>
+				{/* One column, in the tiles' default order: read top to bottom (QA419-6). */}
+				<ul
+					aria-labelledby={listId}
+					className="flex list-disc flex-col gap-1 ps-5"
+				>
+					{TILE_IDS.map((id) => (
+						<li key={id}>{TITLE[id]}</li>
+					))}
+				</ul>
+				<div>
+					<Link href={href("/salary")} className="min-h-11 items-center">
+						{WELCOME.link}
+					</Link>
+				</div>
+			</Card>
+		</section>
+	);
+}
+
+/**
+ * "About you" (#419, story 4): the age, family status and children the figures use, and the year
+ * of the rules, when there are details to show.
+ */
+function AboutYou({ details, year }: { details: Details; year?: number }) {
+	const { ABOUT } = useWords(OVERVIEW_WORDS);
+	const { STATUS_LABEL } = useWords(SALARY_WORDS);
+	return (
+		<p className="text-small text-content-secondary" data-about="">
+			{ABOUT.line({
+				age: details.age,
+				status: STATUS_LABEL[details.status],
+				children: details.children,
+				// The rules the take-home used; never the calendar's year, whose rules may not be law
+				// yet (CR419-9).
+				year: year ?? LATEST_YEAR,
+			})}
+		</p>
 	);
 }
 
