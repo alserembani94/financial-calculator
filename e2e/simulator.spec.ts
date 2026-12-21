@@ -49,7 +49,7 @@ const WORDS = {
 		chart: (age: number) => `Projection to ${age}`,
 		notAbove:
 			"Your retirement age has to be above your age. Change it to see a projection.",
-		retireError: "Enter a whole number of years, up to 100.",
+		retireError: "Enter a whole number of years, from 1 to 100.",
 		before55:
 			/^EPF keeps growing by dividends only: about RM\s.+ at 55 and RM\s.+ at 60, when it can be taken out\.$/,
 		above75:
@@ -86,7 +86,7 @@ const WORDS = {
 		chart: (age: number) => `Unjuran hingga umur ${age}`,
 		notAbove:
 			"Umur persaraan mesti lebih tinggi daripada umur anda. Ubah umur persaraan untuk melihat unjuran.",
-		retireError: "Sila masukkan umur sebagai nombor bulat, sehingga 100.",
+		retireError: "Sila masukkan umur sebagai nombor bulat, dari 1 hingga 100.",
 		before55:
 			/^KWSP terus bertambah melalui dividen sahaja: kira-kira RM\s.+ pada umur 55 dan RM\s.+ pada umur 60, apabila simpanan itu boleh dikeluarkan\.$/,
 		above75:
@@ -559,3 +559,56 @@ for (const lang of LANGS)
 		await expect(page.getByRole("region", { name: W.at(80) })).toBeVisible();
 		expect(await sideways(page)).toBe(0);
 	});
+
+/** #438's words at the cap (drafts): said once under the chart and across the table's row. */
+const CAP = {
+	en: { beyond: "More than RM 1,000,000,000,000", low: "Low" },
+	ms: { beyond: "Lebih daripada RM 1,000,000,000,000", low: "Rendah" },
+} as const;
+
+// At the cap, low, middle and high read alike: the readout under the chart and the table's row
+// say "More than RM 1,000,000,000,000" once, never the same figure three times (PM438-1, QA438-2).
+for (const lang of LANGS)
+	for (const width of [390, 1280] as const)
+		test(`${WORDS[lang].path} at ${width}px: at RM 1 trillion, the readout and the table say "more than" it once (#438)`, async ({
+			page,
+		}) => {
+			const W = WORDS[lang];
+			const C = CAP[lang];
+			await fixClock(page);
+			// PRS at the most an entry takes, at 50% a year (a market item keeps rates up to 50%,
+			// #444): past the cap in every scenario.
+			await seedSimulator(page, {
+				items: [
+					{
+						id: 1,
+						kind: "prs",
+						name: "",
+						asAt: "2026-12",
+						value: 10_000_000_000,
+						ownRate: 5_000,
+					},
+				],
+			});
+			await page.setViewportSize({ width, height: 900 });
+			await page.goto(W.path);
+			const card = page.getByRole("region", { name: W.chart(60) });
+			await expect(card).toBeVisible();
+			await expect(
+				card.locator('[data-slot="reading"][data-figure="beyond"]'),
+			).toHaveText(C.beyond);
+			await expect(
+				card.locator('[data-slot="reading"][data-figure="low"]'),
+			).toHaveCount(0);
+			// The table's row at 60, in whichever form shows at this width.
+			const across = card.locator('[data-figure="60-across"]:visible');
+			await expect(across).toHaveCount(1);
+			await expect(across).toHaveText(C.beyond);
+			await expect(card.locator('[data-figure="60-low"]')).toHaveCount(0);
+			// Now, as typed: three figures.
+			await expect(card.locator('[data-figure="30-low"]:visible')).toHaveCount(
+				1,
+			);
+			expect(await sideways(page)).toBe(0);
+			expect(await page.evaluate(chartTextProblems)).toEqual([]);
+		});

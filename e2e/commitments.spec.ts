@@ -867,14 +867,16 @@ const FORMS_221 = {
 		often: "How often",
 		fortnightly: "Every two weeks",
 		yearly: "Every year",
-		error: "Please enter payments left from 1 to 60",
+		error: "Please enter a whole number of payments left, from 1 to 60",
 		counted: "Counted as RM 260.00 a month.",
+		// 4 payments left, paid in 2 months (#446).
+		countedLeft: "Counted as RM 240.00 a month.",
 		loans: "Loans and credit",
 		payments: "Other monthly payments",
 		rows: {
 			card: (month: string) =>
 				`Credit card Minimum: 5% of RM 3,000.00 · Statement, ${month} RM 150.00`,
-			bnpl: "Buy now, pay later 4 payments left RM 260.00",
+			bnpl: "Buy now, pay later 4 payments left RM 240.00",
 			insurance:
 				"Insurance or takaful RM 1,200.00 a year, counted as RM 100.00 a month RM 100.00",
 			other: "Other regular payment RM 90.00",
@@ -898,14 +900,15 @@ const FORMS_221 = {
 		often: "Kekerapan",
 		fortnightly: "Setiap dua minggu",
 		yearly: "Setiap tahun",
-		error: "Sila masukkan baki bayaran dari 1 hingga 60",
+		error: "Sila masukkan baki bayaran sebagai nombor bulat, dari 1 hingga 60",
 		counted: "Dikira sebagai RM 260.00 sebulan.",
+		countedLeft: "Dikira sebagai RM 240.00 sebulan.",
 		loans: "Pinjaman dan kredit",
 		payments: "Bayaran bulanan lain",
 		rows: {
 			card: (month: string) =>
 				`Kad kredit Minimum: 5% daripada RM 3,000.00 · Penyata ${month} RM 150.00`,
-			bnpl: "Beli sekarang, bayar kemudian Tinggal 4 bayaran RM 260.00",
+			bnpl: "Beli sekarang, bayar kemudian Tinggal 4 bayaran RM 240.00",
 			insurance:
 				"Insurans atau takaful RM 1,200.00 setahun, dikira sebagai RM 100.00 sebulan RM 100.00",
 			other: "Bayaran tetap lain RM 90.00",
@@ -983,6 +986,7 @@ for (const lang of ["en", "ms"] as const) {
 		await expect(left).toBeFocused();
 		await expect(dialog.getByText(W.error)).toBeVisible();
 		await page.keyboard.type("4");
+		await expect(dialog.getByText(W.countedLeft)).toBeVisible();
 		await page.keyboard.press("Enter");
 		await expect(dialog).toHaveCount(0);
 		await expect(page.getByRole("button", { name: W.add })).toBeFocused();
@@ -1018,7 +1022,7 @@ for (const lang of ["en", "ms"] as const) {
 			await page
 				.locator('main [data-figure="monthly"]')
 				.evaluateAll((els) => els.map((e) => e.getAttribute("data-sen"))),
-		).toEqual(["15000", "26000", "10000", "9000"]);
+		).toEqual(["15000", "24000", "10000", "9000"]);
 		const lines = (await stored(page))?.lines as Record<string, unknown>[];
 		expect(
 			lines.map(({ kind, often, statement, paymentsLeft, purpose }) => ({
@@ -1317,6 +1321,8 @@ const FORMS_222 = {
 		rate: "Flat rate a year (optional)",
 		months: "Months in the agreement (optional)",
 		about: "That's about 5.57% a year on the balance.",
+		needed:
+			"Enter the months in the agreement to see that rate a year on the balance.",
 		details: "Add loan details (optional)",
 		left: "Months left",
 		owed: "Amount still owed (optional)",
@@ -1324,7 +1330,7 @@ const FORMS_222 = {
 		islamic: "Islamic",
 		lender: /Who lends \(optional\)$/,
 		cooperative: "A cooperative",
-		error: "Please enter months left from 1 to 420",
+		error: "Please enter a whole number of months left, from 1 to 420",
 		amountError: "Please enter the amount",
 		owedError: "Please enter an amount owed up to RM 10,000,000.00",
 		loans: "Loans and credit",
@@ -1346,6 +1352,8 @@ const FORMS_222 = {
 		rate: "Kadar rata setahun (pilihan)",
 		months: "Tempoh perjanjian dalam bulan (pilihan)",
 		about: "Itu lebih kurang 5.57% setahun atas baki.",
+		needed:
+			"Masukkan tempoh perjanjian dalam bulan untuk melihat kadar itu setahun atas baki.",
 		details: "Tambah butiran pinjaman (pilihan)",
 		left: "Baki bulan",
 		owed: "Baki yang masih terhutang (pilihan)",
@@ -1353,7 +1361,7 @@ const FORMS_222 = {
 		islamic: "Islam",
 		lender: /Pemberi pinjaman \(pilihan\)$/,
 		cooperative: "Koperasi",
-		error: "Sila masukkan baki bulan dari 1 hingga 420",
+		error: "Sila masukkan baki bulan sebagai nombor bulat, dari 1 hingga 420",
 		amountError: "Sila masukkan jumlahnya",
 		owedError: "Sila masukkan baki terhutang sehingga RM 10,000,000.00",
 		loans: "Pinjaman dan kredit",
@@ -1394,6 +1402,10 @@ for (const lang of ["en", "ms"] as const) {
 		await page.keyboard.press("Tab");
 		await expect(dialog.getByRole("textbox", { name: W.rate })).toBeFocused();
 		await page.keyboard.type("3");
+		// A rate without its months says they're needed (#453).
+		await expect(dialog.locator('[data-figure="on-balance"]')).toHaveText(
+			W.needed,
+		);
 		await page.keyboard.press("Tab");
 		await expect(dialog.getByRole("textbox", { name: W.months })).toBeFocused();
 		await page.keyboard.type("84");
@@ -1836,9 +1848,68 @@ for (const lang of ["en", "ms"] as const) {
 		expect(
 			await page.evaluate((key) => localStorage.getItem(key), THEME_KEY),
 		).toBe("dark");
+		// At 1280px there's no Done (#454, CR454-1): the note stays while focus moves within the
+		// card, and goes once it leaves for the page beyond.
+		const note = page.getByText(W.cleared);
+		await page.keyboard.press("Tab");
+		await page.keyboard.press("Tab");
+		await expect(note).toBeVisible();
+		await page.locator("footer a").last().focus();
+		await expect(note).toHaveCount(0);
 		await page.goto(W.path);
 		await page.getByRole("heading", { level: 1 }).waitFor();
 		await expect(page.getByText(W.empty)).toBeVisible();
+	});
+
+	test(`${W.salaryPath}: at 1280px, a click on a footer link right after Clear goes through (QA454-1)`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1280, height: 900 });
+		await seedSalary(page);
+		await page.goto(W.salaryPath);
+		await page.getByRole("heading", { level: 1 }).waitFor();
+		await page.getByRole("button", { name: W.clear }).click();
+		await page
+			.getByRole("group", { name: W.clearQuestion })
+			.getByRole("button", { name: W.clear })
+			.click();
+		await expect(page.locator(":focus")).toContainText(W.cleared);
+		// The press takes focus out of the card; the note mustn't go before the release, or the
+		// footer moves up under the pointer and the click lands on nothing.
+		const about = page.locator('footer a[href$="/about"]');
+		await about.hover();
+		const before = await about.boundingBox();
+		await page.mouse.down();
+		await expect(page.getByText(W.cleared)).toBeVisible();
+		expect(await about.boundingBox()).toEqual(before);
+		await page.mouse.up();
+		await expect(page).toHaveURL(/\/about$/);
+	});
+
+	test(`${W.salaryPath}: on a phone, Done appearing after a clear doesn't move the form (QA454-2)`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 390, height: 900 });
+		await seedSalary(page);
+		await page.goto(W.salaryPath);
+		await page.getByRole("heading", { level: 1 }).waitFor();
+		await page.getByRole("button", { name: W.clear }).click();
+		await page
+			.getByRole("group", { name: W.clearQuestion })
+			.getByRole("button", { name: W.clear })
+			.click();
+		const salary = page.locator("input#salary");
+		await salary.fill("4500");
+		const before = await salary.boundingBox();
+		await page.locator("input#age").fill("27");
+		// Done shows beside the heading once there's a summary.
+		await expect(
+			page
+				.locator("section")
+				.filter({ has: salary })
+				.locator("button[aria-expanded]"),
+		).toBeVisible();
+		expect((await salary.boundingBox())?.y).toBe(before?.y);
 	});
 }
 

@@ -19,6 +19,7 @@ import {
 	VALUE_MAX,
 	VALUE_MIN,
 	type ValueItem,
+	valueMin,
 	valueProblem,
 } from "./index";
 
@@ -121,6 +122,17 @@ describe("the checks (#307, copy §10.3)", () => {
 		expect(valueProblem(1)).toBeNull();
 		expect(valueProblem(10_000_000_000)).toBeNull();
 		expect(valueProblem(10_000_000_001)).toBe("too-large");
+	});
+
+	it("takes RM 0.00 for a bank account only, an empty account still kept (#450)", () => {
+		expect(KINDS.filter((kind) => valueMin(kind) === 0)).toEqual(["bank"]);
+		expect(KINDS.filter((kind) => valueMin(kind) === VALUE_MIN)).toEqual(
+			KINDS.filter((kind) => kind !== "bank"),
+		);
+		expect(valueProblem(0, valueMin("bank"))).toBeNull();
+		expect(valueProblem(-1, valueMin("bank"))).toBe("negative");
+		expect(valueProblem(0, valueMin("fd"))).toBe("zero");
+		expect(valueProblem(10_000_000_001, valueMin("bank"))).toBe("too-large");
 	});
 
 	it("takes this month or an earlier one as at, never a later one", () => {
