@@ -481,9 +481,6 @@ export function useTileDrag({
 
 	const begin = (s: Session) => {
 		s.live = true;
-		// No scroll anchoring from the first frame it's drawn lifted: the page is kept still here
-		// (keepGrid), and the browser's anchoring on top would move it twice.
-		document.documentElement.setAttribute(LIVE_ATTRIBUTE, "");
 		keepGrid();
 		// A mouse has moved SLOP to get here; a finger was held still, and the page doesn't scroll
 		// by itself until it moves (a tile held near an edge would otherwise carry the page away).
@@ -651,11 +648,9 @@ export function useTileDrag({
 			s.grabbed = el;
 		}
 		begin(s);
-		update();
 	};
 	const onHeld = useEffectEvent(lift);
 	const { longPressProps } = useLongPress({
-		isDisabled: !enabled,
 		pointerType: "touch",
 		threshold: HOLD,
 		onLongPress: () => onHeld(),
@@ -874,11 +869,10 @@ export function useTileDrag({
 	// counts it as movement (CR425-6, QA425-4).
 	const onScroll = useEffectEvent(() => update());
 	// A finger held and let go without moving: useMove saw no move, so it ends nothing; it's put
-	// down here, where it was (#426).
+	// down here, where it was (#426). Another finger's lift ends nothing.
 	const onLetGo = useEffectEvent((event: PointerEvent) => {
 		const s = session.current;
-		if (s?.touch && s.live && !s.done && event.pointerId === s.pointerId)
-			finish(s);
+		if (s?.live && !s.done && event.pointerId === s.pointerId) finish(s);
 	});
 	// A finger's drag moves the tile, not the page (#426).
 	const onTouchMove = useEffectEvent((event: TouchEvent) => {

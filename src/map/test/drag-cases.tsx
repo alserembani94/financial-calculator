@@ -1217,6 +1217,18 @@ export function mapDragCases(W: DragWords) {
 			const title = titleButton(W.titles.buffer);
 			finger(title, "pointerdown", 10, 310);
 			await holdOn();
+			// Another finger, down and up elsewhere, lets nothing go.
+			const other = new PointerEvent("pointerup", {
+				bubbles: true,
+				pointerId: 8,
+				pointerType: "touch",
+				clientX: 150,
+				clientY: 150,
+			});
+			act(() => {
+				window.dispatchEvent(other);
+			});
+			expect(status()).toHaveTextContent(W.holding(W.titles.buffer));
 			finger(window, "pointerup", 10, 310);
 			act(() => title.click());
 			expect(status()).toHaveTextContent(
