@@ -88,6 +88,14 @@ export {
 } from "./lib/motion";
 export { tv } from "./lib/tv";
 export { useKeepFocusAcrossLayout } from "./lib/useKeepFocusAcrossLayout";
+// FLIP slides for elements that change place (#425; spec #415: in the motion folder).
+export {
+	FLIP_TIMING,
+	type FlipOptions,
+	type FlipSnapshot,
+	flip,
+	snapshot,
+} from "./motion/flip";
 export { AmountRow, type AmountRowProps } from "./patterns/AmountRow";
 export {
 	AmountTable,

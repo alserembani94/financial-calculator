@@ -11,6 +11,13 @@ export const ARRANGE: Words<typeof en.ARRANGE> = {
 	notKept:
 		"Susunan ini tidak dapat disimpan pada peranti ini, jadi ia akan hilang apabila anda menutup halaman.",
 	help: "Tekan kekunci Space untuk mengangkat petak, alihkannya dengan kekunci anak panah, kemudian tekan Space sekali lagi untuk meletakkannya. Tekan Escape untuk mengembalikannya ke tempat asal. Butang pilihan pada setiap petak juga boleh mengalihkan petak itu, menukar saiznya atau menyembunyikannya.",
+	dragHelp:
+		"Dengan tetikus: seret petak untuk mengalihkannya, seret sudutnya untuk menukar saiz, atau seret ke Petak tersembunyi untuk menyembunyikannya. Seret petak itu keluar semula untuk memaparkannya.",
+};
+
+export const DRAG: Words<typeof en.DRAG> = {
+	spot: "Akan diletakkan di sini",
+	dropToHide: "Lepaskan di sini untuk menyembunyikan petak itu.",
 };
 
 export const HIDDEN: Words<typeof en.HIDDEN> = {
@@ -56,4 +63,16 @@ export const SAID: Words<typeof en.SAID> = {
 		down: (title: string) => `${title} tidak dapat dialihkan lagi ke bawah.`,
 	},
 	reset: "Semua petak kembali ke susunan asal.",
+	dragging: (title: string) =>
+		`${title} diangkat. Lepaskan untuk meletakkannya, atau tekan Escape untuk mengembalikannya ke tempat asal.`,
+	overHidden: (title: string) => `Lepaskan untuk menyembunyikan ${title}.`,
+	stillHidden: (title: string) => `${title} kekal tersembunyi.`,
+	resizing: (title: string) =>
+		`Menukar saiz ${title}. Lepaskan untuk mengekalkan saiz baharu, atau tekan Escape untuk mengembalikan saiz asalnya.`,
+	resized: (title: string) => `Saiz ${title} ditukar.`,
+	resizeCancelled: (title: string) => `Saiz ${title} kekal seperti asal.`,
+	dragStopped: (title: string) =>
+		`${title} dikembalikan ke tempat asalnya kerana susunan petak berubah mengikut lebar skrin.`,
+	otherTab: (title: string) =>
+		`${title} berhenti diseret kerana petak diubah dalam tab lain. Susunan petak kini mengikut tab itu.`,
 };

@@ -2,7 +2,8 @@
 // in the kept layout, "Arrange tiles", and arrange mode: Done, "Back to the usual order", the
 // Hidden tiles area above the grid, a ⋯ menu on each tile, and the keyboard (Space picks a tile up
 // and puts it down, the arrow keys move it, Escape puts it back). Each change is said in a
-// `role="status"` in the page's language. No dragging here: that's #425 and #426, on this state.
+// `role="status"` in the page's language. On wider grids a mouse can drag tiles too (#425,
+// ./useTileDrag.ts): the same changes, on the same state. Phones' press-and-hold is #426.
 //
 // The phone layout is used at 1 and 2 columns, the desktop one at 3 and 4, each kept on its own.
 // The grid draws tiles in reading order for its measured column count, so the DOM, and Tab, follow
@@ -12,13 +13,16 @@ import {
 	ArrowLeft,
 	ArrowRight,
 	EyeOff,
+	GripVertical,
 	type LucideIcon,
+	MoveDiagonal2,
 	RotateCcw,
 } from "lucide-react";
 import {
 	type KeyboardEvent,
 	type ReactNode,
 	useEffect,
+	useEffectEvent,
 	useId,
 	useLayoutEffect,
 	useRef,
@@ -64,6 +68,7 @@ import {
 	mapLayoutStorageKey,
 	saveMapLayout,
 } from "./saved-layout";
+import { useTileDrag } from "./useTileDrag";
 
 /** What a tile needs from the arranging around it. */
 export interface TileFrame {
@@ -119,7 +124,8 @@ export function ArrangedTiles({
 	icons,
 	tile,
 }: ArrangedTilesProps) {
-	const { ARRANGE, HIDDEN, MENU, SAID, SIZE_NAMES } = useWords(ARRANGE_WORDS);
+	const { ARRANGE, DRAG, HIDDEN, MENU, SAID, SIZE_NAMES } =
+		useWords(ARRANGE_WORDS);
 	const [layout, setLayout] = useState<Layout>(loadMapLayout);
 	const [cols, setCols] = useState<BentoColumns | null>(null);
 	const [arranging, setArranging] = useState(false);
@@ -138,18 +144,6 @@ export function ArrangedTiles({
 	const [focusAfter, setFocusAfter] = useState<FocusAfter | null>(null);
 	const helpId = useId();
 	const hiddenHeadingId = useId();
-
-	// Another tab's arranging, or its "Clear saved details" (CR424-2): read the kept layout again,
-	// so a change here never writes back that tab's other kind as it was when this page opened.
-	useEffect(() => {
-		const onStorage = (event: StorageEvent) => {
-			if (event.key !== null && event.key !== mapLayoutStorageKey) return;
-			setLayout(loadMapLayout());
-			setPicked(null);
-		};
-		window.addEventListener("storage", onStorage);
-		return () => window.removeEventListener("storage", onStorage);
-	}, []);
 
 	// After a change is drawn: focus back on what was used, in its new place (story 70). From the
 	// menu, once its list has closed: React Aria puts focus back on the menu button as it goes,
@@ -187,25 +181,10 @@ export function ArrangedTiles({
 		return () => cancelAnimationFrame(handle);
 	}, [focusAfter]);
 
-	const shown = {
-		desktop: layout.desktop.order,
-		phone: layout.phone.order,
-	};
-	const places = placesByColumns(shown);
 	const kind = cols === null ? null : kindAt(cols);
 	// A tile picked up in the other kind (the grid crossed 840px while it was up: a turned tablet,
 	// zoom) isn't picked here: its arrows would write that kind's order into this one (CR424-1).
 	const held = picked !== null && picked.kind === kind ? picked : null;
-	// The grid crossed 840px (a turned tablet, zoom, a resized window): the other kind's layout is
-	// shown now, so a tile picked up is put down where its moves left it, and that's said. Escape
-	// then has nothing to put back, so it never says it did (QA424-1).
-	const onColumns = (next: BentoColumns) => {
-		setCols(next);
-		if (picked !== null && picked.kind !== kindAt(next)) {
-			setPicked(null);
-			say(SAID.layoutChanged(titles[picked.id]));
-		}
-	};
 	const sizeName = (size: Size) =>
 		SIZE_NAMES[sizeKey(size) as keyof typeof SIZE_NAMES];
 
@@ -227,6 +206,67 @@ export function ArrangedTiles({
 		if (saveMapLayout(next)) setNotKeptAt(null);
 		else if (notKeptAt === null) setNotKeptAt(said.n + 1);
 	};
+
+	const dragging = useTileDrag({
+		enabled: arranging && kind === "desktop",
+		cols,
+		layout,
+		frame,
+		titles,
+		words: SAID,
+		say,
+		where,
+		commit,
+		focus: setFocusAfter,
+		// A tile picked up with the keyboard is put down by a drag of another, and that's said
+		// first, as picking up another with the keyboard says it (QA425-7).
+		onStart: (id) => {
+			setPicked(null);
+			return held !== null && held.id !== id
+				? SAID.dropped(titles[held.id])
+				: "";
+		},
+	});
+	const drag = dragging.drag;
+	const onOtherTab = useEffectEvent((next: Layout) =>
+		dragging.stop("storage", next),
+	);
+
+	// Mid-drag, the grid shows where the tiles would be if it were let go now.
+	const shownIn = (k: LayoutKind) =>
+		drag !== null && drag.kind === k ? drag.preview : layout[k];
+	const shown = {
+		desktop: shownIn("desktop").order,
+		phone: shownIn("phone").order,
+	};
+	const places = placesByColumns(shown);
+
+	// The grid crossed 840px (a turned tablet, zoom, a resized window): the other kind's layout is
+	// shown now, so a tile picked up is put down where its moves left it, and that's said. Escape
+	// then has nothing to put back, so it never says it did (QA424-1). A drag is stopped, with
+	// nothing changed (#425).
+	const onColumns = (next: BentoColumns) => {
+		setCols(next);
+		if (drag !== null && drag.kind !== kindAt(next)) dragging.stop("kind");
+		if (picked !== null && picked.kind !== kindAt(next)) {
+			setPicked(null);
+			say(SAID.layoutChanged(titles[picked.id]));
+		}
+	};
+
+	// Another tab's arranging, or its "Clear saved details" (CR424-2): read the kept layout again,
+	// so a change here never writes back that tab's other kind as it was when this page opened.
+	useEffect(() => {
+		const onStorage = (event: StorageEvent) => {
+			if (event.key !== null && event.key !== mapLayoutStorageKey) return;
+			const next = loadMapLayout();
+			setLayout(next);
+			setPicked(null);
+			onOtherTab(next);
+		};
+		window.addEventListener("storage", onStorage);
+		return () => window.removeEventListener("storage", onStorage);
+	}, []);
 
 	const move = (
 		id: TileId,
@@ -280,7 +320,7 @@ export function ArrangedTiles({
 
 	const tileMenu = (id: TileId, at: BentoColumns) => {
 		const k = kindAt(at);
-		const order = layout[k].order;
+		const order = shownIn(k).order;
 		const earlier = neighbour(order, id, "left", at);
 		const later = neighbour(order, id, "right", at);
 		const current = sizeAt(order.find((i) => i.id === id) as Item, at);
@@ -370,29 +410,78 @@ export function ArrangedTiles({
 		...layout.phone.order.map((i) => i.id),
 		...TILE_IDS.filter((id) => !layout.phone.order.some((i) => i.id === id)),
 	];
-	const items: BentoItem[] = ids.flatMap((id) => {
+	// Mid-drag, the tiles keep their places in the DOM as they were when it started (their order as
+	// seen then), so nothing is taken out and put back at each step; once let go, the DOM follows
+	// what's seen again.
+	const startSeen =
+		drag !== null && cols !== null
+			? place(layout[drag.kind].order, cols)
+					.sort((a, b) => a.row - b.row || a.col - b.col)
+					.map((p) => p.id)
+			: null;
+	const byStart = (id: TileId) => {
+		const at = startSeen?.indexOf(id) ?? -1;
+		return at < 0 ? TILE_IDS.length : at;
+	};
+	const drawn =
+		startSeen === null ? ids : [...ids].sort((a, b) => byStart(a) - byStart(b));
+	const items: BentoItem[] = drawn.flatMap((id) => {
 		const at = places.get(id);
 		if (!at) return [];
 		const here = cols === null ? undefined : at[cols];
+		const wide = cols !== null && kindAt(cols) === "desktop";
 		const arrange: TileArrange | undefined =
 			arranging && cols !== null && here
 				? {
-						label: where(id, layout[kindAt(cols)].order, cols),
+						label: where(id, shownIn(kindAt(cols)).order, cols),
 						describedBy: helpId,
 						picked: held?.id === id,
 						onPress: onTitlePress(id),
 						onKeyDown: onTitleKey(id),
 						action: tileMenu(id, cols),
-						actionAt: kindAt(cols) === "phone" ? "bottom" : "top",
+						actionAt: wide ? "top" : "bottom",
+						// A mouse drags on wider grids; phones press and hold (#426).
+						draggable: wide,
+						dragging: drag !== null && drag.id === id && drag.mode !== "resize",
+						// Pointer only: the ⋯ menu's Size does the same (WCAG 2.5.7).
+						corner:
+							wide && sizesFor(id, cols).length > 1 ? (
+								<span
+									aria-hidden="true"
+									data-resize-handle={id}
+									className="grid size-11 cursor-nwse-resize place-items-end rounded-card p-1.5 text-content-secondary hover:text-interactive-primary"
+								>
+									<MoveDiagonal2 size={16} strokeWidth={1.75} />
+								</span>
+							) : undefined,
 					}
 				: undefined;
 		return [{ id, at, children: tile(id, { rows: here?.h, arrange }) }];
 	});
 
+	// Hidden tiles sticks to the top while a tile is dragged. (Your map's header never sticks: only
+	// Salary's does, so nothing covers it or is covered: CR425-10.)
+	const stuck = drag !== null && drag.mode !== "resize";
+
+	// Nothing is kept mid-drag, so Hidden tiles lists what it did when the drag began.
 	const hiddenHere = kind === null ? [] : layout[kind].hidden;
+	// A tile dragged over Hidden tiles shows there as it would be once let go: on the line that
+	// says "Let go here…", in its place, so Hidden tiles doesn't grow and push the grid down under the
+	// pointer (QA425-6).
+	const ghost =
+		drag !== null && drag.mode === "tile" && drag.overTray ? drag.id : null;
+	const spotAt =
+		drag !== null && drag.mode !== "resize" && !drag.overTray && cols !== null
+			? place(drag.preview.order, cols).find((p) => p.id === drag.id)
+			: undefined;
 
 	return (
-		<div ref={frame} className="flex flex-col gap-4">
+		<div
+			ref={frame}
+			className="flex flex-col gap-4"
+			onPointerDown={dragging.frameProps.onPointerDown}
+			onClickCapture={dragging.frameProps.onClickCapture}
+		>
 			{cols !== null ? (
 				<div className="flex flex-col gap-3 print:hidden">
 					<div className="flex flex-wrap items-center gap-3">
@@ -416,6 +505,9 @@ export function ArrangedTiles({
 								onPress={() => {
 									if (kind === null) return;
 									setPicked(null);
+									// From the keyboard while the mouse holds a tile: the drag
+									// stops first, so letting go doesn't write over this (CR425-11).
+									dragging.stop("off");
 									commit(kind, reset(kind));
 									say(SAID.reset);
 								}}
@@ -430,6 +522,14 @@ export function ArrangedTiles({
 							<p id={helpId} className="text-small text-content-secondary">
 								{ARRANGE.help}
 							</p>
+							{kind === "desktop" ? (
+								<p
+									className="text-small text-content-secondary"
+									data-drag-help=""
+								>
+									{ARRANGE.dragHelp}
+								</p>
+							) : null}
 							{notKeptAt !== null ? (
 								<p
 									className="text-small text-content-secondary"
@@ -438,69 +538,113 @@ export function ArrangedTiles({
 									{ARRANGE.notKept}
 								</p>
 							) : null}
-							<section
-								aria-labelledby={hiddenHeadingId}
-								data-hidden-tiles=""
-								className="flex flex-col gap-2 rounded-card border border-dashed border-line-mark p-(--padding-card)"
-							>
-								<h2
-									id={hiddenHeadingId}
-									className="text-small font-semibold text-content-primary"
-								>
-									{HIDDEN.heading}
-								</h2>
-								{hiddenHere.length === 0 ? (
-									<p className="text-small text-content-secondary">
-										{HIDDEN.none}
-									</p>
-								) : (
-									<ul className="flex flex-wrap gap-2">
-										{hiddenHere.map((id) => {
-											const Icon = icons[id];
-											return (
-												<li
-													key={id}
-													className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-control border border-line-neutral bg-surface-elevated py-1 ps-3 pe-1"
-												>
-													<span className="flex min-w-0 items-center gap-2 text-small font-semibold">
-														<Icon
-															aria-hidden="true"
-															size={18}
-															strokeWidth={1.5}
-															className="shrink-0 text-content-secondary"
-														/>
-														<span className="min-w-0 wrap-break-word">
-															{titles[id]}
-														</span>
-													</span>
-													<Button
-														variant="tertiary"
-														data-add-back={id}
-														onPress={() => {
-															if (kind === null || cols === null) return;
-															const next = show(layout[kind], id, kind);
-															commit(kind, next);
-															setFocusAfter({ id, on: "title" });
-															// Added at the end of the order, but drawn where
-															// it first fits, which can be a gap higher up: the
-															// place follows (QA424-6).
-															say(
-																`${SAID.shown(titles[id])} ${where(id, next.order, cols)}`,
-															);
-														}}
-													>
-														{HIDDEN.addBack}
-														<VisuallyHidden> {titles[id]}</VisuallyHidden>
-													</Button>
-												</li>
-											);
-										})}
-									</ul>
-								)}
-							</section>
 						</>
 					) : null}
 				</div>
+			) : null}
+			{arranging && cols !== null ? (
+				<section
+					aria-labelledby={hiddenHeadingId}
+					data-hidden-tiles=""
+					data-drop-over={drag?.overTray ? "" : undefined}
+					// While a tile is dragged it stays in view over the grid, to drop a tile on (#425).
+					className={`flex flex-col gap-2 rounded-card border-dashed p-(--padding-card) print:hidden ${
+						drag?.overTray
+							? "border-2 border-interactive-primary bg-surface-elevated"
+							: "border border-line-mark bg-surface-screen"
+					} ${stuck ? "sticky top-2 z-20 shadow-overlay" : ""}`}
+				>
+					<h2
+						id={hiddenHeadingId}
+						className="text-small font-semibold text-content-primary"
+					>
+						{HIDDEN.heading}
+					</h2>
+					{drag !== null && drag.mode === "tile" ? (
+						<p
+							className="text-small text-content-secondary"
+							data-drop-to-hide=""
+						>
+							{ghost !== null ? (
+								// Where the dragged tile goes if it's let go here: said already, so not read.
+								// Inline, so its edge doesn't make the line taller.
+								<span
+									aria-hidden="true"
+									data-hidden-ghost={ghost}
+									className="rounded-control border-2 border-dashed border-interactive-primary bg-surface-elevated px-2 font-semibold text-content-primary box-decoration-clone"
+								>
+									{titles[ghost]}
+								</span>
+							) : (
+								DRAG.dropToHide
+							)}
+						</p>
+					) : hiddenHere.length === 0 ? (
+						<p className="text-small text-content-secondary">{HIDDEN.none}</p>
+					) : null}
+					{hiddenHere.length > 0 ? (
+						<ul className="flex flex-wrap gap-2">
+							{hiddenHere.map((id) => {
+								const Icon = icons[id];
+								const chip = kind === "desktop";
+								return (
+									<li
+										key={id}
+										className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-control border border-line-neutral bg-surface-elevated py-1 ps-3 pe-1"
+									>
+										<span
+											// On wider grids, drag it out onto the grid to bring it back (#425).
+											data-hidden-chip={chip ? id : undefined}
+											className={`flex min-h-11 min-w-0 items-center gap-2 text-small font-semibold ${
+												chip ? "cursor-grab select-none" : ""
+											} ${
+												drag?.mode === "chip" && drag.id === id
+													? "rounded-control outline-2 outline-offset-2 outline-interactive-primary outline-dashed"
+													: ""
+											}`}
+										>
+											{chip ? (
+												<GripVertical
+													aria-hidden="true"
+													size={16}
+													className="-ms-1 shrink-0 text-content-secondary"
+												/>
+											) : null}
+											<Icon
+												aria-hidden="true"
+												size={18}
+												strokeWidth={1.5}
+												className="shrink-0 text-content-secondary"
+											/>
+											<span className="min-w-0 wrap-break-word">
+												{titles[id]}
+											</span>
+										</span>
+										<Button
+											variant="tertiary"
+											data-add-back={id}
+											onPress={() => {
+												if (kind === null || cols === null) return;
+												const next = show(layout[kind], id, kind);
+												commit(kind, next);
+												setFocusAfter({ id, on: "title" });
+												// Added at the end of the order, but drawn where
+												// it first fits, which can be a gap higher up: the
+												// place follows (QA424-6).
+												say(
+													`${SAID.shown(titles[id])} ${where(id, next.order, cols)}`,
+												);
+											}}
+										>
+											{HIDDEN.addBack}
+											<VisuallyHidden> {titles[id]}</VisuallyHidden>
+										</Button>
+									</li>
+								);
+							})}
+						</ul>
+					) : null}
+				</section>
 			) : null}
 			{/* Every tile hidden: the empty grid says why, and how to bring them back (PM424-1). */}
 			{!arranging && kind !== null && layout[kind].order.length === 0 ? (
@@ -508,7 +652,24 @@ export function ArrangedTiles({
 					{HIDDEN.all}
 				</p>
 			) : null}
-			<BentoGrid aria-label={label} items={items} onColumns={onColumns} />
+			<BentoGrid
+				aria-label={label}
+				items={items}
+				order={startSeen === null ? "reading" : "given"}
+				onColumns={onColumns}
+				spot={
+					spotAt
+						? {
+								at: spotAt,
+								children: (
+									<div className="grid place-items-center rounded-card border-2 border-dashed border-interactive-primary bg-surface-accent p-(--padding-card) text-center text-small font-semibold text-interactive-primary">
+										{DRAG.spot}
+									</div>
+								),
+							}
+						: undefined
+				}
+			/>
 			{/* Only while arranging, so the page has one status region otherwise (the unsaved band's).
 			    It's there, empty, from Arrange tiles on, so each change after it is announced. */}
 			{arranging ? (

@@ -328,6 +328,44 @@ describe("Tile while arranging (#424)", () => {
 		expect(root.className).toContain("pb-16");
 	});
 
+	it("draggable and dragging (#425): a grab cursor, then lifted, pressed and ringed; a corner control at the bottom end, above the cover", () => {
+		const { container, rerender } = renderInApp(
+			<Tile
+				title="Take-home"
+				icon={Briefcase}
+				href="/salary"
+				arrange={{
+					...arranged(false),
+					draggable: true,
+					corner: <span data-testid="corner" aria-hidden="true" />,
+				}}
+			/>,
+		);
+		const root = container.querySelector("[data-tile-variant]") as HTMLElement;
+		expect(root.className).toContain("cursor-grab");
+		expect(root.className).not.toContain("outline-dashed");
+		const corner = screen.getByTestId("corner").parentElement as HTMLElement;
+		expect(corner.className).toMatch(/(^| )z-10( |$)/);
+		expect(corner.className).toContain("end-0");
+		expect(corner.className).toContain("bottom-0");
+		rerender(
+			<Tile
+				title="Take-home"
+				icon={Briefcase}
+				href="/salary"
+				arrange={{ ...arranged(false), draggable: true, dragging: true }}
+			/>,
+		);
+		expect(root.className).toContain("cursor-grabbing");
+		expect(root.className).toContain("shadow-overlay");
+		expect(root.className).toContain("outline-dashed");
+		expect(screen.getByRole("button", { name: /^Take-home/ })).toHaveAttribute(
+			"aria-pressed",
+			"true",
+		);
+		expect(screen.queryByTestId("corner")).toBeNull();
+	});
+
 	it("rows: on the frame as data-rows, for one-row detail rules", () => {
 		const { container } = renderInApp(
 			<Tile title="Take-home" icon={Briefcase} href="/salary" rows={1} />,

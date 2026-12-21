@@ -13,6 +13,17 @@ export const ARRANGE = {
 	notKept:
 		"This arrangement can't be kept on this device, so it will be gone when you close the page.",
 	help: "Space picks a tile up. The arrow keys move it, Space puts it down, and Escape puts it back. Each tile's options button moves it, changes its size or hides it.",
+	/** Under the help on wider grids (#425): the same changes with a mouse. */
+	dragHelp:
+		"With a mouse: drag a tile to move it, drag its corner to change its size, or drag it onto Hidden tiles to hide it. Drag it out again to bring it back.",
+} as const;
+
+/** While a tile is dragged (#425). */
+export const DRAG = {
+	/** The dashed place where the tile will land. */
+	spot: "Drops here",
+	/** In Hidden tiles, while a tile is dragged. */
+	dropToHide: "Let go here to hide the tile.",
 } as const;
 
 /** The Hidden tiles area, above the grid in arrange mode (stories 59, 61). */
@@ -66,4 +77,25 @@ export const SAID = {
 		down: (title: string) => `${title} can't move any lower.`,
 	},
 	reset: "Tiles are back in the usual order.",
+	/** A tile picked up with the mouse (#425). Where it would land follows as it moves. */
+	dragging: (title: string) =>
+		`${title} picked up. Let go to put it down, or press Escape to put it back.`,
+	/** A dragged tile over Hidden tiles. */
+	overHidden: (title: string) => `Let go to hide ${title}.`,
+	/** A hidden tile dragged out and let go where it isn't added back (over Hidden tiles). */
+	stillHidden: (title: string) => `${title} stays hidden.`,
+	/** A corner drag started. The size follows as it changes. */
+	resizing: (title: string) =>
+		`Changing the size of ${title}. Let go to keep it, or press Escape to put it back.`,
+	/** A corner drag let go; where the tile is and its size follow. */
+	resized: (title: string) => `${title} resized.`,
+	/** Escape on a corner drag: the size is as it was (PM425-3). */
+	resizeCancelled: (title: string) =>
+		`Size change cancelled. ${title} keeps the size it had.`,
+	/** The grid crossed 840px mid-drag: the drag is stopped and nothing changed. */
+	dragStopped: (title: string) =>
+		`${title} is back where it was, because the screen's width changed the layout.`,
+	/** Another tab changed the tiles mid-drag: the drag stops, and that tab's tiles show (CR425-5). */
+	otherTab: (title: string) =>
+		`Moving ${title} stopped, because the tiles were changed in another tab. They're shown as that tab left them.`,
 } as const;
