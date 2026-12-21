@@ -18,6 +18,7 @@ import { axe } from "vitest-axe";
 import { formatRinggit, type Sen } from "#/design-system";
 import { arrive, dropUnsaved, readUnsaved } from "#/prefill/unsaved";
 import { projection, shownAmount } from "#/projection";
+import { PROJECTION_MAX } from "#/projection/item";
 import { getRouter } from "#/router";
 import { shownDetails } from "#/salary/shown";
 import { clear, salaryStorageKey } from "#/salary/storage";
@@ -54,6 +55,16 @@ export interface PageWords {
 	at: (age: number) => string;
 	range: (low: string, high: string) => string;
 	nominal: (amount: string, year: number) => string;
+	/** At the cap (#438, drafts): before the figure, and ringgit of the year past it. */
+	moreThan: string;
+	nominalBeyond: (year: number) => string;
+	/** The note under the chart when a figure stops at the cap (§27). */
+	beyond: string;
+	/** Low, middle and high all at the cap, said once under the chart and in the table (PM438-1). */
+	chartBeyond: string;
+	/** Rounded below RM1,000 (CR438-1, drafts): before the figure, and ringgit of the year. */
+	lessThan: string;
+	nominalLess: (year: number) => string;
 	count: (n: number, fromSalary: boolean) => string;
 	skipped: string;
 	fromZero: string;
@@ -102,6 +113,12 @@ export interface PageWords {
 		monthly: (amount: string) => string;
 		extra: (amount: string) => string;
 		at: (age: number, amount: string) => string;
+		/** An entry's middle estimate at the cap (#438, a draft). */
+		atBeyond: (age: number) => string;
+		/** An entry's middle estimate rounded below RM1,000 (CR438-1, a draft). */
+		atLess: (age: number) => string;
+		/** EPF with i-Invest units entered: not projected (#438, What you own's draft). */
+		epfInvest: string;
 		out: string;
 		epfBasis: string;
 		bankBasis: string;
@@ -166,6 +183,14 @@ const BANK: Item = {
 	name: "",
 	asAt: "2026-12",
 	value: 800_000,
+};
+/** ASB at the most an entry takes, RM 100,000,000.00, for the cap (#438). */
+const BIG: Item = {
+	id: 1,
+	kind: "asnb",
+	name: "",
+	asAt: "2026-12",
+	value: 10_000_000_000,
 };
 const HOUSE: Item = {
 	id: 7,
@@ -382,6 +407,133 @@ export function pageCases(W: PageWords) {
 			// Only what was changed is kept: inflation follows its default (CR317-4). Nothing
 			// version 2 added, so version 1, which a #317 build still writes (CR318-8).
 			expect(kept()).toEqual({ version: 1, retire: 50 });
+		});
+
+		it("at RM 1 trillion: the figure reads 'more than' it, with no range and no ringgit of the year (#438)", async () => {
+			saveSalary();
+			// RM 100,000,000.00 at 50% a year for 30 years: past the cap in every scenario.
+			own([{ ...BIG, ownRate: 5_000 } as Item]);
+			const { container } = await visit();
+			const r = expected();
+			expect(r.at.median).toBe(PROJECTION_MAX);
+			const figure = screen.getByRole("region", { name: W.at(60) });
+			const total = figure.querySelector('[data-figure="total"]');
+			// Said as one piece: "More than RM 1,000,000,000,000".
+			expect(read(total)).toBe(norm(`${W.moreThan} RM 1,000,000,000,000`));
+			expect(figure.querySelector('[data-figure="range"]')).toBeNull();
+			expect(figure.querySelector('[data-figure="nominal"]')).toBeNull();
+			expect(read(figure)).not.toContain(
+				norm(W.range("RM 1,000,000,000,000", "RM 1,000,000,000,000")),
+			);
+			const card = screen.getByRole("region", { name: W.chart(60) });
+			expect(read(card)).toContain(norm(W.beyond));
+			// Under the chart and in the table, said once, not as three identical figures (PM438-1,
+			// QA438-2).
+			const reading = card.querySelector(
+				'[data-slot="reading"][data-figure="beyond"]',
+			);
+			expect(read(reading)).toBe(norm(W.chartBeyond));
+			expect(
+				card.querySelector('[data-slot="reading"][data-figure="high"]'),
+			).toBeNull();
+			const across = card.querySelectorAll('[data-figure="60-across"]');
+			expect(across.length).toBe(2);
+			for (const cell of across) expect(read(cell)).toBe(norm(W.chartBeyond));
+			expect(card.querySelector('[data-figure="60-high"]')).toBeNull();
+			expect(card.querySelector("td[colspan='3']")).not.toBeNull();
+			// The first age is as typed, never at the cap.
+			expect(card.querySelector('[data-figure="30-high"]')).not.toBeNull();
+			expect(
+				screen.getByRole("slider").getAttribute("aria-valuetext"),
+			).toContain("1,000,000,000,000");
+			expect(
+				screen
+					.getByRole("slider")
+					.getAttribute("aria-valuetext")
+					?.split("1,000,000,000,000").length,
+			).toBe(2);
+			// Its entry in What's in it says the same.
+			const part = document.querySelector('[data-part="1"] [data-line="at"]');
+			expect(read(part)).toBe(norm(W.parts.atBeyond(60)));
+			expect(await axe(container)).toHaveNoViolations();
+		});
+
+		it("with only the high estimate at RM 1 trillion: the middle figure, no range, ringgit of the year (#438)", async () => {
+			// 18, retiring at 100, no inflation: ASB's highest rate passes the cap, its median doesn't.
+			saveSalary(18);
+			own(
+				Array.from({ length: 50 }, (_, i) => ({ ...BIG, id: i + 1 }) as Item),
+			);
+			keepSettings({ version: 1, retire: 100, inflation: 0 });
+			await visit();
+			const r = expected({ retire: 100, inflation: 0 });
+			expect(r.at.high).toBe(PROJECTION_MAX);
+			expect(r.at.median).toBeLessThan(PROJECTION_MAX);
+			const figure = screen.getByRole("region", { name: W.at(100) });
+			expect(read(figure.querySelector('[data-figure="total"]'))).toBe(
+				norm(f(r.at.median)),
+			);
+			expect(read(figure)).not.toContain(norm(W.moreThan));
+			expect(figure.querySelector('[data-figure="range"]')).toBeNull();
+			expect(read(figure)).toContain(
+				norm(W.nominal(f(r.ringgitOfTheYear.median), 2026 + 82)),
+			);
+		});
+
+		it("past RM 1 trillion only in ringgit of the year: today's figure and range, and 'more than' in ringgit of the year (#438)", async () => {
+			saveSalary();
+			own([{ ...BIG, value: 6_000_000_000, ownRate: 2_000 } as Item]);
+			keepSettings({ version: 1, retire: 90, inflation: 2_000 });
+			await visit();
+			const r = expected({ retire: 90, inflation: 2_000 });
+			expect(r.at.high).toBeLessThan(PROJECTION_MAX);
+			expect(r.ringgitOfTheYear.median).toBe(PROJECTION_MAX);
+			const figure = screen.getByRole("region", { name: W.at(90) });
+			expect(read(figure.querySelector('[data-figure="total"]'))).toBe(
+				norm(f(r.at.median)),
+			);
+			expect(read(figure)).toContain(norm(W.range(f(r.at.low), f(r.at.high))));
+			expect(read(figure)).toContain(norm(W.nominalBeyond(2026 + 60)));
+		});
+
+		it("below RM1,000: 'less than RM 1,000', never RM 0, and no range whose ends round alike (CR438-1)", async () => {
+			// RM 300 in a bank account, a year from 60.
+			saveSalary(59);
+			own([{ ...BANK, value: 30_000 } as Item]);
+			await visit();
+			const user = userEvent.setup();
+			const part = document.querySelector('[data-part="4"] [data-line="at"]');
+			expect(read(part)).toBe(norm(W.parts.atLess(60)));
+			// EPF from the salary out of the total: the bank account alone.
+			await user.click(
+				screen.getByRole("checkbox", {
+					name: W.parts.include(W.parts.names.epf),
+				}),
+			);
+			const figure = screen.getByRole("region", { name: W.at(60) });
+			await waitFor(() =>
+				expect(read(figure.querySelector('[data-figure="total"]'))).toBe(
+					norm(`${W.lessThan} RM 1,000`),
+				),
+			);
+			expect(figure.querySelector('[data-figure="range"]')).toBeNull();
+			expect(read(figure)).toContain(norm(W.nominalLess(2027)));
+			expect(read(figure)).not.toMatch(/RM 0\b/);
+		});
+
+		it("says i-Invest units aren't projected on EPF's entry, only when they're entered (#438)", async () => {
+			saveSalary();
+			own([{ ...EPF, invest: { value: 1_000_000, asAt: "2026-11" } } as Item]);
+			const { unmount } = await visit();
+			const line = document.querySelector(
+				'[data-part="epf"] [data-line="epf-invest"]',
+			);
+			expect(read(line)).toBe(norm(W.parts.epfInvest));
+			unmount();
+			own([EPF]);
+			await visit();
+			expect(document.querySelector('[data-part="epf"]')).not.toBeNull();
+			expect(document.querySelector('[data-line="epf-invest"]')).toBeNull();
 		});
 
 		it("retiring past 75: EPF contributions stop at 75, with the line", async () => {
