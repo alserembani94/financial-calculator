@@ -1848,9 +1848,68 @@ for (const lang of ["en", "ms"] as const) {
 		expect(
 			await page.evaluate((key) => localStorage.getItem(key), THEME_KEY),
 		).toBe("dark");
+		// At 1280px there's no Done (#454, CR454-1): the note stays while focus moves within the
+		// card, and goes once it leaves for the page beyond.
+		const note = page.getByText(W.cleared);
+		await page.keyboard.press("Tab");
+		await page.keyboard.press("Tab");
+		await expect(note).toBeVisible();
+		await page.locator("footer a").last().focus();
+		await expect(note).toHaveCount(0);
 		await page.goto(W.path);
 		await page.getByRole("heading", { level: 1 }).waitFor();
 		await expect(page.getByText(W.empty)).toBeVisible();
+	});
+
+	test(`${W.salaryPath}: at 1280px, a click on a footer link right after Clear goes through (QA454-1)`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1280, height: 900 });
+		await seedSalary(page);
+		await page.goto(W.salaryPath);
+		await page.getByRole("heading", { level: 1 }).waitFor();
+		await page.getByRole("button", { name: W.clear }).click();
+		await page
+			.getByRole("group", { name: W.clearQuestion })
+			.getByRole("button", { name: W.clear })
+			.click();
+		await expect(page.locator(":focus")).toContainText(W.cleared);
+		// The press takes focus out of the card; the note mustn't go before the release, or the
+		// footer moves up under the pointer and the click lands on nothing.
+		const about = page.locator('footer a[href$="/about"]');
+		await about.hover();
+		const before = await about.boundingBox();
+		await page.mouse.down();
+		await expect(page.getByText(W.cleared)).toBeVisible();
+		expect(await about.boundingBox()).toEqual(before);
+		await page.mouse.up();
+		await expect(page).toHaveURL(/\/about$/);
+	});
+
+	test(`${W.salaryPath}: on a phone, Done appearing after a clear doesn't move the form (QA454-2)`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 390, height: 900 });
+		await seedSalary(page);
+		await page.goto(W.salaryPath);
+		await page.getByRole("heading", { level: 1 }).waitFor();
+		await page.getByRole("button", { name: W.clear }).click();
+		await page
+			.getByRole("group", { name: W.clearQuestion })
+			.getByRole("button", { name: W.clear })
+			.click();
+		const salary = page.locator("input#salary");
+		await salary.fill("4500");
+		const before = await salary.boundingBox();
+		await page.locator("input#age").fill("27");
+		// Done shows beside the heading once there's a summary.
+		await expect(
+			page
+				.locator("section")
+				.filter({ has: salary })
+				.locator("button[aria-expanded]"),
+		).toBeVisible();
+		expect((await salary.boundingBox())?.y).toBe(before?.y);
 	});
 }
 

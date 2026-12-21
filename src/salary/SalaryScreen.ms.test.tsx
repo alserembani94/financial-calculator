@@ -9,10 +9,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { LATEST_YEAR } from "#/breakdown";
 import { renderInLang } from "#/design-system/test/render";
+import { stubResizableWidth } from "#/design-system/test/width";
 import { supplyReactAriaStrings } from "#/site/react-aria-strings";
 import { pairs } from "#/site/test/wording-walk";
 import * as siteMs from "#/site/wording.ms";
 import { SalaryScreen } from "./SalaryScreen";
+import { clearSaved } from "./shared/test/clear-saved";
 import { clear, salaryStorageKey } from "./storage";
 import * as ms from "./wording.ms";
 
@@ -53,6 +55,7 @@ function expectTaxReliefLine(year: number) {
 }
 
 afterEach(() => {
+	vi.unstubAllGlobals();
 	clear();
 	localStorage.clear();
 });
@@ -396,6 +399,56 @@ describe("Salary screen in Malay: the commitments card (#228, copy §12)", () =>
 				?.getAttribute("data-sen"),
 		).toBe(String(426_820 - 115_483));
 		expect(english(card())).toEqual([]);
+	});
+});
+
+describe("Salary screen in Malay: the Cleared note stays through the edits after a clear (#454)", () => {
+	it("keeps 'Dikosongkan daripada peranti ini' while the form is filled in again, until Selesai", async () => {
+		saved();
+		const user = userEvent.setup();
+		renderInLang("ms", <SalaryScreen />);
+		await clearSaved(user, "Kosongkan butiran yang disimpan");
+		const note = await screen.findByText("Dikosongkan daripada peranti ini");
+		await user.type(salaryBox(), "5000");
+		await user.type(ageBox(), "30");
+		expect(screen.getByText("Dikosongkan daripada peranti ini")).toBe(note);
+		await user.click(await screen.findByRole("button", { name: "Selesai" }));
+		expect(screen.queryByText("Dikosongkan daripada peranti ini")).toBeNull();
+	});
+
+	it("on a wide screen, with no Selesai, keeps it until focus leaves the card (CR454-1)", async () => {
+		stubResizableWidth(true);
+		saved();
+		const user = userEvent.setup();
+		renderInLang("ms", <SalaryScreen />);
+		await clearSaved(user, "Kosongkan butiran yang disimpan");
+		const note = await screen.findByText("Dikosongkan daripada peranti ini");
+		const card = note.closest("section");
+		await user.type(salaryBox(), "5000");
+		await user.type(ageBox(), "30");
+		expect(screen.getByText("Dikosongkan daripada peranti ini")).toBe(note);
+		for (let i = 0; i < 40 && card?.contains(document.activeElement); i++)
+			await user.tab();
+		expect(card?.contains(document.activeElement)).toBe(false);
+		expect(screen.queryByText("Dikosongkan daripada peranti ini")).toBeNull();
+	});
+
+	it("on a wide screen, a press outside the card ends it only once released (QA454-1)", async () => {
+		stubResizableWidth(true);
+		saved();
+		const user = userEvent.setup();
+		renderInLang("ms", <SalaryScreen />);
+		await clearSaved(user, "Kosongkan butiran yang disimpan");
+		const note = await screen.findByText("Dikosongkan daripada peranti ini");
+		await user.pointer({ keys: "[MouseLeft>]", target: document.body });
+		expect(note.closest("section")?.contains(document.activeElement)).toBe(
+			false,
+		);
+		expect(screen.getByText("Dikosongkan daripada peranti ini")).toBe(note);
+		await user.pointer({ keys: "[/MouseLeft]", target: document.body });
+		await waitFor(() =>
+			expect(screen.queryByText("Dikosongkan daripada peranti ini")).toBeNull(),
+		);
 	});
 });
 
