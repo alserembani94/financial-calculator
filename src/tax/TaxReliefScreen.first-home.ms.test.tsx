@@ -44,12 +44,17 @@ firstHomeCases({
 	interestField: (year) => `Faedah yang dibayar pada tahun ${year}`,
 	interestHint:
 		"Daripada penyata tahunan bank anda. Hanya faedah yang dikira, bukan seluruh ansuran.",
+	interestNegative:
+		"Sila masukkan jumlah melebihi RM 0.00, atau biarkan kosong.",
 	islamic:
 		"Bagi pembiayaan perumahan Islam, keuntungan yang dibayar dikira dengan cara yang sama.",
 	estimate: (interest, year) =>
 		`Anggaran: faedah lebih kurang ${interest} pada tahun ${year}, daripada baki terhutang, ansuran dan baki bulan dalam Komitmen. Penyata tahunan bank anda menunjukkan angka sebenar.`,
 	needed:
 		"Untuk mengira pelepasan ini, masukkan faedah daripada penyata tahunan bank anda, atau tambah baki terhutang dan baki bulan dalam Komitmen.",
+	noEstimate: (monthly, months, total, owed) =>
+		`Tiada anggaran: ${monthly} sebulan selama ${months} bulan berjumlah ${total}, tidak melebihi baki ${owed} yang terhutang dalam Komitmen, jadi faedah tidak dapat dikira daripada angka ini. Masukkan faedah daripada penyata tahunan bank anda.`,
+	checkLink: "Semak butiran pinjaman dalam Komitmen",
 	shared:
 		"Bagi pinjaman bersama, had dibahagi antara peminjam mengikut bahagian faedah yang dibayar oleh setiap orang.",
 	link: "Tambah butiran pinjaman dalam Komitmen",

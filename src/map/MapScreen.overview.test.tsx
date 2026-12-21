@@ -469,9 +469,9 @@ describe("Your map's overview: Left after commitments (stories 8 to 16)", () => 
 		saved();
 		lines({ kind: "car", amount: 115_483 });
 		await visit("/map#gross=8000&age=40&epf=45000");
-		// RM 8,000 at 40, single: take-home RM 6,519.53.
+		// RM 8,000 at 40, single: take-home RM 6,519.50 (PCB rounded up to 5 sen, #443).
 		expect(dsrBasisPoints()).toBe("1771");
-		expect(sen("takehome", "take-home")).toBe("651953");
+		expect(sen("takehome", "take-home")).toBe("651950");
 		await userEvent
 			.setup()
 			.click(screen.getByRole("button", { name: "Discard" }));
@@ -487,7 +487,7 @@ describe("Your map's overview: Left after commitments (stories 8 to 16)", () => 
 			.click(screen.getByRole("button", { name: "Save as my details" }));
 		await screen.findByText("Saved as your details on this device");
 		expect(dsrBasisPoints()).toBe("1771");
-		expect(sen("left", "ndi")).toBe(String(651_953 - 115_483));
+		expect(sen("left", "ndi")).toBe(String(651_950 - 115_483));
 	});
 
 	it("Save of a link's commitments with none saved before: still counted, now saved", async () => {
