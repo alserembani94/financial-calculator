@@ -147,6 +147,15 @@ export const NOT_FOUND: Words<typeof en.NOT_FOUND> = {
 	link: "Pergi ke halaman Gaji",
 };
 
+export const ERROR_PAGE: Words<typeof en.ERROR_PAGE> = {
+	heading: "Halaman ini tidak berfungsi",
+	message:
+		"Sila muat semula halaman untuk cuba lagi. Butiran yang disimpan pada peranti ini tidak berubah.",
+	reload: "Muat semula halaman",
+	again:
+		"Jika masih berlaku, kosongkan butiran yang disimpan. Selepas itu, masukkan butiran anda semula.",
+};
+
 export const HOME: Words<typeof en.HOME> = { link: NOT_FOUND.link };
 
 // The languages' own names, the same in every language (wording.ts).

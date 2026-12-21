@@ -292,6 +292,19 @@ export const NOT_FOUND = {
 	link: "Go to the Salary page",
 } as const;
 
+/**
+ * What a page that fails shows (#496): what to do, that nothing saved is lost, and clearing it as the
+ * last thing to try, since a saved record may be what fails. "Clear saved details" is Salary's own.
+ */
+export const ERROR_PAGE = {
+	heading: "This page stopped working",
+	message:
+		"Please reload the page to try again. What you've saved on this device hasn't changed.",
+	reload: "Reload the page",
+	again:
+		"If it happens again, clear your saved details. You'll need to enter them again.",
+} as const;
+
 /** The page at `/` (#109). Its script sends a person on at once; without scripts, it shows this. */
 export const HOME = {
 	/** A link to the English Salary page, beside the switch's link to the Malay one. */

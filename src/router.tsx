@@ -2,6 +2,7 @@ import {
 	createRouter as createTanStackRouter,
 	type RouterHistory,
 } from "@tanstack/react-router";
+import { ErrorScreen } from "./error/ErrorScreen";
 import { routeTree } from "./routeTree.gen";
 
 /** The app's router. Tests pass a memory history; the app uses the browser's. */
@@ -13,6 +14,8 @@ export function getRouter(history?: RouterHistory) {
 		// the not-found page here too, not the Salary screen (#31).
 		caseSensitive: true,
 		scrollRestoration: true,
+		// A page that fails, in either language (#496), in place of the router's bare English one.
+		defaultErrorComponent: ErrorScreen,
 		defaultPreload: "intent",
 		defaultPreloadStaleTime: 0,
 	});
