@@ -8,6 +8,7 @@
 import type { ReactNode } from "react";
 import { formatBasisPoints, formatRinggit, type Sen } from "#/design-system";
 import { ASNB_FIXED_PRICE, PIDM_LIMIT } from "#/guides/savings-sources";
+import { SHOWN_TO } from "#/projection";
 import type { Span } from "#/projection/data";
 import { PROJECTION_MAX } from "#/projection/item";
 import { CLASS_B_ZAKAT_BP, type Scheme } from "#/projection/schemes";
@@ -171,6 +172,14 @@ export const MEASURES = {
 	times: (tenths: number) => `${formatTenths(tenths)} times`,
 	/** Liquid financial assets to debt, as BNM's table gives it: "131.3%". */
 	percent: (tenths: number) => `${formatTenths(tenths)}%`,
+	/**
+	 * In the ratios' place while a loan has no amount owed (#438): no balance is worked out from a
+	 * loan's details (#276, 5), so the ratios would be too high. Followed by `HERO.addOn`'s link.
+	 */
+	notShown: (count: number) =>
+		count === 1
+			? "Not shown: 1 loan has no amount owed."
+			: `Not shown: ${count} loans have no amount owed.`,
 	householdsSource: `Households: Bank Negara Malaysia, ${FSR} (${formatDate(FSR_2025_H2.dated, "en")}). A reference, not a target.`,
 	/** When the households' figures are at, and that BNM may revise them. Draft (§22, PM313-4). */
 	householdsAsAt:
@@ -638,6 +647,23 @@ const senAUnit = (hundredths: number) =>
 const yearsSpan = (years: Span) => `${years.from} to ${years.to}`;
 
 /**
+ * A projection rounded to RM1,000 (W1, #438), with "about": one that rounds below RM1,000 reads
+ * "less than RM 1,000", never "about RM 0" (CR438-1, QA438-1). Draft.
+ */
+const about = (sen: Sen) =>
+	sen < SHOWN_TO
+		? `less than ${formatRinggit(SHOWN_TO, { whole: true })}`
+		: `about ${formatRinggit(sen, { whole: true })}`;
+
+/** A rounded range: one figure when both ends round alike, never "RM 5,000 to RM 5,000" (CR438-1). */
+const aboutRange = (low: Sen, high: Sen) =>
+	low === high
+		? about(low)
+		: low < SHOWN_TO
+			? `${about(low)} to ${about(high)}`
+			: `about ${formatRinggit(low, { whole: true })} to ${formatRinggit(high, { whole: true })}`;
+
+/**
  * Inflation to one decimal, "1.8%", as Your map shows it (src/map/wording.ts's `oneDecimal`; DOSM
  * publishes one decimal, dosm-cpi-average.md). The arithmetic keeps the basis points (CR316-5).
  */
@@ -655,16 +681,16 @@ export const PROJECTION = {
 	 * {amount} in today's money" is one figure, and ADR-0003 asks for a range.
 	 */
 	atRange: (age: number, low: Sen, high: Sen, basis: string) =>
-		`At ${age}: about ${formatRinggit(low)} to ${formatRinggit(high)} in today's money, on ${basis}`,
+		`At ${age}: ${aboutRange(low, high)} in today's money, on ${basis}`,
 	/** The person's own rate (copy §5). */
 	atOwn: (age: number, amount: Sen, rate: number) =>
-		`At ${age}: about ${formatRinggit(amount)} in today's money, at your rate of ${formatBasisPoints(rate)} a year`,
+		`At ${age}: ${about(amount)} in today's money, at your rate of ${formatBasisPoints(rate)} a year`,
 	/** A fixed deposit at its own rate, renewed at it once it matures (decision #278, 4). Draft (§25). */
 	atDeposit: (age: number, amount: Sen, rate: number) =>
-		`At ${age}: about ${formatRinggit(amount)} in today's money, at the deposit's rate of ${formatBasisPoints(rate)} a year, renewed at it`,
+		`At ${age}: ${about(amount)} in today's money, at the deposit's rate of ${formatBasisPoints(rate)} a year, renewed at it`,
 	/** Past the most a figure shows. Draft (§25). */
 	beyond: (age: number) =>
-		`At ${age}: more than ${formatRinggit(PROJECTION_MAX)} in today's money, past what this page works out`,
+		`At ${age}: more than ${formatRinggit(PROJECTION_MAX, { whole: true })} in today's money, past what this page works out`,
 	/** What a range rests on, after "on". Drafts (§25), from §13's bases, with the years. */
 	basis: (record: RecordName, classB: boolean, years: Span) =>
 		record === "epf"
@@ -712,6 +738,8 @@ export const PROJECTION = {
 	/** EPF without a salary saved. Draft (§25). */
 	epfNoSalary:
 		"Without a salary saved, this leaves out the EPF contributions from your salary.",
+	/** EPF with i-Invest units entered: they're outside the EPF total, with no rate (#438). Draft. */
+	epfInvest: "i\u2060-\u2060Invest units aren't in this projection.",
 	/** Under the list (copy §5). */
 	uses: (age: number) => `Projections use retirement age ${age}.`,
 	/**
