@@ -27,12 +27,7 @@ import {
 	LINK_TYPE,
 } from "#/commitments";
 import { SAVINGS_NOW_MAX, type Savings } from "#/projection";
-import {
-	type FormKind,
-	isFormKind,
-	VALUE_MAX,
-	VALUE_MIN,
-} from "#/what-you-own";
+import { type FormKind, isFormKind, VALUE_MAX, valueMin } from "#/what-you-own";
 import { isFrom55Age } from "#/what-you-own/epf";
 
 /** The newest format version this Petawang reads. A link without `v` is version 1. */
@@ -232,7 +227,7 @@ const anyKey = ({ found, lines, own }: Pairs) =>
 
 /**
  * One `own` value as an item, or null when it can't be used: `<type>:<value>`, a type that's a
- * kind's id (EPF has keys of its own), and a value the form takes, RM0.01 to RM100,000,000.
+ * kind's id (EPF has keys of its own), and a value the form takes, RM0.01 (RM0 for a bank account, #450) to RM100,000,000.
  */
 function itemFrom(value: string | null): LinkItem | null {
 	if (value === null) return null;
@@ -242,7 +237,7 @@ function itemFrom(value: string | null): LinkItem | null {
 	const sen = ringgitToSen(value.slice(at + 1));
 	return isFormKind(kind) &&
 		sen !== null &&
-		sen >= VALUE_MIN &&
+		sen >= valueMin(kind) &&
 		sen <= VALUE_MAX
 		? { kind, value: sen }
 		: null;

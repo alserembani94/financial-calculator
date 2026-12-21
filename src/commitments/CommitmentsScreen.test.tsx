@@ -39,6 +39,20 @@ afterEach(() => {
 /** One space for any run of white space, the no-break space after "RM" included. */
 const norm = (value: string) => value.replace(/\s+/g, " ").trim();
 
+/** Each kind's name example (#437), by the kind's name on the picker: none names a brand. */
+const NAME_EXAMPLES: Record<string, string> = {
+	"House loan": "Family home",
+	"Car or motorbike loan": "Everyday car",
+	"Personal loan": "Home renovation",
+	"Credit card": "Groceries card",
+	"Buy now, pay later": "New phone",
+	"PTPTN or study loan": "Degree loan",
+	"Other loan": "Cooperative loan",
+	Rent: "Room near work",
+	"Insurance or takaful": "Medical card",
+	"Other regular payment": "Gym membership",
+};
+
 async function visit(path = "/commitments") {
 	const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
 	await act(() => router.load());
@@ -380,8 +394,8 @@ describe("Commitments: what's left after them (#219)", () => {
 		arrive("#gross=8000&age=40&status=single", load());
 		expect(readUnsaved()?.values.salary).toBe(800_000);
 		await visit();
-		// RM 8,000 at 40, single: take-home RM 6,519.53, this year's rules.
-		expect(figureOf("left-after")).toHaveAttribute("data-sen", "651953");
+		// RM 8,000 at 40, single: take-home RM 6,519.50, this year's rules.
+		expect(figureOf("left-after")).toHaveAttribute("data-sen", "651950");
 		expect(
 			within(hero()).getByText(
 				"Take-home uses 2026 rules, from the salary in the link.",
@@ -620,7 +634,10 @@ describe("Commitments: each kind's form (copy §5.2)", () => {
 			).toBe(norm(hint));
 		else expect(amount).not.toHaveAttribute("aria-describedby");
 		expect(name).toHaveAccessibleName("Name (optional)");
-		expect(name).toHaveAccessibleDescription('Only for you, such as "Myvi".');
+		// Its own example, with no brand or product in it, and the most a name keeps (#437).
+		expect(name).toHaveAccessibleDescription(
+			`Only for you, such as "${NAME_EXAMPLES[kind]}". Up to 40 characters.`,
+		);
 		expect(name).toHaveAttribute("id", "commitment-name");
 		// A public body's figure shows its source and date (CLAUDE.md): the card's 5% and RM 50.00.
 		const source = within(form).queryByText(/^Source:/);
@@ -644,6 +661,8 @@ describe("Commitments: each kind's form (copy §5.2)", () => {
 	it.each([
 		["", "Please enter the amount"],
 		["0", "Please enter an amount above RM 0.00"],
+		// The issue's own example: the minus stays and the error shows (#436).
+		["-500", "Please enter an amount above RM 0.00"],
 		["1000000.01", "Please enter an amount up to RM 1,000,000.00"],
 	])("%j: Save shows the error, keeps the form and moves focus to the number", async (typed, error) => {
 		await visit();
@@ -661,6 +680,7 @@ describe("Commitments: each kind's form (copy §5.2)", () => {
 		).toBe(error);
 		expect(amount).toHaveAttribute("aria-invalid", "true");
 		expect(amount).toHaveFocus();
+		if (typed === "-500") expect(amount).toHaveValue("-RM\u00a0500.00");
 		expect(stored()).toBeNull();
 		// Fixed, the error goes as it's typed.
 		await user.clear(amount);
@@ -1045,7 +1065,7 @@ describe("Commitments: DSR and NDI (#220)", () => {
 				"Outside the group BNM's analysis flags",
 				"How this is worked out",
 				"Take-home (RM 4,268.20) minus loans and credit a month (RM 1,154.83). It's Bank Negara Malaysia's measure, so other monthly payments such as rent aren't taken off. That's what \"Left after commitments\" does.",
-				"BNM also notes that RM 1,000 is well below what EPF's Belanjawanku (2023) guides a single person in a major city to spend: RM 1,840 to RM 2,440 a month.",
+				"BNM also notes that RM 1,000 is well below what EPF's Belanjawanku (2023) guides a single person in a major city to spend: RM 1,840 to RM 2,440 a month. Those amounts are for one person, not a household. Belanjawanku has figures for other households too.",
 				"Lenders set their own minimum NDI. That's their practice, not a benchmark.",
 				"Source: BNM, Financial Stability Review, first half 2024 (opens in a new tab) . Checked 10 December 2026.",
 			].join(" "),
@@ -1323,12 +1343,18 @@ describe("Commitments: card, BNPL, insurance and other payments (#221)", () => {
 		await user.clear(amountIn(form));
 		await user.type(amountIn(form), "100");
 		expect(counted()).toBe("Counted as RM 216.67 a month.");
+		// Past 60, they can't be saved: the average, until they can.
+		await user.type(left, "61");
+		expect(counted()).toBe("Counted as RM 216.67 a month.");
+		await user.clear(left);
 		await user.type(left, "4");
+		// 4 payments left are paid in 2 months: RM 400.00 over 2, under the average (#446).
+		expect(counted()).toBe("Counted as RM 200.00 a month.");
 		expect(await axe(form)).toHaveNoViolations();
 		await save(user, form);
 		await closed();
 		expect(rows(LOANS)).toEqual([
-			"Buy now, pay later 4 payments left RM 216.67",
+			"Buy now, pay later 4 payments left RM 200.00",
 		]);
 		expect(stored()?.lines[0]).toEqual({
 			id: 1,
@@ -1349,7 +1375,7 @@ describe("Commitments: card, BNPL, insurance and other payments (#221)", () => {
 		expect(
 			within(sheet()).getByRole("textbox", { name: "Payments left" }),
 		).toHaveValue("4");
-		expect(counted()).toBe("Counted as RM 216.67 a month.");
+		expect(counted()).toBe("Counted as RM 200.00 a month.");
 	});
 
 	it("BNPL: one payment left reads in the singular", async () => {
@@ -1375,13 +1401,14 @@ describe("Commitments: card, BNPL, insurance and other payments (#221)", () => {
 		await save(user, sheet());
 		expect(
 			norm(within(sheet()).getByText(/^Please enter/).textContent ?? ""),
-		).toBe("Please enter payments left from 1 to 60");
+		).toBe("Please enter a whole number of payments left, from 1 to 60");
 	});
 
 	it.each([
 		["", "empty"],
 		["0", "zero"],
 		["61", "above 60"],
+		["12.5", "not whole (#436)"],
 	])("BNPL: payments left %j (%s) shows the error and takes focus; 60 saves", async (typed) => {
 		await visit();
 		const user = userEvent.setup();
@@ -1392,7 +1419,7 @@ describe("Commitments: card, BNPL, insurance and other payments (#221)", () => {
 		await save(user, form);
 		expect(
 			norm(within(form).getByText(/^Please enter/).textContent ?? ""),
-		).toBe("Please enter payments left from 1 to 60");
+		).toBe("Please enter a whole number of payments left, from 1 to 60");
 		expect(left).toHaveAttribute("aria-invalid", "true");
 		expect(left).toHaveFocus();
 		expect(stored()).toBeNull();
@@ -1417,7 +1444,7 @@ describe("Commitments: card, BNPL, insurance and other payments (#221)", () => {
 				.map((e) => norm(e.textContent ?? "")),
 		).toEqual([
 			"Please enter the amount",
-			"Please enter payments left from 1 to 60",
+			"Please enter a whole number of payments left, from 1 to 60",
 		]);
 	});
 
@@ -1762,15 +1789,33 @@ describe("Commitments: how interest is charged and loan details (#222)", () => {
 		// Details are no link's key: no name (#193).
 		expect(rate).not.toHaveAttribute("name");
 		expect(months).not.toHaveAttribute("name");
-		await user.type(rate, "3");
-		// Not until both are given.
+		// Nothing until a rate is given.
 		expect(onBalance()).toBe("");
+		await user.type(rate, "3");
+		// A rate without its months: they're needed to work it out (#453).
+		expect(onBalance()).toBe(
+			"Enter the months in the agreement to see that rate a year on the balance.",
+		);
 		await user.type(months, "84");
 		expect(onBalance()).toBe("That's about 5.57% a year on the balance.");
 		await user.clear(months);
 		await user.type(months, "12");
 		expect(onBalance()).toBe("That's about 5.49% a year on the balance.");
+		// Months that can't be saved: their error says so after Save, not this line.
 		await user.clear(months);
+		await user.type(months, "500");
+		expect(onBalance()).toBe("");
+		await user.clear(months);
+		expect(onBalance()).toBe(
+			"Enter the months in the agreement to see that rate a year on the balance.",
+		);
+		// A rate that can't be saved: its own error, not this line.
+		await user.clear(rate);
+		await user.type(rate, "31");
+		expect(onBalance()).toBe("");
+		await user.clear(rate);
+		expect(onBalance()).toBe("");
+		await user.type(rate, "3");
 		await user.type(months, "84");
 		expect(await axe(form)).toHaveNoViolations();
 		await save(user, form);
@@ -1806,16 +1851,24 @@ describe("Commitments: how interest is charged and loan details (#222)", () => {
 	it.each([
 		["0", "", "Please enter a rate from 0.01% to 30%", "rate"],
 		["30.01", "", "Please enter a rate from 0.01% to 30%", "rate"],
+		// A minus stays as typed (#436).
+		["-3", "", "Please enter a rate from 0.01% to 30%", "rate"],
 		[
 			"3",
 			"0",
-			"Please enter the months in the agreement from 1 to 420",
+			"Please enter the months in the agreement as a whole number, from 1 to 420",
 			"months",
 		],
 		[
 			"3",
 			"421",
-			"Please enter the months in the agreement from 1 to 420",
+			"Please enter the months in the agreement as a whole number, from 1 to 420",
+			"months",
+		],
+		[
+			"3",
+			"12.5",
+			"Please enter the months in the agreement as a whole number, from 1 to 420",
 			"months",
 		],
 	])("a flat rate of %j over %j months: Save says %j and focuses the field", async (typedRate, typedMonths, error, which) => {
@@ -1835,6 +1888,7 @@ describe("Commitments: how interest is charged and loan details (#222)", () => {
 		const wrong = which === "rate" ? rate : months;
 		expect(wrong).toHaveAttribute("aria-invalid", "true");
 		expect(wrong).toHaveFocus();
+		if (typedRate === "-3") expect(rate).toHaveValue("-3.00%");
 		expect(onBalance()).toBe("");
 		expect(stored()).toBeNull();
 		expect(await axe(form)).toHaveNoViolations();
@@ -2028,8 +2082,9 @@ describe("Commitments: how interest is charged and loan details (#222)", () => {
 	});
 
 	it.each([
-		["0", "Please enter months left from 1 to 420"],
-		["421", "Please enter months left from 1 to 420"],
+		["0", "Please enter a whole number of months left, from 1 to 420"],
+		["421", "Please enter a whole number of months left, from 1 to 420"],
+		["12.5", "Please enter a whole number of months left, from 1 to 420"],
 	])("months left of %j: Save says %j, opening the details if they were closed, with focus there", async (typed, error) => {
 		await visit();
 		const user = userEvent.setup();
@@ -2121,7 +2176,7 @@ describe("Commitments: how interest is charged and loan details (#222)", () => {
 				.map((each) => norm(each.textContent ?? "")),
 		).toEqual([
 			"Please enter the amount",
-			"Please enter months left from 1 to 420",
+			"Please enter a whole number of months left, from 1 to 420",
 		]);
 		// Focus stays on the first to fix after the details have opened.
 		await new Promise((done) => requestAnimationFrame(() => done(null)));
@@ -2458,11 +2513,13 @@ describe("Commitments: keeping the list current (#223)", () => {
 		]);
 		await visit();
 		const user = userEvent.setup();
+		// 4 payments left this month, paid in 2 months: RM 480.00 over 2, not the average's
+		// RM 260.00 (#446).
 		expect(rows(LOANS)).toEqual([
-			"Buy now, pay later 4 payments left RM 260.00",
+			"Buy now, pay later 4 payments left RM 240.00",
 			"Buy now, pay later Scheduled to end in November 2026 Not counted in the totals since then. Remove Still paying RM 50.00",
 		]);
-		expect(total(LOANS)).toBe("RM 260.00");
+		expect(total(LOANS)).toBe("RM 240.00");
 		// Still paying asks for payments left again: required for a plan.
 		await user.click(edit("Still paying"));
 		const left = within(sheet()).getByRole("textbox", {
@@ -2481,7 +2538,7 @@ describe("Commitments: keeping the list current (#223)", () => {
 		);
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 		expect(rows(LOANS)[1]).toBe("Buy now, pay later 2 payments left RM 50.00");
-		expect(total(LOANS)).toBe("RM 310.00");
+		expect(total(LOANS)).toBe("RM 290.00");
 	});
 
 	it("a line with no end asks whether it's still the same from 6 months after it was entered", async () => {

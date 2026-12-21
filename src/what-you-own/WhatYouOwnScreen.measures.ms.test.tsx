@@ -16,6 +16,7 @@ supplyReactAriaStrings("ms", siteMs.REACT_ARIA);
 measuresCases({
 	path: "/ms/what-you-own",
 	salaryPath: "/ms/salary",
+	commitmentsPath: "/ms/commitments",
 	heroLeft: "Baki bulan ini selepas simpanan dan pelaburan",
 	heading: "Berbanding komitmen anda",
 	monthsLabel: "Komitmen yang boleh ditampung",
@@ -33,6 +34,9 @@ measuresCases({
 		"Isi rumah: Bank Negara Malaysia, Tinjauan Kestabilan Kewangan, separuh kedua tahun 2025 (31 Mac 2026). Sebagai rujukan, bukan sasaran.",
 	householdsAsAt:
 		"Angka isi rumah ialah kedudukan pada akhir 2025. Ini data awalan yang mungkin disemak semula oleh BNM.",
+	notShown: (count) =>
+		`Tidak dipaparkan kerana baki hutang bagi ${count} pinjaman belum dimasukkan.`,
+	addOn: () => "Tambah di Komitmen",
 	sourceNote:
 		"Sumber: BNM, Tinjauan Kestabilan Kewangan, separuh kedua tahun 2025, Tambahan, Jadual A.1 (dibuka dalam tab baharu) . Disemak 12 Disember 2026.",
 	takeHome: "Gaji bersih",
@@ -48,7 +52,7 @@ measuresCases({
 	working: "Cara ia dikira",
 	workingLines: [
 		"Setiap nilai ialah angka yang anda masukkan, pada tarikh angka itu. Petawang tidak menyelaraskannya kepada nilai hari ini dan tidak mencari harga semasa.",
-		"Hutang anda diambil daripada Komitmen: baki hutang setiap pinjaman dan kad.",
+		"Hutang anda diambil daripada Komitmen: baki hutang setiap pinjaman dan kad. Bagi beli sekarang, bayar kemudian, ia ialah baki bayaran didarab dengan jumlah setiap bayaran.",
 		"KWSP dibahagikan mengikut akaun: Fleksibel boleh guna sekarang, Sejahtera untuk tujuan tertentu, Persaraan terkunci hingga umur 55.",
 		"Mulai umur 55, Akaun 55 boleh guna sekarang dan Akaun Emas terkunci hingga umur 60.",
 		"PRS dibahagikan seperti yang ditetapkan skim: 70% terkunci hingga umur 55 dan 30% untuk tujuan tertentu.",

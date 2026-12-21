@@ -6,7 +6,7 @@
 
 import type { Sen } from "#/design-system";
 import type { SavingsNow } from "#/salary/storage";
-import type { EpfAccounts, VoluntaryRoute } from "./epf";
+import type { AmountWrong, EpfAccounts, VoluntaryRoute } from "./epf";
 
 /**
  * The picker's three groups (copy §9), each with its kinds in the picker's order (prototype #284).
@@ -101,6 +101,11 @@ export const RECORD_MAX = ITEMS_MAX + 1;
 
 /** The smallest value an item takes: anything above RM 0.00 (EPF's 0.00 is #311's). */
 export const VALUE_MIN: Sen = 1;
+/**
+ * The smallest value a kind takes: RM 0.00 for a bank account, which can be empty and still be
+ * kept (#450); `VALUE_MIN` for every other kind, where RM 0.00 means there's nothing to list.
+ */
+export const valueMin = (kind: Kind): Sen => (kind === "bank" ? 0 : VALUE_MIN);
 /** The largest value an item takes: RM 100,000,000.00 (spec #306, "Limits"; copy §10.3). */
 export const VALUE_MAX: Sen = 10_000_000_000;
 
@@ -158,13 +163,28 @@ export interface YearAmount {
 }
 
 /**
- * A fixed deposit's rate a year, in hundredths of a percent (#315, #278 item 10): 0.00% or more, as
- * spec #306's "Limits" give deposits and schemes. The 50.00% cap is a new limit, not the spec's
- * (it gives deposits no upper bound): storage needs a bound, no deposit pays near it, and it catches
- * a typo such as 385 for 3.85. For the owner to approve (copy §24, owner question 4; CR315-3).
+ * Why a year's amount paid in or taken out, as typed, can't be saved (#315): below 0.00, which the
+ * field keeps as typed (#436), or over `VALUE_MAX`. Empty is none: the field is optional.
+ */
+export const yearAmountProblem = (
+	amount: Sen | null,
+): Exclude<AmountWrong, "too-large"> | "year-too-large" | null =>
+	amount === null
+		? null
+		: amount < 0
+			? "negative"
+			: amount > VALUE_MAX
+				? "year-too-large"
+				: null;
+
+/**
+ * A fixed deposit's rate a year, in hundredths of a percent (#315, #278 item 10): 0.00% to 15.00%.
+ * Spec #306 gives deposits and schemes "0.00% or more"; the 15.00% cap is the owner's (#444, 20 Dec
+ * 2026, copy §24 owner question 4): a 50.00% draft let a bank account project to RM 362 million. A
+ * typing guard, not advice; it also catches a typo such as 385 for 3.85.
  */
 export const FD_RATE_MIN = 0;
-export const FD_RATE_MAX = 5_000;
+export const FD_RATE_MAX = 1_500;
 /** How many years ahead a maturity month goes, this year not counted. */
 export const MATURITY_YEARS_AHEAD = 10;
 
@@ -204,12 +224,15 @@ export const isOwnRateKind = (kind: Kind): kind is MarketKind | RecordKind =>
 
 /**
  * The person's own rate's bounds, in hundredths of a percent (decision #278, 9 and 10): market items
- * -50.00% to 50.00%; deposits and schemes 0.00% or more, with the same 50.00% cap as a fixed
- * deposit's rate (`FD_RATE_MAX`, copy §24 owner question 4), as typing guards, not advice.
+ * -50.00% to 50.00%; deposits and schemes 0.00% to 15.00%, the same cap as a fixed deposit's rate
+ * (`FD_RATE_MAX`, #444), as typing guards, not advice. Any kind that isn't a market item takes the
+ * record kinds' bounds.
  */
-export const OWN_RATE_MAX = 5_000;
-export const ownRateMin = (kind: MarketKind | RecordKind): number =>
-	isMarketKind(kind) ? -5_000 : 0;
+export const MARKET_RATE_MAX = 5_000;
+export const ownRateMin = (kind: Kind): number =>
+	isMarketKind(kind) ? -MARKET_RATE_MAX : 0;
+export const ownRateMax = (kind: Kind): number =>
+	isMarketKind(kind) ? MARKET_RATE_MAX : FD_RATE_MAX;
 
 /** Why an own rate can't be saved, or null when it can. None given is fine (#316). */
 export const ownRateProblem = (
@@ -217,7 +240,7 @@ export const ownRateProblem = (
 	bp: number | null,
 ): "rate" | null =>
 	bp === null ||
-	(Number.isSafeInteger(bp) && bp >= ownRateMin(kind) && bp <= OWN_RATE_MAX)
+	(Number.isSafeInteger(bp) && bp >= ownRateMin(kind) && bp <= ownRateMax(kind))
 		? null
 		: "rate";
 
@@ -239,7 +262,7 @@ interface ItemBase {
 export interface ValueItem extends ItemBase {
 	kind: FormKind;
 	/**
-	 * Its value at `asAt`, as typed: from `VALUE_MIN` to `VALUE_MAX`. Never grown to today. A shared
+	 * Its value at `asAt`, as typed: from `valueMin(kind)` to `VALUE_MAX`. Never grown to today. A shared
 	 * property's or vehicle's whole value: what counts is the person's share of it (`countedValue`).
 	 */
 	value: Sen;
@@ -266,7 +289,7 @@ export interface ValueItem extends ItemBase {
 	takenOutThisYear?: YearAmount;
 	/**
 	 * The person's own rate a year (#316), in hundredths of a percent, within `ownRateMin` and
-	 * `OWN_RATE_MAX`; none to use the published record, or, for a market item, not to project it.
+	 * `ownRateMax`; none to use the published record, or, for a market item, not to project it.
 	 * Only on kinds that take one (`isOwnRateKind`), never on a fixed deposit (its `rate`).
 	 */
 	ownRate?: number;
@@ -363,12 +386,18 @@ const FORM_OPTIONAL = [
 /** Why a share can't be saved (#314 drafts, copy §23), or null when it can. */
 export type ShareProblem = "not-number" | "decimals" | "range";
 
-/** Why a value can't be saved (copy §10.3), or null when it can. */
-export type ValueProblem = "empty" | "zero" | "too-large";
+/**
+ * Why a value can't be saved (copy §10.3), or null when it can. "negative" is below 0.00 where 0.00
+ * is allowed, a bank account's (#450, PM450-1): "above RM 0.00" would name a limit it doesn't have.
+ */
+export type ValueProblem = "empty" | "zero" | "negative" | "too-large";
 
-export function valueProblem(value: Sen | null): ValueProblem | null {
+export function valueProblem(
+	value: Sen | null,
+	min: Sen = VALUE_MIN,
+): ValueProblem | null {
 	if (value === null) return "empty";
-	if (value < VALUE_MIN) return "zero";
+	if (value < min) return min === 0 ? "negative" : "zero";
 	if (value > VALUE_MAX) return "too-large";
 	return null;
 }

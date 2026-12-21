@@ -299,9 +299,9 @@ export const KWSP_ACCOUNTS = {
 /**
  * KWSP's dividend page (epf-dividend-record.md; savings-kwsp §4): one dividend declared a year, the
  * same rate on every account, for Simpanan Konvensional and Simpanan Shariah apart. The guide only
- * says where it's published: it shows no rate. Still `unopened`: kwsp.gov.my answers 403 to the
- * sandbox, and the owner hasn't confirmed its facts. He did confirm, on 13 Dec 2026, that it has a
- * Malay page, "Dividen", at /ms/ (PM308-1), so the Malay page links that. An address under /ms/ on
+ * says where it's published: it shows no rate. kwsp.gov.my answers 403 to the sandbox; the owner
+ * opened it on 20 Dec 2026 (one rate a year for each, 2025: 6.15% both; dividend worked out on
+ * each account's balance) and confirmed its Malay page, "Dividen", at /ms/ (PM308-1). An address under /ms/ on
  * KWSP's own host doesn't trip the launch switch's check (`checkNoMalay`): the English page's head
  * cites only `href.en`, and the check reads the bundle (`assets/`) only for the language switch's
  * code. TH's /ms/ page did, as it was Malay only, so its English page cited it too.
@@ -310,8 +310,7 @@ export const KWSP_DIVIDEND = {
 	publisher: "KWSP",
 	publisherEn: "EPF",
 	title: { en: "Dividend", ms: "Dividen" },
-	unopened: true,
-	checkedOn: "2026-12-12",
+	checkedOn: "2026-12-20",
 	href: {
 		en: "https://www.kwsp.gov.my/en/others/resource-centre/dividend",
 		ms: "https://www.kwsp.gov.my/ms/lain-lain/sumber-maklumat/dividen",
@@ -677,24 +676,21 @@ export const PIDM_MEMBER_BANKS = {
  * KWSP's pages for its voluntary contributions (#321, "Your EPF accounts" on /epf), at the
  * addresses the research gives (savings-kwsp.md §3 and its source list; epf.md §7): i-Simpan (was
  * Self Contribution) and i-Topup (was Voluntary Excess), both renamed from 1 January 2026, i-Saraan
- * and i-Suri. kwsp.gov.my answers 403 to the sandbox (CR308-4), so each is `unopened`: the plain
- * lines that rest on them follow the research's reputable indirect sources (Bernama and The Star,
- * 31 Dec 2025 and 1 Jan 2026; MOF's press citation), and give no amount, rate, cap or age. The
- * research has no Malay address for them, so each English one is linked twice (an owner question:
- * the Malay pages' addresses). Checked again within three months, as KWSP's schemes changed in
- * January 2026.
+ * and i-Suri. kwsp.gov.my answers 403 to the sandbox (CR308-4); the owner opened each page, and its
+ * Malay page, on 20 Dec 2026 and the plain lines match them (i-Suri's eligibility is "women
+ * registered under eKasih", so its line says that). The lines give no amount, rate, cap or age.
+ * Checked again within three months, as KWSP's schemes changed in January 2026.
  */
 export const KWSP_I_SIMPAN = {
 	publisher: "KWSP",
 	publisherEn: "EPF",
 	title: { en: "i-Simpan", ms: "i-Simpan" },
-	unopened: true,
-	checkedOn: "2026-12-13",
+	checkedOn: "2026-12-20",
 	href: {
 		en: "https://www.kwsp.gov.my/en/member/savings/self-contribution",
-		ms: "https://www.kwsp.gov.my/en/member/savings/self-contribution",
+		ms: "https://www.kwsp.gov.my/ms/ahli/simpanan/caruman-pilihan-sendiri",
 	},
-	checkAgainBy: "2027-03-13",
+	checkAgainBy: "2027-03-20",
 } as const satisfies SavingsSource;
 
 /** KWSP's i-Topup page (`KWSP_I_SIMPAN` says what these four are). */
@@ -702,13 +698,12 @@ export const KWSP_I_TOPUP = {
 	publisher: "KWSP",
 	publisherEn: "EPF",
 	title: { en: "i-Topup", ms: "i-Topup" },
-	unopened: true,
-	checkedOn: "2026-12-13",
+	checkedOn: "2026-12-20",
 	href: {
 		en: "https://www.kwsp.gov.my/en/member/savings/voluntary-excess",
-		ms: "https://www.kwsp.gov.my/en/member/savings/voluntary-excess",
+		ms: "https://www.kwsp.gov.my/ms/ahli/simpanan/mencarum-lebih-kadar-berkanun",
 	},
-	checkAgainBy: "2027-03-13",
+	checkAgainBy: "2027-03-20",
 } as const satisfies SavingsSource;
 
 /** KWSP's i-Saraan page (`KWSP_I_SIMPAN` says what these four are). */
@@ -716,13 +711,12 @@ export const KWSP_I_SARAAN = {
 	publisher: "KWSP",
 	publisherEn: "EPF",
 	title: { en: "i-Saraan", ms: "i-Saraan" },
-	unopened: true,
-	checkedOn: "2026-12-13",
+	checkedOn: "2026-12-20",
 	href: {
 		en: "https://www.kwsp.gov.my/en/member/savings/i-saraan",
-		ms: "https://www.kwsp.gov.my/en/member/savings/i-saraan",
+		ms: "https://www.kwsp.gov.my/ms/ahli/simpanan/i-saraan",
 	},
-	checkAgainBy: "2027-03-13",
+	checkAgainBy: "2027-03-20",
 } as const satisfies SavingsSource;
 
 /** KWSP's i-Suri page (`KWSP_I_SIMPAN` says what these four are). */
@@ -730,11 +724,10 @@ export const KWSP_I_SURI = {
 	publisher: "KWSP",
 	publisherEn: "EPF",
 	title: { en: "i-Suri", ms: "i-Suri" },
-	unopened: true,
-	checkedOn: "2026-12-13",
+	checkedOn: "2026-12-20",
 	href: {
 		en: "https://www.kwsp.gov.my/en/member/savings/i-suri",
-		ms: "https://www.kwsp.gov.my/en/member/savings/i-suri",
+		ms: "https://www.kwsp.gov.my/ms/ahli/simpanan/i-suri",
 	},
-	checkAgainBy: "2027-03-13",
+	checkAgainBy: "2027-03-20",
 } as const satisfies SavingsSource;
