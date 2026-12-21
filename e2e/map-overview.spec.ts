@@ -822,7 +822,7 @@ const RELIEFS = [
 		relief: "donations",
 		amount: 100_000,
 		name: "",
-		donation: "approved",
+		donation: "approvedBody",
 	},
 ];
 /** Every relief type 2026 takes on the page, each half used: the most marks a tile can show. */
@@ -847,7 +847,7 @@ const EVERY_RELIEF = [
 
 for (const [prefix, room] of [
 	["", "2 of the 4 relief types you've added still have room."],
-	["/ms", "2 daripada 4 jenis pelepasan yang anda tambah masih ada ruang."],
+	["/ms", "2 daripada 4 jenis pelepasan yang anda tambah masih di bawah had."],
 ] as const)
 	test(`${prefix || "/en"}: #422 Tax relief this year gives Tax relief's own refund and reliefs counted, and how many relief types added still have room, naming none; it opens Tax relief`, async ({
 		page,

@@ -18,25 +18,24 @@ mapTaxCases({
 	link: "Lihat Pelepasan cukai",
 	salaryLink: "Lihat Gaji",
 	refund: (year) =>
-		`Anggaran bayaran balik semasa mengisi borang cukai bagi ${year}. Ini anggaran daripada apa yang disimpan.`,
+		`Anggaran bayaran balik semasa mengisi borang cukai bagi tahun ${year}, dikira daripada apa yang anda simpan.`,
 	reliefs: (amount) => `Pelepasan cukai yang dikira: ${amount}`,
 	room: {
-		twoOfFour: "2 daripada 4 jenis pelepasan yang anda tambah masih ada ruang.",
+		twoOfFour:
+			"2 daripada 4 jenis pelepasan yang anda tambah masih di bawah had.",
 		oneOfThree:
-			"1 daripada 3 jenis pelepasan yang anda tambah masih ada ruang.",
+			"1 daripada 3 jenis pelepasan yang anda tambah masih di bawah had.",
 		noneOfTwo: "Kesemua 2 jenis pelepasan yang anda tambah sudah mencapai had.",
-		allThree: "Kesemua 3 jenis pelepasan yang anda tambah masih ada ruang.",
-		oneWithRoom: "1 jenis pelepasan yang anda tambah masih ada ruang.",
+		allThree: "Kesemua 3 jenis pelepasan yang anda tambah masih di bawah had.",
+		oneWithRoom: "1 jenis pelepasan yang anda tambah masih di bawah hadnya.",
 		oneFull: "1 jenis pelepasan yang anda tambah sudah mencapai hadnya.",
 	},
 	marksTwoOfFour:
-		"4 jenis pelepasan ditambah: 2 masih ada ruang, 2 sudah mencapai had.",
+		"4 jenis pelepasan ditambah: 2 masih di bawah had, 2 sudah mencapai had.",
 	nothingAdded: (year) =>
-		`Belum ada pelepasan ditambah di Pelepasan cukai bagi ${year}.`,
+		`Belum ada pelepasan bagi tahun ${year} yang ditambah di Pelepasan cukai.`,
 	noSalary:
-		"Masukkan gaji dan umur untuk melihat anggaran bayaran balik cukai anda.",
-	notYet: (year) =>
-		`Pelepasan cukai bagi ${year} belum dikira: peraturannya dimasukkan ke Petawang setelah menjadi undang-undang.`,
+		"Masukkan gaji dan umur untuk melihat anggaran bayaran balik cukai.",
 	clear: "Kosongkan butiran yang disimpan",
 	save: "Simpan sebagai butiran saya",
 	reached: "Had dicapai",

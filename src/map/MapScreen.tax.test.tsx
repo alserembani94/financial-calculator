@@ -25,8 +25,6 @@ mapTaxCases({
 	marksTwoOfFour: "4 relief types added: 2 with room, 2 at the limit.",
 	nothingAdded: (year) => `No reliefs added on Tax relief for ${year} yet.`,
 	noSalary: "Add your salary and age to see your possible tax refund.",
-	notYet: (year) =>
-		`Tax relief for ${year} isn't worked out yet: its rules come to Petawang once they're law.`,
 	clear: "Clear saved details",
 	save: "Save as my details",
 	reached: "Limit reached",

@@ -143,26 +143,24 @@ export const RETIRE: Words<typeof en.RETIRE> = {
 // mengisi borang cukai" as Tax relief's result says them.
 export const TAX: Words<typeof en.TAX> = {
 	refund: (year) =>
-		`Anggaran bayaran balik semasa mengisi borang cukai bagi ${year}. Ini anggaran daripada apa yang disimpan.`,
+		`Anggaran bayaran balik semasa mengisi borang cukai bagi tahun ${year}, dikira daripada apa yang anda simpan.`,
 	reliefs: (sen) => `Pelepasan cukai yang dikira: ${formatRinggit(sen)}`,
 	room: (room, of) =>
 		of === 1
 			? room === 1
-				? "1 jenis pelepasan yang anda tambah masih ada ruang."
+				? "1 jenis pelepasan yang anda tambah masih di bawah hadnya."
 				: "1 jenis pelepasan yang anda tambah sudah mencapai hadnya."
 			: room === 0
 				? `Kesemua ${of} jenis pelepasan yang anda tambah sudah mencapai had.`
 				: room === of
-					? `Kesemua ${of} jenis pelepasan yang anda tambah masih ada ruang.`
-					: `${room} daripada ${of} jenis pelepasan yang anda tambah masih ada ruang.`,
+					? `Kesemua ${of} jenis pelepasan yang anda tambah masih di bawah had.`
+					: `${room} daripada ${of} jenis pelepasan yang anda tambah masih di bawah had.`,
 	marks: (room, of) =>
-		`${of} jenis pelepasan ditambah: ${room} masih ada ruang, ${of - room} sudah mencapai had.`,
+		`${of} jenis pelepasan ditambah: ${room} masih di bawah had, ${of - room} sudah mencapai had.`,
 	nothingAdded: (year) =>
-		`Belum ada pelepasan ditambah di Pelepasan cukai bagi ${year}.`,
+		`Belum ada pelepasan bagi tahun ${year} yang ditambah di Pelepasan cukai.`,
 	noSalary:
-		"Masukkan gaji dan umur untuk melihat anggaran bayaran balik cukai anda.",
-	notYet: (year) =>
-		`Pelepasan cukai bagi ${year} belum dikira: peraturannya dimasukkan ke Petawang setelah menjadi undang-\u2060undang.`,
+		"Masukkan gaji dan umur untuk melihat anggaran bayaran balik cukai.",
 };
 
 export const PROMPT: Words<typeof en.PROMPT> = {

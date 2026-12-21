@@ -263,9 +263,6 @@ export const TAX = {
 		`No reliefs added on Tax relief for ${year} yet.`,
 	/** No salary saved: the refund needs one. With reliefs added, their count still shows. */
 	noSalary: "Add your salary and age to see your possible tax refund.",
-	/** This calendar year's rules aren't in Petawang: they come once they're law (CLAUDE.md). */
-	notYet: (year: number) =>
-		`Tax relief for ${year} isn't worked out yet: its rules come to Petawang once they're law.`,
 } as const;
 
 /**

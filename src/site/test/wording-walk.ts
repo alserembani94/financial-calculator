@@ -617,7 +617,6 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	},
 	"overview.TAX.marks": { one: [1, 1], usual: [3, 4], none: [0, 2] },
 	"overview.TAX.nothingAdded": { usual: [2026] },
-	"overview.TAX.notYet": { usual: [2027] },
 	// #317: the Simulator's settings, result and chart.
 	"simulator.SETTINGS.retireHelp": { age: [30] },
 	"simulator.SETTINGS.raiseHelp": { wage: [294_000, 2025] },

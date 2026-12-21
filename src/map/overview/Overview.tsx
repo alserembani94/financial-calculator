@@ -61,7 +61,7 @@ import { usePageHref, useWords } from "#/site/page-language";
 import { SITE_WORDS } from "#/site/words";
 import { type SalaryShown, withRoom, yearFigures } from "#/tax/figures";
 import type { TaxRecord } from "#/tax/storage";
-import { isOffered } from "#/tax/year";
+import { openingYear } from "#/tax/year";
 import type { WhatYouOwn } from "#/what-you-own/calculate";
 import { EPF_HASH } from "#/what-you-own/epf";
 import { ownFigures } from "#/what-you-own/figures";
@@ -181,7 +181,7 @@ export function Overview({
 	const owe = useOweTile(own, hasCommitments);
 	const networth = useNetWorthTile(own, ownItems.length === 0);
 	const retireTile = useRetireTile(retire, ownItems, Number(month.slice(0, 4)));
-	const taxTile = useTaxTile(tax, lines, Number(month.slice(0, 4)));
+	const taxTile = useTaxTile(tax, lines, month);
 	const content: Record<TileId, TileContent> = {
 		left,
 		takehome,
@@ -888,13 +888,14 @@ function useRetireTile(
 
 /**
  * Tax relief this year (#422, stories 36 to 38; decision #401): the Tax relief page's own figures
- * for this calendar year (`yearFigures`, the function the page calls), so the two give one figure:
+ * for the year the page opens on (`openingYear`: the year being filed for from January to April,
+ * else the latest year whose rules are law), from `yearFigures`, the function the page calls, so
+ * the two give one figure:
  * the possible refund (the result card's), the reliefs counted (its working's "Less tax reliefs")
  * and how many of the relief types added still have room, as Limits used shows them (`withRoom`).
  * No relief's name, no product or scheme, no amount left to spend: those stay on the page. The
  * marks (ReliefMarks, one a relief type added, filled at its limit) from tile-sm (16rem), as the
  * other pictures. The tile opens Tax relief.
- * - This year's rules not in Petawang (not law yet): says so, as a prompt to Tax relief.
  * - No salary, nothing added: the prompt to add it, leading to Salary.
  * - No salary, reliefs added: their count, and that the refund needs the salary.
  * - A salary, nothing added: the refund from Salary's own reliefs, and "No reliefs added" (#406, 3).
@@ -902,32 +903,35 @@ function useRetireTile(
 function useTaxTile(
 	{ salary, record, lineRecord }: TaxInput,
 	lines: readonly Line[],
-	year: number,
+	month: string,
 ): TileContent {
 	const { SEE, TAX } = useWords(OVERVIEW_WORDS);
 	const href = usePageHref();
 	const to = href("/tax-relief");
-	if (!isOffered(year))
-		return {
-			variant: "prompt",
-			href: to,
-			see: SEE.taxRelief,
-			line: <p data-note="not-yet">{TAX.notYet(year)}</p>,
-		};
-	// This calendar year: never an earlier one, so a line's figure is the year's so far.
-	const { figures, limits } = yearFigures({
+	// The year Tax relief opens on this month (CR422-1): in the filing season (January to April) the
+	// year being filed for, else the latest year whose rules are law, so the tile and the page give
+	// one figure, and a new year whose rules aren't in Petawang yet never empties the tile.
+	const calendar = Number(month.slice(0, 4));
+	const { year } = openingYear(
+		new Date(calendar, Number(month.slice(5, 7)) - 1, 1),
+	);
+	const { figures, limits: all } = yearFigures({
 		year,
 		record,
 		lineRecord,
 		lines,
 		salary,
-		earlier: false,
+		// As the page: an earlier year's line figures are the whole year's.
+		earlier: year < calendar,
 	});
+	// A disabled spouse's yes where spouse relief doesn't apply counts nothing (Limits used: "Not
+	// counted"): neither room nor a limit reached, so it isn't one of the types counted (CR422-2).
+	const limits = all.filter((limit) => !limit.notApplied);
 	const room = withRoom(limits).length;
 	const count =
-		limits.length === 0 ? (
+		all.length === 0 ? (
 			<p data-note="nothing-added">{TAX.nothingAdded(year)}</p>
-		) : (
+		) : limits.length === 0 ? null : (
 			<p data-figure="room" data-room={room} data-of={limits.length}>
 				{TAX.room(room, limits.length)}
 			</p>
@@ -943,7 +947,7 @@ function useTaxTile(
 			</div>
 		) : undefined;
 	if (figures === null)
-		return limits.length === 0
+		return all.length === 0
 			? {
 					variant: "prompt",
 					href: href("/salary"),

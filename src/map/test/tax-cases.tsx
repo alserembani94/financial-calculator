@@ -7,7 +7,14 @@
 // room (its Limits used rows with a bar and no "Limit reached").
 
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import {
+	act,
+	cleanup,
+	render,
+	screen,
+	waitFor,
+	within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
@@ -51,7 +58,6 @@ export interface MapTaxWords {
 	marksTwoOfFour: string;
 	nothingAdded: (year: number) => string;
 	noSalary: string;
-	notYet: (year: number) => string;
 	/** "Clear saved details". */
 	clear: string;
 	/** The prefill band's Save. */
@@ -132,7 +138,7 @@ const ENTRIES = [
 		relief: "donations",
 		amount: 100_000,
 		name: "",
-		donation: "approved",
+		donation: "approvedBody",
 	},
 ];
 
@@ -387,14 +393,107 @@ export function mapTaxCases(W: MapTaxWords) {
 			expect(marks()).toEqual(["filled", "filled", "hollow", "hollow"]);
 		});
 
-		it("this calendar year's rules not in Petawang yet (not law): says so, and points to Tax relief", async () => {
-			clock("2027-02-01");
+		it("the year Tax relief opens on (CR422-1): in the filing season the year filed for, and after it the latest year in Petawang, never empty while a new year's rules aren't law", async () => {
 			salary();
-			saveTax({ years: { 2026: { entries: ENTRIES } } });
+			saveTax({
+				years: {
+					2025: { entries: [ENTRIES[0]] },
+					2026: { entries: ENTRIES },
+				},
+			});
+			// February 2026: Tax relief opens on 2025, the year being filed for.
+			clock("2026-02-10");
+			const filing = await page();
+			expect(filing.rows).toBe(1);
 			await visit(path);
-			expect(variant()).toBe("prompt");
-			expect(read(tile())).toBe(`${W.heading} ${W.notYet(2027)} ${W.link} →`);
-			expect(tile().querySelector("[data-figure]")).toBeNull();
+			expect(sen("refund")).toBe(filing.refund);
+			expect(sen("reliefs")).toBe(filing.reliefs);
+			expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
+				W.refund(2025),
+			);
+			expect(marks()).toEqual(["filled"]);
+			cleanup();
+			// February 2027 and June 2027, 2027's rules not in Petawang: 2026, as the page opens.
+			for (const day of ["2027-02-01", "2027-06-01"]) {
+				clock(day);
+				const later = await page();
+				expect(later).toMatchObject({ rows: 4, room: 2 });
+				await visit(path);
+				expect(variant()).toBe("plain");
+				expect(sen("refund")).toBe(later.refund);
+				expect(sen("reliefs")).toBe(later.reliefs);
+				expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
+					W.refund(2026),
+				);
+				cleanup();
+			}
+			// An earlier year, as the page reads it: a first home's interest isn't estimated from today's
+			// loan for 2026 once it's 2027, so the tile's reliefs and rows stay the page's.
+			clock("2027-02-01");
+			commitments([
+				line({
+					id: 1,
+					kind: "house",
+					amount: 200_000,
+					owed: 40_000_000,
+					monthsLeft: 300,
+					contract: "islamic",
+				}),
+			]);
+			saveTax({
+				lines: [
+					{
+						line: 1,
+						kind: "house",
+						countsAs: "firstHomeLoanInterest",
+						price: "low",
+					},
+				],
+				years: { 2026: { entries: ENTRIES } },
+			});
+			const earlier = await page();
+			await visit(path);
+			expect(sen("reliefs")).toBe(earlier.reliefs);
+			expect(sen("refund")).toBe(earlier.refund);
+			expect(
+				tile().querySelector('[data-figure="room"]')?.getAttribute("data-of"),
+			).toBe(String(earlier.rows));
+		});
+
+		it("a disabled spouse's yes that doesn't apply to the status saved counts nothing: not one of the types counted, never 'at its limit' (CR422-2)", async () => {
+			salary();
+			saveTax({
+				years: {
+					2026: {
+						entries: [
+							{ id: 1, relief: "disabledSpouse", amount: 600_000, name: "" },
+						],
+					},
+				},
+			});
+			const alone = await page();
+			expect(alone.rows).toBe(1);
+			await visit(path);
+			expect(sen("refund")).toBe(alone.refund);
+			expect(tile().querySelector('[data-figure="room"]')).toBeNull();
+			expect(tile().querySelector('[data-note="nothing-added"]')).toBeNull();
+			expect(marks()).toEqual([]);
+			cleanup();
+			saveTax({
+				years: {
+					2026: {
+						entries: [
+							...ENTRIES,
+							{ id: 6, relief: "disabledSpouse", amount: 600_000, name: "" },
+						],
+					},
+				},
+			});
+			await visit(path);
+			const room = tile().querySelector('[data-figure="room"]');
+			expect(room?.getAttribute("data-room")).toBe("2");
+			expect(room?.getAttribute("data-of")).toBe("4");
+			expect(marks()).toEqual(["filled", "filled", "hollow", "hollow"]);
 		});
 
 		it("follows another tab: reliefs added on Tax relief there show here", async () => {
