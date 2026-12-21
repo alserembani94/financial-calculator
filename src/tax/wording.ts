@@ -5,6 +5,7 @@
 // only turn them into the lines people read. Every string is whole, for translation, with its
 // Malay twin in ./wording.ms.ts.
 
+import { PCB_MINIMUM } from "#/breakdown";
 import { AMOUNT_MAX } from "#/commitments";
 import { formatRinggit, type Sen } from "#/design-system";
 import { NAME_MAX } from "#/site/device-list";
@@ -42,7 +43,8 @@ export const RESULT = {
 	about: "About",
 	pcbYear: "PCB for the year",
 	/**
-	 * How PCB for the year is worked out: Salary's a month × 12; with TP1 Yes, a month with the
+	 * How PCB for the year is worked out: Salary's a month, the year the 12 deductions LHDN's method
+	 * makes (CR443-2, draft); with TP1 Yes, a month with the
 	 * reliefs on Form TP1; with a relief PCB counts without TP1 (a disabled person's), a month with
 	 * it, so not Salary's figure (CR329-3); with zakat the employer takes off PCB, less it a month
 	 * (#329, draft but the first). From a prefilled link's salary, it says so (PM332-4, draft).
@@ -59,15 +61,26 @@ export const RESULT = {
 			how.payrollZakat === null
 				? ""
 				: `, less ${formatRinggit(how.payrollZakat)} of zakat your employer takes`;
+		// Draft (CR443-2, PM443-4): the year is the 12 real deductions (`pcbMonths`), not the
+		// month × 12. Nothing to say about months at RM 0; under the RM 10 minimum, LHDN deducts
+		// nothing in a month, so the months after take more (pcb.md §3.11).
+		const months =
+			pcb === 0
+				? ""
+				: `; the year is the 12 deductions LHDN's method makes, each rounded up to 5 sen${
+						pcb < PCB_MINIMUM
+							? `, with nothing deducted in a month when PCB would be under ${formatRinggit(PCB_MINIMUM)}, so later months take it`
+							: ""
+					}`;
 		return how.from === "tp1"
-			? `${formatRinggit(pcb)} a month with the reliefs on your Form TP1${zakat}, × 12`
+			? `${formatRinggit(pcb)} a month with the reliefs on your Form TP1${zakat}${months}`
 			: how.from === "withoutTp1"
-				? `${formatRinggit(pcb)} a month with the reliefs PCB counts without Form TP1${zakat}, × 12`
+				? `${formatRinggit(pcb)} a month with the reliefs PCB counts without Form TP1${zakat}${months}`
 				: how.payrollZakat !== null
-					? `${formatRinggit(pcb)} a month${zakat}, × 12`
+					? `${formatRinggit(pcb)} a month${zakat}${months}`
 					: how.link
-						? `From the link's salary: ${formatRinggit(pcb)} a month × 12`
-						: `From Salary: ${formatRinggit(pcb)} a month × 12`;
+						? `From the link's salary: ${formatRinggit(pcb)} a month${months}`
+						: `From Salary: ${formatRinggit(pcb)} a month${months}`;
 	},
 	taxAfter: "Tax after reliefs",
 	taxAfterNote: "After your reliefs, donations and rebates",
@@ -85,8 +98,9 @@ export const RESULT = {
 	 */
 	disabledInPcb:
 		"PCB here counts the disabled person's relief, as payroll does once your employer knows. If your employer doesn't, your payslip's PCB is higher, and more could come back when you file.",
+	/** Draft (PM443-2): the year's PCB here already uses LHDN's month-by-month method. */
 	payslipGap:
-		"Your payslip's PCB uses LHDN's month-by-month method and rounding, so the year's real PCB can differ a little.",
+		"A payslip's PCB can still differ a little from Petawang's, for example in how EPF relief is spread over the year.",
 	none: "No refund from what's entered here.",
 	/** Under the figure whenever TP1 is Yes, whatever the figure (copy §3). */
 	tp1Yes:
@@ -99,7 +113,9 @@ export const RESULT = {
 		`Tax after reliefs includes the ${formatRinggit(rebate)} spouse rebate, which alimony earns when chargeable income is ${formatRinggit(threshold)} or less. PCB doesn't count it, so it can come back when you file.`,
 	mayOwe:
 		"You could still owe tax when you file, for reasons Petawang doesn't know about, such as a bonus, allowances, rent you receive, or PCB taken too low.",
-	takeHome: "Salary's take-home doesn't change: it matches your payslip.",
+	/** Draft (PM443-1): Salary shows an average month; a payslip's PCB moves by month (pcb.md §3.11). */
+	takeHome:
+		"Salary's take-home doesn't change. It's an average month: with LHDN's month-by-month method, a payslip's PCB, and so its take-home, can differ from month to month.",
 	rules: (year: number) => `Uses ${year} rules, from your saved salary.`,
 	/** While a prefilled link's salary shows (PM332-1; draft, as Commitments' rules line). */
 	rulesFromLink: (year: number) =>

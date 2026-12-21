@@ -24,11 +24,13 @@ import {
 	type Year,
 } from "#/breakdown";
 import { CONFIG } from "#/breakdown/data";
-import { divHalfUp, rm } from "#/breakdown/money";
+import { rm } from "#/breakdown/money";
 import {
 	annualTax,
 	CATEGORY,
 	type MaritalStatus,
+	pcbMonths,
+	pcbPayable,
 	reliefs,
 	taxRow,
 } from "#/breakdown/rules";
@@ -553,7 +555,10 @@ export interface TaxYear {
 	 * employer knows, TP1 or not (it has no TP1 item), so the result says so either way.
 	 */
 	disabledInPcb: boolean;
-	/** PCB for the year: `pcb`, less zakat taken through payroll, never below 0, × 12. */
+	/**
+	 * PCB for the year: the 12 months LHDN's method deducts on `pcb`'s tax, each less that month's
+	 * zakat taken through payroll, never below 0 (`pcbMonths`).
+	 */
 	pcbYear: Sen;
 	/** The year's tax with every relief, donation and rebate counted, never below 0. */
 	taxAfter: Sen;
@@ -603,13 +608,13 @@ export function taxAtRates(year: Year, P: Sen): Sen {
  * and EIS relief.
  *
  * - Donations come off the income before reliefs (`donationsIn`), through the same `extraRelief`.
- * - TP1 Yes (#297.4): PCB a month is worked out as Salary works it (`annualTax()` ÷ 12, halves up)
+ * - TP1 Yes (#297.4): PCB a month is worked out as Salary works it (`pcbPayable(annualTax())`)
  *   with every relief TP1 can carry (all but donations) and SOCSO and EIS, so a refund comes only
  *   from donations and zakat paid outside payroll. A relief PCB counts without TP1
  *   (`inPcbWithoutTp1`) is in PCB either way.
  * - Zakat is a rebate, counted once. Taken off PCB by the employer (through payroll, or declared
  *   on Form TP1, CR329-1), each month's PCB is lower by that month's zakat, never below 0, as
- *   payroll does, and the tax after reliefs is lower by the year's zakat, so it adds nothing to the
+ *   payroll does (`pcbMonths`), and the tax after reliefs is lower by the year's zakat, so it adds nothing to the
  *   refund. Paid by the person, the tax after reliefs is lower by the same year's zakat. Not yet
  *   answered, it counts nothing: never overstate the refund.
  */
@@ -651,10 +656,9 @@ export function workOut(
 			0,
 		) + (all ? socsoEis : 0);
 	const pcbRelief = inPcb(tp1);
-	const pcb =
-		pcbRelief === 0
-			? from.pcb
-			: divHalfUp(annualTax({ ...input, extraRelief: pcbRelief }), 12);
+	// The year's tax PCB is worked out on: Salary's own when nothing more counts in PCB.
+	const pcbTax = annualTax({ ...input, extraRelief: pcbRelief });
+	const pcb = pcbRelief === 0 ? from.pcb : pcbPayable(pcbTax);
 	const pcbFrom = tp1 ? "tp1" : pcbRelief === 0 ? "salary" : "withoutTp1";
 	const disabledInPcb = limits.some(
 		(l) =>
@@ -666,10 +670,13 @@ export function workOut(
 	const payroll = zakat !== null && paid === "payroll";
 	const zakatInPcb = payroll ? zakat.year : 0;
 	const zakatRebate = zakat !== null && paid !== null ? zakat.year : 0;
-	// Through payroll, each month's PCB is lower by that month's zakat, never below 0.
-	const pcbYear = payroll
-		? zakat.byMonth.reduce((total, z) => total + Math.max(0, pcb - z), 0)
-		: pcb * 12;
+	// The 12 deductions as LHDN's method takes them, each month evening out what's been deducted
+	// (`pcbMonths`), so rounding never adds to the refund (CR443-2). Through payroll, each month's
+	// PCB is lower by that month's zakat, never below 0, before the round-up to 5 sen.
+	const pcbYear = pcbMonths(pcbTax, payroll ? zakat.byMonth : undefined).reduce(
+		(total, month) => total + month,
+		0,
+	);
 
 	const allReliefs = reliefs({ ...input, extraRelief: socsoEis + added });
 	const salaryYear = salary * 12;

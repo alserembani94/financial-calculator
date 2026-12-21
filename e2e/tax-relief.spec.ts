@@ -723,7 +723,7 @@ for (const path of PATHS)
 		await choose(page, A.tp1, A.yes);
 		await expect(page.locator('[data-figure="refund"]')).toHaveAttribute(
 			"data-sen",
-			"10998",
+			"11000",
 		);
 		await expect(page.getByText(A.tp1Yes)).toBeVisible();
 
@@ -758,7 +758,7 @@ for (const path of PATHS)
 		).toBeChecked();
 		await expect(page.locator('[data-figure="refund"]')).toHaveAttribute(
 			"data-sen",
-			String(212_148 - (201_150 - 130_200)),
+			String(212_150 - (201_150 - 130_200)),
 		);
 		const kept = (await stored(page)).years["2026"];
 		expect(kept.tp1).toBe("yes");
@@ -792,11 +792,12 @@ for (const path of PATHS)
 		);
 		expect(await sen(page, "refund")).toBe("3850");
 		// Zakat put on Form TP1 is this same answer (CR329-1): with TP1 Yes, PCB already takes both
-		// the reliefs and the zakat, so nothing comes back.
+		// the reliefs and the zakat, so nothing comes back: RM204.29 − RM108.50, up to RM95.80 a
+		// month, and the 12 months even out to RM2,451.50 less RM1,302 (CR443-2).
 		await choose(page, A.tp1, A.yes);
 		await expect(page.locator('[data-figure="pcb-year"]')).toHaveAttribute(
 			"data-sen",
-			String((20_429 - 10_850) * 12),
+			String(245_150 - 130_200),
 		);
 		expect(await sen(page, "refund")).toBe("0");
 	});
@@ -2055,8 +2056,9 @@ for (const path of PATHS)
 		// RM55,150.00 chargeable: RM1,500 + 11% of RM5,150.00 = RM2,066.50, so RM423.50 back.
 		await refundIs("42350");
 
-		// TP1 Yes, by keyboard: PCB counts every relief, RM2,066.50 ÷ 12 = RM172.21 a month, so
-		// only the 2 sen of rounding is left.
+		// TP1 Yes, by keyboard: PCB counts every relief, RM2,066.50 ÷ 12 = RM172.20 a month once
+		// cut to the sen and rounded to 5 sen (#443), and the 12 months come to RM2,066.50
+		// (CR443-2), so nothing comes back.
 		const tp1Yes = page
 			.getByRole("radiogroup", { name: A.tp1 })
 			.getByRole("radio", { name: A.yes, exact: true });
@@ -2064,7 +2066,7 @@ for (const path of PATHS)
 		await page.keyboard.press("Space");
 		await expect(tp1Yes).toBeChecked();
 		await expect(page.getByText(A.tp1Yes)).toBeVisible();
-		await refundIs("2");
+		await refundIs("0");
 
 		// The year by keyboard: 2025 has nothing of 2026's own, but the line's answer is the line's.
 		const years = page.getByRole("radiogroup", { name: WORDS[path].year });
@@ -2085,12 +2087,12 @@ for (const path of PATHS)
 			`${P.sports} RM 500.00`,
 		]);
 		await expect(tp1Yes).toBeChecked();
-		await refundIs("2");
+		await refundIs("0");
 
 		// Kept on reload, on the default year.
 		await page.reload();
 		await expect(tp1Yes).toBeChecked();
-		await refundIs("2");
+		await refundIs("0");
 		const saved = await stored(page);
 		expect(saved.lines).toEqual([
 			{ line: 1, kind: "insurance", countsAs: "lifeInsurance" },
@@ -2115,7 +2117,7 @@ for (const path of PATHS)
 		await expect(
 			page.locator('[data-list="checked"] [data-line="1"]'),
 		).toHaveCount(1);
-		await refundIs("2");
+		await refundIs("0");
 		expect(offsite).toEqual([]);
 	});
 
