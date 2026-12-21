@@ -214,12 +214,9 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 	useEffect(() => {
 		const onStorage = (event: StorageEvent) => {
 			setOthersKept(otherPagesKept());
-			// Tax relief's record, or the Commitments list its answers are matched against (#422).
-			if (
-				event.key === null ||
-				event.key === taxStorageKey ||
-				event.key === commitmentsStorageKey
-			)
+			// Tax relief's record (#422). Its answers about lines count only while they name a line
+			// shown (`askedLines`), so a Commitments change needs no new read.
+			if (event.key === null || event.key === taxStorageKey)
 				setTaxRecord(openRecord(loadCommitments()).record);
 			if (
 				!fromLink &&

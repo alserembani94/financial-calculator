@@ -7,13 +7,15 @@
 // room (its Limits used rows with a bar and no "Limit reached").
 
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import type { Line } from "#/commitments";
 import { commitmentsStorageKey } from "#/commitments/storage";
 import { dropUnsaved, editUnsavedTax } from "#/prefill/unsaved";
 import { getRouter } from "#/router";
+import { clearSaved } from "#/salary/shared/test/clear-saved";
 import { clear, salaryStorageKey } from "#/salary/storage";
 import { taxStorageKey } from "#/tax/storage";
 
@@ -50,6 +52,8 @@ export interface MapTaxWords {
 	nothingAdded: (year: number) => string;
 	noSalary: string;
 	notYet: (year: number) => string;
+	/** "Clear saved details". */
+	clear: string;
 	/** The prefill band's Save. */
 	save: string;
 	/** The Tax relief page's "Limit reached". */
@@ -407,9 +411,47 @@ export function mapTaxCases(W: MapTaxWords) {
 				W.room.twoOfFour,
 			);
 			const shown = sen("refund");
+			// The browser's own tools clearing all of storage: a storage event with no key.
+			await act(async () => {
+				localStorage.removeItem(taxStorageKey);
+				window.dispatchEvent(new StorageEvent("storage", { key: null }));
+			});
+			expect(
+				tile().querySelector('[data-note="nothing-added"]'),
+			).not.toBeNull();
 			unmount();
+			saveTax({ years: { 2026: { entries: ENTRIES } } });
 			const expected = await page();
 			expect(shown).toBe(expected.refund);
+		});
+
+		it("after Clear saved details, another tab's salary brings the grid back with nothing added: the cleared reliefs don't come back", async () => {
+			salary();
+			saveTax({ years: { 2026: { entries: ENTRIES } } });
+			await visit(path);
+			expect(tile().querySelector('[data-figure="room"]')).not.toBeNull();
+			await clearSaved(userEvent.setup(), W.clear);
+			await waitFor(() =>
+				expect(document.querySelector('[data-tile="tax"]')).toBeNull(),
+			);
+			fromOtherTab(
+				salaryStorageKey,
+				localStorage.getItem(salaryStorageKey) ??
+					JSON.stringify({
+						salary: 500_000,
+						age: 30,
+						status: "single",
+						children: 0,
+						skbbk: true,
+						zakat: false,
+						wifeDeduction: false,
+						savedOn: "2026-12-01",
+					}),
+			);
+			expect(
+				tile().querySelector('[data-note="nothing-added"]'),
+			).not.toBeNull();
+			expect(tile().querySelector('[data-figure="room"]')).toBeNull();
 		});
 
 		it("a link's lines with this tab's answers about them (#332): counted as Tax relief counts them, and still once saved", async () => {

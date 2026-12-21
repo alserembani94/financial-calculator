@@ -27,6 +27,7 @@ mapTaxCases({
 	noSalary: "Add your salary and age to see your possible tax refund.",
 	notYet: (year) =>
 		`Tax relief for ${year} isn't worked out yet: its rules come to Petawang once they're law.`,
+	clear: "Clear saved details",
 	save: "Save as my details",
 	reached: "Limit reached",
 	never:

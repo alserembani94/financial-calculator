@@ -37,6 +37,7 @@ mapTaxCases({
 		"Masukkan gaji dan umur untuk melihat anggaran bayaran balik cukai anda.",
 	notYet: (year) =>
 		`Pelepasan cukai bagi ${year} belum dikira: peraturannya dimasukkan ke Petawang setelah menjadi undang-undang.`,
+	clear: "Kosongkan butiran yang disimpan",
 	save: "Simpan sebagai butiran saya",
 	reached: "Had dicapai",
 	never:
