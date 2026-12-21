@@ -264,11 +264,16 @@ export const LIST: Words<typeof en.LIST> = {
 };
 
 export const EPF: Words<typeof en.EPF> = {
+	dividends: {
+		label: "Dividen untuk",
+		conventional: "Simpanan Konvensional",
+		syariah: "Simpanan Shariah",
+	},
 	intro:
-		"Seperti dalam aplikasi KWSP anda. Akaun Persaraan ialah angka yang sama di Peta anda.",
+		"Seperti dalam aplikasi KWSP anda. Peta anda mengunjurkan baki Akaun Persaraan ini hingga umur 60.",
 	// Draf (§19).
 	intro55:
-		"Seperti dalam aplikasi KWSP anda. Jumlah Akaun 55 dan Akaun Emas ialah angka yang sama di Peta anda.",
+		"Seperti dalam aplikasi KWSP anda. Peta anda mengunjurkan jumlah baki Akaun 55 dan Akaun Emas ini hingga umur 60.",
 	persaraan: "Akaun Persaraan",
 	sejahtera: "Akaun Sejahtera",
 	fleksibel: "Akaun Fleksibel",

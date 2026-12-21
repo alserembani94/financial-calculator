@@ -4,7 +4,7 @@
 // show at all. A caller that typed its own words, or a component that kept a default, fails here.
 
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { stubResizableWidth } from "#/design-system/test/width";
@@ -224,20 +224,20 @@ describe("the design system's words come from the site's wording", () => {
 		expectNoEnglishDefaults();
 	});
 
-	it("/map with saved details: the source lines", async () => {
-		saved();
+	// Your map's EPF tile (#421) names its source in its own words, as text: a tile holds one link,
+	// its title's. The Simulator keeps the linked source lines the chart and field had here.
+	it("/map with saved details and EPF: no design-system words of its own", async () => {
+		saved({
+			savingsNow: {
+				amount: 4_500_000,
+				band: "under-55",
+				enteredOn: "2026-06-01",
+			},
+		});
 		await visit("/map");
-		const user = userEvent.setup();
-		await user.type(
-			screen.getByRole("textbox", { name: "Akaun Persaraan now" }),
-			"45000",
+		await waitFor(() =>
+			expect(document.querySelector('[data-figure="retire"]')).not.toBeNull(),
 		);
-		await screen.findByRole("region", { name: "EPF retirement savings at 60" });
-		await user.click(
-			screen.getByRole("button", { name: "How this is worked out" }),
-		);
-		// The measure's own line, and the three under "How this is worked out".
-		expectSourceLines(4);
 		expectNoEnglishDefaults();
 	});
 });

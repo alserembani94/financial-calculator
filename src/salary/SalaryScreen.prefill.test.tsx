@@ -554,9 +554,17 @@ describe("Every page shows the same unsaved details (QA182-2)", () => {
 		expect(band()).not.toBeNull();
 		await again("/map");
 		expect(band()).not.toBeNull();
-		expect(norm((screen.getByRole("textbox") as HTMLInputElement).value)).toBe(
-			"RM 120,000.00",
-		);
+		// The link's details and EPF figure (age 40, RM 120,000.00), not the saved age 50: Your
+		// map's EPF retirement savings tile projects from them (#421, in place of the field).
+		expect(
+			norm(
+				document
+					.querySelector(
+						'[data-tile="retire"] [data-picture="curve"] [role="img"]',
+					)
+					?.getAttribute("aria-label") ?? "",
+			),
+		).toMatch(/^Your EPF retirement savings from RM 120,000 now, at 40, /);
 		await again("/epf");
 		expect(
 			within(screen.getByRole("banner")).getByRole("link", {

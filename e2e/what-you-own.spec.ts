@@ -89,15 +89,10 @@ const WORDS = {
 			"That's RM 108,000.00 a year. EPF's limit for voluntary contributions such as i\u2060-\u2060Simpan is RM 100,000.00 a year.",
 		accounts:
 			"Persaraan RM 45,000.00 · Sejahtera RM 9,000.00 · Fleksibel RM 0.00",
-		accountsAfterMap:
-			"Persaraan RM 50,000.00 · Sejahtera RM 9,000.00 · Fleksibel RM 0.00",
 		voluntary: "Adding RM 500.00 a month through i\u2060-\u2060Simpan",
 		moved:
 			"At 55 KWSP moved your three accounts into Akaun 55. Update these from i\u2060-\u2060Akaun.",
 		map: "/map",
-		mapField: "Akaun Persaraan now",
-		alsoShown: "Also shown on What you own, with your other EPF accounts.",
-		editOnOwn: "Edit on What you own",
 		noteButton: "What is this?",
 		noteName: (kind: string) => `What is this? ${kind}`,
 		guidesHref: "/savings-and-investments",
@@ -160,16 +155,10 @@ const WORDS = {
 			"Ini bersamaan RM 108,000.00 setahun. Had KWSP bagi caruman sukarela seperti i\u2060-\u2060Simpan ialah RM 100,000.00 setahun.",
 		accounts:
 			"Persaraan RM 45,000.00 · Sejahtera RM 9,000.00 · Fleksibel RM 0.00",
-		accountsAfterMap:
-			"Persaraan RM 50,000.00 · Sejahtera RM 9,000.00 · Fleksibel RM 0.00",
 		voluntary: "Menambah RM 500.00 sebulan melalui i\u2060-\u2060Simpan",
 		moved:
 			"Pada umur 55, KWSP telah memindahkan simpanan ketiga-\u2060tiga akaun anda ke Akaun 55. Kemas kini angka ini berdasarkan i\u2060-\u2060Akaun.",
 		map: "/ms/map",
-		mapField: "Baki Akaun Persaraan sekarang",
-		alsoShown:
-			"Juga dipaparkan di Harta anda, bersama akaun KWSP anda yang lain.",
-		editOnOwn: "Ubah di Harta anda",
 		noteButton: "Apa ini?",
 		noteName: (kind: string) => `Apa ini? ${kind}`,
 		guidesHref: "/ms/savings-and-investments",
@@ -1187,39 +1176,22 @@ for (const lang of LANGS)
 			).toHaveCount(1);
 			await page.keyboard.press("Escape");
 			await expect(page.getByRole("dialog")).toHaveCount(0);
-			// Your map shows Akaun Persaraan, and says where the rest is.
+			// Your map's EPF tile starts from Akaun Persaraan (#421): one figure on both pages, and
+			// Your map no longer changes it.
 			await page.goto(W.map);
-			const field = page.getByRole("textbox", { name: W.mapField });
-			await expect(field).toHaveValue("RM\u00a045,000.00");
-			await expect(page.getByText(W.alsoShown)).toBeVisible();
-			await field.fill("50000");
-			// Kept once it settles: What you own's Akaun Persaraan, the other accounts as they were.
-			await expect
-				.poll(async () => (await stored(page))?.items?.[0]?.epf?.persaraan)
-				.toBe(5_000_000);
-			await page.goto(W.path);
-			await page.getByRole("heading", { level: 1 }).waitFor();
-			expect(await rowsBefore316(page, W.list)).toEqual([
-				plain(
-					`${W.epf} ${W.accountsAfterMap} ${W.voluntary} ${W.asAt} RM 59,000.00 ${W.edit("").trim()}`,
-				),
-			]);
-			// From 55: Your map shows the figure, and its link opens EPF's form on What you own.
+			const tile = page.locator('[data-tile="retire"] [data-figure="retire"]');
+			await expect(tile).toHaveAttribute("data-now", "4500000");
+			// From 55: the tile starts from Akaun 55, all three accounts as KWSP moved them, and EPF's
+			// form on What you own says so.
 			await ageTo(page, 56);
 			await page.goto(W.map);
-			await expect(page.getByRole("textbox", { name: W.mapField })).toHaveCount(
-				0,
-			);
-			await expect(page.locator('[data-figure="epf-now"]')).toHaveText(
-				"RM\u00a059,000.00",
-			);
-			await page.getByRole("link", { name: W.editOnOwn }).click();
-			await expect(page).toHaveURL(new RegExp(`${W.path}$`));
+			await expect(tile).toHaveAttribute("data-now", "5400000");
+			await page.goto(`${W.path}#edit-epf`);
 			const epf = page.getByRole("dialog");
 			await expect(epf).toHaveAccessibleName(W.epf);
 			await expect(epf.getByText(W.moved)).toBeVisible();
 			await expect(epf.getByRole("textbox", { name: W.akaun55 })).toHaveValue(
-				"RM\u00a059,000.00",
+				"RM\u00a054,000.00",
 			);
 			await epf.getByRole("button", { name: W.cancel }).click();
 			await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -1228,7 +1200,7 @@ for (const lang of LANGS)
 			expect(offsite).toEqual([]);
 		});
 
-test("two tabs: EPF saved on What you own shows at once on Your map in the other, and Your map's figure on What you own (#311)", async ({
+test("two tabs: EPF saved on What you own shows at once on Your map's EPF tile in the other (#311, #421)", async ({
 	context,
 }) => {
 	const W = WORDS.en;
@@ -1246,15 +1218,16 @@ test("two tabs: EPF saved on What you own shows at once on Your map in the other
 	await form.getByRole("textbox", { name: W.fleksibel }).fill("1000");
 	await form.getByRole("button", { name: W.save }).click();
 	await expect(own.getByRole("dialog")).toHaveCount(0);
-	const field = map.getByRole("textbox", { name: W.mapField });
-	await expect(field).toHaveValue("RM\u00a045,000.00");
-	await expect(map.getByText(W.alsoShown)).toBeVisible();
-	await field.fill("47000");
-	await expect
-		.poll(async () => (await rows(own, W.list))[0])
-		.toContain(
-			"Persaraan RM 47,000.00 · Sejahtera RM 0.00 · Fleksibel RM 1,000.00",
-		);
+	const tile = map.locator('[data-tile="retire"] [data-figure="retire"]');
+	await expect(tile).toHaveAttribute("data-now", "4500000");
+	// The tile's figure is What you own's Akaun Persaraan as it changes there.
+	await own.getByRole("button", { name: W.epfEdit }).click();
+	await own
+		.getByRole("dialog")
+		.getByRole("textbox", { name: W.persaraan })
+		.fill("47000");
+	await own.getByRole("dialog").getByRole("button", { name: W.save }).click();
+	await expect(tile).toHaveAttribute("data-now", "4700000");
 });
 
 // #312: net worth, the split by when money can be used and what's owed from Commitments.

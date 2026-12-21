@@ -207,7 +207,7 @@ Each choice: name · line, then its "What is this?" note.
 
 | Where | English | Malay |
 |---|---|---|
-| EPF intro | As your KWSP app shows them. Akaun Persaraan is the same figure as on Your map. | Seperti dalam aplikasi KWSP anda. Akaun Persaraan ialah angka yang sama di Peta anda. |
+| EPF intro (superseded by #421, CR421-3: Your map no longer shows Akaun Persaraan now) | ~~As your KWSP app shows them. Akaun Persaraan is the same figure as on Your map.~~ As your KWSP app shows them. Your map projects Akaun Persaraan to 60 from this figure. | ~~Seperti dalam aplikasi KWSP anda. Akaun Persaraan ialah angka yang sama di Peta anda.~~ Seperti dalam aplikasi KWSP anda. Peta anda mengunjurkan baki Akaun Persaraan ini hingga umur 60. |
 | EPF fields | Akaun Persaraan / Akaun Sejahtera / Akaun Fleksibel | Akaun Persaraan / Akaun Sejahtera / Akaun Fleksibel |
 | EPF, 55 and over | Akaun 55 / Akaun Emas | Akaun 55 / Akaun Emas |
 | EPF note | EPF always stays on the list. If an account is empty, leave it blank. | KWSP sentiasa kekal dalam senarai. Jika akaun kosong, biarkan ruangan itu kosong. |
@@ -579,7 +579,7 @@ KWSP's i-names (i-Akaun, i-Invest, i-Topup, i-Simpan) are written with a word jo
 
 | Where | English | Malay |
 |---|---|---|
-| EPF intro, 55 and over (PM311-1; §10.2's intro under 55) | As your KWSP app shows them. Akaun 55 and Akaun Emas added together are the same figure as on Your map. | Seperti dalam aplikasi KWSP anda. Jumlah Akaun 55 dan Akaun Emas ialah angka yang sama di Peta anda. |
+| EPF intro, 55 and over (PM311-1; §10.2's intro under 55; superseded by #421, CR421-3) | ~~As your KWSP app shows them. Akaun 55 and Akaun Emas added together are the same figure as on Your map.~~ As your KWSP app shows them. Your map projects Akaun 55 and Akaun Emas, added together, to 60. | ~~Seperti dalam aplikasi KWSP anda. Jumlah Akaun 55 dan Akaun Emas ialah angka yang sama di Peta anda.~~ Seperti dalam aplikasi KWSP anda. Peta anda mengunjurkan jumlah baki Akaun 55 dan Akaun Emas ini hingga umur 60. |
 | EPF accounts line, 55 and over (as §5's line under 55) | Akaun 55 {a} · Akaun Emas {e} | Akaun 55 {a} · Akaun Emas {e} |
 | Edit's name for screen readers, EPF not entered yet (as §17's "Edit {name}, {value}") | Edit EPF, not entered yet | Ubah KWSP, belum dimasukkan |
 | Monthly line, with its route (§5's "Adding {amount} a month", with how it's paid: #279, 4) | Adding {amount} a month through {i-Topup / i-Simpan} | Menambah {amount} sebulan melalui {i-Topup / i-Simpan} |

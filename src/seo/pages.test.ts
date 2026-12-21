@@ -260,7 +260,7 @@ describe("the Your map entry (#68)", () => {
 			file: "map.html",
 			title: "Your map: EPF retirement savings at 60 · Petawang",
 			description:
-				"See where your EPF retirement savings could be by 60, in today's ringgit, next to EPF's Basic Savings. Three dividend scenarios, every assumption shown.",
+				"See where your EPF retirement savings could be by 60, in today's ringgit, next to EPF's Basic Savings, from the lowest to the highest dividend.",
 			og: {
 				title: "Your map: EPF retirement savings at 60",
 				name: "Your map",

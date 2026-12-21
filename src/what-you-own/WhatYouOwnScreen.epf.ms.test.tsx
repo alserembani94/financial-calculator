@@ -63,9 +63,9 @@ epfCases({
 	monthYear: (month, year) => `${MONTHS[month - 1]} ${year}`,
 	total: "Jumlah",
 	intro:
-		"Seperti dalam aplikasi KWSP anda. Akaun Persaraan ialah angka yang sama di Peta anda.",
+		"Seperti dalam aplikasi KWSP anda. Peta anda mengunjurkan baki Akaun Persaraan ini hingga umur 60.",
 	intro55:
-		"Seperti dalam aplikasi KWSP anda. Jumlah Akaun 55 dan Akaun Emas ialah angka yang sama di Peta anda.",
+		"Seperti dalam aplikasi KWSP anda. Peta anda mengunjurkan jumlah baki Akaun 55 dan Akaun Emas ini hingga umur 60.",
 	persaraan: "Akaun Persaraan",
 	sejahtera: "Akaun Sejahtera",
 	fleksibel: "Akaun Fleksibel",
@@ -109,10 +109,10 @@ epfCases({
 		`Menambah ${amount} sebulan melalui ${route}`,
 	investLine: (value, monthYear) =>
 		`Unit i\u2060-\u2060Invest bernilai ${value} pada ${monthYear}. Tidak dikira dalam jumlah semua akaun KWSP.`,
-	mapPersaraan: "Baki Akaun Persaraan sekarang",
-	mapEditOnOwn: "Ubah di Harta anda",
-	mapAlsoShown:
-		"Juga dipaparkan di Harta anda, bersama akaun KWSP anda yang lain.",
+	mapTile: "Simpanan persaraan KWSP",
+	dividends: "Dividen untuk",
+	conventional: "Simpanan Konvensional",
+	syariah: "Simpanan Shariah",
 	englishIn: (text) => {
 		expect(ENGLISH.length).toBeGreaterThan(500);
 		return ENGLISH.filter((words) => text.includes(words));

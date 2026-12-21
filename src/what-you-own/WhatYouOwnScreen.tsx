@@ -46,7 +46,7 @@ import { useLinkArrival } from "#/prefill/useLinkArrival";
 import { DATA_SOURCES, type Savings } from "#/projection";
 import { oldestChecked, SCHEME_RECORDS } from "#/projection/schemes";
 import { shownDetails } from "#/salary/shown";
-import { salaryStorageKey } from "#/salary/storage";
+import { salaryStorageKey, saveMapParts } from "#/salary/storage";
 import { simulatorStorageKey } from "#/simulator/storage";
 import { cleanName, NAME_MAX, thisMonth } from "#/site/device-list";
 import { useLang, usePageHref, useWords } from "#/site/page-language";
@@ -126,13 +126,10 @@ import { KIND_ICONS } from "./kind-icons";
 import type { Measures } from "./measures";
 import { ProjectionLines } from "./ProjectionLines";
 import {
-	type EntryProjection,
-	entryProjection,
-	epfYearly,
+	type ProjectionPlan,
 	type ProjectionSettings,
-	projectionYears,
+	projectionPlan,
 	savedSettings,
-	withEpfAge,
 } from "./projections";
 import { ClassBField, OWN_RATE_ID, OwnRateField } from "./RateFields";
 import { HOUSEHOLD_RATIOS } from "./sources";
@@ -696,6 +693,16 @@ function WhatYouOwnPage({ arrival }: { arrival: Arrival }) {
 				onClose={closeSheet}
 				onSave={onSave}
 				onSaveEpf={onSaveEpf}
+				onSavings={
+					// Kept with Salary's saved details, as Your map's EPF field kept it (#90) until it
+					// went (#421). Not while a link's EPF shows: its choice is the link's.
+					hasSavedDetails && !own?.epf
+						? (chosen) => {
+								if (saveMapParts({ savingsType: chosen }))
+									setSettings(savedSettings());
+							}
+						: undefined
+				}
 				onRemove={onRemove}
 			/>
 		</div>
@@ -1462,36 +1469,6 @@ function OwnList({
 	);
 }
 
-/** Each entry's projection, and what they share (#316). */
-interface ProjectionPlan {
-	settings: ProjectionSettings;
-	/** Whole years to the retirement age, or null: no age saved, or it's reached. */
-	years: number | null;
-	/** By item id: null for things, or with no years. */
-	entries: ReadonlyMap<number, EntryProjection | null>;
-}
-
-/** Works out every entry's projection once for the page; EPF's salary contributions once too. */
-function projectionPlan(
-	items: readonly Item[],
-	saved: ProjectionSettings,
-): ProjectionPlan {
-	// Without Salary's age, EPF's form's (CR316-7).
-	const settings = withEpfAge(saved, items);
-	const years = projectionYears(settings);
-	const yearly = years === null ? null : epfYearly(settings, years);
-	return {
-		settings,
-		years,
-		entries: new Map(
-			items.map((item) => [
-				item.id,
-				years === null ? null : entryProjection(item, settings, years, yearly),
-			]),
-		),
-	};
-}
-
 /**
  * Under the list (copy §5): the retirement age projections use; without an age saved, that they
  * need one, with Salary's form linked; with the age reached, that nothing is projected (#316). With
@@ -1543,6 +1520,7 @@ function OwnSheet({
 	onClose,
 	onSave,
 	onSaveEpf,
+	onSavings,
 	onRemove,
 }: {
 	sheet: Sheet;
@@ -1566,6 +1544,8 @@ function OwnSheet({
 		loan: number | null | undefined,
 	) => void;
 	onSaveEpf: (entry: Omit<EpfItem, "id">) => void;
+	/** Keeps EPF's dividend record with Salary's details (#421); none when it can't be kept here. */
+	onSavings: ((savings: Savings) => void) | undefined;
 	onRemove: (item: Item) => void;
 }) {
 	const { PICKER, KINDS } = useWords(WHAT_YOU_OWN_WORDS);
@@ -1600,6 +1580,7 @@ function OwnSheet({
 					onCancel={onClose}
 					onSave={onSaveEpf}
 					savings={savings}
+					onSavings={onSavings}
 				/>
 			) : sheet.at === "form" ? (
 				<OwnForm

@@ -1,6 +1,6 @@
 // ProjectionChart (#91) in a real browser, before any page uses it: on the showcase, which is
-// a development tool kept out of the build (#18), so these tests start Vite's dev server. When
-// /map uses the chart (#92), /map joins the per-page checks in a11y.spec.ts.
+// a development tool kept out of the build (#18), so these tests start Vite's dev server. The
+// Simulator uses the chart; Your map's EPF tile draws MiniCurve on its scale (#421).
 
 import { type ChildProcess, spawn } from "node:child_process";
 import { join } from "node:path";

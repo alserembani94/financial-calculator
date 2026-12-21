@@ -193,7 +193,11 @@ const EPF_ID = {
 	invest: "epf-invest",
 	investMonth: "epf-invest-month",
 	investYear: "epf-invest-year",
+	dividends: "epf-dividends",
 } as const;
+
+/** EPF's two dividend records (#90), in the order the choice lists them. */
+const SAVINGS_KINDS: readonly Savings[] = ["conventional", "syariah"];
 
 type Under55Field = keyof EpfUnder55;
 type From55Field = keyof EpfFrom55;
@@ -246,12 +250,19 @@ export function EpfForm({
 	onCancel,
 	onSave,
 	savings = "conventional",
+	onSavings,
 }: {
 	item: EpfItem | undefined;
 	/** The age saved with Salary's details, if any: then the form doesn't ask. */
 	savedAge: number | null;
 	/** EPF's dividend record, from Salary's saved option: the own rate's help names it (#316). */
 	savings?: Savings;
+	/**
+	 * Where the dividend record chosen goes on Save, when it changed (#421: Your map's EPF field,
+	 * which held the choice, went). Without it the form doesn't offer the choice: no Salary record to
+	 * keep it with, or a link's EPF showing, whose choice is the link's.
+	 */
+	onSavings?: (savings: Savings) => void;
 	/** Opened from the picker: Back goes there. */
 	picked: boolean;
 	onBack: () => void;
@@ -328,6 +339,8 @@ export function EpfForm({
 	const paidWrong = yearAmountProblem(paid) !== null;
 	// The person's own rate, in place of EPF's dividend record (#316).
 	const [ownRate, setOwnRate] = useState<number | null>(item?.ownRate ?? null);
+	// The dividend record (#90), saved with Salary's details on Save.
+	const [dividends, setDividends] = useState<Savings>(savings);
 	const ownRateWrong = ownRateProblem("epf", ownRate) !== null;
 	const [tried, setTried] = useState(false);
 	useFocusOnOpen(
@@ -420,6 +433,7 @@ export function EpfForm({
 			item && sameAccounts(accountsAt(item.epf, knownAge).accounts, accounts);
 		const paidFigure =
 			paid !== null ? { year: thisYear, amount: paid } : paidBefore;
+		if (onSavings && dividends !== savings) onSavings(dividends);
 		onSave({
 			kind: "epf",
 			name: "",
@@ -600,12 +614,30 @@ export function EpfForm({
 				onChange={setPaid}
 				invalid={tried && paidWrong}
 			/>
+			{onSavings ? (
+				<RadioGroup
+					id={EPF_ID.dividends}
+					name="epftype"
+					label={EPF.dividends.label}
+					variant="segmented"
+					stackWhenNarrow
+					value={dividends}
+					onChange={(value) => setDividends(value as Savings)}
+					className="max-w-sm"
+				>
+					{SAVINGS_KINDS.map((each) => (
+						<Radio key={each} value={each}>
+							{EPF.dividends[each]}
+						</Radio>
+					))}
+				</RadioGroup>
+			) : null}
 			<OwnRateField
 				kind="epf"
 				rate={ownRate}
 				onRate={setOwnRate}
 				invalid={tried}
-				savings={savings}
+				savings={onSavings ? dividends : savings}
 			/>
 			<div className="flex flex-wrap gap-2">
 				<Button type="submit">{FORM.save}</Button>

@@ -1,7 +1,7 @@
 // The showcase's overview patterns (#419): Tile in its three variants, TileFigure's steps, the
 // bento grid at the widths it changes at, SplitBar, ContourLines in a corner and BenchmarkScale's
-// unlabelled band; the tile pictures (#420): MonthCells, KindBars and OwnOweBar. Development only,
-// English only, like the rest of the showcase.
+// unlabelled band; the tile pictures (#420): MonthCells, KindBars and OwnOweBar; MiniCurve and the
+// EPF retirement savings tile (#421). Development only, English only, like the rest of the showcase.
 
 import {
 	Briefcase,
@@ -23,8 +23,10 @@ import {
 	type BentoPlace,
 	formatRinggit,
 	KindBars,
+	MiniCurve,
 	MonthCells,
 	OwnOweBar,
+	type ProjectionPoint,
 	SplitBar,
 	Tile,
 	TileFigure,
@@ -159,6 +161,51 @@ const LOANS = [
 	{ id: "card", label: "Credit card", icon: CreditCard, amount: 620_000 },
 ];
 
+/**
+ * A path from RM 45,000 at 30 to 60, for MiniCurve: made up for the showcase, growing a little
+ * faster in the high scenario than the low. Whole sen, as every amount.
+ */
+const CURVE: ProjectionPoint[] = Array.from({ length: 31 }, (_, i) => ({
+	age: 30 + i,
+	low: Math.round(4_500_000 + 2_150_000 * i * 1.03 ** i * 0.5),
+	median: Math.round(4_500_000 + 2_150_000 * i * 1.04 ** i * 0.5),
+	high: Math.round(4_500_000 + 2_150_000 * i * 1.05 ** i * 0.5),
+}));
+const CURVE_AT_60 = CURVE[CURVE.length - 1];
+const BASIC = 39_000_000;
+const curveLabel = `Your EPF retirement savings from RM 45,000 now, at 30, to about ${formatRinggit(CURVE_AT_60.median, { whole: true })} at 60 at the median dividend. The dashed line is EPF's Basic Savings at 60, ${formatRinggit(BASIC, { whole: true })}.`;
+
+/**
+ * EPF retirement savings as Your map shows it (#421): Akaun Persaraan at 60, the low to the high
+ * scenario as two TileFigures (each amount whole, on its own line when they don't fit on one), the
+ * curve from 16rem.
+ */
+function RetireSample() {
+	return (
+		<Tile
+			title="EPF retirement savings"
+			icon={ShieldCheck}
+			href="#tiles"
+			see="See the Simulator"
+			figure={
+				<>
+					<TileFigure unit="to">
+						{formatRinggit(CURVE_AT_60.low, { whole: true })}
+					</TileFigure>
+					<TileFigure unit="at 60">
+						{formatRinggit(CURVE_AT_60.high, { whole: true })}
+					</TileFigure>
+				</>
+			}
+			line="Akaun Persaraan only, from EPF's lowest to highest dividend for conventional savings, in today's ringgit."
+		>
+			<div className="hidden @tile-sm/tile:block">
+				<MiniCurve points={CURVE} mark={BASIC} label={curveLabel} />
+			</div>
+		</Tile>
+	);
+}
+
 /** What you owe: the total, and loans by kind from 16rem. */
 function OweSample() {
 	return (
@@ -214,11 +261,7 @@ export function TilePatterns() {
 		left: <HeroSample />,
 		takehome,
 		buffer: <BufferSample />,
-		retire: prompt(
-			"EPF retirement savings",
-			ShieldCheck,
-			"Add your EPF savings to see this.",
-		),
+		retire: <RetireSample />,
 		owe: <OweSample />,
 		networth: <NetWorthSample />,
 		tax: prompt(
@@ -272,7 +315,7 @@ export function TilePatterns() {
 			</div>
 			<div className="flex flex-col gap-4" data-testid="tile-pictures">
 				<h3 className="text-title-sm">
-					Tile pictures: MonthCells, KindBars, OwnOweBar
+					Tile pictures: MonthCells, KindBars, OwnOweBar, MiniCurve
 				</h3>
 				<p className="max-w-2xl text-small text-content-secondary">
 					Small pictures inside a tile, each with a text alternative and never
@@ -281,6 +324,9 @@ export function TilePatterns() {
 					filled, every cell full past the last. KindBars: each kind's name and
 					amount as text, a bar as its share of the largest. OwnOweBar: KindBars
 					with two rows, both sides on one scale, each with its amount.
+					MiniCurve: ProjectionChart's line and band on the chart's own scale,
+					with no axes or labels, a dashed 3:1 line for a published benchmark,
+					and one text alternative; its figures are in text beside it.
 				</p>
 				<div className="grid max-w-3xl gap-6 md:grid-cols-2">
 					<div className="flex flex-col gap-2">
@@ -313,10 +359,20 @@ export function TilePatterns() {
 							label="What you own RM 12,500.50, minus what you owe RM 100,000.00"
 						/>
 					</div>
+					<div className="flex flex-col gap-2" data-testid="mini-curve">
+						<p className="text-small font-semibold">
+							MiniCurve: with Basic Savings, and with none
+						</p>
+						<MiniCurve points={CURVE} mark={BASIC} label={curveLabel} />
+						<MiniCurve
+							points={CURVE}
+							label="The same path with no benchmark line."
+						/>
+					</div>
 				</div>
 				<p className="max-w-2xl text-small text-content-secondary">
-					The three tiles at 15 and 30rem: the cells, the loans by kind and the
-					own-versus-owe bars show from 16rem.
+					The four tiles at 15 and 30rem: the cells, the loans by kind, the
+					own-versus-owe bars and the curve show from 16rem.
 				</p>
 				<div className="flex flex-wrap items-start gap-4">
 					{[15, 30].map((rem) => (
@@ -328,6 +384,7 @@ export function TilePatterns() {
 							<BufferSample />
 							<OweSample />
 							<NetWorthSample />
+							<RetireSample />
 						</div>
 					))}
 				</div>

@@ -1,10 +1,10 @@
 // Stable names, ids and figure data for agents and scripts (#233, decisions on #209): every field
-// on Salary and Your map has its prefilled-link key as its name and a fixed id, in English on the
+// on Salary (and Your map's, until its EPF field went in #421) has its prefilled-link key as its name and a fixed id, in English on the
 // Malay pages too, and every figure carries its key and its value in whole sen. Nothing shown or
 // read out changes, so these are checked on the DOM itself.
 
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { breakdown, DEFAULT_OPTIONS, YEARS } from "#/breakdown";
@@ -153,34 +153,43 @@ describe("Salary's zakat figures below nisab", () => {
 	});
 });
 
-describe.each(["/map", "/ms/map"])("Your map's fields at %s", (path) => {
-	it("carry the link keys as names, a fixed id, and the scenarios' figures", async () => {
+describe.each(["/map", "/ms/map"])("Your map's EPF figure at %s", (path) => {
+	// Your map's EPF field and its choice went in #421 (EPF is entered on What you own); a link's
+	// `epf` and `epftype` still give the EPF retirement savings tile its figure, which carries its
+	// key and its values in whole sen.
+	it("carries its key, the median in whole sen, and the low and high scenarios, the low to the high shown (Q-B)", async () => {
 		const { container } = await visit(
 			`${path}#gross=8000&age=40&epf=120000&epftype=syariah`,
 		);
-		expect(input(container, "#epf")?.name).toBe("epf");
+		const figure = container.querySelector('[data-figure="retire"]');
+		const [median, low, high] = ["data-sen", "data-low", "data-high"].map(
+			(name) => Number(figure?.getAttribute(name)),
+		);
+		expect(figure?.textContent?.replace(/\s+/g, " ")).toBe(
+			formatRinggit(low, { whole: true }).replace(/\s+/g, " "),
+		);
 		expect(
-			[
-				...container.querySelectorAll<HTMLInputElement>(
-					'input[type="radio"][name="epftype"]',
-				),
-			].map((radio) => [radio.value, radio.checked]),
-		).toEqual([
-			["conventional", false],
-			["syariah", true],
-		]);
-		const [low, median, high] = ["low", "median", "high"].map((key) => {
-			const figure = container.querySelector(`[data-figure="${key}"]`);
-			const sen = Number(figure?.getAttribute("data-sen"));
-			expect(figure?.textContent?.replace(/\s+/g, " ")).toContain(
-				formatRinggit(sen, { whole: true }).replace(/\s+/g, " "),
-			);
-			return sen;
-		});
+			container
+				.querySelector('[data-figure="retire-high"]')
+				?.textContent?.replace(/\s+/g, " "),
+		).toBe(formatRinggit(high, { whole: true }).replace(/\s+/g, " "));
 		expect(low).toBeGreaterThan(12000000);
 		expect(low).toBeLessThan(median);
 		expect(median).toBeLessThan(high);
 		noDuplicateIds(container);
+		// The link's Syariah savings: lower than conventional for the same figures.
+		cleanup();
+		dropUnsaved();
+		const { container: conventional } = await visit(
+			`${path}#gross=8000&age=40&epf=120000&epftype=conventional`,
+		);
+		expect(
+			Number(
+				conventional
+					.querySelector('[data-figure="retire"]')
+					?.getAttribute("data-sen"),
+			),
+		).toBeGreaterThan(median);
 	});
 });
 

@@ -153,20 +153,26 @@ test.describe("the switch", () => {
 			[SALARY_KEY, record],
 		);
 		await page.reload();
-		// The field's label is in the page's language (#112): each step expects its own one.
+		// The EPF tile's title is in the page's language (#112, #421), its savings now RM 30,000 in each.
 		const savings = (lang: "en" | "ms") =>
-			page.getByRole("textbox", {
-				name: MAP_LABELS[lang].savings,
-				exact: true,
+			page.locator('[data-tile="retire"]', {
+				has: page.getByRole("heading", { name: MAP_LABELS[lang].retire }),
 			});
-		await expect(savings("en")).toHaveValue(/^RM\s30,000\.00$/);
+		const now = '[data-figure="retire"]';
+		await expect(savings("en").locator(now)).toHaveAttribute(
+			"data-now",
+			"3000000",
+		);
 		await mark(page);
 
 		await expect(theSwitch(page)).toHaveAccessibleName("BM Bahasa Melayu");
 		await theSwitch(page).click();
 		await expect(page).toHaveURL(/\/ms\/map$/);
 		await expect(page.locator("html")).toHaveAttribute("lang", "ms-MY");
-		await expect(savings("ms")).toHaveValue(/^RM\s30,000\.00$/);
+		await expect(savings("ms").locator(now)).toHaveAttribute(
+			"data-now",
+			"3000000",
+		);
 		await expect(savings("en")).toHaveCount(0);
 		expect(await marked(page)).toBe(false);
 		expect(
@@ -178,7 +184,10 @@ test.describe("the switch", () => {
 		await theSwitch(page).click();
 		await expect(page).toHaveURL(/\/map$/);
 		await expect(page.locator("html")).toHaveAttribute("lang", "en-MY");
-		await expect(savings("en")).toHaveValue(/^RM\s30,000\.00$/);
+		await expect(savings("en").locator(now)).toHaveAttribute(
+			"data-now",
+			"3000000",
+		);
 		await expect(savings("ms")).toHaveCount(0);
 		expect(await marked(page)).toBe(false);
 		expect(

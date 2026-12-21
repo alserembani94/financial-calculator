@@ -387,7 +387,7 @@ const MAP_TEXT: Record<
 > = {
 	en: {
 		description:
-			"See where your EPF retirement savings could be by 60, in today's ringgit, next to EPF's Basic Savings. Three dividend scenarios, every assumption shown.",
+			"See where your EPF retirement savings could be by 60, in today's ringgit, next to EPF's Basic Savings, from the lowest to the highest dividend.",
 		name: "Your map",
 		line: "Your EPF savings by 60, next to EPF's own benchmark.",
 		alt: "Petawang: Your map. Your EPF retirement savings by 60, next to EPF's own benchmark.",
@@ -395,7 +395,7 @@ const MAP_TEXT: Record<
 	},
 	ms: {
 		description:
-			"Anggaran simpanan persaraan KWSP pada umur 60, dalam nilai wang hari ini, berbanding Simpanan Asas KWSP. Tiga senario dividen, setiap andaian ditunjukkan.",
+			"Anggaran simpanan persaraan KWSP pada umur 60, berdasarkan dividen terendah hingga tertinggi, dalam nilai wang hari ini, berbanding Simpanan Asas KWSP.",
 		name: "Peta anda",
 		line: "Simpanan KWSP pada umur 60, berbanding penanda aras KWSP.",
 		alt: "Petawang: peta anda. Simpanan persaraan KWSP anda pada umur 60, berbanding penanda aras KWSP sendiri.",

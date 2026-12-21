@@ -240,3 +240,36 @@ export function entryProjection(
 			epf !== null && pastYearLimit(monthly, route) && age < EPF_STOPS_AT_AGE,
 	};
 }
+
+/** Each entry's projection, and what they share (#316). */
+export interface ProjectionPlan {
+	settings: ProjectionSettings;
+	/** Whole years to the retirement age, or null: no age saved, or it's reached. */
+	years: number | null;
+	/** By item id: null for things, or with no years. */
+	entries: ReadonlyMap<number, EntryProjection | null>;
+}
+
+/**
+ * Works out every entry's projection once, EPF's salary contributions once too: What you own's
+ * page, and Your map's EPF tile for What you own's EPF figure (CR421-5), so the two can't drift.
+ */
+export function projectionPlan(
+	items: readonly Item[],
+	saved: ProjectionSettings,
+): ProjectionPlan {
+	// Without Salary's age, EPF's form's (CR316-7).
+	const settings = withEpfAge(saved, items);
+	const years = projectionYears(settings);
+	const yearly = years === null ? null : epfYearly(settings, years);
+	return {
+		settings,
+		years,
+		entries: new Map(
+			items.map((item) => [
+				item.id,
+				years === null ? null : entryProjection(item, settings, years, yearly),
+			]),
+		),
+	};
+}
