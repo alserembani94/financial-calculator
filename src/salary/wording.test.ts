@@ -106,6 +106,16 @@ describe("basis lines (§4.3)", () => {
 		expect(plain(ms.pcbBasis(under, 2025))).toBe(
 			"Cukai setahun anda ÷ 12, dibundarkan ke atas kepada 5 sen berikutnya (Sumber: LHDN, Spesifikasi PCB bagi tahun 2025). LHDN tidak memotong PCB apabila PCB sebulan kurang daripada RM 10.00, jadi cukai ini dipotong pada bulan-bulan berikutnya.",
 		);
+		// RM3,450: under RM10 of tax for the whole year, so no month reaches the minimum (Atif, 2026-12-21).
+		const year = run(3450).b;
+		expect(year.pcb.annualTax).toBeLessThan(1000);
+		expect(year.pcb.reasons).toEqual(["year-under-minimum"]);
+		expect(plain(pcbBasis(year, 2026))).toBe(
+			"Your year's tax ÷ 12, rounded up to the next 5 sen (Source: LHDN, PCB specification for 2026). LHDN deducts nothing when a month's PCB would be under RM 10.00. Your whole year's tax is under that too, so no PCB is deducted this year. The tax is worked out when you file your return.",
+		);
+		expect(plain(ms.pcbBasis(year, 2026))).toBe(
+			"Cukai setahun anda ÷ 12, dibundarkan ke atas kepada 5 sen berikutnya (Sumber: LHDN, Spesifikasi PCB bagi tahun 2026). LHDN tidak memotong PCB apabila PCB sebulan kurang daripada RM 10.00. Cukai setahun anda pun kurang daripada jumlah itu, jadi tiada PCB dipotong tahun ini. Cukai ini dikira semasa anda mengisi borang cukai.",
+		);
 		expect(run(1700).b.pcb.reasons).toEqual(["none"]);
 		expect(ms.pcbBasis(run(1700).b, 2026)).toBe("Tiada cukai pada gaji ini");
 		expect(run(5000).b.pcb.reasons).toEqual([]);

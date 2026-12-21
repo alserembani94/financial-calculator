@@ -74,7 +74,7 @@ export const DEFAULT_OPTIONS: Readonly<Options> = Object.freeze({
 export type EpfReason = "wage-floor" | "above-20000" | "age-60" | "age-75";
 export type SocsoReason = "ceiling" | "age-60";
 export type EisReason = "ceiling" | "under-18" | "age-60";
-export type PcbReason = "none" | "under-minimum";
+export type PcbReason = "none" | "under-minimum" | "year-under-minimum";
 
 export interface Part<Reason extends string> extends Contribution {
 	/** Why the figure isn't the usual rate, in the order the rules apply. Empty when it is. */
@@ -90,7 +90,8 @@ export interface Breakdown {
 	/**
 	 * "none": no tax for the year. "under-minimum": some tax, but the year's tax ÷ 12 is under
 	 * `PCB_MINIMUM`, so LHDN deducts nothing in such a month and takes it later in the year.
-	 * `amount` is still the average month.
+	 * "year-under-minimum": the whole year's tax is under `PCB_MINIMUM`, so no month reaches it
+	 * and nothing is deducted all year (Atif, 2026-12-21). `amount` is still the average month.
 	 */
 	pcb: { amount: Sen; annualTax: Sen; reasons: PcbReason[] };
 	totalDeductions: Sen;
@@ -178,9 +179,11 @@ export function breakdown(details: Details, options: Options): Breakdown {
 			reasons:
 				tax === 0
 					? ["none"]
-					: Math.floor(tax / 12) < PCB_MINIMUM
-						? ["under-minimum"]
-						: [],
+					: tax < PCB_MINIMUM
+						? ["year-under-minimum"]
+						: Math.floor(tax / 12) < PCB_MINIMUM
+							? ["under-minimum"]
+							: [],
 		},
 		totalDeductions,
 		takeHome,

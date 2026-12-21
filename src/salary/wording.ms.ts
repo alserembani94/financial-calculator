@@ -156,6 +156,8 @@ export const pcbBasis: Words<typeof en.pcbBasis> = (b, year) => {
 	if (reasons.includes("none")) return "Tiada cukai pada gaji ini";
 	const source = `${CONTROLS.source}: ${sourcePublisher("lhdn")}, ${sourceTitle("lhdn", year)}`;
 	const basis = `Cukai setahun anda ÷ 12, dibundarkan ke atas kepada 5 sen berikutnya (${source})`;
+	if (reasons.includes("year-under-minimum"))
+		return `${basis}. LHDN tidak memotong PCB apabila PCB sebulan kurang daripada ${formatRinggit(PCB_MINIMUM)}. Cukai setahun anda pun kurang daripada jumlah itu, jadi tiada PCB dipotong tahun ini. Cukai ini dikira semasa anda mengisi borang cukai.`;
 	if (reasons.includes("under-minimum"))
 		return `${basis}. LHDN tidak memotong PCB apabila PCB sebulan kurang daripada ${formatRinggit(PCB_MINIMUM)}, jadi cukai ini dipotong pada bulan-bulan berikutnya.`;
 	return basis;

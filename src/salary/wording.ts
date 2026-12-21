@@ -171,6 +171,9 @@ export function pcbBasis(b: Breakdown, year: Year) {
 	if (reasons.includes("none")) return "No tax at this salary";
 	const source = `${CONTROLS.source}: ${sourcePublisher("lhdn")}, ${sourceTitle("lhdn", year)}`;
 	const basis = `Your year's tax ÷ 12, rounded up to the next 5 sen (${source})`;
+	// Draft (Atif, 2026-12-21): the whole year's tax is under the minimum, so no month reaches it.
+	if (reasons.includes("year-under-minimum"))
+		return `${basis}. LHDN deducts nothing when a month's PCB would be under ${formatRinggit(PCB_MINIMUM)}. Your whole year's tax is under that too, so no PCB is deducted this year. The tax is worked out when you file your return.`;
 	// Draft (CR443-1): the average stays; payroll takes it in later months (pcb.md §3.11).
 	if (reasons.includes("under-minimum"))
 		return `${basis}. LHDN deducts nothing when a month's PCB would be under ${formatRinggit(PCB_MINIMUM)}, so the tax is deducted later in the year instead.`;
