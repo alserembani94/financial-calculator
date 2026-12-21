@@ -158,3 +158,7 @@ Replaced by [owner-questions.md](owner-questions.md). They stay here only becaus
 [your-map-overview.md](your-map-overview.md): the proposed one-screen Your map overview (#393), with tiles ranked and labels, and every legal, privacy and benchmark claim from the earlier research doc traced to its primary source (CMSA, PDPA, FSA, IFSA, Consumer Credit Act, SC guidance, BNM, PIDM, KWSP). The 36 legal and privacy items keep their risk ratings, with each source's status added. **Research only. Not legal advice.**
 
 [bento-grid.md](bento-grid.md): how to build Your map's bento (#413, 2026-12-20): gridstack, react-grid-layout, dnd-kit (both lines) and Pragmatic drag and drop against our CSP, the React Compiler, the app's motion setting and the EN+MS strings, and the recommendation to build it on React Aria's hooks. Its last section notes where the build (#419-#426) departed from it. **Research only.**
+
+## Code audit (2026-12-22)
+
+[code-audit.md](code-audit.md): the app and Worker code checked against frontend, React and security practice, and for readability, complexity and reuse, with what to fix first and what turning on Strict Mode found. Tests are out of scope.
