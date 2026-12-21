@@ -753,6 +753,8 @@ describe("nothing works out what would reach an amount (CR318-6)", () => {
 				"monthly",
 				"now",
 				"state",
+				// A fact about the figures used (#445), not an amount to reach.
+				"yearCapped",
 			]);
 		expect(Object.keys(result.path[0]).sort()).toEqual([
 			"age",

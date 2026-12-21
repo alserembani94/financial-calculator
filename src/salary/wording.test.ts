@@ -22,6 +22,7 @@ import {
 	yearHelp,
 	zakatNoneBasis,
 } from "./wording";
+import * as ms from "./wording.ms";
 
 const rm = (n: number) => Math.round(n * 100);
 const run = (
@@ -82,8 +83,42 @@ describe("basis lines (§4.3)", () => {
 		);
 		expect(eisBasis(run(5000, { age: 17 }).b, 2026)).toBe("None under 18");
 		expect(eisBasis(run(5000, { age: 60 }).b, 2026)).toBe("None from age 60");
-		expect(pcbBasis(run(5000).b)).toBe("Your year's tax ÷ 12");
-		expect(pcbBasis(run(1700).b)).toBe("No tax at this salary");
+		expect(pcbBasis(run(1700).b, 2026)).toBe("No tax at this salary");
+	});
+
+	// #443: LHDN's rounding (pcb.md §3.6), with its source, in English and Malay.
+	it("PCB: rounded up to 5 sen, and under RM10 a month taken later in the year, with LHDN's specification", () => {
+		expect(pcbBasis(run(5000).b, 2026)).toBe(
+			"Your year's tax ÷ 12, rounded up to the next 5 sen (Source: LHDN, PCB specification for 2026)",
+		);
+		expect(ms.pcbBasis(run(5000).b, 2026)).toBe(
+			"Cukai setahun anda ÷ 12, dibundarkan ke atas kepada 5 sen berikutnya (Sumber: LHDN, Spesifikasi PCB bagi tahun 2026)",
+		);
+		// RM3,500: RM20 of tax a year, RM1.66 a month: the average, rounded up, not 0 (CR443-1).
+		const under = run(3500).b;
+		expect(under.pcb).toMatchObject({
+			amount: 170,
+			reasons: ["under-minimum"],
+		});
+		expect(plain(pcbBasis(under, 2025))).toBe(
+			"Your year's tax ÷ 12, rounded up to the next 5 sen (Source: LHDN, PCB specification for 2025). LHDN deducts nothing when a month's PCB would be under RM 10.00, so the tax is deducted later in the year instead.",
+		);
+		expect(plain(ms.pcbBasis(under, 2025))).toBe(
+			"Cukai setahun anda ÷ 12, dibundarkan ke atas kepada 5 sen berikutnya (Sumber: LHDN, Spesifikasi PCB bagi tahun 2025). LHDN tidak memotong PCB apabila PCB sebulan kurang daripada RM 10.00, jadi cukai ini dipotong pada bulan-bulan berikutnya.",
+		);
+		// RM3,450: under RM10 of tax for the whole year, so no month reaches the minimum (Atif, 2026-12-21).
+		const year = run(3450).b;
+		expect(year.pcb.annualTax).toBeLessThan(1000);
+		expect(year.pcb.reasons).toEqual(["year-under-minimum"]);
+		expect(plain(pcbBasis(year, 2026))).toBe(
+			"Your year's tax ÷ 12, rounded up to the next 5 sen (Source: LHDN, PCB specification for 2026). LHDN deducts nothing when a month's PCB would be under RM 10.00. Your whole year's tax is under that too, so no PCB is deducted this year. The tax is worked out when you file your return.",
+		);
+		expect(plain(ms.pcbBasis(year, 2026))).toBe(
+			"Cukai setahun anda ÷ 12, dibundarkan ke atas kepada 5 sen berikutnya (Sumber: LHDN, Spesifikasi PCB bagi tahun 2026). LHDN tidak memotong PCB apabila PCB sebulan kurang daripada RM 10.00. Cukai setahun anda pun kurang daripada jumlah itu, jadi tiada PCB dipotong tahun ini. Cukai ini dikira semasa anda mengisi borang cukai.",
+		);
+		expect(run(1700).b.pcb.reasons).toEqual(["none"]);
+		expect(ms.pcbBasis(run(1700).b, 2026)).toBe("Tiada cukai pada gaji ini");
+		expect(run(5000).b.pcb.reasons).toEqual([]);
 	});
 });
 

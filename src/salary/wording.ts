@@ -8,12 +8,14 @@ import {
 	LATEST_YEAR,
 	type MaritalStatus,
 	type Options,
+	PCB_MINIMUM,
 	type Year,
 	yearFacts,
 } from "#/breakdown";
 import { formatRinggit, type Sen } from "#/design-system/lib/money";
 import { formatDate } from "#/site/language";
 import type { LinkSentence } from "#/site/link-sentence";
+import { CONTROLS, sourcePublisher, sourceTitle } from "#/site/wording";
 import { EPF_ROUNDING_GAP } from "./facts";
 
 // The words other pages read too, in their own module so those pages don't load the rest.
@@ -166,10 +168,23 @@ export function eisBasis(b: Breakdown, year: Year) {
 	return "About 0.2% of your salary";
 }
 
-export const pcbBasis = (b: Breakdown) =>
-	b.pcb.reasons.includes("none")
-		? "No tax at this salary"
-		: "Your year's tax ÷ 12";
+/**
+ * PCB's basis line, with LHDN's rounding rules (pcb.md §3.6) and their source (#443). Draft: the
+ * rounding and minimum lines are for Atif to settle.
+ */
+export function pcbBasis(b: Breakdown, year: Year) {
+	const { reasons } = b.pcb;
+	if (reasons.includes("none")) return "No tax at this salary";
+	const source = `${CONTROLS.source}: ${sourcePublisher("lhdn")}, ${sourceTitle("lhdn", year)}`;
+	const basis = `Your year's tax ÷ 12, rounded up to the next 5 sen (${source})`;
+	// Draft (Atif, 2026-12-21): the whole year's tax is under the minimum, so no month reaches it.
+	if (reasons.includes("year-under-minimum"))
+		return `${basis}. LHDN deducts nothing when a month's PCB would be under ${formatRinggit(PCB_MINIMUM)}. Your whole year's tax is under that too, so no PCB is deducted this year. The tax is worked out when you file your return.`;
+	// Draft (CR443-1): the average stays; payroll takes it in later months (pcb.md §3.11).
+	if (reasons.includes("under-minimum"))
+		return `${basis}. LHDN deducts nothing when a month's PCB would be under ${formatRinggit(PCB_MINIMUM)}, so the tax is deducted later in the year instead.`;
+	return basis;
+}
 
 export interface Note {
 	id: string;

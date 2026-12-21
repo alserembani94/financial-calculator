@@ -179,6 +179,47 @@ export function annualTax(input: TaxInput): Sen {
 }
 
 /**
+ * Below this a month, PCB isn't deducted (LHDN's PCB specification §E.2; Income Tax (Deduction
+ * from Remuneration) Rules 1994, Schedule para 5(4)). docs/research/pcb.md §3.6.
+ */
+export const PCB_MINIMUM: Sen = 1000;
+
+/**
+ * A steady salary's PCB for an average month: the year's tax ÷ 12, cut to the sen, rounded up to
+ * the next 5 sen (docs/research/pcb.md §3.6). Not zeroed under `PCB_MINIMUM`: LHDN deducts nothing
+ * in a month under it, but the months after take it in (§3.11), so the average stays the year's
+ * figure. `pcbMonths` gives the 12 deductions themselves.
+ */
+export function pcbPayable(annualTax: Sen): Sen {
+	return Math.ceil(Math.floor(annualTax / 12) / 5) * 5;
+}
+
+/**
+ * A steady salary's 12 months of PCB, January first, as LHDN's computerised method takes them
+ * (docs/research/pcb.md §3.2 steps 5–8): each month the year's tax less what's been deducted and
+ * the zakat taken so far, ÷ the months left, cut to the sen; nothing when that is under
+ * `PCB_MINIMUM`, tested before zakat and rounding; less the month's zakat through payroll, never
+ * below 0; rounded up to the next 5 sen, once.
+ */
+export function pcbMonths(
+	annualTax: Sen,
+	zakatByMonth: readonly Sen[] = Array(12).fill(0),
+): Sen[] {
+	let deducted = 0;
+	let zakatSoFar = 0;
+	return zakatByMonth.map((zakat, month) => {
+		const raw = Math.floor(
+			(annualTax - (zakatSoFar + deducted)) / (zakatByMonth.length - month),
+		);
+		const payable =
+			raw < PCB_MINIMUM ? 0 : Math.ceil(Math.max(0, raw - zakat) / 5) * 5;
+		deducted += payable;
+		zakatSoFar += zakat;
+		return payable;
+	});
+}
+
+/**
  * What PPZ counts for zakat in a year: the year's salary less EPF and PPZ's allowances (yourself,
  * each child, a wife). Never below 0.
  */

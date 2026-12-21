@@ -134,7 +134,7 @@ describe("Divorced or widowed in a link, in Malay (#208)", () => {
 		const { container } = await visit(
 			"/ms/salary#gross=8000&age=40&status=divorced-or-widowed&kids=1",
 		);
-		// One child counted: RM482.50 PCB, not single's RM514.17.
+		// One child counted: RM482.50 PCB, not single's RM514.20.
 		expect(text(container)).toContain("RM 6,551.20");
 		const edit = screen
 			.getAllByRole("button", { name: "Edit butiran" })

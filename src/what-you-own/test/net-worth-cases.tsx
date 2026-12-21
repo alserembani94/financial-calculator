@@ -164,7 +164,7 @@ export function netWorthCases(W: NetWorthWords) {
 	const sen = (name: string) => figure(name)?.getAttribute("data-sen");
 
 	describe(`${W.path}: net worth, the split and what's owed (#312)`, () => {
-		it("shows net worth with how it's made and Without EPF, and leaves the loan not counted to What you owe", async () => {
+		it("shows net worth with how it's made and Without EPF, says by it that a loan isn't counted, and leaves the link to What you owe (#438)", async () => {
 			salaryAt(30);
 			own(ITEMS);
 			commitments(LINES);
@@ -172,19 +172,20 @@ export function netWorthCases(W: NetWorthWords) {
 			expect(read(hero())).toBe(
 				norm(
 					// Take-home RM 4,268.20 less RM 4,080.00 of commitments a month (#313).
-					`${W.hero} RM 154,300.50 ${W.heroLine("RM 542,500.50", "RM 388,200.00")} ${W.withoutEpf} RM 94,300.50 ${W.heroLeft} RM 188.20`,
+					`${W.hero} RM 154,300.50 ${W.heroLine("RM 542,500.50", "RM 388,200.00")} ${W.withoutEpf} RM 94,300.50 ${W.uncounted(1)} ${W.heroLeft} RM 188.20`,
 				),
 			);
 			expect(sen("net-worth")).toBe("15430050");
 			expect(sen("own")).toBe("54250050");
 			expect(sen("without-epf")).toBe("9430050");
-			// One way to Commitments on the page, under the lines it's about (PM312-1).
+			// The way to Commitments is under the lines it's about (PM312-1), never on the net worth
+			// card; the measures' card has its own, where the ratios aren't shown (#438).
 			expect(within(hero()).queryByRole("link")).toBeNull();
-			expect(
-				screen
-					.getAllByRole("link", { name: W.addOn(1) })
-					.map((link) => link.closest("section")),
-			).toEqual([owe()]);
+			const sections = screen
+				.getAllByRole("link", { name: W.addOn(1) })
+				.map((link) => link.closest("section"));
+			expect(sections).toContain(owe());
+			expect(sections).not.toContain(hero());
 			// Above zero, no line says so.
 			expect(within(hero()).queryByText(W.negative)).toBeNull();
 			expect(await axe(container)).toHaveNoViolations();
@@ -283,10 +284,33 @@ export function netWorthCases(W: NetWorthWords) {
 			expect(await axe(container)).toHaveNoViolations();
 		});
 
+		it("counts a BNPL plan's payments left × its amount, with no interest (#446)", async () => {
+			commitments([
+				// 3 × RM 150.00 left every two weeks: RM 450.00 owed.
+				{
+					kind: "bnpl",
+					amount: 15_000,
+					paymentsLeft: 3,
+					often: "fortnightly",
+				},
+			]);
+			await visit();
+			expect(read(owe())).toBe(
+				norm(`${W.oweHeading} RM 450.00 ${W.kinds.bnpl} RM 450.00 ${W.change}`),
+			);
+			expect(sen("owe")).toBe("45000");
+			// Counted: no "Add it on Commitments" that couldn't be done there.
+			expect(within(owe()).getAllByRole("link")).toHaveLength(1);
+			expect(
+				within(owe()).getByRole("link", { name: W.change }),
+			).toHaveAttribute("href", W.commitmentsPath);
+		});
+
 		it("says how many loans aren't counted, BNPL with them, and links to change them once every one is counted", async () => {
 			commitments([
 				{ kind: "personal", amount: 42_000 },
-				{ kind: "bnpl", amount: 10_000, paymentsLeft: 3 },
+				// Saved with no payments left (#446): nothing to multiply, so no amount owed.
+				{ kind: "bnpl", amount: 10_000 },
 			]);
 			await visit();
 			expect(read(owe())).toBe(
@@ -297,7 +321,8 @@ export function netWorthCases(W: NetWorthWords) {
 			// None counted: the total beside the heading is still there, at RM 0.00, as the net
 			// worth card's "minus what you owe RM 0.00" (CR312-4, QA312-4).
 			expect(sen("owe")).toBe("0");
-			expect(read(hero())).not.toContain(norm(W.uncounted(2)));
+			// Said by the net worth figure too, which it changes (#438).
+			expect(read(hero())).toContain(norm(W.uncounted(2)));
 			expect(within(hero()).queryByRole("link")).toBeNull();
 			expect(
 				within(owe()).getByRole("link", { name: W.addOn(2) }),
@@ -309,6 +334,8 @@ export function netWorthCases(W: NetWorthWords) {
 				owing([{ kind: "card", amount: 50_000 }]),
 			);
 			expect(read(owe())).not.toContain(norm(W.uncounted(1)));
+			expect(read(hero())).not.toContain(norm(W.uncounted(1)));
+			expect(hero().querySelector('[data-note="hero-uncounted"]')).toBeNull();
 			expect(figure("owe")?.closest("section")).toBe(owe());
 			expect(within(owe()).getAllByRole("link")).toHaveLength(1);
 			expect(

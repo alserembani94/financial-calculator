@@ -96,7 +96,7 @@ describe("What you own's record with what keeps it current (#315)", () => {
 		const { rate: _r, placed: _p, maturity: _m, ...plain } = base;
 		for (const bad of [
 			{ rate: -1 },
-			{ rate: 5_001 },
+			{ rate: 1_501 },
 			{ rate: 3.85 },
 			{ rate: "385" },
 			{ placed: "2027-01" },
