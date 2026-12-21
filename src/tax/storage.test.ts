@@ -25,6 +25,7 @@ import {
 	withAnswer,
 	withEntries,
 	withOverride,
+	withSspnOwnChild,
 	withStatement,
 	withYear,
 } from "./storage";
@@ -316,6 +317,46 @@ describe("two tabs: the year's answers (CR329-8)", () => {
 			tp1: "yes",
 			zakat: "payroll",
 		});
+	});
+});
+
+describe("What you own's SSPN answer (#439)", () => {
+	it("is saved once, for every year, and read back; anything but yes or no is dropped on its own", () => {
+		saveTax(
+			withSspnOwnChild(withEntries(loadTax().record, 2026, [entry()]), "yes"),
+		);
+		expect(kept().sspnOwnChild).toBe("yes");
+		expect(loadTax().record.sspnOwnChild).toBe("yes");
+		saveTax(withSspnOwnChild(loadTax().record, "no"));
+		expect(loadTax().record.sspnOwnChild).toBe("no");
+		localStorage.setItem(
+			taxStorageKey,
+			JSON.stringify({ ...kept(), sspnOwnChild: "maybe" }),
+		);
+		const read = loadTax().record;
+		expect(read.sspnOwnChild).toBeUndefined();
+		expect(entriesIn(read, 2026)).toEqual([entry()]);
+	});
+
+	it("another tab's answer stays when this tab, which never answered, saves an entry", () => {
+		const { record: tabA } = loadTax();
+		saveTax(withSspnOwnChild(loadTax().record, "yes"));
+		saveTax(withEntries(tabA, 2026, [entry()]));
+		expect(loadTax().record.sspnOwnChild).toBe("yes");
+	});
+
+	it("two tabs that both hold an answer: one tab's change isn't undone when the other saves an entry (CR439-2)", () => {
+		saveTax(withSspnOwnChild(loadTax().record, "yes"));
+		const { record: tabB } = loadTax();
+		expect(tabB.sspnOwnChild).toBe("yes");
+		// Tab A answers no; tab B, still holding yes, saves an unrelated entry.
+		saveTax(withSspnOwnChild(loadTax().record, "no"));
+		saveTax(withEntries(tabB, 2026, [entry()]));
+		expect(loadTax().record.sspnOwnChild).toBe("no");
+		expect(entriesIn(loadTax().record, 2026)).toEqual([entry()]);
+		// Tab B's own change is written.
+		saveTax(withSspnOwnChild(tabB, "yes"));
+		expect(loadTax().record.sspnOwnChild).toBe("yes");
 	});
 });
 

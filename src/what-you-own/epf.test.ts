@@ -21,6 +21,7 @@ import {
 	thisDay,
 	VOLUNTARY_MAX,
 	VOLUNTARY_YEAR_LIMIT,
+	voluntaryYearCap,
 } from "./epf";
 
 const under = { persaraan: 4_500_000, sejahtera: 900_000, fleksibel: 600_000 };
@@ -89,6 +90,11 @@ describe("EPF's limits (#279, 13)", () => {
 		expect(accountProblem(EPF_ACCOUNT_MAX + 1)).toBe("too-large");
 	});
 
+	it("refuses an amount below 0.00, which the field keeps as typed (#436)", () => {
+		expect(accountProblem(-1)).toBe("negative");
+		expect(monthlyProblem(-1)).toBe("negative");
+	});
+
 	it("takes a voluntary amount up to RM 100,000.00 a month", () => {
 		expect(VOLUNTARY_MAX).toBe(10_000_000);
 		expect(monthlyProblem(null)).toBeNull();
@@ -105,8 +111,18 @@ describe("EPF's limits (#279, 13)", () => {
 		// Exactly RM 100,000.00 a year isn't past it.
 		expect(pastYearLimit(10_000_000 / 12, "simpan")).toBe(false);
 		expect(pastYearLimit(9_000_000, "topup")).toBe(false);
-		expect(pastYearLimit(9_000_000, null)).toBe(false);
+		// With no route given (a what-if extra has none), it counts towards the limit (#445).
+		expect(pastYearLimit(833_334, null)).toBe(true);
+		expect(pastYearLimit(833_334, undefined)).toBe(true);
+		expect(pastYearLimit(833_333, undefined)).toBe(false);
 		expect(pastYearLimit(null, "simpan")).toBe(false);
+	});
+
+	it("caps a projection's voluntary year at the limit for every route but i-Topup (#445)", () => {
+		expect(voluntaryYearCap("simpan")).toBe(VOLUNTARY_YEAR_LIMIT);
+		expect(voluntaryYearCap("topup")).toBeNull();
+		expect(voluntaryYearCap(null)).toBe(VOLUNTARY_YEAR_LIMIT);
+		expect(voluntaryYearCap(undefined)).toBe(VOLUNTARY_YEAR_LIMIT);
 	});
 });
 

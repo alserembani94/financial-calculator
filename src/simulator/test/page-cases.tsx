@@ -18,6 +18,7 @@ import { axe } from "vitest-axe";
 import { formatRinggit, type Sen } from "#/design-system";
 import { arrive, dropUnsaved, readUnsaved } from "#/prefill/unsaved";
 import { projection, shownAmount } from "#/projection";
+import { PROJECTION_MAX } from "#/projection/item";
 import { getRouter } from "#/router";
 import { shownDetails } from "#/salary/shown";
 import { clear, salaryStorageKey } from "#/salary/storage";
@@ -54,6 +55,16 @@ export interface PageWords {
 	at: (age: number) => string;
 	range: (low: string, high: string) => string;
 	nominal: (amount: string, year: number) => string;
+	/** At the cap (#438, drafts): before the figure, and ringgit of the year past it. */
+	moreThan: string;
+	nominalBeyond: (year: number) => string;
+	/** The note under the chart when a figure stops at the cap (§27). */
+	beyond: string;
+	/** Low, middle and high all at the cap, said once under the chart and in the table (PM438-1). */
+	chartBeyond: string;
+	/** Rounded below RM1,000 (CR438-1, drafts): before the figure, and ringgit of the year. */
+	lessThan: string;
+	nominalLess: (year: number) => string;
 	count: (n: number, fromSalary: boolean) => string;
 	skipped: string;
 	fromZero: string;
@@ -102,12 +113,20 @@ export interface PageWords {
 		monthly: (amount: string) => string;
 		extra: (amount: string) => string;
 		at: (age: number, amount: string) => string;
+		/** An entry's middle estimate at the cap (#438, a draft). */
+		atBeyond: (age: number) => string;
+		/** An entry's middle estimate rounded below RM1,000 (CR438-1, a draft). */
+		atLess: (age: number) => string;
+		/** EPF with i-Invest units entered: not projected (#438, What you own's draft). */
+		epfInvest: string;
 		out: string;
 		epfBasis: string;
 		bankBasis: string;
 		whatIf: (rate: string) => string;
 		noRecord: string;
 		thing: string;
+		/** On an SSPN entry: what it's usually for (#451). */
+		sspn: string;
 		edit: string;
 		editLabel: (name: string) => string;
 		tryOther: string;
@@ -116,10 +135,13 @@ export interface PageWords {
 		rateLabel: string;
 		note: string;
 		extraError: (most: string) => string;
+		rateError: (min: string, max: string) => string;
 		/** What you own's line for EPF Konvensional below 2.50% (§25). */
 		epfMinimum: string;
 		/** What you own's line for voluntary contributions past EPF's yearly limit (§19). */
 		yearLimit: (yearly: string) => string;
+		/** What you own's line for voluntary contributions counted only up to that limit (#445). */
+		epfYearCap: string;
 		names: { epf: string; bank: string; house: string; unitTrust: string };
 	};
 	/** Words a goal-seeking or signalling line would use (ADR-0011): none may be on the page. */
@@ -166,6 +188,14 @@ const BANK: Item = {
 	name: "",
 	asAt: "2026-12",
 	value: 800_000,
+};
+/** ASB at the most an entry takes, RM 100,000,000.00, for the cap (#438). */
+const BIG: Item = {
+	id: 1,
+	kind: "asnb",
+	name: "",
+	asAt: "2026-12",
+	value: 10_000_000_000,
 };
 const HOUSE: Item = {
 	id: 7,
@@ -384,6 +414,136 @@ export function pageCases(W: PageWords) {
 			expect(kept()).toEqual({ version: 1, retire: 50 });
 		});
 
+		it("at RM 1 trillion: the figure reads 'more than' it, with no range and no ringgit of the year (#438)", async () => {
+			saveSalary();
+			// RM 100,000,000.00 at 50% a year for 30 years: past the cap in every scenario.
+			// PRS: a market item keeps rates up to 50% (#444); a scheme stops at 15%.
+			own([{ ...BIG, kind: "prs", ownRate: 5_000 } as Item]);
+			const { container } = await visit();
+			const r = expected();
+			expect(r.at.median).toBe(PROJECTION_MAX);
+			const figure = screen.getByRole("region", { name: W.at(60) });
+			const total = figure.querySelector('[data-figure="total"]');
+			// Said as one piece: "More than RM 1,000,000,000,000".
+			expect(read(total)).toBe(norm(`${W.moreThan} RM 1,000,000,000,000`));
+			expect(figure.querySelector('[data-figure="range"]')).toBeNull();
+			expect(figure.querySelector('[data-figure="nominal"]')).toBeNull();
+			expect(read(figure)).not.toContain(
+				norm(W.range("RM 1,000,000,000,000", "RM 1,000,000,000,000")),
+			);
+			const card = screen.getByRole("region", { name: W.chart(60) });
+			expect(read(card)).toContain(norm(W.beyond));
+			// Under the chart and in the table, said once, not as three identical figures (PM438-1,
+			// QA438-2).
+			const reading = card.querySelector(
+				'[data-slot="reading"][data-figure="beyond"]',
+			);
+			expect(read(reading)).toBe(norm(W.chartBeyond));
+			expect(
+				card.querySelector('[data-slot="reading"][data-figure="high"]'),
+			).toBeNull();
+			const across = card.querySelectorAll('[data-figure="60-across"]');
+			expect(across.length).toBe(2);
+			for (const cell of across) expect(read(cell)).toBe(norm(W.chartBeyond));
+			expect(card.querySelector('[data-figure="60-high"]')).toBeNull();
+			expect(card.querySelector("td[colspan='3']")).not.toBeNull();
+			// The first age is as typed, never at the cap.
+			expect(card.querySelector('[data-figure="30-high"]')).not.toBeNull();
+			expect(
+				screen.getByRole("slider").getAttribute("aria-valuetext"),
+			).toContain("1,000,000,000,000");
+			expect(
+				screen
+					.getByRole("slider")
+					.getAttribute("aria-valuetext")
+					?.split("1,000,000,000,000").length,
+			).toBe(2);
+			// Its entry in What's in it says the same.
+			const part = document.querySelector('[data-part="1"] [data-line="at"]');
+			expect(read(part)).toBe(norm(W.parts.atBeyond(60)));
+			expect(await axe(container)).toHaveNoViolations();
+		});
+
+		it("with only the high estimate at RM 1 trillion: the middle figure, no range, ringgit of the year (#438)", async () => {
+			// 18, retiring at 100, no inflation: ASB's highest rate passes the cap, its median doesn't.
+			saveSalary(18);
+			own(
+				Array.from({ length: 50 }, (_, i) => ({ ...BIG, id: i + 1 }) as Item),
+			);
+			keepSettings({ version: 1, retire: 100, inflation: 0 });
+			await visit();
+			const r = expected({ retire: 100, inflation: 0 });
+			expect(r.at.high).toBe(PROJECTION_MAX);
+			expect(r.at.median).toBeLessThan(PROJECTION_MAX);
+			const figure = screen.getByRole("region", { name: W.at(100) });
+			expect(read(figure.querySelector('[data-figure="total"]'))).toBe(
+				norm(f(r.at.median)),
+			);
+			expect(read(figure)).not.toContain(norm(W.moreThan));
+			expect(figure.querySelector('[data-figure="range"]')).toBeNull();
+			expect(read(figure)).toContain(
+				norm(W.nominal(f(r.ringgitOfTheYear.median), 2026 + 82)),
+			);
+		});
+
+		it("past RM 1 trillion only in ringgit of the year: today's figure and range, and 'more than' in ringgit of the year (#438)", async () => {
+			saveSalary();
+			own([
+				{ ...BIG, kind: "prs", value: 6_000_000_000, ownRate: 2_000 } as Item,
+			]);
+			keepSettings({ version: 1, retire: 90, inflation: 2_000 });
+			await visit();
+			const r = expected({ retire: 90, inflation: 2_000 });
+			expect(r.at.high).toBeLessThan(PROJECTION_MAX);
+			expect(r.ringgitOfTheYear.median).toBe(PROJECTION_MAX);
+			const figure = screen.getByRole("region", { name: W.at(90) });
+			expect(read(figure.querySelector('[data-figure="total"]'))).toBe(
+				norm(f(r.at.median)),
+			);
+			expect(read(figure)).toContain(norm(W.range(f(r.at.low), f(r.at.high))));
+			expect(read(figure)).toContain(norm(W.nominalBeyond(2026 + 60)));
+		});
+
+		it("below RM1,000: 'less than RM 1,000', never RM 0, and no range whose ends round alike (CR438-1)", async () => {
+			// RM 300 in a bank account, a year from 60.
+			saveSalary(59);
+			own([{ ...BANK, value: 30_000 } as Item]);
+			await visit();
+			const user = userEvent.setup();
+			const part = document.querySelector('[data-part="4"] [data-line="at"]');
+			expect(read(part)).toBe(norm(W.parts.atLess(60)));
+			// EPF from the salary out of the total: the bank account alone.
+			await user.click(
+				screen.getByRole("checkbox", {
+					name: W.parts.include(W.parts.names.epf),
+				}),
+			);
+			const figure = screen.getByRole("region", { name: W.at(60) });
+			await waitFor(() =>
+				expect(read(figure.querySelector('[data-figure="total"]'))).toBe(
+					norm(`${W.lessThan} RM 1,000`),
+				),
+			);
+			expect(figure.querySelector('[data-figure="range"]')).toBeNull();
+			expect(read(figure)).toContain(norm(W.nominalLess(2027)));
+			expect(read(figure)).not.toMatch(/RM 0\b/);
+		});
+
+		it("says i-Invest units aren't projected on EPF's entry, only when they're entered (#438)", async () => {
+			saveSalary();
+			own([{ ...EPF, invest: { value: 1_000_000, asAt: "2026-11" } } as Item]);
+			const { unmount } = await visit();
+			const line = document.querySelector(
+				'[data-part="epf"] [data-line="epf-invest"]',
+			);
+			expect(read(line)).toBe(norm(W.parts.epfInvest));
+			unmount();
+			own([EPF]);
+			await visit();
+			expect(document.querySelector('[data-part="epf"]')).not.toBeNull();
+			expect(document.querySelector('[data-line="epf-invest"]')).toBeNull();
+		});
+
 		it("retiring past 75: EPF contributions stop at 75, with the line", async () => {
 			saveSalary();
 			own([EPF]);
@@ -437,6 +597,22 @@ export function pageCases(W: PageWords) {
 			);
 			expect(page()).toContain(norm(W.retireError));
 			// Nothing on the way was above the age (1, 10), so nothing is kept (CR317-11).
+			expect(kept()).toBeNull();
+		});
+
+		it("a minus typed stays as typed: a retirement age of -60 shows its error and isn't saved (#436)", async () => {
+			saveSalary();
+			own([EPF]);
+			await visit();
+			const user = userEvent.setup();
+			await user.clear(field(W.retire));
+			await user.type(field(W.retire), "-60");
+			await user.tab();
+			await waitFor(() =>
+				expect(field(W.retire)).toHaveAttribute("aria-invalid", "true"),
+			);
+			expect(field(W.retire)).toHaveValue("-60");
+			expect(page()).toContain(norm(W.retireError));
 			expect(kept()).toBeNull();
 		});
 
@@ -564,6 +740,29 @@ export function pageCases(W: PageWords) {
 				Object.entries(localStorage).sort(),
 				Object.entries(sessionStorage).sort(),
 			]);
+
+		it("an SSPN entry stays in the total, its box on, with a line on what it's usually for; no other entry has it (#451)", async () => {
+			saveSalary();
+			const SSPN = {
+				id: 5,
+				kind: "sspn",
+				name: "",
+				asAt: "2026-12",
+				value: 500_000,
+			} as Item;
+			own([EPF, BANK, SSPN]);
+			await visit();
+			const sspn = row("5");
+			expect(sspn).toHaveAttribute("data-included");
+			expect(within(sspn).getByRole("checkbox")).toBeChecked();
+			expect(read(sspn)).toContain(norm(W.parts.sspn));
+			expect(sspn.querySelector('[data-line="sspn"]')?.textContent).toBe(
+				W.parts.sspn,
+			);
+			expect(list().querySelectorAll('[data-line="sspn"]')).toHaveLength(1);
+			expect(read(row("epf"))).not.toContain(norm(W.parts.sspn));
+			expect(read(row("4"))).not.toContain(norm(W.parts.sspn));
+		});
 
 		it("lists every entry with its include box, value now, basis, figure and a link to change it on What you own", async () => {
 			saveSalary();
@@ -778,6 +977,48 @@ export function pageCases(W: PageWords) {
 			expect(everything()).toBe(before);
 		});
 
+		it("a what-if rate: a deposit or scheme takes 0.00% to 15.00%, a market item -50.00% to 50.00% (#444)", async () => {
+			saveSalary();
+			own([BANK, UNIT]);
+			await visit();
+			const user = userEvent.setup();
+			const tryRate = async (key: string, name: string, typed: string) => {
+				await user.click(
+					within(row(key)).getByRole("button", {
+						name: W.parts.tryOtherLabel(name),
+					}),
+				);
+				const field = within(row(key)).getByRole("textbox", {
+					name: W.parts.rateLabel,
+				});
+				await user.type(field, typed);
+				await user.tab();
+				return field;
+			};
+			const bank = await tryRate("4", W.parts.names.bank, "15.01");
+			await waitFor(() => expect(bank).toHaveAttribute("aria-invalid", "true"));
+			expect(read(row("4"))).toContain(
+				norm(W.parts.rateError("0.00%", "15.00%")),
+			);
+			await user.clear(bank);
+			await user.type(bank, "15");
+			await user.tab();
+			await waitFor(() => expect(bank).not.toHaveAttribute("aria-invalid"));
+			expect(read(row("4"))).toContain(norm(W.parts.whatIf("15.00%")));
+
+			const unit = await tryRate("9", W.parts.names.unitTrust, "50");
+			await waitFor(() => expect(box(W.parts.names.unitTrust)).toBeChecked());
+			expect(unit).not.toHaveAttribute("aria-invalid");
+			expect(read(row("9"))).toContain(norm(W.parts.whatIf("50.00%")));
+			await user.clear(unit);
+			await user.type(unit, "50.01");
+			await user.tab();
+			await waitFor(() => expect(unit).toHaveAttribute("aria-invalid", "true"));
+			expect(read(row("9"))).toContain(
+				norm(W.parts.rateError("-50.00%", "50.00%")),
+			);
+		});
+
 		it("the amount to compare with: marked on the chart, the age it's reached or not, announced, kept, and removable; no signal and no goal-seeking", async () => {
 			saveSalary();
 			own([EPF, BANK]);
@@ -861,6 +1102,21 @@ export function pageCases(W: PageWords) {
 			expect(document.querySelector('[data-line="compare"]')).toBeNull();
 		});
 
+		it("an amount to compare with of -50,000 keeps its minus, shows its error and isn't saved (#436)", async () => {
+			saveSalary();
+			own([EPF, BANK]);
+			await visit();
+			const user = userEvent.setup();
+			await user.type(field(W.compare), "-50000");
+			await user.tab();
+			await waitFor(() =>
+				expect(field(W.compare)).toHaveAttribute("aria-invalid", "true"),
+			);
+			expect(field(W.compare)).toHaveValue(formatRinggit(-5_000_000));
+			expect(page()).toContain(norm(W.compareError));
+			expect(kept()).toBeNull();
+		});
+
 		it("an amount already reached now, and staying there: said so, not 'reached at 30' (CR318-1)", async () => {
 			saveSalary();
 			own([EPF, BANK]);
@@ -888,7 +1144,7 @@ export function pageCases(W: PageWords) {
 			);
 		});
 
-		it("EPF's what-ifs: below 2.50% the legal minimum's line; the extra kept within the voluntary limit, with EPF's yearly limit's line (QA318-5, QA318-7)", async () => {
+		it("EPF's what-ifs: below 2.50% the legal minimum's line; the extra kept within the voluntary limit, and past EPF's yearly limit counted up to it, with one line (QA318-5, QA318-7, #445)", async () => {
 			saveSalary();
 			own([{ ...EPF, monthly: 50_000, route: "simpan" } as Item, BANK]);
 			const { container } = await visit();
@@ -927,16 +1183,132 @@ export function pageCases(W: PageWords) {
 			await user.clear(extra);
 			await user.type(extra, "9000");
 			await user.tab();
-			// RM 9,500.00 a month in all: RM 114,000.00 a year, past EPF's yearly limit. A fact.
+			// RM 9,500.00 a month in all: RM 114,000.00 a year, past EPF's yearly limit. The projection
+			// counts up to it and says so, in place of the year-limit line: one line per limit (#445).
 			await waitFor(() =>
-				expect(read(row("epf"))).toContain(
-					norm(W.parts.yearLimit(formatRinggit(11_400_000))),
-				),
+				expect(read(row("epf"))).toContain(norm(W.parts.epfYearCap)),
+			);
+			expect(read(row("epf"))).not.toContain(
+				norm(W.parts.yearLimit(formatRinggit(11_400_000))),
 			);
 			expect(extra).not.toHaveAttribute("aria-invalid", "true");
 			expect(allowedOut(page())).not.toMatch(W.forbidden);
 			if (W.englishIn) expect(W.englishIn(read(document.body))).toEqual([]);
 			expect(await axe(container)).toHaveNoViolations();
+		});
+	});
+
+	describe(`${W.path}: EPF's i-Simpan and its yearly limit (#445)`, () => {
+		const row = (key: string) =>
+			screen
+				.getByRole("region", { name: W.parts.heading })
+				.querySelector(`[data-part="${key}"]`) as HTMLElement;
+		it("counts i-Simpan up to EPF's yearly limit, with What you own's line, also when a what-if extra takes it past", async () => {
+			saveSalary();
+			own([{ ...EPF, monthly: 800_000, route: "simpan" } as Item]);
+			await visit();
+			// RM 96,000.00 a year: within the limit, no line.
+			expect(read(row("epf"))).not.toContain(norm(W.parts.epfYearCap));
+			const user = userEvent.setup();
+			await user.click(
+				within(row("epf")).getByRole("button", {
+					name: W.parts.tryOtherLabel(W.parts.names.epf),
+				}),
+			);
+			const extra = within(row("epf")).getByRole("textbox", {
+				name: W.parts.extraLabel,
+			});
+			await user.type(extra, "500");
+			await user.tab();
+			// RM 102,000.00 a year with the extra: counted up to RM 100,000.00, with one line about it.
+			await waitFor(() =>
+				expect(read(row("epf"))).toContain(norm(W.parts.epfYearCap)),
+			);
+			expect(read(row("epf"))).not.toContain(
+				norm(W.parts.yearLimit(formatRinggit(10_200_000))),
+			);
+		});
+
+		// A what-if extra typed into EPF's row; the figure at the retirement age, in sen, and the row.
+		const withExtra = async (route: "topup" | undefined, extra: string) => {
+			own([route ? ({ ...EPF, monthly: 100_000, route } as Item) : EPF]);
+			const view = await visit();
+			const user = userEvent.setup();
+			await user.click(
+				within(row("epf")).getByRole("button", {
+					name: W.parts.tryOtherLabel(W.parts.names.epf),
+				}),
+			);
+			await user.type(
+				within(row("epf")).getByRole("textbox", { name: W.parts.extraLabel }),
+				extra,
+			);
+			await user.tab();
+			await waitFor(() =>
+				expect(read(row("epf"))).toContain(
+					norm(formatRinggit(Number(extra) * 100)),
+				),
+			);
+			const at = () =>
+				Number(
+					row("epf")
+						.querySelector('[data-line="at"]')
+						?.getAttribute("data-sen"),
+				);
+			const result = { sen: at(), text: read(row("epf")) };
+			view.unmount();
+			return result;
+		};
+
+		it("with no voluntary amount, so no route, a what-if extra counts towards the limit: counted up to it, the figure with it (CR445-1)", async () => {
+			saveSalary();
+			// RM 120,000.00 and RM 108,000.00 a year both count as RM 100,000.00.
+			const tenK = await withExtra(undefined, "10000");
+			const nineK = await withExtra(undefined, "9000");
+			expect(tenK.text).toContain(norm(W.parts.epfYearCap));
+			expect(tenK.sen).toBe(nineK.sen);
+			expect(tenK.sen).toBeGreaterThan(0);
+			// RM 96,000.00 a year is within it, counted in full: less than the limit's figure.
+			const eightK = await withExtra(undefined, "8000");
+			expect(eightK.text).not.toContain(norm(W.parts.epfYearCap));
+			expect(eightK.sen).toBeLessThan(tenK.sen);
+			// By i-Topup (RM 1,000.00 a month entered), the extra counts as entered, past the limit.
+			const topup = await withExtra("topup", "10000");
+			expect(topup.text).not.toContain(norm(W.parts.epfYearCap));
+			expect(topup.sen).toBeGreaterThan(tenK.sen);
+		});
+
+		it("from 75, when nothing voluntary is projected, an extra past the limit has the year-limit line only", async () => {
+			saveSalary(75);
+			keepSettings({ version: 1, retire: 80 });
+			const past = await withExtra(undefined, "10000");
+			expect(past.text).not.toContain(norm(W.parts.epfYearCap));
+			expect(past.text).toContain(
+				norm(W.parts.yearLimit(formatRinggit(12_000_000))),
+			);
+		});
+
+		it("says nothing for i-Topup, which doesn't count towards the limit, and is projected as entered", async () => {
+			const atSen = async (monthly: number, route: "simpan" | "topup") => {
+				saveSalary();
+				own([{ ...EPF, monthly, route } as Item]);
+				const view = await visit();
+				const sen = Number(
+					row("epf")
+						.querySelector('[data-line="at"]')
+						?.getAttribute("data-sen"),
+				);
+				const text = read(row("epf"));
+				view.unmount();
+				return { sen, text };
+			};
+			const topup = await atSen(1_000_000, "topup");
+			expect(topup.text).not.toContain(norm(W.parts.epfYearCap));
+			// RM 120,000.00 and RM 108,000.00 a year by i-Simpan both count as RM 100,000.00.
+			const simpan = await atSen(1_000_000, "simpan");
+			expect(simpan.sen).toBe((await atSen(900_000, "simpan")).sen);
+			expect(simpan.sen).toBeGreaterThan(0);
+			expect(topup.sen).toBeGreaterThan(simpan.sen);
 		});
 	});
 

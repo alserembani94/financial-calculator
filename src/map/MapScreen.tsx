@@ -360,6 +360,10 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 							lineRecord: fromLink
 								? withLineParts(taxRecord, link?.tax ?? NO_LINE_PARTS)
 								: taxRecord,
+							// As Tax relief reads it (CR439-4): a link's answer while its What you own part shows.
+							ownChild:
+								(link?.own ? link.ownChild : undefined) ??
+								taxRecord.sspnOwnChild,
 						}}
 					/>
 				)}

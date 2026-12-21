@@ -162,6 +162,20 @@ export function prefillCases(w: PrefillWords) {
 			expect(net()).toBe(1_350_000);
 		});
 
+		it("a bank account at RM 0 from a link is listed, counted as 0, and kept by Save (#450)", async () => {
+			await visit(`${w.path}#own=bank:0&own=gold:8500`);
+			expect(button(w.editLabel(w.bank, "RM 0.00"))).toBeInTheDocument();
+			expect(net()).toBe(850_000);
+			await userEvent.setup().click(button(w.save) as HTMLElement);
+			await waitFor(() =>
+				expect(norm(document.activeElement?.textContent ?? "")).toBe(w.saved),
+			);
+			expect(kept()?.items).toEqual([
+				bank(1, 0),
+				{ id: 2, kind: "gold", name: "", asAt: "2026-12", value: 850_000 },
+			]);
+		});
+
 		it("Replace swaps the whole saved list, and takes the Simulator's include boxes back on", async () => {
 			savedOwn([bank(1, 100, "Old"), bank(3, 200)]);
 			localStorage.setItem(

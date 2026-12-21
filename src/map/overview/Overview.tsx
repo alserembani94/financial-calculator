@@ -58,9 +58,9 @@ import { SALARY_WORDS } from "#/salary/words";
 import { usePageHref, useWords } from "#/site/page-language";
 import { SITE_WORDS } from "#/site/words";
 import { type SalaryShown, withRoom, yearFigures } from "#/tax/figures";
-import type { TaxRecord } from "#/tax/storage";
+import type { TaxRecord, YesNo } from "#/tax/storage";
 import { TAX_WORDS } from "#/tax/words";
-import { openingYear } from "#/tax/year";
+import { chosenYear, openingYear } from "#/tax/year";
 import type { WhatYouOwn } from "#/what-you-own/calculate";
 import { EPF_HASH } from "#/what-you-own/epf";
 import { ownFigures } from "#/what-you-own/figures";
@@ -133,6 +133,8 @@ export interface TaxInput {
 	record: TaxRecord;
 	/** The record the answers about lines come from: with a link's lines, the link's own. */
 	lineRecord: TaxRecord;
+	/** SSPN's "For your own child?" (#439): a link's answer while its What you own part shows, else saved. */
+	ownChild: YesNo | undefined;
 }
 
 /**
@@ -183,7 +185,7 @@ export function Overview({
 	const owe = useOweTile(own, hasCommitments);
 	const networth = useNetWorthTile(own, ownItems.length === 0);
 	const retireTile = useRetireTile(retire, ownItems, Number(month.slice(0, 4)));
-	const taxTile = useTaxTile(tax, lines, month);
+	const taxTile = useTaxTile(tax, lines, ownItems, month);
 	const content: Record<TileId, TileContent> = {
 		left,
 		takehome,
@@ -902,7 +904,7 @@ function useRetireTile(
 
 /**
  * Tax relief this year (#422, stories 36 to 38; decision #401): the Tax relief page's own figures
- * for the year the page opens on (`openingYear`: the year being filed for from January to April,
+ * for the year the page opens on (a year chosen there earlier in this tab, #449, else `openingYear`: the year being filed for from January to April,
  * else the latest year whose rules are law), from `yearFigures`, the function the page calls, so
  * the two give one figure:
  * the possible refund (the result card's), the reliefs counted (its working's "Less tax reliefs")
@@ -917,8 +919,9 @@ function useRetireTile(
  * - A link's salary: the refund's line says the estimate is from it (PM422-3).
  */
 function useTaxTile(
-	{ salary, salaryFromLink, record, lineRecord }: TaxInput,
+	{ salary, salaryFromLink, record, lineRecord, ownChild }: TaxInput,
 	lines: readonly Line[],
+	ownItems: readonly Item[],
 	month: string,
 ): TileContent {
 	const { SEE, TAX } = useWords(OVERVIEW_WORDS);
@@ -928,10 +931,12 @@ function useTaxTile(
 	// The year Tax relief opens on this month (CR422-1): in the filing season (January to April) the
 	// year being filed for, else the latest year whose rules are law, so the tile and the page give
 	// one figure, and a new year whose rules aren't in Petawang yet never empties the tile.
+	// A year chosen on Tax relief earlier in this tab comes first, as the page opens on it (#449).
 	const calendar = Number(month.slice(0, 4));
-	const { year } = openingYear(
-		new Date(calendar, Number(month.slice(5, 7)) - 1, 1),
-	);
+	const [chosen] = useState(chosenYear);
+	const year =
+		chosen ??
+		openingYear(new Date(calendar, Number(month.slice(5, 7)) - 1, 1)).year;
 	const {
 		figures,
 		limits: all,
@@ -944,6 +949,9 @@ function useTaxTile(
 		salary,
 		// As the page: an earlier year's line figures are the whole year's.
 		earlier: year < calendar,
+		// What you own's figures for the year count there too (#439).
+		ownItems,
+		ownChild,
 	});
 	// The limits counted, as Limits used shows them: a yes-or-no relief is a fixed amount, not a
 	// limit (#328: the page never shows it reached), so it isn't one (PM422-1). That takes in a
