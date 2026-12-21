@@ -17,25 +17,27 @@ mapTaxCases({
 	heading: "Pelepasan cukai tahun ini",
 	link: "Lihat Pelepasan cukai",
 	salaryLink: "Lihat Gaji",
-	refund: (year) =>
-		`Anggaran bayaran balik semasa mengisi borang cukai bagi tahun ${year}, dikira daripada apa yang anda simpan.`,
+	refund: (year, fromLink) =>
+		`Anggaran bayaran balik semasa mengisi borang cukai bagi tahun ${year}, dikira daripada ${fromLink ? "gaji dalam pautan" : "apa yang anda simpan"}.`,
 	reliefs: (amount) => `Pelepasan cukai yang dikira: ${amount}`,
 	room: {
-		twoOfFour:
-			"2 daripada 4 jenis pelepasan yang anda tambah masih di bawah had.",
-		oneOfThree:
-			"1 daripada 3 jenis pelepasan yang anda tambah masih di bawah had.",
-		noneOfTwo: "Kesemua 2 jenis pelepasan yang anda tambah sudah mencapai had.",
-		allThree: "Kesemua 3 jenis pelepasan yang anda tambah masih di bawah had.",
-		oneWithRoom: "1 jenis pelepasan yang anda tambah masih di bawah hadnya.",
-		oneFull: "1 jenis pelepasan yang anda tambah sudah mencapai hadnya.",
+		twoOfThree: "2 daripada 3 had yang digunakan belum dicapai.",
+		oneOfThree: "1 daripada 3 had yang digunakan belum dicapai.",
+		oneOfTwo: "1 daripada 2 had yang digunakan belum dicapai.",
+		noneOfTwo: "Kesemua 2 had yang digunakan sudah dicapai.",
+		allThree: "Kesemua 3 had yang digunakan belum dicapai.",
+		oneWithRoom: "1 had yang digunakan belum dicapai.",
+		oneFull: "1 had yang digunakan sudah dicapai.",
 	},
-	marksTwoOfFour:
-		"4 jenis pelepasan ditambah: 2 masih di bawah had, 2 sudah mencapai had.",
+	marksTwoOfThree: "3 had digunakan: 2 belum dicapai, 1 sudah dicapai.",
 	nothingAdded: (year) =>
 		`Belum ada pelepasan bagi tahun ${year} yang ditambah di Pelepasan cukai.`,
 	noSalary:
 		"Masukkan gaji dan umur untuk melihat anggaran bayaran balik cukai.",
+	needsSalary: "Anggaran bayaran balik memerlukan gaji dan umur di Gaji.",
+	none: "Tiada bayaran balik daripada apa yang dimasukkan di sini.",
+	tp1Yes:
+		"Pelepasan anda sudah diambil kira dalam PCB bulanan melalui Borang TP1, jadi bayaran balik di sini hanya datang daripada derma dan zakat yang dibayar di luar potongan gaji.",
 	clear: "Kosongkan butiran yang disimpan",
 	save: "Simpan sebagai butiran saya",
 	reached: "Had dicapai",

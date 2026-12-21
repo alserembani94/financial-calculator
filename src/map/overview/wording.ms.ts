@@ -142,25 +142,26 @@ export const RETIRE: Words<typeof en.RETIRE> = {
 // under a limit, as "had" is the page's limit (Had yang digunakan); "bayaran balik" and "semasa
 // mengisi borang cukai" as Tax relief's result says them.
 export const TAX: Words<typeof en.TAX> = {
-	refund: (year) =>
-		`Anggaran bayaran balik semasa mengisi borang cukai bagi tahun ${year}, dikira daripada apa yang anda simpan.`,
+	refund: (year, fromLink) =>
+		`Anggaran bayaran balik semasa mengisi borang cukai bagi tahun ${year}, dikira daripada ${fromLink ? "gaji dalam pautan" : "apa yang anda simpan"}.`,
 	reliefs: (sen) => `Pelepasan cukai yang dikira: ${formatRinggit(sen)}`,
 	room: (room, of) =>
 		of === 1
 			? room === 1
-				? "1 jenis pelepasan yang anda tambah masih di bawah hadnya."
-				: "1 jenis pelepasan yang anda tambah sudah mencapai hadnya."
+				? "1 had yang digunakan belum dicapai."
+				: "1 had yang digunakan sudah dicapai."
 			: room === 0
-				? `Kesemua ${of} jenis pelepasan yang anda tambah sudah mencapai had.`
+				? `Kesemua ${of} had yang digunakan sudah dicapai.`
 				: room === of
-					? `Kesemua ${of} jenis pelepasan yang anda tambah masih di bawah had.`
-					: `${room} daripada ${of} jenis pelepasan yang anda tambah masih di bawah had.`,
+					? `Kesemua ${of} had yang digunakan belum dicapai.`
+					: `${room} daripada ${of} had yang digunakan belum dicapai.`,
 	marks: (room, of) =>
-		`${of} jenis pelepasan ditambah: ${room} masih di bawah had, ${of - room} sudah mencapai had.`,
+		`${of} had digunakan: ${room} belum dicapai, ${of - room} sudah dicapai.`,
 	nothingAdded: (year) =>
 		`Belum ada pelepasan bagi tahun ${year} yang ditambah di Pelepasan cukai.`,
 	noSalary:
 		"Masukkan gaji dan umur untuk melihat anggaran bayaran balik cukai.",
+	needsSalary: "Anggaran bayaran balik memerlukan gaji dan umur di Gaji.",
 };
 
 export const PROMPT: Words<typeof en.PROMPT> = {

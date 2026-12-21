@@ -18,11 +18,11 @@ describe("ReliefMarks", () => {
 			<ReliefMarks
 				total={4}
 				filled={1}
-				label="3 of the 4 relief types you've added still have room."
+				label="3 of the 4 limits you're using still have room."
 			/>,
 		);
 		const image = screen.getByRole("img", {
-			name: "3 of the 4 relief types you've added still have room.",
+			name: "3 of the 4 limits you're using still have room.",
 		});
 		expect(marks(container)).toEqual(["filled", "hollow", "hollow", "hollow"]);
 		// The dots are inside the image, so a screen reader reads the sentence only.

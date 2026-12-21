@@ -605,7 +605,7 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		below: [-8_749_950],
 	},
 	// #422: Tax relief this year.
-	"overview.TAX.refund": { usual: [2026] },
+	"overview.TAX.refund": { usual: [2026, false], link: [2026, true] },
 	"overview.TAX.reliefs": { usual: [2_435_000] },
 	"overview.TAX.room": {
 		oneRoom: [1, 1],

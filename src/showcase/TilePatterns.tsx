@@ -267,7 +267,7 @@ function TaxSample() {
 						saved.
 					</p>
 					<p>Tax reliefs counted: RM 24,350.00</p>
-					<p>3 of the 4 relief types you've added still have room.</p>
+					<p>3 of the 4 limits you're using still have room.</p>
 				</>
 			}
 		>
@@ -275,7 +275,7 @@ function TaxSample() {
 				<ReliefMarks
 					total={4}
 					filled={1}
-					label="4 relief types added: 3 with room, 1 at the limit."
+					label="4 limits used: 3 with room, 1 reached."
 				/>
 			</div>
 		</Tile>

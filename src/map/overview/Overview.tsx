@@ -2,7 +2,7 @@
 // Left after commitments and Take-home show their figures, from Commitments' and Salary's own
 // modules; Safety buffer, What you owe and Net worth (#420) What you own's, from its own measures;
 // EPF retirement savings (#421) Your map's own projection, the Simulator's line under EPF's
-// benchmarks; Tax relief a prompt until its ticket (#422). Display only: arranging is #424.
+// benchmarks; Tax relief this year (#422) the Tax relief page's. Display only: arranging is #424.
 
 import {
 	Briefcase,
@@ -61,6 +61,7 @@ import { usePageHref, useWords } from "#/site/page-language";
 import { SITE_WORDS } from "#/site/words";
 import { type SalaryShown, withRoom, yearFigures } from "#/tax/figures";
 import type { TaxRecord } from "#/tax/storage";
+import { TAX_WORDS } from "#/tax/words";
 import { openingYear } from "#/tax/year";
 import type { WhatYouOwn } from "#/what-you-own/calculate";
 import { EPF_HASH } from "#/what-you-own/epf";
@@ -127,6 +128,8 @@ export interface OverviewProps {
  */
 export interface TaxInput {
 	salary: SalaryShown | null;
+	/** The salary is a prefilled link's, unsaved (#332): the refund's line says so (PM422-3). */
+	salaryFromLink: boolean;
 	/** The page's own record: each year's entries and answers. */
 	record: TaxRecord;
 	/** The record the answers about lines come from: with a link's lines, the link's own. */
@@ -892,20 +895,23 @@ function useRetireTile(
  * else the latest year whose rules are law), from `yearFigures`, the function the page calls, so
  * the two give one figure:
  * the possible refund (the result card's), the reliefs counted (its working's "Less tax reliefs")
- * and how many of the relief types added still have room, as Limits used shows them (`withRoom`).
- * No relief's name, no product or scheme, no amount left to spend: those stay on the page. The
- * marks (ReliefMarks, one a relief type added, filled at its limit) from tile-sm (16rem), as the
+ * and how many of the limits in Limits used still have room (`withRoom`; a yes-or-no relief's fixed
+ * amount isn't a limit). No relief's name, no product or scheme, no amount left to spend: those stay
+ * on the page. The marks (ReliefMarks, one a limit, filled once reached) from tile-sm (16rem), as the
  * other pictures. The tile opens Tax relief.
  * - No salary, nothing added: the prompt to add it, leading to Salary.
- * - No salary, reliefs added: their count, and that the refund needs the salary.
+ * - No salary, something added: the count, and that the refund needs the salary (CR422-4).
  * - A salary, nothing added: the refund from Salary's own reliefs, and "No reliefs added" (#406, 3).
+ * - A refund of 0: the page's reason under it, TP1's when answered Yes (PM422-4).
+ * - A link's salary: the refund's line says the estimate is from it (PM422-3).
  */
 function useTaxTile(
-	{ salary, record, lineRecord }: TaxInput,
+	{ salary, salaryFromLink, record, lineRecord }: TaxInput,
 	lines: readonly Line[],
 	month: string,
 ): TileContent {
 	const { SEE, TAX } = useWords(OVERVIEW_WORDS);
+	const { RESULT } = useWords(TAX_WORDS);
 	const href = usePageHref();
 	const to = href("/tax-relief");
 	// The year Tax relief opens on this month (CR422-1): in the filing season (January to April) the
@@ -915,7 +921,11 @@ function useTaxTile(
 	const { year } = openingYear(
 		new Date(calendar, Number(month.slice(5, 7)) - 1, 1),
 	);
-	const { figures, limits: all } = yearFigures({
+	const {
+		figures,
+		limits: all,
+		donations,
+	} = yearFigures({
 		year,
 		record,
 		lineRecord,
@@ -924,18 +934,22 @@ function useTaxTile(
 		// As the page: an earlier year's line figures are the whole year's.
 		earlier: year < calendar,
 	});
-	// A disabled spouse's yes where spouse relief doesn't apply counts nothing (Limits used: "Not
-	// counted"): neither room nor a limit reached, so it isn't one of the types counted (CR422-2).
-	const limits = all.filter((limit) => !limit.notApplied);
+	// The limits counted, as Limits used shows them: a yes-or-no relief is a fixed amount, not a
+	// limit (#328: the page never shows it reached), and a disabled spouse's yes where spouse
+	// relief doesn't apply counts nothing ("Not counted", CR422-2), so neither is one (PM422-1).
+	// Voluntary EPF reaching into life insurance's limit uses both, as the page lists both (PM422-6).
+	const limits = all.filter((limit) => !limit.fixed && !limit.notApplied);
 	const room = withRoom(limits).length;
-	const count =
-		all.length === 0 ? (
-			<p data-note="nothing-added">{TAX.nothingAdded(year)}</p>
-		) : limits.length === 0 ? null : (
-			<p data-figure="room" data-room={room} data-of={limits.length}>
-				{TAX.room(room, limits.length)}
-			</p>
-		);
+	// Anything added for the year: a relief, or a donation, which isn't a relief type but is the
+	// person's own entry there and counts (PM422-5).
+	const added = all.length > 0 || donations.approved + donations.government > 0;
+	const count = !added ? (
+		<p data-note="nothing-added">{TAX.nothingAdded(year)}</p>
+	) : limits.length === 0 ? null : (
+		<p data-figure="room" data-room={room} data-of={limits.length}>
+			{TAX.room(room, limits.length)}
+		</p>
+	);
 	const marks =
 		limits.length > 0 ? (
 			<div data-picture="marks" className={PICTURE_FROM_SM}>
@@ -947,7 +961,7 @@ function useTaxTile(
 			</div>
 		) : undefined;
 	if (figures === null)
-		return all.length === 0
+		return !added
 			? {
 					variant: "prompt",
 					href: href("/salary"),
@@ -955,17 +969,28 @@ function useTaxTile(
 					line: TAX.noSalary,
 				}
 			: {
+					// The tile opens Tax relief, where the entries are, so the line is a note on what the
+					// refund needs, not a prompt to another page (CR422-4).
 					variant: "plain",
 					href: to,
 					see: SEE.taxRelief,
 					line: (
 						<>
 							{count}
-							<p data-note="no-salary">{TAX.noSalary}</p>
+							<p data-note="no-salary">{TAX.needsSalary}</p>
 						</>
 					),
 					children: marks,
 				};
+	// No refund: the page's own reason, as its result card gives it (PM422-4).
+	const none =
+		figures.refund > 0 ? null : figures.tp1 ? (
+			<p data-note="tp1-yes">
+				{figures.alimonyRebate > 0 ? RESULT.tp1YesAlimonyRebate : RESULT.tp1Yes}
+			</p>
+		) : (
+			<p data-note="none">{RESULT.none}</p>
+		);
 	return {
 		variant: "plain",
 		href: to,
@@ -979,7 +1004,8 @@ function useTaxTile(
 		),
 		line: (
 			<>
-				<p data-note="refund">{TAX.refund(year)}</p>
+				<p data-note="refund">{TAX.refund(year, salaryFromLink)}</p>
+				{none}
 				<p data-figure="reliefs" data-sen={figures.working.reliefs}>
 					{amountsLine(TAX.reliefs(figures.working.reliefs))}
 				</p>

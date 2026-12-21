@@ -354,6 +354,7 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 						}}
 						tax={{
 							salary: salaryFrom(shown),
+							salaryFromLink: shown.unsaved !== null,
 							record: taxRecord,
 							// A link's answers about its lines while they show, as Tax relief reads them (#332).
 							lineRecord: fromLink

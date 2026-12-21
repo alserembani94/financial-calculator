@@ -3,8 +3,8 @@
 // expected word typed from spec #415 (stories 36 to 38), decision #401 and the overview's copy,
 // never imported from the wording modules, so a change of words fails here first. Every figure is
 // checked against the Tax relief page itself, rendered from the same storage: the refund (its
-// result card), the reliefs counted (its working's "Less tax reliefs") and the relief types with
-// room (its Limits used rows with a bar and no "Limit reached").
+// result card), the reliefs counted (its working's "Less tax reliefs") and the limits with room
+// (its Limits used rows with a bar, of those with a bar, and no "Limit reached").
 
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import {
@@ -35,16 +35,18 @@ export interface MapTaxWords {
 	/** "See Tax relief", and "See Salary" on the prompt without a salary. */
 	link: string;
 	salaryLink: string;
-	/** Under the refund. */
-	refund: (year: number) => string;
+	/** Under the refund: from what's saved, or from a link's salary (PM422-3). */
+	refund: (year: number, fromLink?: boolean) => string;
 	/** The reliefs counted, with the amount as shown. */
 	reliefs: (amount: string) => string;
-	/** Each count the cases reach, typed whole. */
+	/** Each count the cases reach, typed whole: of the limits used, a yes-or-no relief none (PM422-1). */
 	room: {
-		/** 2 of the 4 relief types added still have room. */
-		twoOfFour: string;
-		/** 1 of the 3 relief types added still has room. */
+		/** 2 of the 3 limits used still have room. */
+		twoOfThree: string;
+		/** 1 of the 3 limits used still has room. */
 		oneOfThree: string;
+		/** 1 of the 2 limits used (PM422-6: voluntary EPF reaching into life insurance's limit uses both). */
+		oneOfTwo: string;
 		/** All 2 at their limits. */
 		noneOfTwo: string;
 		/** All 3 with room. */
@@ -54,10 +56,15 @@ export interface MapTaxWords {
 		/** The 1 added is at its limit. */
 		oneFull: string;
 	};
-	/** The marks' text alternative for 2 of 4 with room. */
-	marksTwoOfFour: string;
+	/** The marks' text alternative for 2 of 3 with room. */
+	marksTwoOfThree: string;
 	nothingAdded: (year: number) => string;
 	noSalary: string;
+	/** Without a salary, with something added: what the refund needs (CR422-4). */
+	needsSalary: string;
+	/** The Tax relief page's reasons for no refund (its result card's), typed from its copy. */
+	none: string;
+	tp1Yes: string;
 	/** "Clear saved details". */
 	clear: string;
 	/** The prefill band's Save. */
@@ -126,7 +133,8 @@ const fromOtherTab = (key: string, value: string | null) =>
 /**
  * 2026's entries: lifestyle at its RM 2,500.00 limit, medical RM 3,000.00 of RM 10,000.00, sports
  * RM 500.00 of RM 1,000.00, and a registered disabled person's yes (a fixed amount, no limit to
- * fill), with a donation to an approved body, which is no relief type: 4 relief types, 2 with room.
+ * fill), with a donation to an approved body, which is no relief type: 4 rows in Limits used, 3 of
+ * them limits, 2 with room.
  */
 const ENTRIES = [
 	{ id: 1, relief: "lifestyle", amount: 250_000, name: "Laptop" },
@@ -178,15 +186,16 @@ export function mapTaxCases(W: MapTaxWords) {
 		const rows = [
 			...document.querySelectorAll<HTMLElement>("main li[data-limit]"),
 		].filter((row) => !row.dataset.limit?.startsWith("donations"));
-		const room = rows.filter(
-			(row) =>
-				row.querySelector('[aria-hidden="true"] > div[style]') !== null &&
-				!read(row).includes(W.reached),
+		// A limit to fill has a bar; a yes-or-no relief's fixed amount, or one not counted, has none.
+		const limits = rows.filter(
+			(row) => row.querySelector('[aria-hidden="true"] > div[style]') !== null,
 		);
+		const room = limits.filter((row) => !read(row).includes(W.reached));
 		const shown = {
 			refund: figure("refund"),
 			reliefs: figure("reliefs"),
 			rows: rows.length,
+			limits: limits.length,
 			room: room.length,
 		};
 		unmount();
@@ -203,13 +212,13 @@ export function mapTaxCases(W: MapTaxWords) {
 	});
 
 	describe("Your map: Tax relief this year (#422, stories 36 to 38, decision #401)", () => {
-		it("gives Tax relief's own refund and reliefs counted for this year, to the sen, and how many of the relief types added still have room, as its Limits used: no relief named", async () => {
+		it("gives Tax relief's own refund and reliefs counted for this year, to the sen, and how many of the limits in its Limits used still have room: a yes-or-no relief isn't one (PM422-1); no relief named", async () => {
 			salary();
 			saveTax({ years: { 2026: { entries: ENTRIES } } });
 			const expected = await page();
-			// Four relief types in Limits used, two with room; the donation is no relief type.
-			expect(expected.rows).toBe(4);
-			expect(expected.room).toBe(2);
+			// Four rows in Limits used, three of them limits, two with room; the donation is no relief
+			// type, and the disabled person's yes is a fixed amount, not a limit.
+			expect(expected).toMatchObject({ rows: 4, limits: 3, room: 2 });
 			expect(Number(expected.refund)).toBeGreaterThan(0);
 			const { container } = await visit(path);
 			expect(variant()).toBe("plain");
@@ -217,18 +226,18 @@ export function mapTaxCases(W: MapTaxWords) {
 			expect(sen("reliefs")).toBe(expected.reliefs);
 			const room = tile().querySelector('[data-figure="room"]');
 			expect(room?.getAttribute("data-room")).toBe(String(expected.room));
-			expect(room?.getAttribute("data-of")).toBe(String(expected.rows));
+			expect(room?.getAttribute("data-of")).toBe(String(expected.limits));
 			// The amounts shown are the page's, to the sen.
 			expect(read(tile())).toBe(
 				`${W.heading} ${ringgit(expected.refund)} ${W.refund(2026)} ${W.reliefs(
 					ringgit(expected.reliefs),
-				)} ${W.room.twoOfFour} ${W.link} →`,
+				)} ${W.room.twoOfThree} ${W.link} →`,
 			);
-			// The marks: a dot a relief type added, the two at their limit (or fixed) filled first,
-			// one image named in words; shown from 16rem.
-			expect(marks()).toEqual(["filled", "filled", "hollow", "hollow"]);
+			// The marks: a dot a limit, the one reached filled first, one image named in words; shown
+			// from 16rem. No dot for the fixed amount.
+			expect(marks()).toEqual(["filled", "hollow", "hollow"]);
 			expect(
-				within(tile()).getByRole("img", { name: W.marksTwoOfFour }),
+				within(tile()).getByRole("img", { name: W.marksTwoOfThree }),
 			).toBeInTheDocument();
 			expect(
 				(tile().querySelector('[data-picture="marks"]') as HTMLElement)
@@ -279,7 +288,7 @@ export function mapTaxCases(W: MapTaxWords) {
 				},
 			});
 			const expected = await page();
-			expect(expected).toMatchObject({ rows: 3, room: 1 });
+			expect(expected).toMatchObject({ rows: 3, limits: 3, room: 1 });
 			await visit(path);
 			expect(sen("refund")).toBe(expected.refund);
 			expect(sen("reliefs")).toBe(expected.reliefs);
@@ -376,21 +385,26 @@ export function mapTaxCases(W: MapTaxWords) {
 			);
 		});
 
-		it("without a salary, with reliefs added: their count as Limits used gives it, and that the refund needs the salary; no figure", async () => {
+		it("without a salary, with reliefs added: their count as Limits used gives it, and a note that the refund needs the salary, as the tile opens Tax relief (CR422-4); no figure", async () => {
 			saveTax({ years: { 2026: { entries: ENTRIES } } });
 			const expected = await page();
-			expect(expected).toMatchObject({ refund: null, rows: 4, room: 2 });
+			expect(expected).toMatchObject({
+				refund: null,
+				rows: 4,
+				limits: 3,
+				room: 2,
+			});
 			await visit(path);
 			expect(variant()).toBe("plain");
 			expect(tile().querySelector("[data-figure='refund']")).toBeNull();
 			expect(read(tile())).toBe(
-				`${W.heading} ${W.room.twoOfFour} ${W.noSalary} ${W.link} →`,
+				`${W.heading} ${W.room.twoOfThree} ${W.needsSalary} ${W.link} →`,
 			);
 			expect(within(tile()).getByRole("link")).toHaveAttribute(
 				"href",
 				`${W.prefix}/tax-relief`,
 			);
-			expect(marks()).toEqual(["filled", "filled", "hollow", "hollow"]);
+			expect(marks()).toEqual(["filled", "hollow", "hollow"]);
 		});
 
 		it("the year Tax relief opens on (CR422-1): in the filing season the year filed for, and after it the latest year in Petawang, never empty while a new year's rules aren't law", async () => {
@@ -417,7 +431,7 @@ export function mapTaxCases(W: MapTaxWords) {
 			for (const day of ["2027-02-01", "2027-06-01"]) {
 				clock(day);
 				const later = await page();
-				expect(later).toMatchObject({ rows: 4, room: 2 });
+				expect(later).toMatchObject({ rows: 4, limits: 3, room: 2 });
 				await visit(path);
 				expect(variant()).toBe("plain");
 				expect(sen("refund")).toBe(later.refund);
@@ -457,7 +471,7 @@ export function mapTaxCases(W: MapTaxWords) {
 			expect(sen("refund")).toBe(earlier.refund);
 			expect(
 				tile().querySelector('[data-figure="room"]')?.getAttribute("data-of"),
-			).toBe(String(earlier.rows));
+			).toBe(String(earlier.limits));
 		});
 
 		it("a disabled spouse's yes that doesn't apply to the status saved counts nothing: not one of the types counted, never 'at its limit' (CR422-2)", async () => {
@@ -492,8 +506,8 @@ export function mapTaxCases(W: MapTaxWords) {
 			await visit(path);
 			const room = tile().querySelector('[data-figure="room"]');
 			expect(room?.getAttribute("data-room")).toBe("2");
-			expect(room?.getAttribute("data-of")).toBe("4");
-			expect(marks()).toEqual(["filled", "filled", "hollow", "hollow"]);
+			expect(room?.getAttribute("data-of")).toBe("3");
+			expect(marks()).toEqual(["filled", "hollow", "hollow"]);
 		});
 
 		it("follows another tab: reliefs added on Tax relief there show here", async () => {
@@ -507,7 +521,7 @@ export function mapTaxCases(W: MapTaxWords) {
 				tax({ years: { 2026: { entries: ENTRIES } } }),
 			);
 			expect(read(tile().querySelector('[data-figure="room"]'))).toBe(
-				W.room.twoOfFour,
+				W.room.twoOfThree,
 			);
 			const shown = sen("refund");
 			// The browser's own tools clearing all of storage: a storage event with no key.
@@ -563,7 +577,7 @@ export function mapTaxCases(W: MapTaxWords) {
 				lines: [{ line: 1, kind: "insurance", countsAs: "lifeInsurance" }],
 			});
 			const expected = await page();
-			expect(expected).toMatchObject({ rows: 1, room: 0 });
+			expect(expected).toMatchObject({ rows: 1, limits: 1, room: 0 });
 			await visit(path);
 			expect(sen("refund")).toBe(expected.refund);
 			expect(read(tile().querySelector('[data-figure="room"]'))).toBe(
@@ -594,6 +608,143 @@ export function mapTaxCases(W: MapTaxWords) {
 			await visit(`${path}${hash}`);
 			expect(sen("refund")).toBe(expected.refund);
 			expect(sen("reliefs")).toBe(expected.reliefs);
+			// The line says the estimate is from the link's salary, not from what's saved (PM422-3).
+			expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
+				W.refund(2026, true),
+			);
+		});
+
+		it("from a link with nothing saved: the estimate is from the link's salary (PM422-3)", async () => {
+			await visit(`${path}#gross=8000&age=40`);
+			expect(sen("refund")).not.toBeNull();
+			expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
+				W.refund(2026, true),
+			);
+		});
+
+		it("a registered disabled person's yes alone: a fixed amount, not a limit, so no count, no marks and never 'at its limit' or 'nothing added' (PM422-1)", async () => {
+			salary();
+			saveTax({
+				years: {
+					2026: {
+						entries: [
+							{ id: 1, relief: "disabledSelf", amount: 700_000, name: "" },
+						],
+					},
+				},
+			});
+			const expected = await page();
+			expect(expected).toMatchObject({ rows: 1, limits: 0 });
+			await visit(path);
+			expect(sen("refund")).toBe(expected.refund);
+			expect(sen("reliefs")).toBe(expected.reliefs);
+			expect(tile().querySelector('[data-figure="room"]')).toBeNull();
+			expect(tile().querySelector('[data-note="nothing-added"]')).toBeNull();
+			expect(marks()).toEqual([]);
+			expect(read(tile())).not.toContain(W.room.oneFull);
+		});
+
+		it("donations only: no relief type to count, and never 'no reliefs added', as they were added there and count (PM422-5)", async () => {
+			salary();
+			const donations = [
+				{
+					id: 1,
+					relief: "donations",
+					amount: 100_000,
+					name: "",
+					donation: "approvedBody",
+				},
+				{
+					id: 2,
+					relief: "donations",
+					amount: 20_000,
+					name: "",
+					donation: "government",
+				},
+			];
+			saveTax({ years: { 2026: { entries: donations } } });
+			const expected = await page();
+			await visit(path);
+			expect(sen("refund")).toBe(expected.refund);
+			expect(tile().querySelector('[data-note="nothing-added"]')).toBeNull();
+			expect(tile().querySelector('[data-figure="room"]')).toBeNull();
+			expect(marks()).toEqual([]);
+			cleanup();
+			// Without a salary: the tile still opens Tax relief, with the note on what the refund needs.
+			localStorage.removeItem(salaryStorageKey);
+			await visit(path);
+			expect(variant()).toBe("plain");
+			expect(read(tile())).toBe(`${W.heading} ${W.needsSalary} ${W.link} →`);
+		});
+
+		it("voluntary EPF reaching into life insurance's limit: both limits counted, as Limits used lists both (PM422-6)", async () => {
+			salary();
+			saveTax({
+				years: {
+					2026: {
+						entries: [
+							{ id: 1, relief: "voluntaryEpf", amount: 100_000, name: "" },
+						],
+					},
+				},
+			});
+			const expected = await page();
+			expect(expected).toMatchObject({ rows: 2, limits: 2 });
+			await visit(path);
+			const room = tile().querySelector('[data-figure="room"]');
+			expect(room?.getAttribute("data-of")).toBe("2");
+			expect(room?.getAttribute("data-room")).toBe(String(expected.room));
+			expect(read(room)).toBe(W.room.oneOfTwo);
+		});
+
+		it("a refund of RM 0: the page's own reason under it, and TP1's when answered Yes (PM422-4)", async () => {
+			// RM 2,500.00 a month with a relief: no PCB, so nothing to come back.
+			salary({ salary: 250_000 });
+			saveTax({
+				years: {
+					2026: {
+						entries: [{ id: 1, relief: "sports", amount: 50_000, name: "" }],
+					},
+				},
+			});
+			const low = await page();
+			expect(low.refund).toBe("0");
+			await visit(path);
+			expect(sen("refund")).toBe("0");
+			expect(read(tile().querySelector('[data-note="none"]'))).toBe(W.none);
+			expect(tile().querySelector('[data-note="tp1-yes"]')).toBeNull();
+			cleanup();
+			// TP1 Yes: the reliefs are already in PCB, so the page's TP1 line, not "No refund".
+			salary();
+			saveTax({
+				years: {
+					2026: {
+						entries: [{ id: 1, relief: "sports", amount: 50_000, name: "" }],
+						tp1: "yes",
+					},
+				},
+			});
+			const tp1 = await page();
+			expect(tp1.refund).toBe("0");
+			await visit(path);
+			expect(sen("refund")).toBe("0");
+			expect(read(tile().querySelector('[data-note="tp1-yes"]'))).toBe(
+				W.tp1Yes,
+			);
+			expect(tile().querySelector('[data-note="none"]')).toBeNull();
+			cleanup();
+			// A refund above 0: neither line.
+			saveTax({
+				years: {
+					2026: {
+						entries: [{ id: 1, relief: "sports", amount: 50_000, name: "" }],
+					},
+				},
+			});
+			await visit(path);
+			expect(Number(sen("refund"))).toBeGreaterThan(0);
+			expect(tile().querySelector('[data-note="none"]')).toBeNull();
+			expect(tile().querySelector('[data-note="tp1-yes"]')).toBeNull();
 		});
 	});
 }

@@ -1,10 +1,10 @@
 import { MARK_FILL } from "./mark-fill";
 
 export interface ReliefMarksProps {
-	/** How many marks: one for each thing counted, such as each relief type added. Zero or more. */
+	/** How many marks: one for each thing counted, such as each limit used on Tax relief. Zero or more. */
 	total: number;
 	/**
-	 * How many of them are filled, from the start: such as the relief types at their limit. The
+	 * How many of them are filled, from the start: such as the limits reached. The
 	 * rest are hollow. Below 0 is none; above `total`, all.
 	 */
 	filled: number;
@@ -20,7 +20,7 @@ export interface ReliefMarksProps {
  * so the two differ in shape, not only in colour, and an empty dot still shows. The row is one
  * image named by `label`; it wraps onto more lines rather than running out of a narrow tile.
  *
- * **Use it** in a tile, for a small count at a glance (Tax relief's relief types with room). **Don't
+ * **Use it** in a tile, for a small count at a glance (Tax relief's limits with room). **Don't
  * use it** for money or shares of an amount (use `KindBars` or `SplitBar`), for a target (no dot
  * says "enough"), or as the only place the count appears.
  *
