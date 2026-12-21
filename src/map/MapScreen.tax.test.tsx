@@ -16,7 +16,7 @@ mapTaxCases({
 	reliefs: (amount) => `Tax reliefs counted: ${amount}`,
 	room: {
 		twoOfFour: "2 of the 4 relief types you've added still have room.",
-		oneOfTwo: "1 of the 2 relief types you've added still has room.",
+		oneOfThree: "1 of the 3 relief types you've added still has room.",
 		noneOfTwo: "All 2 relief types you've added are at their limits.",
 		allThree: "All 3 relief types you've added still have room.",
 		oneWithRoom: "The 1 relief type you've added still has room.",
@@ -27,6 +27,7 @@ mapTaxCases({
 	noSalary: "Add your salary and age to see your possible tax refund.",
 	notYet: (year) =>
 		`Tax relief for ${year} isn't worked out yet: its rules come to Petawang once they're law.`,
+	save: "Save as my details",
 	reached: "Limit reached",
 	never:
 		/lifestyle|medical|sports|disab|life insurance|donation|PRS|SSPN|annuity|you should|\bbuy\b|\bclaim\b|recommend|\bbest\b/i,

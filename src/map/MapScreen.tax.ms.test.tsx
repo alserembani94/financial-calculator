@@ -22,7 +22,8 @@ mapTaxCases({
 	reliefs: (amount) => `Pelepasan cukai yang dikira: ${amount}`,
 	room: {
 		twoOfFour: "2 daripada 4 jenis pelepasan yang anda tambah masih ada ruang.",
-		oneOfTwo: "1 daripada 2 jenis pelepasan yang anda tambah masih ada ruang.",
+		oneOfThree:
+			"1 daripada 3 jenis pelepasan yang anda tambah masih ada ruang.",
 		noneOfTwo: "Kesemua 2 jenis pelepasan yang anda tambah sudah mencapai had.",
 		allThree: "Kesemua 3 jenis pelepasan yang anda tambah masih ada ruang.",
 		oneWithRoom: "1 jenis pelepasan yang anda tambah masih ada ruang.",
@@ -36,6 +37,7 @@ mapTaxCases({
 		"Masukkan gaji dan umur untuk melihat anggaran bayaran balik cukai anda.",
 	notYet: (year) =>
 		`Pelepasan cukai bagi ${year} belum dikira: peraturannya dimasukkan ke Petawang setelah menjadi undang-undang.`,
+	save: "Simpan sebagai butiran saya",
 	reached: "Had dicapai",
 	never:
 		/gaya hidup|perubatan|sukan|kurang upaya|insurans|derma|PRS|SSPN|anuiti|anda patut|beli|tuntut|cadang|terbaik|\b(See|Add|refund|relief)\b/i,

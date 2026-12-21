@@ -5,7 +5,7 @@ export interface ReliefMarksProps {
 	total: number;
 	/**
 	 * How many of them are filled, from the start: such as the relief types at their limit. The
-	 * rest are hollow. Kept within 0 and `total`.
+	 * rest are hollow. Below 0 is none; above `total`, all.
 	 */
 	filled: number;
 	/** The text alternative: the count in a sentence, such as "3 of 4 … still have room". */
@@ -33,7 +33,7 @@ export function ReliefMarks({
 	className,
 }: ReliefMarksProps) {
 	const count = Math.max(0, Math.floor(total));
-	const full = Math.min(count, Math.max(0, Math.floor(filled)));
+	const full = Math.max(0, Math.floor(filled));
 	return (
 		<div
 			role="img"

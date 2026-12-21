@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import type { Line } from "#/commitments";
 import { commitmentsStorageKey } from "#/commitments/storage";
-import { dropUnsaved } from "#/prefill/unsaved";
+import { dropUnsaved, editUnsavedTax } from "#/prefill/unsaved";
 import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
 import { taxStorageKey } from "#/tax/storage";
@@ -34,8 +34,8 @@ export interface MapTaxWords {
 	room: {
 		/** 2 of the 4 relief types added still have room. */
 		twoOfFour: string;
-		/** 1 of the 2 relief types added still has room. */
-		oneOfTwo: string;
+		/** 1 of the 3 relief types added still has room. */
+		oneOfThree: string;
 		/** All 2 at their limits. */
 		noneOfTwo: string;
 		/** All 3 with room. */
@@ -50,6 +50,8 @@ export interface MapTaxWords {
 	nothingAdded: (year: number) => string;
 	noSalary: string;
 	notYet: (year: number) => string;
+	/** The prefill band's Save. */
+	save: string;
 	/** The Tax relief page's "Limit reached". */
 	reached: string;
 	/** Words the tile never shows: each relief's name the cases add, and advice. */
@@ -88,6 +90,9 @@ const salary = (more: Record<string, unknown> = {}) =>
 			...more,
 		}),
 	);
+/** An amount in sen as the app shows it in English and Malay: "RM 1,234.56". */
+const ringgit = (sen: string | null) =>
+	`RM ${(Number(sen) / 100).toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const tax = (record: Record<string, unknown>) =>
 	JSON.stringify({ version: 1, years: {}, ...record });
 const saveTax = (record: Record<string, unknown>) =>
@@ -203,14 +208,12 @@ export function mapTaxCases(W: MapTaxWords) {
 			const room = tile().querySelector('[data-figure="room"]');
 			expect(room?.getAttribute("data-room")).toBe(String(expected.room));
 			expect(room?.getAttribute("data-of")).toBe(String(expected.rows));
-			const refund = tile().querySelector('[data-figure="refund"]');
-			const reliefs = tile().querySelector('[data-figure="reliefs"]');
+			// The amounts shown are the page's, to the sen.
 			expect(read(tile())).toBe(
-				`${W.heading} ${read(refund)} ${W.refund(2026)} ${W.reliefs(
-					read(reliefs).replace(/^.*(RM \S+)$/, "$1"),
+				`${W.heading} ${ringgit(expected.refund)} ${W.refund(2026)} ${W.reliefs(
+					ringgit(expected.reliefs),
 				)} ${W.room.twoOfFour} ${W.link} →`,
 			);
-			expect(read(refund)).toMatch(/^RM \d/);
 			// The marks: a dot a relief type added, the two at their limit (or fixed) filled first,
 			// one image named in words; shown from 16rem.
 			expect(marks()).toEqual(["filled", "filled", "hollow", "hollow"]);
@@ -233,14 +236,32 @@ export function mapTaxCases(W: MapTaxWords) {
 			expect(await axe(container)).toHaveNoViolations();
 		});
 
-		it("counts an answered Commitments line as Tax relief does: a life policy at its limit", async () => {
+		it("counts answered Commitments lines as Tax relief does: a life policy at its limit, and a first home's interest estimated for this year (#331)", async () => {
 			salary();
-			// RM 250.00 a month: RM 3,000.00 a year, life insurance's whole limit.
+			// RM 250.00 a month: RM 3,000.00 a year, life insurance's whole limit. RM 400,000.00 owed on
+			// the house over 300 months: about RM 13,791.28 of interest this year, above the low
+			// price band's RM 7,000.00.
 			commitments([
 				line({ id: 3, kind: "insurance", name: "Life policy", amount: 25_000 }),
+				line({
+					id: 1,
+					kind: "house",
+					amount: 200_000,
+					owed: 40_000_000,
+					monthsLeft: 300,
+					contract: "islamic",
+				}),
 			]);
 			saveTax({
-				lines: [{ line: 3, kind: "insurance", countsAs: "lifeInsurance" }],
+				lines: [
+					{ line: 3, kind: "insurance", countsAs: "lifeInsurance" },
+					{
+						line: 1,
+						kind: "house",
+						countsAs: "firstHomeLoanInterest",
+						price: "low",
+					},
+				],
 				years: {
 					2026: {
 						entries: [{ id: 1, relief: "sports", amount: 50_000, name: "" }],
@@ -248,14 +269,14 @@ export function mapTaxCases(W: MapTaxWords) {
 				},
 			});
 			const expected = await page();
-			expect(expected).toMatchObject({ rows: 2, room: 1 });
+			expect(expected).toMatchObject({ rows: 3, room: 1 });
 			await visit(path);
 			expect(sen("refund")).toBe(expected.refund);
 			expect(sen("reliefs")).toBe(expected.reliefs);
 			expect(read(tile().querySelector('[data-figure="room"]'))).toBe(
-				W.room.oneOfTwo,
+				W.room.oneOfThree,
 			);
-			expect(marks()).toEqual(["filled", "hollow"]);
+			expect(marks()).toEqual(["filled", "filled", "hollow"]);
 		});
 
 		it("says each count in words: all at their limits, all with room, one with room, one full", async () => {
@@ -389,6 +410,34 @@ export function mapTaxCases(W: MapTaxWords) {
 			unmount();
 			const expected = await page();
 			expect(shown).toBe(expected.refund);
+		});
+
+		it("a link's lines with this tab's answers about them (#332): counted as Tax relief counts them, and still once saved", async () => {
+			salary();
+			const first = await visit(`${path}#gross=5000&age=30&pay=insurance:250`);
+			first.unmount();
+			// The answer Tax relief keeps with the link's lines, in this tab, until Save or Discard.
+			editUnsavedTax({
+				years: {},
+				lines: [{ line: 1, kind: "insurance", countsAs: "lifeInsurance" }],
+			});
+			const expected = await page();
+			expect(expected).toMatchObject({ rows: 1, room: 0 });
+			await visit(path);
+			expect(sen("refund")).toBe(expected.refund);
+			expect(read(tile().querySelector('[data-figure="room"]'))).toBe(
+				W.room.oneFull,
+			);
+			// Saved: the lines and their answers are what's kept now, and the tile reads them there.
+			await act(async () =>
+				screen.getByRole("button", { name: W.save }).click(),
+			);
+			expect(read(tile().querySelector('[data-figure="room"]'))).toBe(
+				W.room.oneFull,
+			);
+			expect(
+				JSON.parse(localStorage.getItem(taxStorageKey) ?? "{}").lines,
+			).toEqual([{ line: 1, kind: "insurance", countsAs: "lifeInsurance" }]);
 		});
 
 		it("from a prefilled link's salary, unsaved: the refund Tax relief gives from the same link", async () => {
