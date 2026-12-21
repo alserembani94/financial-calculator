@@ -72,6 +72,8 @@ export interface PageWords {
 	/** The same two while adding, with no Remove to offer (CR307-14). */
 	errorEmptyAdding: string;
 	errorZeroAdding: string;
+	/** Below 0.00 where 0.00 is allowed, a bank account's (#436, #450). */
+	errorNegative: string;
 	errorTooLarge: (typed: string) => string;
 	errorFuture: string;
 	/** Units × price (copy §10.2, #310). */
@@ -489,12 +491,12 @@ export function pageCases(W: PageWords) {
 			expect(figure("own")).toHaveAttribute("data-sen", "46000000");
 		});
 
-		it("Save with no value, 0.00 or over RM 100,000,000.00 says what to do, focus on the value; and nothing is kept until it's right", async () => {
+		it("Save with no value, 0.00 (any kind but a bank account, #450) or over RM 100,000,000.00 says what to do, focus on the value; and nothing is kept until it's right", async () => {
 			const user = userEvent.setup();
 			await visit();
 			await user.click(addButton());
 			await user.click(
-				within(sheet()).getByRole("button", { name: tileName(bank) }),
+				within(sheet()).getByRole("button", { name: tileName(fd) }),
 			);
 			const form = sheet();
 			const value = valueIn(form);
@@ -531,6 +533,53 @@ export function pageCases(W: PageWords) {
 				value: 10_000_000_000,
 				asAt: "2026-12",
 			});
+		});
+
+		it("a bank account takes RM 0.00: an empty account is kept and listed, and edited back to it (#450)", async () => {
+			const user = userEvent.setup();
+			await visit();
+			await add(user, bank, "0", "Joint");
+			expect(kept()?.items).toEqual([
+				expect.objectContaining({ kind: "bank", name: "Joint", value: 0 }),
+			]);
+			const edit = screen.getByRole("button", {
+				name: named(W.editLabel("Joint", "RM 0.00")),
+			});
+			await user.click(edit);
+			const form = sheet();
+			const save = within(form).getByRole("button", { name: W.save });
+			await user.clear(valueIn(form));
+			// A Save with the field empty turns its errors on, so typing 0.00 next would show the
+			// zero error at once if a bank still refused it.
+			await user.click(save);
+			expect(within(form).getByText(W.errorEmpty)).toBeInTheDocument();
+			await user.type(valueIn(form), "0.00");
+			expect(within(form).queryByText(W.errorZero)).toBeNull();
+			expect(within(form).queryByText(W.errorEmpty)).toBeNull();
+			expect(valueIn(form)).not.toHaveAttribute("aria-invalid");
+			await user.click(save);
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			expect(kept()?.items).toEqual([
+				expect.objectContaining({ kind: "bank", value: 0 }),
+			]);
+		});
+
+		it("a bank account below 0.00 says RM 0.00 or more, not above it, focus on the value; nothing is kept (#450, PM450-1)", async () => {
+			const user = userEvent.setup();
+			await visit();
+			await user.click(addButton());
+			await user.click(
+				within(sheet()).getByRole("button", { name: tileName(bank) }),
+			);
+			const form = sheet();
+			const value = valueIn(form);
+			await user.type(value, "-5");
+			await user.click(within(form).getByRole("button", { name: W.save }));
+			expect(value).toHaveFocus();
+			expect(value).toHaveAttribute("aria-invalid", "true");
+			expect(within(form).getByText(W.errorNegative)).toBeInTheDocument();
+			expect(within(form).queryByText(W.errorZeroAdding)).toBeNull();
+			expect(kept()).toBeNull();
 		});
 
 		it("a name is kept trimmed, at most 40 characters: spaces typed first don't count", async () => {
@@ -723,7 +772,7 @@ export function pageCases(W: PageWords) {
 			await visit();
 			await user.click(addButton());
 			await user.click(
-				within(sheet()).getByRole("button", { name: tileName(bank) }),
+				within(sheet()).getByRole("button", { name: tileName(fd) }),
 			);
 			const form = sheet();
 			const value = valueIn(form);
@@ -740,7 +789,7 @@ export function pageCases(W: PageWords) {
 		});
 
 		it("editing, the empty and zero errors offer Remove; adding, they don't (CR307-14)", async () => {
-			savedItems([{ name: "Joint", value: 300_000 }]);
+			savedItems([{ kind: "fd", name: "Joint", value: 300_000 }]);
 			const user = userEvent.setup();
 			await visit();
 			await user.click(

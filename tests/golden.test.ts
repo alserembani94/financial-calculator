@@ -2,12 +2,15 @@
 // docs/research/data/v1-baseline.py (see fixtures/generate_golden.py) and must match to the sen.
 
 import { describe, expect, it } from "vitest";
+import { pcbMonths } from "../src/breakdown/rules";
 import { calculator, type MaritalStatus, type Year } from "./calculator";
 import golden from "./fixtures/golden.json";
 
 type Case = [number[], number[]];
 const cases = golden.cases as Case[];
 const statuses = golden.statuses as MaritalStatus[];
+
+const sum = (months: number[]) => months.reduce((total, m) => total + m, 0);
 
 function run([salary, age, year, status, children, optedOut, wife]: number[]) {
 	const r = calculator.breakdown({
@@ -40,6 +43,9 @@ function run([salary, age, year, status, children, optedOut, wife]: number[]) {
 		z.monthly,
 		z.rebate,
 		z.notRefunded,
+		// The year's 12 deductions, and with the month's zakat taken through payroll (CR443-5).
+		sum(pcbMonths(r.annualTax)),
+		sum(pcbMonths(r.annualTax, Array(12).fill(z.monthly))),
 	];
 }
 
@@ -54,7 +60,7 @@ describe("Golden cases from the research script", () => {
 			"skbbkOptedOut",
 			"wifeDeduction",
 		]);
-		expect(golden.outputs).toHaveLength(14);
+		expect(golden.outputs).toHaveLength(16);
 		expect(cases.length).toBe(4169);
 	});
 

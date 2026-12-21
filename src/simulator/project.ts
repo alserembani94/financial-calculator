@@ -52,7 +52,12 @@ import {
 	RETIREMENT_AGE_DEFAULT,
 } from "#/projection/item";
 import { countedValue } from "#/what-you-own/calculate";
-import { accountsAt, retirementSavings } from "#/what-you-own/epf";
+import {
+	accountsAt,
+	pastYearLimit,
+	retirementSavings,
+	voluntaryYearCap,
+} from "#/what-you-own/epf";
 import type { EpfItem, Item } from "#/what-you-own/index";
 import { isEpfItem } from "#/what-you-own/index";
 import {
@@ -134,6 +139,11 @@ export interface Part {
 	monthly: Sen;
 	/** The what-if extra a month; 0 for none. */
 	extra: Sen;
+	/**
+	 * EPF only: whether its voluntary amount and extra, by any route but i-Topup, were counted only
+	 * up to EPF's yearly limit (#445).
+	 */
+	yearCapped: boolean;
 	/** At the retirement age, today's money, included or not; null unless projected. */
 	at: Three | null;
 }
@@ -356,7 +366,7 @@ export function simulate(
 		const monthly = epfItem?.monthly ?? 0;
 		// EPF's extra and its voluntary amount together stay within the voluntary limit (CR318-7).
 		const extra = Math.min(whatIf.extra ?? 0, extraMax(key, monthly));
-		const base = { key, item, now, monthly, extra };
+		const base = { key, item, now, monthly, extra, yearCapped: false };
 		if (item !== null && !isProjectable(item.kind)) {
 			skipped++;
 			parts.push({
@@ -389,10 +399,21 @@ export function simulate(
 					}
 				: { basis: "own", rate: basis.rate };
 		const isEpf = key === "epf";
+		// EPF's extra goes with its voluntary amount, by its route: any but i-Topup counts up to EPF's
+		// yearly limit, as the limit line on the entry says (#445; CR318-7).
+		const route = epfItem?.route;
 		const entry = run(item, rates, {
 			now,
 			// EPF's extra goes with its voluntary amount, so it stops at 75 too.
-			yearly: isEpf ? epfAdditions(yearly, monthly + extra, age, years) : [],
+			yearly: isEpf
+				? epfAdditions(
+						yearly,
+						monthly + extra,
+						age,
+						years,
+						voluntaryYearCap(route),
+					)
+				: [],
 			monthly: isEpf ? 0 : extra,
 			rates,
 			years,
@@ -405,6 +426,10 @@ export function simulate(
 			included,
 			basis,
 			at: at(entry.paths, years),
+			yearCapped:
+				isEpf &&
+				pastYearLimit(monthly + extra, route) &&
+				age < EPF_STOPS_AT_AGE,
 		});
 		if (included) projected.push(entry);
 	};

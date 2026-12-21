@@ -1,5 +1,5 @@
 // Tests only (#330): the whole Tax relief page with Commitments lines, in one language: the empty
-// state, the married example's refund (RM1,007.04), answering "Counts as" and the row moving to
+// state, the married example's refund (RM1,007.00), answering "Counts as" and the row moving to
 // "Checked", changing a year's figure and putting it back, an answer dropped when its line's id is
 // reused for another kind, the add sheet's note, the earlier-year note, and Limits used's sources.
 // TaxReliefScreen.commitments.test.tsx runs it in English and TaxReliefScreen.commitments.ms.test.tsx
@@ -229,14 +229,14 @@ export function commitmentsCases(W: CommitmentsWords) {
 			expect(await axe(container)).toHaveNoViolations();
 		});
 
-		it("golden: the married example's refund is RM1,007.04, every answered line listed under its relief", async () => {
+		it("golden: the married example's refund is RM1,007.00, every answered line listed under its relief", async () => {
 			savedSalary();
 			saveCommitments(LINES);
 			savedTax({ lines: ANSWERS, years: { 2026: { entries: ENTRIES } } });
 			const { container } = await visit();
-			expect(sen("refund")).toBe("100704");
+			expect(sen("refund")).toBe("100700");
 			expect(sen("tax-after")).toBe("126300");
-			expect(sen("pcb-year")).toBe("227004");
+			expect(sen("pcb-year")).toBe("227000");
 			// Every asked line is answered: no "to check"; the house loan doesn't count (#331), and
 			// the car and PTPTN aren't asked.
 			expect(rowsIn("to-check")).toEqual([]);

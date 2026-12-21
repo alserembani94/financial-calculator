@@ -11,11 +11,12 @@ import {
 	YEARS,
 } from "#/breakdown";
 import { renderInApp } from "#/design-system/test/render";
+import { stubResizableWidth } from "#/design-system/test/width";
 import { rulesFile } from "#/seo/rules-file";
 import { SalaryScreen } from "./SalaryScreen";
 import { clearSaved } from "./shared/test/clear-saved";
 import { clear, salaryStorageKey } from "./storage";
-import { ASSUMPTIONS, EMPTY } from "./wording";
+import { ASSUMPTIONS, EMPTY, OPTIONS_TEXT } from "./wording";
 
 const saved = (more: Record<string, unknown> = {}) =>
 	localStorage.setItem(
@@ -89,6 +90,32 @@ describe("Salary screen: first visit", () => {
 			{ timeout: 1500 },
 		);
 		expect(ageBox()).toHaveFocus();
+	});
+
+	it("keeps an age typed with a fraction and says it isn't whole, rather than reading 27.5 as 275 (#436)", async () => {
+		const user = userEvent.setup();
+		renderInApp(<SalaryScreen />);
+		await user.type(ageBox(), "27.5");
+		expect(ageBox()).toHaveValue("27.5");
+		await user.tab();
+		expect(ageBox()).toHaveValue("27.5");
+		expect(ageBox()).toHaveAttribute("aria-invalid", "true");
+		expect(
+			screen.getByText("Enter your age in whole years"),
+		).toBeInTheDocument();
+		expect(screen.queryByText("Enter an age from 15 to 99")).toBeNull();
+	});
+
+	it("keeps a minus sign typed in the salary and says what to enter (#436)", async () => {
+		const user = userEvent.setup();
+		renderInApp(<SalaryScreen />);
+		await user.type(salaryBox(), "-5000");
+		expect(salaryBox()).toHaveValue("-5000");
+		await user.tab();
+		expect(salaryBox()).toHaveAttribute("aria-invalid", "true");
+		expect(
+			screen.getByText("Enter an amount from RM1,700, the minimum wage"),
+		).toBeInTheDocument();
 	});
 
 	it("hides children for Single and keeps the count", async () => {
@@ -822,5 +849,121 @@ describe("Salary screen: the way to Tax relief (#333)", () => {
 		await user.click(screen.getByRole("radio", { name: String(other) }));
 		expect(lineFor(other)).toBeDefined();
 		expect(lineFor(LATEST_YEAR)).toBeUndefined();
+	});
+});
+
+describe("Salary screen: the Cleared note stays through the edits after a clear (#454)", () => {
+	it("keeps 'Cleared from this device' while the form is filled in again, until Done", async () => {
+		saved();
+		const user = userEvent.setup();
+		renderInApp(<SalaryScreen />);
+		await clearSaved(user);
+		const note = await screen.findByText("Cleared from this device");
+		// The first edits used to take the note away, and the form moved up under the cursor.
+		await user.type(salaryBox(), "5000");
+		await user.type(ageBox(), "30");
+		await user.click(
+			screen.getByRole("radio", { name: /Married, spouse works/ }),
+		);
+		// The children count too (CR454-3).
+		await user.click(screen.getByRole("button", { name: /Increase/ }));
+		expect(
+			screen.getByRole("textbox", { name: "Children under 18" }),
+		).toHaveValue("1");
+		expect(note).toBeInTheDocument();
+		expect(screen.getByText("Cleared from this device")).toBe(note);
+		// On a phone, leaving the card keeps it too: what's below would move up (CR454-1).
+		const card = note.closest("section");
+		for (let i = 0; i < 40 && card?.contains(document.activeElement); i++)
+			await user.tab();
+		expect(card?.contains(document.activeElement)).toBe(false);
+		expect(screen.getByText("Cleared from this device")).toBe(note);
+		// Done closes the form, and the note goes with it.
+		await user.click(await screen.findByRole("button", { name: "Done" }));
+		expect(screen.queryByText("Cleared from this device")).toBeNull();
+	});
+
+	it("on a wide screen, with no Done, keeps it through the edits and the save, until focus leaves the card (CR454-1)", async () => {
+		stubResizableWidth(true);
+		saved();
+		const user = userEvent.setup();
+		renderInApp(<SalaryScreen />);
+		await clearSaved(user);
+		const note = await screen.findByText("Cleared from this device");
+		const card = note.closest("section");
+		await user.type(salaryBox(), "5000");
+		await user.type(ageBox(), "30");
+		// Saved again, quietly: the note stays while focus is in the card.
+		await waitFor(() =>
+			expect(localStorage.getItem(salaryStorageKey)).toContain(
+				'"salary":500000',
+			),
+		);
+		await screen.findByRole("button", { name: "Clear saved details" });
+		expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
+		expect(screen.getByText("Cleared from this device")).toBe(note);
+		// Moving within the card keeps it.
+		await user.click(screen.getByRole("radio", { name: "Single" }));
+		expect(screen.getByText("Cleared from this device")).toBe(note);
+		// Tabbing out of the card ends it.
+		for (let i = 0; i < 40 && card?.contains(document.activeElement); i++)
+			await user.tab();
+		expect(card?.contains(document.activeElement)).toBe(false);
+		expect(screen.queryByText("Cleared from this device")).toBeNull();
+	});
+
+	it("on a wide screen, a press outside the card ends it only once the press is released (QA454-1)", async () => {
+		stubResizableWidth(true);
+		saved();
+		const user = userEvent.setup();
+		renderInApp(<SalaryScreen />);
+		await clearSaved(user);
+		const note = await screen.findByText("Cleared from this device");
+		const card = note.closest("section");
+		// Pressed: focus leaves the card, and the note stays, so nothing moves under the pointer.
+		await user.pointer({ keys: "[MouseLeft>]", target: document.body });
+		expect(card?.contains(document.activeElement)).toBe(false);
+		expect(screen.getByText("Cleared from this device")).toBe(note);
+		// Released: the click has gone through, and the note goes.
+		await user.pointer({ keys: "[/MouseLeft]", target: document.body });
+		await waitFor(() =>
+			expect(screen.queryByText("Cleared from this device")).toBeNull(),
+		);
+	});
+
+	it("keeps the heading row at the button's height on a phone, so Done appearing doesn't move the form (QA454-2)", async () => {
+		saved();
+		const user = userEvent.setup();
+		renderInApp(<SalaryScreen />);
+		await clearSaved(user);
+		const row = screen.getByRole("heading", {
+			name: "Your details",
+		}).parentElement;
+		expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
+		expect(row).toHaveClass("min-h-12");
+	});
+});
+
+describe("Salary screen: hints for an adopted child and the wife deduction (#447)", () => {
+	it("says under Divorced or widowed that a single person with an adopted child picks it, with the label kept", async () => {
+		renderInApp(<SalaryScreen />);
+		const option = screen.getByRole("radio", { name: /^Divorced or widowed/ });
+		expect(option.closest("label")).toHaveTextContent(
+			"Divorced or widowedAlso for a single person with an adopted child: LHDN groups them with divorced or widowed people.",
+		);
+		expect(option).toHaveAttribute("value", "divorced-or-widowed");
+		expect(screen.getByRole("radio", { name: "Single" })).toBeInTheDocument();
+	});
+
+	it("says PPZ publishes no deduction for a husband, under the wife deduction", () => {
+		saved({ status: "married-spouse-working", zakat: true });
+		renderInApp(<SalaryScreen />);
+		expect(
+			screen.getByRole("switch", { name: "Include the deduction for a wife" }),
+		).toHaveAccessibleDescription(
+			"PPZ lets a husband deduct RM 5,000 a year for his wife. PPZ publishes no deduction for a husband.",
+		);
+		// brand.md: "RM 5,000" with a no-break space (PM447-4).
+		expect(OPTIONS_TEXT.wife.help).toContain("RM\u00a05,000");
 	});
 });

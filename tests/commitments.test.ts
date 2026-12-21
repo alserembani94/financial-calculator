@@ -23,6 +23,7 @@ import {
 	flatInterest,
 	flatRateProblem,
 	flatToBalanceRate,
+	fortnightlyMonthly,
 	fortnightlyToMonthly,
 	GROUP_OF,
 	GUARANTOR_ANSWERS,
@@ -252,6 +253,59 @@ describe("how often a payment is made (#221)", () => {
 		expect(result.totals).toEqual({ loans: 26_000, payments: 15_000 });
 		expect(result.leftAfter?.amounts.left).toBe(426_820 - 41_000);
 		expect(result.measures?.dsr?.basisPoints).toBe(609);
+	});
+
+	it("counts a BNPL plan every two weeks by its payments left when that's lower than the average (#446)", () => {
+		// 3 × RM 150.00 left take 2 months: RM 225.00 a month, not the average's RM 325.00.
+		expect(fortnightlyToMonthly(15_000)).toBe(32_500);
+		expect(fortnightlyMonthly(15_000, 3)).toBe(22_500);
+		// 1 left: 1 month, RM 150.00.
+		expect(fortnightlyMonthly(15_000, 1)).toBe(15_000);
+		// 13 left take 6 months: exactly the average. 26 left take 12: the average again.
+		expect(fortnightlyMonthly(12_000, 13)).toBe(26_000);
+		expect(fortnightlyMonthly(12_000, 26)).toBe(26_000);
+		// Never above the average: 60 left take 28 months, 7,200.00 ÷ 28 = 257.14 < 260.00.
+		expect(fortnightlyMonthly(12_000, 60)).toBe(25_714);
+		for (let left = 1; left <= 60; left++)
+			expect(
+				fortnightlyMonthly(10_001, left),
+				String(left),
+			).toBeLessThanOrEqual(fortnightlyToMonthly(10_001));
+		// Halves up: 1 sen × 3 over 2 months is 1.5 sen, 2.
+		expect(fortnightlyMonthly(1, 3)).toBe(2);
+		// None given, or none left: the average.
+		expect(fortnightlyMonthly(15_000)).toBe(32_500);
+		expect(fortnightlyMonthly(15_000, 0)).toBe(32_500);
+		// Only a plan's: monthlyAmount passes BNPL's payments left, and a monthly plan is as entered.
+		expect(
+			monthlyAmount({
+				...often("bnpl", 15_000, "fortnightly"),
+				paymentsLeft: 3,
+			}),
+		).toBe(22_500);
+		expect(
+			monthlyAmount({ ...often("bnpl", 15_000, "monthly"), paymentsLeft: 3 }),
+		).toBe(15_000);
+	});
+
+	it("moves DSR and what's left with a plan's payments left as they count down (#446)", () => {
+		// 13 × RM 120.00 every two weeks from November: 6 months, the average, RM 260.00.
+		const plan: Line = {
+			...often("bnpl", 12_000, "fortnightly"),
+			paymentsLeft: 13,
+			enteredIn: "2026-11",
+		};
+		expect(commitments([plan], 426_820).totals.loans).toBe(26_000);
+		const november = commitments([plan], 426_820, null, "2026-11");
+		expect(november.totals.loans).toBe(26_000);
+		expect(november.measures?.dsr?.basisPoints).toBe(609);
+		// December: 10 left, in 5 months, RM 240.00. 24,000 ÷ 426,820 = 5.62%.
+		const december = commitments([plan], 426_820, null, "2026-12");
+		expect(december.totals.loans).toBe(24_000);
+		expect(december.leftAfter?.amounts.left).toBe(426_820 - 24_000);
+		expect(december.measures?.dsr?.basisPoints).toBe(562);
+		// Ended after April: out of the totals.
+		expect(commitments([plan], 426_820, null, "2027-05").totals.loans).toBe(0);
 	});
 });
 

@@ -286,9 +286,13 @@ export function YearAmountField({
 				onChange={onChange}
 				isInvalid={invalid}
 				errorMessage={
-					invalid && amount !== null
-						? withFigures(FORM.errors["year-too-large"](formatRinggit(amount)))
-						: undefined
+					!invalid || amount === null
+						? undefined
+						: amount < 0
+							? FORM.errors.negative
+							: withFigures(
+									FORM.errors["year-too-large"](formatRinggit(amount)),
+								)
 				}
 				className="max-w-sm"
 			/>
