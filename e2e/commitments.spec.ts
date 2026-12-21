@@ -528,37 +528,35 @@ for (const path of ["/commitments", "/ms/commitments"] as const)
 		page,
 	}) => {
 		// The hero made taller than the top and the lists together: the extra height goes to the
-		// rows under the top's, not the top's (CR219-1). Since PM220-3 the hero is its own box
-		// (`main > div` 1), the lists the next, and DSR and NDI after them.
+		// rows under the inputs', not the inputs' (CR219-1, CR417-1). Since #418 the top and the lists
+		// are the inputs column, the hero the result column beside them, and DSR, NDI and the rest
+		// under the lists.
 		await page.setViewportSize({ width: 1160, height: 900 });
 		await seedSalary(page);
 		await page.goto(path);
 		await page.locator('[data-figure="left-after"]').waitFor();
 		await page.evaluate(() => document.fonts.ready);
-		await page
-			.locator("main > div")
-			.nth(1)
-			.evaluate((results) => {
-				(results as HTMLElement).style.minHeight = "900px";
-			});
-		const [top, results, lists] = await page
-			.locator("main > div")
-			.evaluateAll((columns) =>
-				columns.map((column) => column.getBoundingClientRect().toJSON()),
-			);
-		const listsEnd = await page
-			.locator("main > div")
-			.nth(2)
-			.evaluate((column) =>
-				Math.max(
-					...[...column.children].map((e) => e.getBoundingClientRect().bottom),
-				),
+		await page.locator("main > [data-column='result']").evaluate((results) => {
+			(results as HTMLElement).style.minHeight = "1500px";
+		});
+		const box = (column: string) =>
+			page
+				.locator(`main > [data-column='${column}']`)
+				.evaluate((c) => c.getBoundingClientRect().toJSON());
+		const [inputs, results, more] = await Promise.all(
+			["inputs", "result", "more"].map(box),
+		);
+		const [top, lists] = await page
+			.locator("main > [data-column='inputs'] > div")
+			.evaluateAll((parts) =>
+				parts.map((part) => part.getBoundingClientRect().toJSON()),
 			);
 		const gap = await page
 			.locator("main")
 			.evaluate((main) => Number.parseFloat(getComputedStyle(main).rowGap));
-		expect(results.height).toBeGreaterThan(listsEnd - top.top);
+		expect(results.height).toBeGreaterThan(inputs.height + more.height);
 		expect(lists.top - top.bottom).toBeLessThanOrEqual(gap + 0.5);
+		expect(more.top - inputs.bottom).toBeLessThanOrEqual(gap + 0.5);
 	});
 
 for (const [path, add, salary] of [
@@ -686,7 +684,7 @@ const MEASURES = {
 } as const;
 
 for (const path of ["/commitments", "/ms/commitments"] as const)
-	test(`${path}: DSR and NDI come after the lists on a phone, and under the hero from laptop width`, async ({
+	test(`${path}: DSR and NDI come after the lists on a phone, and under the lists from laptop width, the hero beside them`, async ({
 		page,
 	}) => {
 		await seedSalary(page);
@@ -750,25 +748,32 @@ for (const path of ["/commitments", "/ms/commitments"] as const)
 			const gap = await page
 				.locator("main")
 				.evaluate((main) => Number.parseFloat(getComputedStyle(main).rowGap));
-			// In the results column, right under the hero, then NDI.
-			expect(dsr.x, `${width}`).toBeGreaterThan(lists.x + lists.width);
-			expect(Math.abs(dsr.x - hero.x), `${width}`).toBeLessThan(0.5);
-			expect(dsr.y - (hero.y + hero.height), `${width}`).toBeLessThanOrEqual(
-				gap + 0.5,
-			);
+			// Two columns (#418): the hero on the right, beside the lists; DSR right under the inputs
+			// column (the lists, Add and the rest), in their column, then NDI.
+			const inputs = await page
+				.locator("main > [data-column='inputs']")
+				.boundingBox();
+			if (!inputs) throw new Error("no inputs column");
+			expect(hero.x, `${width}`).toBeGreaterThan(lists.x + lists.width);
+			expect(Math.abs(dsr.x - lists.x), `${width}`).toBeLessThan(0.5);
+			expect(dsr.y, `${width}`).toBeGreaterThan(lists.y + lists.height);
+			expect(
+				dsr.y - (inputs.y + inputs.height),
+				`${width}`,
+			).toBeLessThanOrEqual(gap + 0.5);
 			expect(ndi.y, `${width}`).toBeGreaterThan(dsr.y + dsr.height);
-			// The cards make the results column taller than the lists: the lists stay under the top.
+			// The lists stay right under the top.
 			const h1 = await page.getByRole("heading", { level: 1 }).boundingBox();
-			const top = await page.locator("main > div").first().boundingBox();
+			const top = await page
+				.locator("main > [data-column='inputs'] > div")
+				.first()
+				.boundingBox();
 			const loans = await page
 				.locator("section", {
 					has: page.locator('[data-figure="loans-total"]'),
 				})
 				.boundingBox();
 			if (!h1 || !top || !loans) throw new Error("not on the page");
-			expect(ndi.y + ndi.height, `${width}`).toBeGreaterThan(
-				lists.y + lists.height,
-			);
 			expect(loans.y - (top.y + top.height), `${width}`).toBeLessThanOrEqual(
 				gap + 0.5,
 			);
@@ -780,15 +785,19 @@ for (const path of ["/commitments", "/ms/commitments"] as const)
 	test(`${path}: from laptop width, with no salary, the lists stay right under the page's top`, async ({
 		page,
 	}) => {
-		// The card asking for a salary, the results column's shortest box, alone in its two rows: the
-		// lists still start one row gap under the top, not under an empty row (PM220-3's layout).
+		// The card asking for a salary, the results column's shortest box, alone in its column: the
+		// lists still start one gap under the top, not under an empty row (PM220-3's layout; since
+		// #418 the top and the lists share the inputs column).
 		await seedLines(page, SOME);
 		for (const width of [1160, 1440]) {
 			await page.setViewportSize({ width, height: 900 });
 			await page.goto(path);
 			await page.locator('[data-figure="loans-total"]').waitFor();
 			await page.evaluate(() => document.fonts.ready);
-			const top = await page.locator("main > div").first().boundingBox();
+			const top = await page
+				.locator("main > [data-column='inputs'] > div")
+				.first()
+				.boundingBox();
 			const loans = await page
 				.locator("section", {
 					has: page.locator('[data-figure="loans-total"]'),
@@ -2174,7 +2183,7 @@ for (const lang of ["en", "ms"] as const) {
 	});
 
 	for (const width of [1160, 1440])
-		test(`${W.path} at ${width}px: the CCRIS card under DSR and NDI in the results column, its explainer inline with focus in it (#226)`, async ({
+		test(`${W.path} at ${width}px: the CCRIS card under DSR and NDI, under the lists, its explainer inline with focus in it (#226)`, async ({
 			page,
 		}) => {
 			await page.setViewportSize({ width, height: 900 });
@@ -2204,10 +2213,10 @@ for (const lang of ["en", "ms"] as const) {
 					name: lang === "en" ? "Loans and credit" : "Pinjaman dan kredit",
 				})
 				.boundingBox()) as { x: number; width: number };
-			// The results column: lined up with NDI, right of the lists, and under NDI.
+			// Under the lists since #418: lined up with NDI and the lists, and under NDI.
 			expect(Math.abs(at.x - ndi.x)).toBeLessThan(1);
 			expect(Math.abs(at.width - ndi.width)).toBeLessThan(1);
-			expect(at.x).toBeGreaterThan(lists.x + lists.width);
+			expect(Math.abs(at.x - lists.x)).toBeLessThan(1);
 			expect(at.y).toBeGreaterThan(ndi.y + ndi.height - 1);
 			const open = card.getByRole("button", { name: W.what });
 			await open.focus();
@@ -2477,7 +2486,7 @@ for (const lang of ["en", "ms"] as const) {
 	});
 
 	for (const width of [1160, 1440])
-		test(`${W.path} at ${width}px: ${W.title} under the CCRIS card, lined up with NDI, in the results column (#227)`, async ({
+		test(`${W.path} at ${width}px: ${W.title} under the CCRIS card, lined up with NDI, under the lists (#227, #418)`, async ({
 			page,
 		}) => {
 			await page.setViewportSize({ width, height: 900 });
@@ -2491,7 +2500,7 @@ for (const lang of ["en", "ms"] as const) {
 			const lists = await boxOf(page, W.loans);
 			expect(Math.abs(learn.x - ndi.x)).toBeLessThan(1);
 			expect(Math.abs(learn.width - ndi.width)).toBeLessThan(1);
-			expect(learn.x).toBeGreaterThan(lists.x + lists.width);
+			expect(Math.abs(learn.x - lists.x)).toBeLessThan(1);
 			expect(learn.y).toBeGreaterThan(card.y + card.height - 1);
 			await checkLinks(page);
 		});
@@ -2507,9 +2516,13 @@ for (const lang of ["en", "ms"] as const) {
 			const noSalary = await boxOf(page, W.noSalary);
 			const learn = await boxOf(page, W.title);
 			if (width === 1440) {
-				// In the results column, under "Add your salary to compare".
-				expect(Math.abs(learn.x - noSalary.x)).toBeLessThan(1);
-				expect(learn.y).toBeGreaterThan(noSalary.y + noSalary.height - 1);
+				// Under the lists since #418, with "Add your salary to compare" on the right.
+				const empty = (await page
+					.locator("main [data-column='inputs']")
+					.boundingBox()) as Box;
+				expect(Math.abs(learn.x - empty.x)).toBeLessThan(1);
+				expect(learn.y).toBeGreaterThan(empty.y + empty.height - 1);
+				expect(noSalary.x).toBeGreaterThan(empty.x + empty.width);
 			} else expect(learn.y).toBeGreaterThan(noSalary.y);
 			await checkLinks(page);
 		});
@@ -2730,10 +2743,16 @@ test("a Ctrl- or Cmd-clicked offer opens What you own in another tab and leaves 
 	context,
 }) => {
 	const O = OFFER["/commitments"];
+	// After Save the offer scrolls itself into view, two frames after the sheet has closed, and
+	// smoothly unless motion is reduced: a click Playwright aims as that scroll starts lands where
+	// the link was, and no tab opens (#492). Reduced, the scroll is one jump, and the click waits
+	// until the offer is in view.
+	await page.emulateMedia({ reducedMotion: "reduce" });
 	await page.setViewportSize({ width: 1280, height: 800 });
 	await page.goto("/commitments");
 	await page.getByRole("heading", { level: 1 }).waitFor();
 	await addLoan(page, O, O.house);
+	await expect(page.locator("[data-offer]")).toBeInViewport({ ratio: 1 });
 	const opened = context.waitForEvent("page");
 	await page
 		.getByRole("link", { name: O.link })

@@ -266,8 +266,12 @@ test.describe("keyboard and focus", () => {
 		await context.close();
 	});
 
-	test("from 1160px the card sticks while it fits", async ({ page }) => {
-		await open(page, { width: 1280, height: 900, details: savedRecord() });
+	// Since #417 the take-home sticks, on the right, and the card scrolls with the cards under it
+	// (the two-column page; e2e/salary-columns.spec.ts has the rest).
+	test("from 1160px the take-home sticks while it fits, and the card scrolls with the page", async ({
+		page,
+	}) => {
+		await open(page, { width: 1160, height: 800, details: savedRecord() });
 		// Halfway down: past the card's own place, but before the end of the page's main column,
 		// where a sticky element is let go.
 		await page.mouse.wheel(0, 900);
@@ -276,7 +280,10 @@ test.describe("keyboard and focus", () => {
 			.toBeGreaterThan(500);
 		await expect(
 			page.getByRole("heading", { name: "Your details" }),
-		).toBeInViewport();
+		).not.toBeInViewport();
+		await expect(
+			page.getByRole("region", { name: "Take-home a month" }),
+		).toBeInViewport({ ratio: 1 });
 	});
 
 	test("at 1280×650, married with children, the card scrolls with the page and focused children is on screen", async ({
@@ -1611,8 +1618,8 @@ test.describe("What you own, Your map's net worth card and the Malay guides (#32
 				for (const key of ["Tab", "Shift+Tab"] as const) {
 					const { stops, problems } = await walk(page, key);
 					expect(stops, `${at} list ${key}`).toBeGreaterThanOrEqual(8);
-					// From lg, Shift+Tab onto a source link under the sticky net worth card (BNM's
-					// Financial Stability Review in Against your commitments) stops clear of the card.
+					// From lg no stop is under the sticky net worth card: since #418 its column sticks
+					// whole, and Against your commitments' source links are under the list (#322).
 					expect(problems, `${at} list ${key}`).toEqual([]);
 				}
 				// Each row's Edit and "Change these on Commitments", alone on its line, are 44px
