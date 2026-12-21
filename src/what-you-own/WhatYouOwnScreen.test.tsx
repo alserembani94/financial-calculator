@@ -144,7 +144,7 @@ pageCases({
 	cancel: "Cancel",
 	back: "Back to the choices",
 	name: "Name (optional)",
-	nameHelp: "Anything that helps you tell it apart.",
+	nameHelp: "Anything that helps you tell it apart. Up to 40 characters.",
 	value: "Value",
 	valueThing: "What it would sell for today",
 	valueThingHelp: "Your own estimate.",
@@ -167,6 +167,7 @@ pageCases({
 	errorZero: "Please enter an amount above RM 0.00, or remove this item.",
 	errorEmptyAdding: "Please enter the value.",
 	errorZeroAdding: "Please enter an amount above RM 0.00.",
+	errorNegative: "Please enter an amount of RM 0.00 or more.",
 	errorTooLarge: (typed) =>
 		`${typed} is more than this page can keep (RM 100,000,000.00 an item).`,
 	errorFuture: "Please choose this month or earlier.",

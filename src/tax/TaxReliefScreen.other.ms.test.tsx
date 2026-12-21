@@ -57,6 +57,7 @@ otherCases({
 	removeYes: "Buang",
 	kind: "Jenis apa?",
 	errorKind: "Sila pilih jenisnya",
+	errorZero: "Sila masukkan jumlah melebihi RM 0.00",
 	medical: "Rawatan perubatan",
 	dental: /^Pemeriksaan dan rawatan pergigian, sehingga RM\s1,000$/,
 	dentalShort: "Pergigian",

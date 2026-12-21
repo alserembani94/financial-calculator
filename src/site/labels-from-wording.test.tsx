@@ -106,9 +106,12 @@ const expectNoEnglishDefaults = () => {
 		else expect(words).not.toMatch(english);
 };
 
-/** Each source line on the page reads from the markers, and its link says so after its name. */
+/**
+ * Each source line on the page reads from the markers, and its link says so after its name. Only
+ * lines that start with the marker: a basis line can cite its source inside brackets (PCB, #443).
+ */
 function expectSourceLines(min: number) {
-	const lines = screen.getAllByText(/‹CONTROLS\.source›:/);
+	const lines = screen.getAllByText(/^‹CONTROLS\.source›:/);
 	expect(lines.length).toBeGreaterThanOrEqual(min);
 	for (const line of lines) {
 		const p = line.closest("p") as HTMLElement;

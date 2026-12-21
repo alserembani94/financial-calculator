@@ -197,7 +197,7 @@ describe("Salary from a prefilled link (#185): edits stay unsaved", () => {
 		await user.clear(salaryBox());
 		await user.type(salaryBox(), "9000");
 		await user.click(
-			screen.getByRole("radio", { name: "Divorced or widowed" }),
+			screen.getByRole("radio", { name: /^Divorced or widowed/ }),
 		);
 		await act(() => new Promise((r) => setTimeout(r, 400)));
 		expect(keptText()).toBe(before);
@@ -207,7 +207,7 @@ describe("Salary from a prefilled link (#185): edits stay unsaved", () => {
 		await openForm();
 		expect(norm(salaryBox().value)).toBe("RM 9,000.00");
 		expect(
-			screen.getByRole("radio", { name: "Divorced or widowed" }),
+			screen.getByRole("radio", { name: /^Divorced or widowed/ }),
 		).toBeChecked();
 		await again("/map");
 		expect(band()).not.toBeNull();
@@ -584,11 +584,11 @@ describe("Divorced or widowed in a link (#208)", () => {
 		expect(text(band())).toBe(
 			`${TITLE} ${LINE_NEW} Save as my details Discard`,
 		);
-		// Two children counted: RM450.83 PCB, not single's RM514.17.
-		expect(breakdownText()).toContain("RM 6,582.87");
+		// Two children counted: RM450.85 PCB, not single's RM514.20.
+		expect(breakdownText()).toContain("RM 6,582.85");
 		await openForm();
 		expect(
-			screen.getByRole("radio", { name: "Divorced or widowed" }),
+			screen.getByRole("radio", { name: /^Divorced or widowed/ }),
 		).toBeChecked();
 		await userEvent.setup().click(button("Save as my details") as HTMLElement);
 		expect(record()).toMatchObject({
@@ -620,7 +620,7 @@ describe("Divorced or widowed in a link (#208)", () => {
 		expect(text(band())).toBe(
 			`${TITLE} ${LINE_NEW} ${UNUSABLE} Save as my details Discard`,
 		);
-		expect(breakdownText()).toContain("RM 6,519.53");
+		expect(breakdownText()).toContain("RM 6,519.50");
 	});
 
 	it("single with no children: no note", async () => {
@@ -644,9 +644,9 @@ describe("Divorced or widowed in a link (#208)", () => {
 		expect(band()).not.toBeNull();
 		await openForm();
 		expect(
-			screen.getByRole("radio", { name: "Divorced or widowed" }),
+			screen.getByRole("radio", { name: /^Divorced or widowed/ }),
 		).toBeChecked();
-		expect(breakdownText()).toContain("RM 6,582.87");
+		expect(breakdownText()).toContain("RM 6,582.85");
 	});
 });
 
@@ -681,8 +681,8 @@ describe("Salary from a prefilled link: the commitments card (#228)", () => {
 		lines();
 		await visit("/salary#gross=8000&age=40");
 		expect(takeHome()).toBeInTheDocument();
-		// RM 8,000 at 40, single: take-home RM 6,519.53, this year's rules.
-		expect(left()).toBe(String(651_953 - 115_483));
+		// RM 8,000 at 40, single: take-home RM 6,519.50, this year's rules.
+		expect(left()).toBe(String(651_950 - 115_483));
 		expect(rulesLine()).toBe(
 			"Take-home uses 2026 rules, from the salary in the link.",
 		);
@@ -826,7 +826,7 @@ describe("Salary from a link with commitments (#229)", () => {
 		expect(text(band())).toBe(
 			`${TITLE} ${LINE_REPLACE} ${REPLACE_NOTE} Replace my details Discard`,
 		);
-		expect(figure("left-after")).toBe(String(651_953 - 115_483));
+		expect(figure("left-after")).toBe(String(651_950 - 115_483));
 		expect(text(card())).toContain(
 			"Take-home uses 2026 rules, from the salary in the link.",
 		);

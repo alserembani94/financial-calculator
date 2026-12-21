@@ -174,7 +174,7 @@ pageCases({
 	cancel: "Batal",
 	back: "Kembali ke senarai jenis harta",
 	name: "Nama (pilihan)",
-	nameHelp: "Apa-apa yang membantu anda mengenalinya.",
+	nameHelp: "Apa-apa yang membantu anda mengenalinya. Sehingga 40 aksara.",
 	value: "Nilai",
 	valueThing: "Harga jualannya hari ini",
 	valueThingHelp: "Anggaran anda sendiri.",
@@ -197,6 +197,7 @@ pageCases({
 	errorZero: "Sila masukkan jumlah melebihi RM 0.00, atau buang item ini.",
 	errorEmptyAdding: "Sila masukkan nilai.",
 	errorZeroAdding: "Sila masukkan jumlah melebihi RM 0.00.",
+	errorNegative: "Sila masukkan jumlah RM 0.00 atau lebih.",
 	errorTooLarge: (typed) =>
 		`${typed} melebihi had halaman ini (RM 100,000,000.00 setiap item).`,
 	errorFuture: "Sila pilih bulan ini atau lebih awal.",

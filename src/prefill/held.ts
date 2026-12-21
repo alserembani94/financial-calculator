@@ -6,7 +6,12 @@
 
 import type { Line } from "#/commitments";
 import { linesFrom } from "#/commitments/storage";
-import { type LineParts, linePartsFrom } from "#/tax/storage";
+import {
+	isYesNo,
+	type LineParts,
+	linePartsFrom,
+	type YesNo,
+} from "#/tax/storage";
 import type { OwnFromLink } from "#/what-you-own/from-link";
 import { isEpfItem } from "#/what-you-own/index";
 import { itemsFrom } from "#/what-you-own/storage";
@@ -44,6 +49,12 @@ export interface Unsaved {
 	 * it is (#283).
 	 */
 	own?: OwnFromLink | null;
+	/**
+	 * Tax relief's SSPN "For your own child?" (#439), answered while the link's What you own part
+	 * shows: held with that part until Save, which keeps it on the device; dropped on Discard
+	 * (CR439-4, as line answers are, #332).
+	 */
+	ownChild?: YesNo;
 	/**
 	 * Whether the link carried any What you own key (`own`, `epfs`, `epff`; #320). Without one, a
 	 * link's `epf` with an age is Salary's and Your map's, as before #320: its EPF item is held so
@@ -138,6 +149,7 @@ export function readUnsaved(): Unsaved | null {
 		own,
 		ownKeys,
 		ownOff,
+		ownChild,
 	} = stored as Record<string, unknown>;
 	if (typeof link !== "string") return null;
 	// Edits can empty every value (a cleared salary and age): still this tab's unsaved details.
@@ -157,6 +169,7 @@ export function readUnsaved(): Unsaved | null {
 		...(owned !== null && { own: owned }),
 		...(owned !== null && ownKeys === true && { ownKeys: true }),
 		...(off.length > 0 && { ownOff: off }),
+		...(owned !== null && isYesNo(ownChild) && { ownChild }),
 		...(carried !== null && tax !== undefined && { tax: linePartsFrom(tax) }),
 		// Before #208 no link could say divorced or widowed, so it was kept beside the link's text.
 		// Read for one release, so a tab open across that deploy keeps it; delete after.
@@ -190,6 +203,7 @@ export function keepUnsaved(unsaved: Unsaved) {
 		...(unsaved.own &&
 			unsaved.ownOff &&
 			unsaved.ownOff.length > 0 && { ownOff: unsaved.ownOff }),
+		...(unsaved.own && unsaved.ownChild && { ownChild: unsaved.ownChild }),
 	});
 	try {
 		sessionStorage.setItem(unsavedStorageKey, text);

@@ -232,13 +232,23 @@ export function itemGroups(
 
 /**
  * The amount still owed on a commitment, if it's one that can owe (copy §6, CONTEXT.md "What you
- * owe"): a card's statement amount; a loan's amount still owed, as given, else null. A BNPL plan's
- * is always null: Commitments asks for its payments left, not an amount, and no balance is worked
- * out from a line's details (#276, 5). Undefined for other monthly payments, which owe nothing.
+ * owe"): a card's statement amount; a loan's amount still owed, as given, else null. No balance is
+ * worked out from a loan's details (#276, 5). A BNPL plan's is its payments left × its amount per
+ * payment, with no interest to add: arithmetic on the figures given, the one exception (#446).
+ * Given this month, "2026-12", its payments left count down to it, as Commitments shows them; with
+ * none given, it's null. Undefined for other monthly payments, which owe nothing.
  */
-export function owedOn(line: Line): Sen | null | undefined {
+export function owedOn(
+	line: Line,
+	month: string | null = null,
+): Sen | null | undefined {
 	if (GROUP_OF[line.kind] !== "loans") return undefined;
 	if (line.kind === "card") return line.amount;
+	if (line.kind === "bnpl") {
+		const left =
+			month === null ? line.paymentsLeft : countdown(line, month)?.left;
+		return left === undefined ? null : left * line.amount;
+	}
 	return line.owed ?? null;
 }
 
@@ -275,7 +285,7 @@ export function whatYouOwn(
 	const own = ACCESS_ORDER.reduce((sum, group) => sum + groups[group], 0);
 	const owed: OwedLine[] = [];
 	for (const line of lines) {
-		const amount = owedOn(line);
+		const amount = owedOn(line, month);
 		if (amount === undefined) continue;
 		if (month !== null && countdown(line, month)?.ended) continue;
 		owed.push({ line, owed: amount });

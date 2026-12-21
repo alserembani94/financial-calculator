@@ -489,10 +489,11 @@ describe("the Kinds of savings and investments page (#308)", () => {
 		]);
 		// A page no one could open says when it was checked only once someone has (CR308-4): the
 		// page gives no day for it, and its citation no lastReviewed. The owner opened KWSP's
-		// account FAQ and TH's two pages on 13 December 2026; KWSP's Dividend page is still unopened.
+		// account FAQ and TH's two pages on 13 December 2026, and KWSP's Dividend page on 20 December.
 		expect(
 			SAVINGS_GUIDE_SOURCES.filter((source) => "unopened" in source),
-		).toEqual([KWSP_DIVIDEND]);
+		).toEqual([]);
+		expect(KWSP_DIVIDEND.checkedOn).toBe("2026-12-20");
 		const openedByOwner: readonly SavingsSource[] = [
 			TH_SAVINGS,
 			TH_ISTITOAH,
@@ -507,7 +508,7 @@ describe("the Kinds of savings and investments page (#308)", () => {
 			).toBe(
 				"unopened" in source
 					? undefined
-					: `Checked ${openedByOwner.includes(source) ? 13 : 12} December 2026.`,
+					: `Checked ${source === KWSP_DIVIDEND ? 20 : openedByOwner.includes(source) ? 13 : 12} December 2026.`,
 			);
 		const article = (
 			entry(GUIDE).jsonLd as {
