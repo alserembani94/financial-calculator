@@ -154,6 +154,7 @@ export function PaidInYear({
 	entries,
 	blocked,
 	notApplied,
+	setAside,
 	onAdd,
 	onEdit,
 }: {
@@ -162,6 +163,8 @@ export function PaidInYear({
 	blocked: boolean;
 	/** Yes answers that count nothing with the status saved on Salary (a disabled spouse's, CR328-1). */
 	notApplied: readonly ReliefId[];
+	/** Reliefs What you own's figure counts for (#439): their entries are listed, not counted. */
+	setAside: readonly ReliefId[];
 	onAdd: () => void;
 	onEdit: (entry: PaidEntry) => void;
 }) {
@@ -235,6 +238,14 @@ export function PaidInYear({
 												{LIMITS.notApplied}
 											</span>
 										) : null}
+										{counts && setAside.includes(entry.relief) ? (
+											<span
+												className="text-small text-content-primary"
+												data-note="from-what-you-own"
+											>
+												{ENTRIES.fromWhatYouOwn}
+											</span>
+										) : null}
 										{counts ? null : (
 											<span
 												className="text-small text-content-primary"
@@ -305,6 +316,7 @@ export function ReliefSheet({
 	spouseFromSalary,
 	salaryYear,
 	fromCommitments,
+	setAside,
 	entries,
 	onSheet,
 	onSave,
@@ -325,6 +337,8 @@ export function ReliefSheet({
 	salaryYear: Sen | null;
 	/** The answered Commitments lines counted for the year (#330), each under its relief. */
 	fromCommitments: readonly Source[];
+	/** Reliefs What you own's figure counts for (#439): an entry for one is kept, not counted. */
+	setAside: readonly ReliefId[];
 	onSheet: (sheet: Sheet) => void;
 	onSave: (
 		relief: ReliefId,
@@ -390,6 +404,7 @@ export function ReliefSheet({
 					fromCommitments={fromCommitments.filter(
 						(source) => source.relief === sheet.relief,
 					)}
+					fromWhatYouOwn={setAside.includes(sheet.relief)}
 					onBack={() =>
 						onSheet(
 							relief.tier === "other"
@@ -539,6 +554,7 @@ function ReliefForm({
 	spouseFromSalary,
 	salaryYear,
 	fromCommitments,
+	fromWhatYouOwn,
 	onBack,
 	onCancel,
 	onSave,
@@ -553,6 +569,8 @@ function ReliefForm({
 	salaryYear: Sen | null;
 	/** The Commitments lines already counted under this relief (#291.7). */
 	fromCommitments: readonly Source[];
+	/** What you own's figure already counts for this relief (QA439-1). */
+	fromWhatYouOwn: boolean;
 	onBack: () => void;
 	onCancel: () => void;
 	onSave: (typed: Typed) => void;
@@ -717,6 +735,11 @@ function ReliefForm({
 						</p>
 					);
 				})}
+				{fromWhatYouOwn ? (
+					<p className="text-content-primary" data-note="from-what-you-own">
+						{SHEET.fromWhatYouOwn}
+					</p>
+				) : null}
 			</div>
 			{isDonation ? (
 				<RadioGroup
