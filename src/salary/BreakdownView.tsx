@@ -263,7 +263,7 @@ export function BreakdownView({
 							as="li"
 							figure="pcb"
 							title={BREAKDOWN.rows.pcb}
-							basis={pcbBasis(b)}
+							basis={pcbBasis(b, year)}
 							amount={b.pcb.amount}
 							hint={term("pcb")}
 						/>

@@ -400,11 +400,11 @@ describe("/rules.json", () => {
 		const method = rules.years[2026].pcb.method;
 		for (const phrase of [
 			"Petawang's estimate, for a salary that is the same every month.",
-			"PCB = tax for the year ÷ 12, rounded half up to the sen.",
+			"PCB for an average month = tax for the year ÷ 12, rounded down to the sen, then rounded up to the next 5 sen, as LHDN's PCB specification rounds (§E).",
+			"it deducts nothing in a month when that month's figure is under RM\u00a010.00, so at the lowest bands the tax is deducted later in the year instead.",
+			"Tax relief adds up the 12 months that way.",
 			"works the year out again each month",
 			"takes off what has already been deducted",
-			"deducts nothing when the month's amount is under RM\u00a010.00",
-			"rounds up to the next 5 sen",
 			"leaves out the SOCSO and EIS relief",
 			"So a payslip's PCB can differ.",
 		])
@@ -640,7 +640,9 @@ function byHand(
 		eis.employee,
 		eis.employer,
 		tax,
-		Math.floor((2 * tax + 12) / 24),
+		// The method's rounding: ÷ 12 down to the sen, up to the next 5 sen; an average month, so
+		// not zeroed under RM10 (CR443-1).
+		Math.ceil(Math.floor(tax / 12) / 5) * 5,
 	];
 }
 
@@ -1122,7 +1124,7 @@ describe("/llms.txt: prefilled links for What you own (#320, decided on #283)", 
 		"",
 		"| Key | Meaning | Values |",
 		"| --- | --- | --- |",
-		"| `own` | Something they own, and its value now | `<type>:<value>`. Types: `bank` (bank account), `fd` (fixed deposit), `asnb` (ASNB unit trust), `th` (Tabung Haji), `unittrust` (another unit trust), `prs`, `sspn`, `shares` (shares, ETFs or REITs), `gold`, `property`, `vehicle` (car or motorbike), `otherinvest` (another investment), `other` (another thing they own). Value in ringgit as for `gross`, RM0.01 to RM100,000,000: `own=asnb:12000` |",
+		"| `own` | Something they own, and its value now | `<type>:<value>`. Types: `bank` (bank account), `fd` (fixed deposit), `asnb` (ASNB unit trust), `th` (Tabung Haji), `unittrust` (another unit trust), `prs`, `sspn`, `shares` (shares, ETFs or REITs), `gold`, `property`, `vehicle` (car or motorbike), `otherinvest` (another investment), `other` (another thing they own). Value in ringgit as for `gross`, RM0.01 (RM0 for `bank`) to RM100,000,000: `own=asnb:12000` |",
 		"| `epfs` | EPF Akaun Sejahtera now (before 55) | Ringgit, as for `gross`, up to RM5,000,000 |",
 		"| `epff` | EPF Akaun Fleksibel now (before 55) | Ringgit, as for `gross`, up to RM5,000,000 |",
 		"",
@@ -1187,7 +1189,8 @@ describe("/llms.txt: prefilled links for What you own (#320, decided on #283)", 
 		for (const type of types)
 			expect([type, usable(`own=${type}:500`)]).toEqual([type, true]);
 		for (const [inside, outside] of [
-			["own=bank:0.01", "own=bank:0"],
+			["own=fd:0.01", "own=fd:0"],
+			["own=bank:0", "own=bank:-0.01"],
 			["own=bank:100000000", "own=bank:100000000.01"],
 			["own=asnb:12000", "own=epf:12000"],
 			["epfs=5000000", "epfs=5000000.01"],

@@ -11,6 +11,7 @@ import {
 import type { Line } from "#/commitments";
 import type { Loaded as LoadedCommitments } from "#/commitments/storage";
 import { type Shown, shownStatus } from "#/salary/shown";
+import type { Item } from "#/what-you-own";
 import {
 	type Donations,
 	donationsIn,
@@ -24,12 +25,20 @@ import {
 	type ZakatYear,
 	zakatFor,
 } from "./calculate";
+import type { ReliefId } from "./ids";
 import {
 	type AskedLine,
 	askedLines,
 	commitmentSources,
 	type Source,
 } from "./lines";
+import {
+	countedEntries,
+	type OwnRow,
+	ownRows,
+	ownSources,
+	setAsideReliefs,
+} from "./own";
 import {
 	answersIn,
 	entriesIn,
@@ -38,6 +47,7 @@ import {
 	type PaidEntry,
 	type TaxRecord,
 	type YearRecord,
+	type YesNo,
 } from "./storage";
 
 /** The saved salary the page reads: whole Details with the options its figures depend on. */
@@ -108,6 +118,10 @@ export interface YearInput {
 	salary: SalaryShown | null;
 	/** The year is before this calendar year: a line's figure is for the whole year then. */
 	earlier: boolean;
+	/** What you own's list as shown: the saved one, or a link's while it shows (#320, #439). */
+	ownItems: readonly Item[];
+	/** SSPN's "For your own child?": a link's answer while its What you own part shows, else saved. */
+	ownChild: YesNo | undefined;
 }
 
 /** The year's figures, as the Tax relief page shows them. */
@@ -117,6 +131,10 @@ export interface YearFigures {
 	asked: AskedLine[];
 	/** The answered lines' figures for the year, counted beside the entries. */
 	sources: Source[];
+	/** What you own's figures for the year (#439), each a row of "From What you own". */
+	own: OwnRow[];
+	/** The reliefs What you own's figures count for: an entry or line for one is listed, not counted. */
+	setAside: ReliefId[];
 	from: FromSalary | null;
 	zakat: ZakatYear | null;
 	/** The result card's figures; null without a salary. */
@@ -127,9 +145,12 @@ export interface YearFigures {
 }
 
 /**
- * The year's figures from what's saved (the Tax relief page's, #326 to #332): the year's entries
- * and the answered Commitments lines' figures, against Salary's for the year, with the year's TP1
- * and zakat answers. Without a salary, Limits used still counts, with no EPF from a salary.
+ * The year's figures from what's saved (the Tax relief page's, #326 to #332): the year's entries,
+ * the answered Commitments lines' figures and What you own's figures for the year (#439), against
+ * Salary's for the year, with the year's TP1 and zakat answers. Where a What you own figure counts,
+ * an entry typed for the same relief, or a line answered as it, stays listed but isn't counted
+ * (Atif: never both; CR439-1). Without a salary, Limits used still counts, with no EPF from a
+ * salary.
  */
 export function yearFigures({
 	year,
@@ -138,12 +159,20 @@ export function yearFigures({
 	lines,
 	salary,
 	earlier,
+	ownItems,
+	ownChild,
 }: YearInput): YearFigures {
 	const entries = entriesIn(record, year);
 	const answers = answersIn(record, year);
 	const asked = askedLines(lineRecord, year, lines, earlier);
-	const sources = commitmentSources(asked);
-	const counting = [...entries, ...sources];
+	const own = ownRows(ownItems, year, ownChild);
+	const setAside = setAsideReliefs(own);
+	const sources = countedEntries(commitmentSources(asked), setAside);
+	const counting = [
+		...countedEntries(entries, setAside),
+		...sources,
+		...ownSources(own),
+	];
 	const from = salary ? fromSalary(salary.details, salary.options, year) : null;
 	const zakat = from ? zakatFor(year, from.zakat, lines) : null;
 	const figures = from
@@ -158,6 +187,8 @@ export function yearFigures({
 		answers,
 		asked,
 		sources,
+		own,
+		setAside,
 		from,
 		zakat,
 		figures,

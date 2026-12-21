@@ -9,10 +9,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { LATEST_YEAR } from "#/breakdown";
 import { renderInLang } from "#/design-system/test/render";
+import { stubResizableWidth } from "#/design-system/test/width";
 import { supplyReactAriaStrings } from "#/site/react-aria-strings";
 import { pairs } from "#/site/test/wording-walk";
 import * as siteMs from "#/site/wording.ms";
 import { SalaryScreen } from "./SalaryScreen";
+import { clearSaved } from "./shared/test/clear-saved";
 import { clear, salaryStorageKey } from "./storage";
 import * as ms from "./wording.ms";
 
@@ -53,6 +55,7 @@ function expectTaxReliefLine(year: number) {
 }
 
 afterEach(() => {
+	vi.unstubAllGlobals();
 	clear();
 	localStorage.clear();
 });
@@ -104,6 +107,12 @@ describe("Salary screen in Malay (#110)", () => {
 		await user.tab();
 		expect(
 			screen.getByText("Sila masukkan umur dari 15 hingga 99"),
+		).toBeInTheDocument();
+		await user.clear(ageBox());
+		await user.type(ageBox(), "27.5");
+		await user.tab();
+		expect(
+			screen.getByText("Sila masukkan umur genap anda"),
 		).toBeInTheDocument();
 		await user.clear(ageBox());
 		await user.tab();
@@ -390,5 +399,78 @@ describe("Salary screen in Malay: the commitments card (#228, copy §12)", () =>
 				?.getAttribute("data-sen"),
 		).toBe(String(426_820 - 115_483));
 		expect(english(card())).toEqual([]);
+	});
+});
+
+describe("Salary screen in Malay: the Cleared note stays through the edits after a clear (#454)", () => {
+	it("keeps 'Dikosongkan daripada peranti ini' while the form is filled in again, until Selesai", async () => {
+		saved();
+		const user = userEvent.setup();
+		renderInLang("ms", <SalaryScreen />);
+		await clearSaved(user, "Kosongkan butiran yang disimpan");
+		const note = await screen.findByText("Dikosongkan daripada peranti ini");
+		await user.type(salaryBox(), "5000");
+		await user.type(ageBox(), "30");
+		expect(screen.getByText("Dikosongkan daripada peranti ini")).toBe(note);
+		await user.click(await screen.findByRole("button", { name: "Selesai" }));
+		expect(screen.queryByText("Dikosongkan daripada peranti ini")).toBeNull();
+	});
+
+	it("on a wide screen, with no Selesai, keeps it until focus leaves the card (CR454-1)", async () => {
+		stubResizableWidth(true);
+		saved();
+		const user = userEvent.setup();
+		renderInLang("ms", <SalaryScreen />);
+		await clearSaved(user, "Kosongkan butiran yang disimpan");
+		const note = await screen.findByText("Dikosongkan daripada peranti ini");
+		const card = note.closest("section");
+		await user.type(salaryBox(), "5000");
+		await user.type(ageBox(), "30");
+		expect(screen.getByText("Dikosongkan daripada peranti ini")).toBe(note);
+		for (let i = 0; i < 40 && card?.contains(document.activeElement); i++)
+			await user.tab();
+		expect(card?.contains(document.activeElement)).toBe(false);
+		expect(screen.queryByText("Dikosongkan daripada peranti ini")).toBeNull();
+	});
+
+	it("on a wide screen, a press outside the card ends it only once released (QA454-1)", async () => {
+		stubResizableWidth(true);
+		saved();
+		const user = userEvent.setup();
+		renderInLang("ms", <SalaryScreen />);
+		await clearSaved(user, "Kosongkan butiran yang disimpan");
+		const note = await screen.findByText("Dikosongkan daripada peranti ini");
+		await user.pointer({ keys: "[MouseLeft>]", target: document.body });
+		expect(note.closest("section")?.contains(document.activeElement)).toBe(
+			false,
+		);
+		expect(screen.getByText("Dikosongkan daripada peranti ini")).toBe(note);
+		await user.pointer({ keys: "[/MouseLeft]", target: document.body });
+		await waitFor(() =>
+			expect(screen.queryByText("Dikosongkan daripada peranti ini")).toBeNull(),
+		);
+	});
+});
+
+describe("Salary screen in Malay: hints for an adopted child and the wife deduction (#447)", () => {
+	it("says under Bercerai atau kematian pasangan that a single person with an adopted child picks it", () => {
+		renderInLang("ms", <SalaryScreen />);
+		const option = screen.getByRole("radio", {
+			name: /^Bercerai atau kematian pasangan/,
+		});
+		expect(option.closest("label")).toHaveTextContent(
+			"Bercerai atau kematian pasanganJuga untuk orang bujang yang mempunyai anak angkat: LHDN meletakkan mereka sekumpulan dengan orang yang bercerai atau kematian pasangan.",
+		);
+	});
+
+	it("says PPZ publishes no deduction for a husband, in Malay", () => {
+		saved({ status: "married-spouse-working", zakat: true });
+		renderInLang("ms", <SalaryScreen />);
+		expect(
+			screen.getByRole("switch", { name: "Sertakan potongan untuk isteri" }),
+		).toHaveAccessibleDescription(
+			"PPZ membenarkan suami menolak RM 5,000 setahun untuk isterinya. PPZ tidak menyediakan potongan untuk suami.",
+		);
+		expect(ms.OPTIONS_TEXT.wife.help).toContain("RM\u00a05,000");
 	});
 });
