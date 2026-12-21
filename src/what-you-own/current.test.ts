@@ -80,13 +80,14 @@ describe("date rules (#315; decision #282, edge cases)", () => {
 		expect(depositMonthsProblem(undefined, undefined, "2026-12")).toBeNull();
 	});
 
-	it("takes a deposit's rate from 0.00% to 50.00%, or none", () => {
+	it("takes a deposit's rate from 0.00% to 15.00%, or none (#444)", () => {
 		expect(rateProblem(null)).toBeNull();
 		expect(rateProblem(0)).toBeNull();
 		expect(rateProblem(385)).toBeNull();
 		expect(rateProblem(FD_RATE_MAX)).toBeNull();
-		expect(FD_RATE_MAX).toBe(5_000);
-		expect(rateProblem(5_001)).toBe("rate");
+		expect(FD_RATE_MAX).toBe(1_500);
+		expect(rateProblem(1_501)).toBe("rate");
+		expect(rateProblem(5_000)).toBe("rate");
 		expect(rateProblem(-1)).toBe("rate");
 	});
 });

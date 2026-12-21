@@ -22,10 +22,10 @@
     "from": 2015,
     "to": 2026
   },
-  "coversYearsNote": "Last 10 declared per fund: ASB FY2016-FY2025; the other five FY2017-FY2026. FY2015 kept as an extra year.",
-  "checkedOn": "2026-12-12",
-  "nextExpected": "2026-12-31",
-  "nextExpectedNote": "ASB FY2026 (year ending 31 Dec 2026), expected 19 to 24 Dec 2026 (ASB declared on 24 Dec 2024 and 19 Dec 2025), with ASB's first Class B (after zakat) figure. Add it to funds.ASB.years; the projection then uses FY2017-FY2026. Then ASB 2 and ASM (late Mar 2027), ASB 3 Didik (late Jun 2027), ASM 2 Wawasan (late Aug 2027), ASM 3 (late Sep 2027).",
+  "coversYearsNote": "Last 10 declared per fund: ASB FY2017-FY2026; the other five FY2017-FY2026. FY2015 and FY2016 kept as extra years.",
+  "checkedOn": "2026-12-20",
+  "nextExpected": "2027-03-31",
+  "nextExpectedNote": "ASB 2 and ASM (late Mar 2027), then ASB 3 Didik (late Jun 2027), ASM 2 Wawasan (late Aug 2027), ASM 3 (late Sep 2027), ASB FY2027 (around 17 to 24 Dec 2027; FY2026 was declared on 17 Dec 2026). Add each to its fund's years.",
   "report": "../what-you-own-source-check.md",
   "accessNote": "All figures read directly from PNB PDFs on pnb.com.my and ASNB product pages on asnb.com.my. Reports before 2024 print fund names as images; tables were matched to funds by financial year end and the reports' fixed fund order, confirmed by the 2017, 2024 and 2025 reports and by overlapping years.",
   "projection": {
@@ -37,7 +37,7 @@
     "what": "Class B unit holders receive the distribution after zakat is deducted at 2.57%. A Class B rate is the full rate x (1 - 0.0257), rounded half up to 0.01 sen (5.50 gives 5.36; 5.00 gives 4.87, as ASNB's pages show).",
     "source": "ASNB product pages, e.g. https://www.asnb.com.my/product/amanah-saham-bumiputera-3-didik: \"Net Distribution per unit (sen) is after taking into account the deduction of zakat at a rate of 2.57%\"; PNB release, June 2026: https://www.pnb.com.my/sites/default/files/2026-06/PR_ASNB%20Strengthens%20Zakat%20through%20the%20Collective%20al%E2%80%91Mustaghallat%20Method%2C%20Enabling%20Unitholders%20to%20Receive%20Net%20Dividends-media_0.pdf",
     "checkedOn": "2026-12-12",
-    "note": "Only funds declared after June 2026 show Class B so far; ASB's first Class B declaration is due with FY2026. For EPF-MIS units gross and net are the same."
+    "note": "Only funds declared after June 2026 show Class B; ASB's first was FY2026 (6.00 sen, about 5.85 net). For EPF-MIS units gross and net are the same."
   },
   "funds": {
     "ASB": {
@@ -152,6 +152,15 @@
           "source": [
             "IAR2025",
             "https://www.pnb.com.my/sites/default/files/2025-12/Income%20Distribution%20ASB-website.pdf"
+          ]
+        },
+        "2026": {
+          "distribution": 6.0,
+          "bonus": 0,
+          "declared": "2026-12-17",
+          "note": "One figure of 6.00 sen per unit, with no bonus or special bonus (0.25 sen above FY2025's 5.75 in total). Class B (Zakat al-Mustaghallat): about 5.85 sen net, after 2.57% zakat, as the release says.",
+          "source": [
+            "https://www.pnb.com.my/sites/default/files/2026-12/PNB%20-%20KA%20-%20ASB%20ISYTIHAR%20PENGAGIHAN%20PENDAPATAN%206.00%20SEN%20SEUNIT-%20For%20Website.pdf"
           ]
         }
       }

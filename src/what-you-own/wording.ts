@@ -8,9 +8,11 @@
 import type { ReactNode } from "react";
 import { formatBasisPoints, formatRinggit, type Sen } from "#/design-system";
 import { ASNB_FIXED_PRICE, PIDM_LIMIT } from "#/guides/savings-sources";
+import { SHOWN_TO } from "#/projection";
 import type { Span } from "#/projection/data";
 import { PROJECTION_MAX } from "#/projection/item";
 import { CLASS_B_ZAKAT_BP, type Scheme } from "#/projection/schemes";
+import { NAME_MAX } from "#/site/device-list";
 import { formatDate, formatMonth, formatMonthName } from "#/site/language";
 import type { AccessGroup } from "./calculate";
 import {
@@ -24,7 +26,6 @@ import {
 	FD_RATE_MIN,
 	ITEMS_MAX,
 	type Kind,
-	OWN_RATE_MAX,
 	type PickerGroup,
 	type ShareKind,
 	VALUE_MAX,
@@ -170,6 +171,14 @@ export const MEASURES = {
 	times: (tenths: number) => `${formatTenths(tenths)} times`,
 	/** Liquid financial assets to debt, as BNM's table gives it: "131.3%". */
 	percent: (tenths: number) => `${formatTenths(tenths)}%`,
+	/**
+	 * In the ratios' place while a loan has no amount owed (#438): no balance is worked out from a
+	 * loan's details (#276, 5), so the ratios would be too high. Followed by `HERO.addOn`'s link.
+	 */
+	notShown: (count: number) =>
+		count === 1
+			? "Not shown: 1 loan has no amount owed."
+			: `Not shown: ${count} loans have no amount owed.`,
 	householdsSource: `Households: Bank Negara Malaysia, ${FSR} (${formatDate(FSR_2025_H2.dated, "en")}). A reference, not a target.`,
 	/** When the households' figures are at, and that BNM may revise them. Draft (§22, PM313-4). */
 	householdsAsAt:
@@ -197,7 +206,8 @@ export const WORKING = {
 	heading: "How it's worked out",
 	values:
 		"Each value is the one you typed, at its own date. Petawang doesn't grow it to today or look up prices.",
-	owe: "What you owe comes from Commitments: the amount still owed on each loan and card.",
+	/** The second sentence is a draft (#446, PM446-1): BNPL's figure is worked out, not typed. */
+	owe: "What you owe comes from Commitments: the amount still owed on each loan and card. For buy now, pay later, it's the payments left times the amount per payment.",
 	epf: "EPF is split by account: Fleksibel is available now, Sejahtera is for set purposes, Persaraan is locked until 55.",
 	/** From 55 (#312's split). Draft (§22). */
 	epf55:
@@ -368,7 +378,8 @@ export const EPF = {
 	fleksibel: "Akaun Fleksibel",
 	akaun55: "Akaun 55",
 	emas: "Akaun Emas",
-	note: "EPF always stays on the list. If an account is empty, leave it at 0.00.",
+	/** Blank, as a new item's accounts open (#436, PM436-1). Draft. */
+	note: "EPF always stays on the list. If an account is empty, leave it blank.",
 	/** Asked when no age was saved with Salary's details (story 27). */
 	age: "Your age",
 	ageHelp: "EPF's accounts change at 55, so the form needs it.",
@@ -430,6 +441,7 @@ export const EPF = {
 		/** Salary's age errors, word for word. */
 		ageRequired: "Enter your age",
 		ageRange: "Enter an age from 15 to 99",
+		ageNotWhole: "Enter your age in whole years",
 	},
 } as const;
 
@@ -481,7 +493,8 @@ export const FORM = {
 	/** The back button's name for screen readers: it shows an arrow only. Draft (§17). */
 	back: "Back to the choices",
 	name: "Name (optional)",
-	nameHelp: "Anything that helps you tell it apart.",
+	/** With the most a name keeps (#437). */
+	nameHelp: `Anything that helps you tell it apart. Up to ${NAME_MAX} characters.`,
 	value: "Value",
 	/** A thing's value (copy §10.1, "Value, things"), with its help. */
 	valueThing: "What it would sell for today",
@@ -574,6 +587,11 @@ export const FORM = {
 	errors: {
 		empty: "Please enter the value, or remove this item.",
 		zero: `Please enter an amount above ${formatRinggit(0)}, or remove this item.`,
+		/**
+		 * An amount below 0.00 where 0.00 is allowed: EPF's accounts and amounts, a year's amount
+		 * paid in or taken out (#436). The fields keep a minus sign as typed. Draft.
+		 */
+		negative: `Please enter an amount of ${formatRinggit(0)} or more.`,
 		/** The amount typed, or units × price, as shown ("RM 100,000,000.01"). */
 		"too-large": (typed: string) =>
 			`${typed} is more than this page can keep (${formatRinggit(VALUE_MAX)} an item).`,
@@ -601,9 +619,9 @@ export const FORM = {
 		/** 0% or above 100% (#314). Draft (§23). */
 		"share-range": "Please enter a share above 0% and up to 100%.",
 		/**
-		 * A deposit's rate above 50.00% (#315), a new limit: spec #306 gives deposits "0.00% or more"
-		 * with no upper bound (CR315-3). The field takes no minus sign, so §10.3's "0.00% or more"
-		 * error can't show. Draft (§24, owner question 4), naming the range.
+		 * A deposit's rate above 15.00% (#315, #444): spec #306 gives deposits "0.00% or more"; the
+		 * 15.00% cap is the owner's (§24, owner question 4). The field takes no minus sign, so §10.3's
+		 * "0.00% or more" error can't show. Draft, naming the range.
 		 */
 		rate: `Please enter a rate from ${formatBasisPoints(FD_RATE_MIN)} to ${formatBasisPoints(FD_RATE_MAX)} a year.`,
 		/** Copy §10.3, "Matures before start". */
@@ -629,6 +647,23 @@ const senAUnit = (hundredths: number) =>
 const yearsSpan = (years: Span) => `${years.from} to ${years.to}`;
 
 /**
+ * A projection rounded to RM1,000 (W1, #438), with "about": one that rounds below RM1,000 reads
+ * "less than RM 1,000", never "about RM 0" (CR438-1, QA438-1). Draft.
+ */
+const about = (sen: Sen) =>
+	sen < SHOWN_TO
+		? `less than ${formatRinggit(SHOWN_TO, { whole: true })}`
+		: `about ${formatRinggit(sen, { whole: true })}`;
+
+/** A rounded range: one figure when both ends round alike, never "RM 5,000 to RM 5,000" (CR438-1). */
+const aboutRange = (low: Sen, high: Sen) =>
+	low === high
+		? about(low)
+		: low < SHOWN_TO
+			? `${about(low)} to ${about(high)}`
+			: `about ${formatRinggit(low, { whole: true })} to ${formatRinggit(high, { whole: true })}`;
+
+/**
  * Inflation to one decimal, "1.8%", as Your map shows it (src/map/wording.ts's `oneDecimal`; DOSM
  * publishes one decimal, dosm-cpi-average.md). The arithmetic keeps the basis points (CR316-5).
  */
@@ -643,19 +678,20 @@ const inflationShown = (bp: number) =>
 export const PROJECTION = {
 	/**
 	 * A published record's range, with what it rests on (`basis`). Draft (§25): §5's "At {age}: about
-	 * {amount} in today's money" is one figure, and ADR-0003 asks for a range.
+	 * {amount} in today's money" is one figure, and ADR-0003 asks for a range. A range whose ends
+	 * round alike is one figure, so an empty bank account reads "less than RM 1,000" (#450, CR438-1).
 	 */
 	atRange: (age: number, low: Sen, high: Sen, basis: string) =>
-		`At ${age}: about ${formatRinggit(low)} to ${formatRinggit(high)} in today's money, on ${basis}`,
+		`At ${age}: ${aboutRange(low, high)} in today's money, on ${basis}`,
 	/** The person's own rate (copy §5). */
 	atOwn: (age: number, amount: Sen, rate: number) =>
-		`At ${age}: about ${formatRinggit(amount)} in today's money, at your rate of ${formatBasisPoints(rate)} a year`,
+		`At ${age}: ${about(amount)} in today's money, at your rate of ${formatBasisPoints(rate)} a year`,
 	/** A fixed deposit at its own rate, renewed at it once it matures (decision #278, 4). Draft (§25). */
 	atDeposit: (age: number, amount: Sen, rate: number) =>
-		`At ${age}: about ${formatRinggit(amount)} in today's money, at the deposit's rate of ${formatBasisPoints(rate)} a year, renewed at it`,
+		`At ${age}: ${about(amount)} in today's money, at the deposit's rate of ${formatBasisPoints(rate)} a year, renewed at it`,
 	/** Past the most a figure shows. Draft (§25). */
 	beyond: (age: number) =>
-		`At ${age}: more than ${formatRinggit(PROJECTION_MAX)} in today's money, past what this page works out`,
+		`At ${age}: more than ${formatRinggit(PROJECTION_MAX, { whole: true })} in today's money, past what this page works out`,
 	/** What a range rests on, after "on". Drafts (§25), from §13's bases, with the years. */
 	basis: (record: RecordName, classB: boolean, years: Span) =>
 		record === "epf"
@@ -697,12 +733,19 @@ export const PROJECTION = {
 	/** A record whose highest rate is below inflation. Draft (§25). */
 	belowRecord: (rate: number, inflation: number) =>
 		`In today's money this falls, because even the record's highest rate, ${formatBasisPoints(rate)}, is below the inflation figure used (${inflationShown(inflation)}).`,
+	/**
+	 * EPF's voluntary amount by any route but i-Topup past EPF's yearly limit: the projection counts
+	 * it only up to the limit, in the years before 75 (#445). The entry isn't blocked. Draft.
+	 */
+	epfYearCap: `In this projection, voluntary contributions are counted only up to EPF's yearly limit of ${formatRinggit(VOLUNTARY_YEAR_LIMIT)}.`,
 	/** EPF Konvensional below its legal minimum (copy §10.3, decision #278, 10). */
 	epfMinimum:
 		"EPF Konvensional savings have a legal minimum dividend of 2.50% a year.",
 	/** EPF without a salary saved. Draft (§25). */
 	epfNoSalary:
 		"Without a salary saved, this leaves out the EPF contributions from your salary.",
+	/** EPF with i-Invest units entered: they're outside the EPF total, with no rate (#438). Draft. */
+	epfInvest: "i\u2060-\u2060Invest units aren't in this projection.",
 	/** Under the list (copy §5). */
 	uses: (age: number) => `Projections use retirement age ${age}.`,
 	/**
@@ -771,7 +814,7 @@ export const PROJECTION = {
 		no: "No",
 		/** Copy §10.3, for market items. */
 		rateMarket: "Please enter a rate from −50.00% to 50.00% a year.",
-		/** Deposits and schemes: §24's draft, as a fixed deposit's. */
-		rateScheme: `Please enter a rate from ${formatBasisPoints(0)} to ${formatBasisPoints(OWN_RATE_MAX)} a year.`,
+		/** Deposits and schemes: §24's draft, the same 15.00% cap as a fixed deposit's (#444). */
+		rateScheme: `Please enter a rate from ${formatBasisPoints(0)} to ${formatBasisPoints(FD_RATE_MAX)} a year.`,
 	},
 } as const;

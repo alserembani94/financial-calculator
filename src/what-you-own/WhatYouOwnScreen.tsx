@@ -115,7 +115,9 @@ import {
 	type ShareKind,
 	type UnitsKind,
 	VALUE_MAX,
+	valueMin,
 	valueProblem,
+	yearAmountProblem,
 } from "./index";
 import { KindNote } from "./KindNote";
 import { KIND_ICONS } from "./kind-icons";
@@ -707,7 +709,7 @@ function NetWorth({
 	left: Sen | null;
 }) {
 	const { HERO } = useWords(WHAT_YOU_OWN_WORDS);
-	const { own, owe, net, withoutEpf } = result;
+	const { own, owe, net, withoutEpf, uncounted } = result;
 	const wide = useMediaQuery(LG_QUERY);
 	const [fits, setFits] = useState(true);
 	const card = useRef<HTMLDivElement>(null);
@@ -749,6 +751,11 @@ function NetWorth({
 						</p>
 						{/* Shown plainly, in the card's own small secondary style (#276, 7; PM312-4). */}
 						{net < 0 ? <p data-note="negative">{HERO.negative}</p> : null}
+						{/* By the figure it changes, as under What you owe; the link to add it stays there,
+						    under the lines it's about (#438, PM312-1). */}
+						{uncounted > 0 ? (
+							<p data-note="hero-uncounted">{HERO.uncounted(uncounted)}</p>
+						) : null}
 						{/* The waterfall's last line, this month, only with a salary saved (copy §3, #313). */}
 						{left === null ? null : (
 							<p className="flex flex-wrap justify-between gap-x-3 border-t border-line-neutral pt-1">
@@ -895,13 +902,13 @@ function AgainstCommitments({
 	 */
 	linkYear: number | null;
 }) {
-	const { MEASURES } = useWords(WHAT_YOU_OWN_WORDS);
+	const { MEASURES, HERO } = useWords(WHAT_YOU_OWN_WORDS);
 	const { HERO: COMMITMENTS_HERO } = useWords(COMMITMENTS_WORDS);
 	const { CONTROLS } = useWords(SITE_WORDS);
 	const lang = useLang();
 	const href = usePageHref();
 	const headingId = useId();
-	const { months, ratios, waterfall } = measures;
+	const { months, ratios, uncounted, waterfall } = measures;
 	const { source } = HOUSEHOLD_RATIOS;
 	return (
 		<section aria-labelledby={headingId}>
@@ -937,6 +944,22 @@ function AgainstCommitments({
 						</p>
 					</div>
 				)}
+				{/* While a loan has no amount owed, the ratios would be too high: they aren't worked out,
+				    and the line says why, with the way to add it (#438; no balance is estimated, #276, 5). */}
+				{ratios === null && uncounted > 0 ? (
+					<div className="flex flex-col gap-2 border-t border-line-neutral pt-(--gap-stack)">
+						<h3 className="text-body font-semibold wrap-break-word">
+							{MEASURES.householdsHeading}
+						</h3>
+						<p
+							className="text-small text-content-secondary"
+							data-note="ratios-not-shown"
+						>
+							{MEASURES.notShown(uncounted)}{" "}
+							<Link href={href("/commitments")}>{HERO.addOn(uncounted)}</Link>
+						</p>
+					</div>
+				) : null}
 				{ratios === null ? null : (
 					<div className="flex flex-col gap-2 border-t border-line-neutral pt-(--gap-stack)">
 						<h3 className="text-body font-semibold wrap-break-word">
@@ -1842,11 +1865,11 @@ function OwnForm({
 		kept?.takenOutThisYear && kept.takenOutThisYear.year < thisYear
 			? kept.takenOutThisYear
 			: undefined;
-	const paidWrong = paying && paid !== null && paid > VALUE_MAX;
-	const takenWrong = takingOut && taken !== null && taken > VALUE_MAX;
+	const paidWrong = paying && yearAmountProblem(paid) !== null;
+	const takenWrong = takingOut && yearAmountProblem(taken) !== null;
 	// A unit trust, shares or gold from a prefilled link is one value (#320): its form keeps it so.
 	const byUnits = isUnitsKind(kind) && !(item && "value" in item);
-	const problem = byUnits ? null : valueProblem(value);
+	const problem = byUnits ? null : valueProblem(value, valueMin(kind));
 	const reading = readUnits(units, price);
 	const unitsProblem = byUnits ? problemOf(reading.units) : null;
 	const priceProblem = byUnits ? problemOf(reading.price) : null;

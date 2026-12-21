@@ -246,10 +246,10 @@ describe("Jenis simpanan dan pelaburan (#308)", () => {
 		expect(line(TH_SAVINGS.title.ms)).toBe(
 			`Sumber: TH, ${TH_SAVINGS.title.ms} (dibuka dalam tab baharu). Disemak 13 Disember 2026.`,
 		);
-		// KWSP's Dividend page has its own Malay page, "Dividen" (the owner, 13 December 2026): no
-		// note, and no "Disemak" day, as no one has opened it yet (CR308-4).
+		// KWSP's Dividend page has its own Malay page, "Dividen": no note. The owner opened it on
+		// 20 December 2026, so it has a "Disemak" day (CR308-4).
 		expect(line(KWSP_DIVIDEND.title.ms)).toBe(
-			"Sumber: KWSP, Dividen (dibuka dalam tab baharu).",
+			"Sumber: KWSP, Dividen (dibuka dalam tab baharu). Disemak 20 Disember 2026.",
 		);
 		expect(KWSP_DIVIDEND.href.ms).toBe(
 			"https://www.kwsp.gov.my/ms/lain-lain/sumber-maklumat/dividen",

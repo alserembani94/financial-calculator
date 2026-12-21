@@ -138,9 +138,12 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 		return followHeaderHeight(header);
 	}, []);
 
-	const afterEdit = () => setCleared(false);
-
-	/** Done: closes the form, unless salary or age needs fixing (§3). */
+	/**
+	 * Done: closes the form, unless salary or age needs fixing (§3). "Cleared from this device" goes
+	 * with it: it stays through the edits after a clear, so the form doesn't move up under the
+	 * cursor at the first one (#454). Wide screens have no Done: there it goes once focus leaves the
+	 * card (`onLeave`), where nothing under the cursor moves (CR454-1).
+	 */
 	const done = (): boolean => {
 		if (s.salaryBad || s.ageBad) {
 			salaryTiming.reveal();
@@ -149,6 +152,7 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 			return false;
 		}
 		setOpen(false);
+		setCleared(false);
 		return true;
 	};
 
@@ -235,7 +239,6 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 							onChange: (v) => {
 								s.setSalary(v);
 								salaryTiming.onEdit();
-								afterEdit();
 							},
 							timing: salaryTiming.timing,
 							onLeave: salaryTiming.onLeave,
@@ -245,7 +248,6 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 							onChange: (v) => {
 								s.setAge(v);
 								ageTiming.onEdit();
-								afterEdit();
 								if (ageNoteOpen && v !== s.live.age) setAgeNoteOpen(false);
 							},
 							timing: ageTiming.timing,
@@ -259,20 +261,8 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 								}
 							},
 						}}
-						status={{
-							value: s.status,
-							onChange: (v) => {
-								s.setStatus(v);
-								afterEdit();
-							},
-						}}
-						childrenCount={{
-							value: s.children,
-							onChange: (v) => {
-								s.setChildren(v);
-								afterEdit();
-							},
-						}}
+						status={{ value: s.status, onChange: s.setStatus }}
+						childrenCount={{ value: s.children, onChange: s.setChildren }}
 						takeHome={
 							s.result && open && !wide
 								? {
@@ -316,6 +306,9 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 							},
 						}}
 						cleared={cleared}
+						onLeave={() => {
+							if (wide) setCleared(false);
+						}}
 						cardRef={cardRef}
 						formKey={formKey}
 					/>

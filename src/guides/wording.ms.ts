@@ -516,7 +516,7 @@ function walkWords(f: WalkthroughFigures): Words<typeof en.RELIEFS.walk> {
 				"Tanpa Borang TP1, PCB yang dipotong setiap bulan hanya mengambil kira pelepasan diri sendiri dan KWSP. Derma, insurans hayat, PERKESO dan SIP, serta zakat tidak dikira, jadi potongannya lebih banyak daripada cukai setahun. Bezanya ialah bayaran balik, yang dibayar selepas borang nyata difailkan. Jika PCB kurang daripada cukai setahun, bezanya ialah baki cukai, yang dibayar semasa borang nyata difailkan.",
 			sums: [
 				{
-					label: `PCB atas gaji, 12 × ${rm(f.pcbMonth)}`,
+					label: `PCB atas gaji, 12 bulan, lebih kurang ${rm(f.pcbMonth)} sebulan`,
 					value: rm(f.pcbOnSalary),
 				},
 				{ label: "PCB atas bonus", value: rm(f.pcbOnBonus) },
@@ -544,7 +544,7 @@ function walkWords(f: WalkthroughFigures): Words<typeof en.RELIEFS.walk> {
 			toActual: "Tukar kepada saiz sebenar.",
 			toZoomed: "Tukar kepada saiz dibesarkan.",
 		},
-		note: `Angka contoh mengikut peraturan tahun ${f.year}. PCB atas bonus ditunjukkan sebagai cukai tambahan setahun yang dibawa oleh bonus itu, iaitu cara kaedah LHDN mengiranya bagi gaji ini. PCB dalam slip gaji anda dibundarkan setiap bulan, jadi angkanya mungkin sedikit berbeza.`,
+		note: `Angka contoh mengikut peraturan tahun ${f.year}. PCB atas bonus ditunjukkan sebagai cukai tambahan setahun yang dibawa oleh bonus itu, iaitu cara kaedah LHDN mengiranya bagi gaji ini. PCB atas gaji ialah 12 potongan bulanan mengikut kaedah LHDN, setiap satu dibundarkan ke atas kepada 5 sen; PCB dalam slip gaji anda masih mungkin sedikit berbeza.`,
 		petawang:
 			"Halaman Pelepasan cukai Petawang bermula daripada gaji anda sahaja, tanpa bonus, elaun atau wang lain yang diterima.",
 		steps,
