@@ -811,7 +811,8 @@ for (const [prefix, epf] of [
 
 // #422: Tax relief this year. 2026's entries: lifestyle at its RM 2,500.00 limit, medical RM 3,000.00
 // of RM 10,000.00, sports RM 500.00 of RM 1,000.00, a registered disabled person's yes (a fixed
-// amount), and a donation to an approved body, which is no relief type: 4 relief types, 2 with room.
+// amount, not a limit), and a donation to an approved body, which is no relief type: 3 limits, 2 with
+// room.
 const RELIEFS = [
 	{ id: 1, relief: "lifestyle", amount: 250_000, name: "Laptop" },
 	{ id: 2, relief: "medical", amount: 300_000, name: "" },
@@ -846,10 +847,10 @@ const EVERY_RELIEF = [
 ].map((relief, i) => ({ id: i + 1, relief, amount: 50_000, name: "" }));
 
 for (const [prefix, room] of [
-	["", "2 of the 4 relief types you've added still have room."],
-	["/ms", "2 daripada 4 jenis pelepasan yang anda tambah masih di bawah had."],
+	["", "2 of the 3 limits you're using still have room."],
+	["/ms", "2 daripada 3 had yang digunakan belum dicapai."],
 ] as const)
-	test(`${prefix || "/en"}: #422 Tax relief this year gives Tax relief's own refund and reliefs counted, and how many relief types added still have room, naming none; it opens Tax relief`, async ({
+	test(`${prefix || "/en"}: #422 Tax relief this year gives Tax relief's own refund and reliefs counted, and how many of the limits used still have room, naming none; it opens Tax relief`, async ({
 		page,
 	}) => {
 		page.clock.setFixedTime(new Date("2026-12-10T09:00:00"));
@@ -876,13 +877,46 @@ for (const [prefix, room] of [
 			reliefs: await at("reliefs"),
 		}).toEqual(expected);
 		await expect(tile.locator('[data-figure="room"]')).toHaveText(room);
-		await expect(tile.locator("[data-mark]")).toHaveCount(4);
-		await expect(tile.locator('[data-mark="filled"]')).toHaveCount(2);
+		// A dot a limit: the disabled person's fixed amount isn't one (PM422-1).
+		await expect(tile.locator("[data-mark]")).toHaveCount(3);
+		await expect(tile.locator('[data-mark="filled"]')).toHaveCount(1);
 		await expect(tile).not.toContainText(
 			/lifestyle|medical|sports|disab|gaya hidup|perubatan|sukan|kurang upaya|derma|donation/i,
 		);
 		await tile.locator("h2 a").click();
 		await expect(page).toHaveURL(new RegExp(`${prefix}/tax-relief$`));
+	});
+
+// #422 (PM422-3): a prefilled link's salary, nothing saved: the tile's refund is the page's from
+// the same link, and its line says the estimate is from the salary in the link.
+for (const [prefix, line] of [
+	[
+		"",
+		"Possible refund when you file for 2026. An estimate from the salary in the link.",
+	],
+	[
+		"/ms",
+		"Anggaran bayaran balik semasa mengisi borang cukai bagi tahun 2026, dikira daripada gaji dalam pautan.",
+	],
+] as const)
+	test(`${prefix || "/en"}: #422 a link's salary: the tax tile's refund is Tax relief's from the link, and says so`, async ({
+		page,
+	}) => {
+		page.clock.setFixedTime(new Date("2026-12-10T09:00:00"));
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await page.goto(`${prefix}/tax-relief#gross=8000&age=40`);
+		const onPage = await page
+			.locator('main [data-figure="refund"]')
+			.first()
+			.getAttribute("data-sen");
+		expect(Number(onPage)).toBeGreaterThan(0);
+		await page.goto(`${prefix}/map#gross=8000&age=40`);
+		const tile = page.locator('[data-tile="tax"]');
+		await expect(tile.locator('[data-figure="refund"]')).toHaveAttribute(
+			"data-sen",
+			onPage as string,
+		);
+		await expect(tile.locator('[data-note="refund"]')).toHaveText(line);
 	});
 
 // #422: the tax tile by its width: the marks from 16rem, a 3:1 ring in light and dark, and its
