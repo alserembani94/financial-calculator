@@ -2743,21 +2743,42 @@ test("a Ctrl- or Cmd-clicked offer opens What you own in another tab and leaves 
 	context,
 }) => {
 	const O = OFFER["/commitments"];
-	// After Save the offer scrolls itself into view, two frames after the sheet has closed, and
-	// smoothly unless motion is reduced: a click Playwright aims as that scroll starts lands where
-	// the link was, and no tab opens (#492). Reduced, the scroll is one jump, and the click waits
-	// until the offer is in view.
+	// The offer scrolls itself into view after Save; reduced, that's one jump, so the click below
+	// can't land mid-scroll (#492).
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	await page.setViewportSize({ width: 1280, height: 800 });
 	await page.goto("/commitments");
 	await page.getByRole("heading", { level: 1 }).waitFor();
 	await addLoan(page, O, O.house);
 	await expect(page.locator("[data-offer]")).toBeInViewport({ ratio: 1 });
-	const opened = context.waitForEvent("page");
+	// Where the click lands, and whether anything stops the browser's own Ctrl-click, for #492.
+	await page.evaluate(() => {
+		document.addEventListener(
+			"click",
+			(event) => {
+				const w = window as unknown as { clicked?: () => string };
+				const target = event.target as Element;
+				w.clicked = () =>
+					`${target.tagName}${target.closest("a") ? " in a link" : ""}, ctrl ${event.ctrlKey}, prevented ${event.defaultPrevented}`;
+			},
+			{ capture: false, once: true },
+		);
+	});
+	// A new tab is a new renderer: on a busy CI runner that can take longer than the 5s action
+	// timeout, so the wait for it is the test's own (#492).
+	const opened = context.waitForEvent("page", { timeout: 20_000 });
 	await page
 		.getByRole("link", { name: O.link })
 		.click({ modifiers: ["ControlOrMeta"] });
-	await (await opened).close();
+	const tab = await opened.catch(async (error) => {
+		const clicked = await page.evaluate(
+			() =>
+				(window as unknown as { clicked?: () => string }).clicked?.() ??
+				"no click reached the page",
+		);
+		throw new Error(`No new tab (#492). Click: ${clicked}. ${error}`);
+	});
+	await tab.close();
 	// Still on Commitments here, with nothing held for What you own.
 	await expect(page).toHaveURL(/\/commitments$/);
 	expect(
