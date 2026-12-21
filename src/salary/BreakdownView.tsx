@@ -409,7 +409,7 @@ export function BreakdownView({
 
 				<Card>
 					<h2 className="text-title-sm">{BREAKDOWN.working.heading}</h2>
-					<ul className="flex list-disc flex-col gap-1 ps-5 text-body">
+					<ul className="flex max-w-reading list-disc flex-col gap-1 ps-5 text-body">
 						<li>{ASSUMPTIONS.sameSalary}</li>
 						<li>{ASSUMPTIONS.noExtras}</li>
 						<li>{BREAKDOWN.working.rules(year)}</li>

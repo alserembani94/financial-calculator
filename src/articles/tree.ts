@@ -20,8 +20,7 @@ import { ARTICLE_WORDS } from "./words";
  * The page's `<main>`, in the app and in the shell, so the text starts in the same place. As wide
  * as the header from `lg`, where an article has its side panel and the list its cards.
  */
-export const MAIN_CLASS =
-	"mx-auto w-full max-w-2xl px-(--gutter-page) py-6 lg:max-w-6xl";
+export const MAIN_CLASS = "mx-auto w-full page-width px-(--gutter-page) py-6";
 /** The wrapper around the app's header, `<main>` and footer, as on every page. */
 export const PAGE_CLASS = "flex min-h-full flex-col";
 
@@ -34,7 +33,7 @@ export const PAGE_CLASS = "flex min-h-full flex-col";
 export const HEADER_SPACE_CLASS = "border-b border-line-neutral";
 /** The header's row: its width, padding and gaps (`SiteHeader`), hidden (`visibility: hidden`). */
 const HEADER_ROW_CLASS =
-	"invisible mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-x-2 gap-y-2 px-(--gutter-page) py-3 lg:max-w-6xl";
+	"invisible mx-auto flex page-width flex-wrap items-center justify-between gap-x-2 gap-y-2 px-(--gutter-page) py-3";
 /** The wordmark's link, its logo, its mark's 32px and its word, as `Wordmark` at `medium`. */
 const WORDMARK_CLASS = {
 	link: "inline-flex min-h-11 items-center",
@@ -282,7 +281,7 @@ export function articleTree(article: LocalArticle): El {
 
 	const column = el(
 		"div",
-		"flex min-w-0 flex-col gap-4 lg:max-w-3xl lg:flex-1",
+		"flex min-w-0 flex-col gap-4 lg:max-w-3xl lg:flex-1 xl:max-w-reading",
 		[
 			el("header", "flex flex-col gap-4", [
 				// A long word breaks (hyphenated in the page's language) rather than push the page

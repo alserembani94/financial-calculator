@@ -255,7 +255,7 @@ export function SimulatorScreen() {
 				current="simulator"
 				wordmark={<Wordmark href={href("/")} />}
 			/>
-			<main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-(--gutter-page) py-6 lg:max-w-6xl">
+			<main className="mx-auto flex w-full page-width flex-col gap-6 px-(--gutter-page) py-6">
 				<div className="flex max-w-2xl flex-col gap-2">
 					<h1 className="hyphens-auto font-display text-title-lg wrap-break-word">
 						{PAGE.heading}
@@ -851,7 +851,10 @@ function Result({
 						beyond={{ from: PROJECTION_MAX, label: CHART.beyond }}
 						hiddenTable={false}
 					/>
-					<ul className={`${NOTE} flex flex-col gap-1`} data-chart-key="">
+					<ul
+						className={`${NOTE} flex flex-col gap-1 xl:max-w-reading`}
+						data-chart-key=""
+					>
 						{keys.map((line) => (
 							<li key={line}>{line}</li>
 						))}
@@ -977,7 +980,10 @@ function Benchmarks({
 		["enhanced", tiers.enhanced],
 	] as const;
 	return (
-		<div className="flex flex-col gap-2" data-benchmarks="">
+		<div
+			className="flex flex-col gap-2 xl:reading-paragraphs"
+			data-benchmarks=""
+		>
 			<h3 className="text-body font-semibold">
 				{RESULT.benchmarkSource(tiers.basic.year)}
 			</h3>

@@ -781,3 +781,32 @@ for (const width of [320, 390]) {
 		}
 	});
 }
+
+// The layout tokens on the showcase (#416): the xl step, the page width and the reading measure,
+// with a paragraph set at the measure: 68ch of its own text, however wide the screen.
+test("the showcase shows xl, page-width and the reading measure", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1920, height: 900 });
+	await openShowcase(page);
+	const layout = page.locator("#shape");
+	for (const token of [
+		"xl 85rem (1360)",
+		"80rem from xl (--container-page-xl)",
+		"max-w-reading · --container-reading · 68ch",
+		"reading-paragraphs",
+	])
+		await expect(layout).toContainText(token);
+	const { width, ch } = await page
+		.getByTestId("reading-measure-sample")
+		.evaluate((p) => {
+			const probe = document.createElement("span");
+			probe.textContent = "0".repeat(100);
+			probe.style.position = "absolute";
+			p.append(probe);
+			const ch = probe.getBoundingClientRect().width / 100;
+			probe.remove();
+			return { width: p.getBoundingClientRect().width, ch };
+		});
+	expect(width / ch).toBeCloseTo(68, 0);
+});

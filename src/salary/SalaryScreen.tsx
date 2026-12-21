@@ -215,7 +215,7 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 				onDiscard={() => setOpen(!s.discardLinkDetails())}
 			/>
 
-			<main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-(--gutter-page) py-6 lg:max-w-6xl lg:flex-row lg:items-start lg:gap-8">
+			<main className="mx-auto flex w-full page-width flex-col gap-6 px-(--gutter-page) py-6 lg:flex-row lg:items-start lg:gap-8">
 				<VisuallyHidden>
 					<h1>{SCREEN.heading}</h1>
 				</VisuallyHidden>
@@ -317,7 +317,8 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 					/>
 				</div>
 
-				<div className="flex min-w-0 flex-1 flex-col gap-6">
+				{/* From xl the column is wider than the reading measure: its paragraphs keep to it (#416). */}
+				<div className="flex min-w-0 flex-1 flex-col gap-6 xl:reading-paragraphs">
 					{s.result && s.shown ? (
 						<BreakdownView
 							result={s.result}

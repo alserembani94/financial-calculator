@@ -386,8 +386,8 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 			    the top, as on Commitments, so the left column stays right under the top however tall
 			    the result card; Limits used starts right under the result, and the left column's row
 			    grows, not the top's. */}
-			<main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-(--gutter-page) py-6 lg:grid lg:max-w-6xl lg:grid-cols-5 lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-8">
-				<div className="flex flex-col gap-2 lg:col-span-3 lg:row-start-1">
+			<main className="mx-auto flex w-full page-width flex-col gap-6 px-(--gutter-page) py-6 lg:grid lg:grid-cols-5 lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-8">
+				<div className="flex max-w-reading flex-col gap-2 lg:col-span-3 lg:row-start-1">
 					<h1 className="hyphens-auto font-display text-title-lg wrap-break-word">
 						{PAGE.heading}
 					</h1>

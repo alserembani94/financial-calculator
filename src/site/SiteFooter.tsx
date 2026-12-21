@@ -32,7 +32,7 @@ export function SiteFooter({
 	const href = usePageHref();
 	const guidesId = useId();
 	return (
-		<footer className="mx-auto mt-auto flex w-full max-w-2xl flex-col gap-6 px-(--gutter-page) pt-6 pb-10 lg:max-w-6xl">
+		<footer className="mx-auto mt-auto flex w-full page-width flex-col gap-6 px-(--gutter-page) pt-6 pb-10">
 			<nav
 				aria-labelledby={guidesId}
 				className="flex flex-col gap-1 text-small text-content-secondary"

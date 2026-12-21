@@ -19,7 +19,7 @@ export function NotFoundScreen() {
 					<Wordmark href={href("/")} routerOptions={{ reloadDocument: true }} />
 				}
 			/>
-			<main className="mx-auto flex w-full max-w-2xl flex-col items-start gap-3 px-(--gutter-page) py-12 lg:max-w-6xl">
+			<main className="mx-auto flex w-full page-width flex-col items-start gap-3 px-(--gutter-page) py-12">
 				<h1 className="font-display text-title-lg">{NOT_FOUND.heading}</h1>
 				<p className="text-body text-content-secondary">{NOT_FOUND.message}</p>
 				{/* A whole page load, so the Salary page arrives with its own shell: its title and

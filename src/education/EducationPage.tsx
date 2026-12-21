@@ -51,7 +51,7 @@ function EducationLayout({
 	return (
 		<div className="flex min-h-full flex-col">
 			<SiteHeader current={scheme} wordmark={<Wordmark href={href("/")} />} />
-			<main className="mx-auto w-full max-w-2xl px-(--gutter-page) py-6 lg:max-w-6xl">
+			<main className="mx-auto w-full page-width px-(--gutter-page) py-6">
 				{children}
 			</main>
 			<SiteFooter current={scheme} />

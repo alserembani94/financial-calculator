@@ -496,9 +496,35 @@ function Catalogue() {
 								stacked table groups
 							</li>
 							<li>--gap-stack · 16</li>
+							<li>
+								Breakpoints · sm 37.5rem (600) · md 52.5rem (840) · lg 72.5rem
+								(1160) · xl 85rem (1360)
+							</li>
+							<li>
+								page-width · 42rem / 72rem from lg / 80rem from xl
+								(--container-page-xl) · header, footer and every page's content,
+								edges lined up
+							</li>
+							<li>
+								max-w-reading · --container-reading · 68ch · articles, guides
+								and long explanations, at every width
+							</li>
+							<li>
+								reading-paragraphs · each paragraph inside at the reading
+								measure · a wide column of cards, such as Salary's results from
+								xl
+							</li>
 						</ul>
 					</Group>
 				</div>
+				<p
+					data-testid="reading-measure-sample"
+					className="max-w-reading border-s-2 border-line-neutral ps-3 text-body"
+				>
+					A paragraph at max-w-reading. However wide the page grows, a line of
+					reading text stays about 68 characters long, so the eye finds the
+					start of the next line easily.
+				</p>
 			</Section>
 
 			<Section

@@ -284,7 +284,7 @@ export function SiteHeader({
 			    "the phone header"). */}
 			<div
 				ref={rowRef}
-				className={`mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-x-2 gap-y-2 px-(--gutter-page) py-3 lg:max-w-6xl ${salary ? "lg:gap-x-3" : "lg:gap-x-4"}`}
+				className={`mx-auto flex page-width flex-wrap items-center justify-between gap-x-2 gap-y-2 px-(--gutter-page) py-3 ${salary ? "lg:gap-x-3" : "lg:gap-x-4"}`}
 			>
 				{wordmark}
 				{wholePageLoads ? <WholePageLoads>{row}</WholePageLoads> : row}

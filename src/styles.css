@@ -315,6 +315,14 @@
 	   longest, the Malay tax bar's, is about 33rem, with room for CI's wider text. Narrower, they
 	   move to a key under it. In rem, so 200% text counts. */
 	--container-walk-labels: 35rem;
+	/* The page's widest step (#416): content, header and footer are up to 80rem from xl. The page-width
+	   utility below holds all three steps. */
+	--container-page-xl: 80rem;
+	/* The reading measure (#416): about 68 characters a line, for articles, guides and long
+	   explanations, so their lines don't grow with the wider page. As max-w-reading. In ch, so it
+	   follows the text size. The older 42rem reading columns are about 67ch of body text, so they
+	   already keep it. */
+	--container-reading: 68ch;
 	--color-*: initial;
 	--color-content-primary: var(--app-content-primary);
 	--color-content-secondary: var(--app-content-secondary);
@@ -442,6 +450,8 @@
 	--breakpoint-sm: 37.5rem;
 	--breakpoint-md: 52.5rem;
 	--breakpoint-lg: 72.5rem;
+	/* Wide screens, 1360px (#416): the page steps up to --container-page-xl. */
+	--breakpoint-xl: 85rem;
 
 	--ease-*: initial;
 	/* Entrances and user-initiated changes: a strong ease-out. */
@@ -502,6 +512,28 @@ body {
    a control and can't be tabbed to, so it shows no ring. */
 h1[tabindex="-1"]:focus-visible {
 	outline: none;
+}
+
+/* The page's width, shared by the header, the footer and every page's content so their edges line
+   up (#416): 42rem, 72rem from lg, --container-page-xl (80rem) from xl. With mx-auto and
+   px-(--gutter-page). */
+@utility page-width {
+	max-width: var(--container-2xl);
+	@variant lg {
+		max-width: var(--container-6xl);
+	}
+	@variant xl {
+		max-width: var(--container-page-xl);
+	}
+}
+
+/* A column's paragraphs keep to the reading measure (#416), where the column itself must stay wide
+   for its cards and tables: Salary's results from xl. In each paragraph's own ch, so smaller text
+   keeps about the same number of characters a line. */
+@utility reading-paragraphs {
+	& :where(p) {
+		max-width: var(--container-reading);
+	}
 }
 
 /* The hatching on a benchmark scale's concern side: texture as well as colour, so it doesn't rely on colour alone. */

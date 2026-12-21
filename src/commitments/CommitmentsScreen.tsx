@@ -427,7 +427,7 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 			    stay right under it, however tall the hero (CR219-1); the cards start right under the
 			    hero, and the lists' row grows, not the top's, when the results are the taller (`1fr`
 			    takes what the lists need past the hero). */}
-			<main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-(--gutter-page) py-6 lg:grid lg:max-w-6xl lg:grid-cols-5 lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-8">
+			<main className="mx-auto flex w-full page-width flex-col gap-6 px-(--gutter-page) py-6 lg:grid lg:grid-cols-5 lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-8">
 				<div className="flex flex-col gap-2 lg:col-span-3 lg:row-start-1">
 					<h1 className="hyphens-auto font-display text-title-lg wrap-break-word">
 						{PAGE.heading}
