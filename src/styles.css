@@ -769,9 +769,9 @@ h1[tabindex="-1"]:focus-visible {
 }
 
 /* Print (#427, spec #415 "Prefilled links, llms.txt, calculator tool, print"): Your map's tiles in
-   the order they're seen on screen (BentoGrid draws the DOM in that order), one a cell in two
-   columns, or one column on a page narrower than 36rem (200% text on A4), so the order has no gaps;
-   none split across pages, and the pictures printed in their colours. The arrange controls (Arrange tiles, Hidden tiles, the
+   the order they're seen on screen (BentoGrid draws the DOM in that order), one column, so each
+   tile prints at full width with all its detail (on A4 two columns leave each under 16rem, which
+   drops the EPF tile's Basic Savings line and source); none split across pages, and the pictures printed in their colours. The arrange controls (Arrange tiles, Hidden tiles, the
    help lines, each tile's ⋯ and resize handle: print:hidden where they're drawn) and the hero's
    contour lines (Tile) aren't printed, and a tile picked up prints as it reads. Outside any layer,
    so it outranks the placement utilities. */
@@ -787,11 +787,6 @@ h1[tabindex="-1"]:focus-visible {
 		grid-column: auto;
 		grid-row: auto;
 		break-inside: avoid;
-	}
-	@container bento (min-width: 36rem) {
-		[data-bento] {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
 	}
 	[data-bento] > [data-drop-spot] {
 		display: none;

@@ -1,5 +1,5 @@
 // Your map printed (#427, spec #415 "Prefilled links, llms.txt, calculator tool, print", story
-// 89): the tiles in the person's order, as they're seen on screen, in one or two columns; no
+// 89): the tiles in the person's order, as they're seen on screen, in one column; no
 // arrange controls (Arrange tiles, Hidden tiles, the help lines, each tile's ⋯ and resize handle)
 // and no contour lines; light on paper whatever the theme. Print is emulated in the page
 // (`emulateMedia`), which keeps the page's script running: the grid must not take the printed
@@ -9,7 +9,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { savedRecord } from "./map";
-import { SALARY_KEY, setTextSize, THEME_KEY } from "./page";
+import { SALARY_KEY, setTextSize, THEME_KEY, WHAT_YOU_OWN_KEY } from "./page";
 
 const COMMITMENTS_KEY = "petawang-commitments";
 const LAYOUT_KEY = "petawang-map-layout";
@@ -145,7 +145,7 @@ for (const [prefix, theme] of [
 		[390, 100],
 		[1440, 200],
 	] as const)
-		test(`${prefix || "/en"} ${theme}, ${width}px at ${text}% text: printed in the order seen, one or two columns, no arrange controls or contour lines, reading and arranging`, async ({
+		test(`${prefix || "/en"} ${theme}, ${width}px at ${text}% text: printed in the order seen, one column, no arrange controls or contour lines, reading and arranging`, async ({
 			page,
 		}) => {
 			await page.setViewportSize({ width, height: 900 });
@@ -168,8 +168,8 @@ for (const [prefix, theme] of [
 				await page.emulateMedia({ media: "print" });
 				const printed = await seen(page);
 				expect(printed.order, "the order printed").toEqual(screen.order);
-				// Two columns, or one where 200% text leaves under 36rem; the screen's count unchanged.
-				expect(printed.columns).toBe(width === 390 ? 1 : 2);
+				// One column, so every tile prints with its full detail (PM427-1); the screen's count unchanged.
+				expect(printed.columns).toBe(1);
 				await expect(page.locator("ul[data-bento]")).toHaveAttribute(
 					"data-columns",
 					columns ?? "",
@@ -181,6 +181,38 @@ for (const [prefix, theme] of [
 						() => getComputedStyle(document.documentElement).colorScheme,
 					),
 				).toBe("light");
+				// Each tile prints its pictures' fills, and none keeps room for a control that isn't printed
+				// (the ⋯ menu's column, or its bottom row on phones): without print-color-adjust a bar or
+				// a month cell prints as its outline only (CR427-1).
+				expect(
+					await page
+						.locator("ul[data-bento] li[data-tile]")
+						.evaluateAll((tiles) =>
+							tiles.flatMap((li) => {
+								const tile = li.querySelector<HTMLElement>(
+									"[data-tile-variant]",
+								);
+								const header =
+									li.querySelector<HTMLElement>("[data-tile-header]");
+								if (!tile || !header) return [`${li.dataset.tile}: no tile`];
+								const css = getComputedStyle(tile);
+								const out: string[] = [];
+								if (css.printColorAdjust !== "exact")
+									out.push(
+										`${li.dataset.tile}: print-color-adjust ${css.printColorAdjust}`,
+									);
+								if (css.paddingBottom !== css.paddingTop)
+									out.push(
+										`${li.dataset.tile}: bottom padding ${css.paddingBottom}`,
+									);
+								if (getComputedStyle(header).paddingInlineEnd !== "0px")
+									out.push(
+										`${li.dataset.tile}: header keeps the ⋯ menu's room`,
+									);
+								return out;
+							}),
+						),
+				).toEqual([]);
 				// No tile split across pages.
 				expect(
 					await page
@@ -195,3 +227,45 @@ for (const [prefix, theme] of [
 				expect(await seen(page)).toEqual(screen);
 			}
 		});
+
+test("printed on an A4 width, the EPF tile keeps its Basic Savings line and source (PM427-1)", async ({
+	page,
+}) => {
+	// A4 at 96dpi with Chromium's default margins is about 718px of content.
+	await page.setViewportSize({ width: 718, height: 1000 });
+	await seed(page, "light");
+	await page.addInitScript(
+		([key, owned]) => {
+			if (sessionStorage.getItem("seededOwn")) return;
+			sessionStorage.setItem("seededOwn", "1");
+			localStorage.setItem(key, owned);
+		},
+		[
+			WHAT_YOU_OWN_KEY,
+			JSON.stringify({
+				version: 5,
+				items: [
+					{
+						id: 1,
+						name: "",
+						kind: "epf",
+						epf: {
+							persaraan: 4_500_000,
+							sejahtera: 900_000,
+							fleksibel: 600_000,
+						},
+						enteredOn: "2026-12-01",
+						asAt: "2026-12",
+					},
+				],
+			}),
+		] as const,
+	);
+	await openMap(page, "");
+	await page.emulateMedia({ media: "print" });
+	const tile = page.locator('li[data-tile="retire"]');
+	// The tile isn't a prompt: the EPF item reached it.
+	await expect(tile.locator('[data-figure="retire"]')).toBeVisible();
+	await expect(tile.locator('[data-figure="basic"]')).toBeVisible();
+	await expect(tile.locator('[data-note="source"]').first()).toBeVisible();
+});
