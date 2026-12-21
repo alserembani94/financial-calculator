@@ -87,6 +87,7 @@ export {
 	watchMotionPreference,
 } from "./lib/motion";
 export { tv } from "./lib/tv";
+export { useKeepFocusAcrossLayout } from "./lib/useKeepFocusAcrossLayout";
 export { AmountRow, type AmountRowProps } from "./patterns/AmountRow";
 export {
 	AmountTable,
@@ -158,3 +159,12 @@ export {
 	type TileProps,
 	type TileVariant,
 } from "./patterns/Tile";
+
+// Page layouts (#417).
+export {
+	TwoColumnPage,
+	type TwoColumnPageProps,
+	TwoColumnResult,
+	type TwoColumnResultProps,
+	twoColumnPage,
+} from "./patterns/TwoColumnPage";
