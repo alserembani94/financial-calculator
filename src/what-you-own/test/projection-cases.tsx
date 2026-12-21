@@ -796,6 +796,7 @@ export function projectionCases(W: ProjectionWords) {
 					belowInflation: false,
 				},
 				withSalary: false,
+				yearCapped: false,
 			});
 			const lines = (median: number) =>
 				render(
