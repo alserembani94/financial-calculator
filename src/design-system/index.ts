@@ -87,6 +87,7 @@ export {
 	watchMotionPreference,
 } from "./lib/motion";
 export { tv } from "./lib/tv";
+export { useKeepFocusAcrossLayout } from "./lib/useKeepFocusAcrossLayout";
 // FLIP slides for elements that change place (#425; spec #415: in the motion folder).
 export {
 	FLIP_TIMING,
@@ -168,3 +169,12 @@ export {
 	type TileProps,
 	type TileVariant,
 } from "./patterns/Tile";
+
+// Page layouts (#417).
+export {
+	TwoColumnPage,
+	type TwoColumnPageProps,
+	TwoColumnResult,
+	type TwoColumnResultProps,
+	twoColumnPage,
+} from "./patterns/TwoColumnPage";
