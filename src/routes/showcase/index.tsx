@@ -46,6 +46,7 @@ import {
 	Wordmark,
 } from "#/design-system";
 import { FinancePatterns } from "#/showcase/FinancePatterns";
+import { PageLayouts } from "#/showcase/PageLayouts";
 import { TilePatterns } from "#/showcase/TilePatterns";
 import { CONTROLS, DISPLAY } from "#/site/wording";
 
@@ -561,6 +562,14 @@ function Catalogue() {
 				intro="Your map's overview (#419): Tile, the bento grid, SplitBar, ContourLines in a corner and BenchmarkScale's unlabelled band. Display only; arranging comes with #424."
 			>
 				<TilePatterns />
+			</Section>
+
+			<Section
+				id="page-layouts"
+				title="Page layouts"
+				intro="How a page places its parts from lg, the same on every page that uses it."
+			>
+				<PageLayouts />
 			</Section>
 		</div>
 	);
