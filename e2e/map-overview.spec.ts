@@ -3,7 +3,8 @@
 // prompts' dashed edge, the take-home picture by tile size, the focus ring round the whole tile,
 // nothing out of a tile and no sideways scroll at 320px with 200% text, in English and Malay, and
 // axe in light and dark; Safety buffer, What you owe and Net worth (#420): their figures What you
-// own's in the browser, their pictures by tile size. The CSP is checked on every test by the
+// own's in the browser, their pictures by tile size; Tax relief this year (#422): its figures the Tax
+// relief page's, its marks by tile size and its height. The CSP is checked on every test by the
 // fixture.
 
 import { readFileSync } from "node:fs";
@@ -14,6 +15,7 @@ import { savedRecord } from "./map";
 import { SALARY_KEY, setTextSize, THEME_KEY, WHAT_YOU_OWN_KEY } from "./page";
 
 const COMMITMENTS_KEY = "petawang-commitments";
+const TAX_KEY = "petawang-tax";
 
 /** A car loan and rent on RM 5,000 at 30: RM 2,113.37 left, a DSR of 27.06%. */
 const SOME = [
@@ -25,8 +27,8 @@ const SOME = [
 const MONTH = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}`;
 
 /**
- * Saves the salary (RM 5,000 at 30, or `salary` in sen), commitments and What you own's list
- * before the app reads them.
+ * Saves the salary (RM 5,000 at 30, or `salary` in sen), commitments, What you own's list and Tax
+ * relief's entries for `year` before the app reads them.
  */
 async function seed(
 	page: Page,
@@ -34,19 +36,24 @@ async function seed(
 		lines = SOME,
 		salary = 500_000,
 		items = [],
+		tax = null,
+		year = new Date().getFullYear(),
 	}: {
 		lines?: object[] | null;
 		salary?: number;
 		items?: Record<string, unknown>[];
+		tax?: object[] | null;
+		year?: number;
 	} = {},
 ) {
 	await page.addInitScript(
-		([salaryKey, record, linesKey, list, ownKey, owned]) => {
+		([salaryKey, record, linesKey, list, ownKey, owned, taxKey, reliefs]) => {
 			if (sessionStorage.getItem("seeded")) return;
 			sessionStorage.setItem("seeded", "1");
 			localStorage.setItem(salaryKey, record);
 			if (list !== null) localStorage.setItem(linesKey, list);
 			if (owned !== null) localStorage.setItem(ownKey, owned);
+			if (reliefs !== null) localStorage.setItem(taxKey, reliefs);
 		},
 		[
 			SALARY_KEY,
@@ -65,6 +72,10 @@ async function seed(
 							...item,
 						})),
 					}),
+			TAX_KEY,
+			tax === null
+				? null
+				: JSON.stringify({ version: 1, years: { [year]: { entries: tax } } }),
 		] as const,
 	);
 }
@@ -798,6 +809,179 @@ for (const [prefix, epf] of [
 		await expect(page.getByRole("dialog")).toHaveAccessibleName(epf);
 	});
 
+// #422: Tax relief this year. 2026's entries: lifestyle at its RM 2,500.00 limit, medical RM 3,000.00
+// of RM 10,000.00, sports RM 500.00 of RM 1,000.00, a registered disabled person's yes (a fixed
+// amount), and a donation to an approved body, which is no relief type: 4 relief types, 2 with room.
+const RELIEFS = [
+	{ id: 1, relief: "lifestyle", amount: 250_000, name: "Laptop" },
+	{ id: 2, relief: "medical", amount: 300_000, name: "" },
+	{ id: 3, relief: "sports", amount: 50_000, name: "" },
+	{ id: 4, relief: "disabledSelf", amount: 700_000, name: "" },
+	{
+		id: 5,
+		relief: "donations",
+		amount: 100_000,
+		name: "",
+		donation: "approved",
+	},
+];
+/** Every relief type 2026 takes on the page, each half used: the most marks a tile can show. */
+const EVERY_RELIEF = [
+	"medical",
+	"parentsMedical",
+	"educationSelf",
+	"lifestyle",
+	"sports",
+	"childcare",
+	"lifeInsurance",
+	"educationMedicalInsurance",
+	"sspn",
+	"prsDeferredAnnuity",
+	"voluntaryEpf",
+	"supportingEquipment",
+	"breastfeeding",
+	"evChargingCompost",
+	"tourismAdmission",
+	"alimony",
+].map((relief, i) => ({ id: i + 1, relief, amount: 50_000, name: "" }));
+
+for (const [prefix, room] of [
+	["", "2 of the 4 relief types you've added still have room."],
+	["/ms", "2 daripada 4 jenis pelepasan yang anda tambah masih ada ruang."],
+] as const)
+	test(`${prefix || "/en"}: #422 Tax relief this year gives Tax relief's own refund and reliefs counted, and how many relief types added still have room, naming none; it opens Tax relief`, async ({
+		page,
+	}) => {
+		page.clock.setFixedTime(new Date("2026-12-10T09:00:00"));
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await seed(page, { tax: RELIEFS, year: 2026 });
+		await page.goto(`${prefix}/tax-relief`);
+		await page.locator('main [data-figure="refund"]').waitFor();
+		const onPage = (name: string) =>
+			page
+				.locator(`main [data-figure="${name}"]`)
+				.first()
+				.getAttribute("data-sen");
+		const expected = {
+			refund: await onPage("refund"),
+			reliefs: await onPage("reliefs"),
+		};
+		expect(Number(expected.refund)).toBeGreaterThan(0);
+		await openMap(page, prefix);
+		const tile = page.locator('[data-tile="tax"]');
+		const at = (name: string) =>
+			tile.locator(`[data-figure="${name}"]`).getAttribute("data-sen");
+		expect({
+			refund: await at("refund"),
+			reliefs: await at("reliefs"),
+		}).toEqual(expected);
+		await expect(tile.locator('[data-figure="room"]')).toHaveText(room);
+		await expect(tile.locator("[data-mark]")).toHaveCount(4);
+		await expect(tile.locator('[data-mark="filled"]')).toHaveCount(2);
+		await expect(tile).not.toContainText(
+			/lifestyle|medical|sports|disab|gaya hidup|perubatan|sukan|kurang upaya|derma|donation/i,
+		);
+		await tile.locator("h2 a").click();
+		await expect(page).toHaveURL(new RegExp(`${prefix}/tax-relief$`));
+	});
+
+// #422: the tax tile by its width: the marks from 16rem, a 3:1 ring in light and dark, and its
+// height within twice its row's other tiles, or the tallest other tile when it has a row to itself
+// (as QA421-1 measured the EPF tile), with every relief type added; nothing out of it. Measured at
+// build: 282 to 396px at 100% text, 482 to 846px at 200% (320px Malay), never the tallest tile.
+for (const prefix of ["", "/ms"] as const)
+	test(`${prefix || "/en"}: #422 the tax tile's marks from 16rem, their 3:1 ring, and its height at 320, 390, 900, 1160 and 1440px, 100% and 200% text`, async ({
+		page,
+	}) => {
+		page.clock.setFixedTime(new Date("2026-12-10T09:00:00"));
+		await seed(page, { items: OWNED, tax: EVERY_RELIEF, year: 2026 });
+		const seen: number[] = [];
+		for (const width of [320, 390, 900, 1160, 1440])
+			for (const text of [100, 200]) {
+				await page.setViewportSize({ width, height: 900 });
+				await setTextSize(page, text);
+				await openMap(page, prefix);
+				const m = await page.evaluate(() => {
+					const items = [
+						...document.querySelectorAll<HTMLElement>("[data-tile]"),
+					];
+					const card = (li: HTMLElement) =>
+						li.querySelector("[data-tile-variant]") as HTMLElement;
+					const tax = items.find(
+						(li) => li.dataset.tile === "tax",
+					) as HTMLElement;
+					const top = card(tax).getBoundingClientRect().top;
+					for (const li of items) li.style.alignSelf = "start";
+					const own = new Map(
+						items.map((li) => [li, card(li).getBoundingClientRect().height]),
+					);
+					for (const li of items) li.style.alignSelf = "";
+					const partners = items.filter(
+						(li) =>
+							li !== tax &&
+							Math.abs(card(li).getBoundingClientRect().top - top) < 1,
+					);
+					const others =
+						partners.length > 0 ? partners : items.filter((li) => li !== tax);
+					const marks = tax.querySelector<HTMLElement>(
+						'[data-picture="marks"]',
+					);
+					return {
+						tax: own.get(tax) as number,
+						partner: Math.max(...others.map((li) => own.get(li) as number)),
+						rem:
+							card(tax).getBoundingClientRect().width /
+							Number.parseFloat(
+								getComputedStyle(document.documentElement).fontSize,
+							),
+						marks: marks !== null && getComputedStyle(marks).display !== "none",
+					};
+				});
+				seen.push(m.rem);
+				const at = `${width}px ${text}%: tax ${m.rem.toFixed(1)}rem, ${Math.round(m.tax)}px, partner ${Math.round(m.partner)}px`;
+				expect(m.marks, at).toBe(m.rem >= 16);
+				expect(m.tax, at).toBeLessThanOrEqual(2 * m.partner);
+				expect(await outOfTiles(page), at).toEqual([]);
+			}
+		expect(seen.some((w) => w < 16)).toBe(true);
+		expect(seen.some((w) => w >= 16)).toBe(true);
+		// A hollow mark's ring: 3:1 against the tile, in light and dark.
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await setTextSize(page, 100);
+		for (const theme of ["light", "dark"] as const) {
+			await page.evaluate(
+				([key, value]) => localStorage.setItem(key, value),
+				[THEME_KEY, theme],
+			);
+			await openMap(page, prefix);
+			const contrast = await page
+				.locator('[data-tile="tax"] [data-mark="hollow"]')
+				.first()
+				.evaluate((mark) => {
+					const parse = (c: string) =>
+						(c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+					const lum = ([r, g, b]: number[]) => {
+						const f = (v: number) => {
+							const s = v / 255;
+							return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+						};
+						return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+					};
+					let bg = "rgba(0, 0, 0, 0)";
+					for (
+						let el: Element | null = mark.parentElement;
+						el && /rgba\(0, 0, 0, 0\)|transparent/.test(bg);
+						el = el.parentElement
+					)
+						bg = getComputedStyle(el).backgroundColor;
+					const a = lum(parse(getComputedStyle(mark).borderTopColor));
+					const b = lum(parse(bg));
+					return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+				});
+			expect(contrast, theme).toBeGreaterThanOrEqual(3);
+		}
+	});
+
 test("Take-home: the strip in a tile under 28rem, Salary's BreakdownBar from 28rem, always exactly one", async ({
 	page,
 }) => {
@@ -947,17 +1131,22 @@ for (const prefix of ["", "/ms"])
 		[1280, 100],
 		[1440, 200],
 	] as const)
-		for (const [name, salary, lines, items] of [
-			["full", 300_000, FULL, LARGEST],
-			["usual", 500_000, SOME, OWNED],
-			["salary only", 10_000_000, null, []],
+		for (const [name, salary, lines, items, tax] of [
+			["full", 300_000, FULL, LARGEST, EVERY_RELIEF],
+			["usual", 500_000, SOME, OWNED, RELIEFS],
+			["salary only", 10_000_000, null, [], null],
 		] as const)
 			test(`${prefix || "/en"} ${width}px, ${text}% text, ${name}: nothing runs out of a tile, no sideways scroll`, async ({
 				page,
 			}) => {
 				await page.setViewportSize({ width, height: 900 });
 				await setTextSize(page, text);
-				await seed(page, { salary, lines, items: [...items] });
+				await seed(page, {
+					salary,
+					lines,
+					items: [...items],
+					tax: tax && [...tax],
+				});
 				await openMap(page, prefix);
 				expect(await outOfTiles(page)).toEqual([]);
 			});
@@ -989,7 +1178,7 @@ for (const prefix of ["", "/ms"])
 						([key, value]) => localStorage.setItem(key, value),
 						[THEME_KEY, theme],
 					);
-					await seed(page, { lines });
+					await seed(page, { lines, tax: lines ? RELIEFS : null });
 					await openMap(page, prefix);
 					await page.addScriptTag({ content: AXE });
 					const violations = await page.evaluate(async () => {
