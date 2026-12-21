@@ -1383,6 +1383,9 @@ const heroAtFoot = async (page: Page, name: string) => {
 			) < 2,
 	);
 	const region = page.getByRole("region", { name, exact: true });
+	// Crossing lg moves the card to the other column (#418), so for a moment after a resize there
+	// is none: wait for it rather than read its box mid-move.
+	await region.waitFor();
 	const box = await region.boundingBox();
 	if (!box) throw new Error("no net worth card");
 	return {
@@ -1549,8 +1552,10 @@ for (const lang of LANGS)
 			.toBe("sticky");
 		// Phone: it scrolls away with the page.
 		await page.setViewportSize({ width: 390, height: 844 });
+		await expect
+			.poll(async () => (await heroAtFoot(page, N.hero)).position)
+			.toBe("static");
 		at = await heroAtFoot(page, N.hero);
-		expect(at.position).toBe("static");
 		expect(at.bottom).toBeLessThan(0);
 	});
 
