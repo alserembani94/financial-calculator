@@ -275,6 +275,17 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"commitments.FORM.title.add": KIND_SAMPLES,
 	"commitments.FORM.title.edit": KIND_SAMPLES,
 	"commitments.FORM.removeConfirm": NAMED_SAMPLES,
+	// #437: what goes and stays with a removed line, the linked item named and not.
+	"commitments.FORM.removeGoes.own": {
+		named: ["property", "Rumah Bangi"],
+		property: ["property", ""],
+		vehicle: ["vehicle", ""],
+	},
+	"commitments.FORM.errors.monthsOverAgreement": { sixty: [60] },
+	"commitments.FORM.details.owedOverPayments": {
+		house: [200_000, 12, 42_000_000],
+		one: [200_000, 1, 300_000],
+	},
 	"commitments.LISTS.edit": NAMED_SAMPLES,
 	// #221: a month on each side of a year's end, and Ogos, which isn't August in Malay.
 	"commitments.FORM.month": {
@@ -709,6 +720,10 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	),
 	"tax.FROM_COMMITMENTS.house.estimate": { y2026: [1_379_128, 2026] },
 	"tax.FROM_COMMITMENTS.house.neededEarlier": { y2025: [2025, 2026] },
+	"tax.FROM_COMMITMENTS.house.noEstimate": {
+		short: [200_000, 12, 42_000_000],
+		even: [100_000, 1, 100_000],
+	},
 	"tax.FROM_COMMITMENTS.house.figureEstimate": { amount: [1_379_128] },
 };
 

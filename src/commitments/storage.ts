@@ -318,10 +318,20 @@ export function withKeptLinks(lines: readonly Line[]): Line[] {
 	const kept = loadCommitments().lines;
 	return lines.map((line) => {
 		const { assetId: _shown, ...rest } = line;
-		const assetId = kept.find(({ id }) => id === line.id)?.assetId;
+		const assetId = keptAssetId(line.id, kept);
 		return assetId === undefined ? rest : { ...rest, assetId };
 	});
 }
+
+/**
+ * The What you own item line `id` is linked to as it's kept now, not as the page's copy says: What
+ * you own sets and takes it off, perhaps in another tab (`withKeptLinks`, CR437-3). None for a line
+ * that isn't kept.
+ */
+export const keptAssetId = (
+	id: number,
+	kept: readonly Line[] = loadCommitments().lines,
+): number | undefined => kept.find((line) => line.id === id)?.assetId;
 
 /** A JSON object, as parsed: not null, not an array. */
 const isRecord = (value: unknown): value is Record<string, unknown> =>

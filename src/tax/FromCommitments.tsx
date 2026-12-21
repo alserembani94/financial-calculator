@@ -15,6 +15,7 @@ import { formatDate } from "#/site/language";
 import { useLang, usePageHref, useWords } from "#/site/page-language";
 import { SITE_WORDS } from "#/site/words";
 import { WithAmount, WithAmounts } from "./AmountText";
+import { figuresShort } from "./first-home";
 import { HOUSE_PRICES, type HousePrice } from "./ids";
 import {
 	type AskedLine,
@@ -396,6 +397,8 @@ function HouseRow({
 	const from = formatDate(FIRST_HOME_SIGNED_FROM[year], lang);
 	const counts =
 		withRelief && !notThisYear && house?.from != null && figure > 0;
+	// Commitments has the amount owed and months left, but they give no estimate (#437).
+	const short = figuresShort(line);
 	return (
 		<li id={rowId(line.id)} data-line={line.id} className={ROW}>
 			<div className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -520,7 +523,26 @@ function HouseRow({
 							{W.house.neededEarlier(year, thisYear)}
 						</p>
 					) : null}
-					{withRelief && house?.from === null && !earlier ? (
+					{withRelief && house?.from === null && !earlier && short ? (
+						<div
+							className="flex flex-col gap-1 text-small"
+							data-note="house-no-estimate"
+						>
+							<p className="text-content-primary">
+								<WithAmounts
+									text={W.house.noEstimate(
+										short.monthly,
+										short.months,
+										short.owed,
+									)}
+								/>
+							</p>
+							<p>
+								<Link href={href("/commitments")}>{W.house.checkLink}</Link>
+							</p>
+						</div>
+					) : null}
+					{withRelief && house?.from === null && !earlier && !short ? (
 						<div
 							className="flex flex-col gap-1 text-small"
 							data-note="house-needed"
