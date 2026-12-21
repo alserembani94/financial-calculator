@@ -32,6 +32,9 @@ export const FIELDS: Words<typeof en.FIELDS> = {
 		label: "Taraf perkahwinan",
 		notWorkingHelp:
 			"Pasangan anda tiada pendapatan, atau anda memilih taksiran bersama.",
+		/** Draf (#447). */
+		divorcedHelp:
+			"Juga untuk orang bujang yang mempunyai anak angkat: LHDN meletakkan mereka sekumpulan dengan orang yang bercerai atau kematian pasangan.",
 	},
 	children: {
 		label: "Anak bawah 18 tahun",
@@ -224,7 +227,8 @@ export const OPTIONS_TEXT: Words<typeof en.OPTIONS_TEXT> = {
 	},
 	wife: {
 		label: "Sertakan potongan untuk isteri",
-		help: "PPZ membenarkan suami menolak RM5,000 setahun untuk isterinya.",
+		/** Ayat kedua ialah draf (#447). */
+		help: "PPZ membenarkan suami menolak RM\u00a05,000 setahun untuk isterinya. PPZ tidak menyediakan potongan untuk suami.",
 	},
 };
 

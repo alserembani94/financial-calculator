@@ -159,10 +159,14 @@ pageCases({
 		note: "Angka ini hanya untuk dicuba di sini. Angka di Harta anda tidak berubah.",
 		extraError: (most) =>
 			`Sila masukkan jumlah dari RM 0.00 hingga ${most} sebulan.`,
+		rateError: (min, max) =>
+			`Sila masukkan kadar dari ${min} hingga ${max} setahun.`,
 		epfMinimum:
 			"Simpanan KWSP Konvensional mempunyai dividen minimum 2.50% setahun mengikut undang-undang.",
 		yearLimit: (yearly) =>
 			`Ini bersamaan ${yearly} setahun. Had KWSP bagi caruman sukarela seperti i-Simpan ialah RM 100,000.00 setahun.`,
+		epfYearCap:
+			"Dalam unjuran ini, caruman sukarela dikira hanya sehingga had tahunan KWSP, iaitu RM 100,000.00.",
 		names: {
 			epf: "KWSP",
 			bank: "Akaun bank",

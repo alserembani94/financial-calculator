@@ -392,7 +392,8 @@ export const NDI: Words<typeof en.NDI> = {
 	workingTitle: WORKING_TITLE,
 	working: (takeHome, loans) =>
 		`Gaji bersih (${formatRinggit(takeHome)}) tolak pinjaman dan kredit sebulan (${formatRinggit(loans)}). Ini ukuran Bank Negara Malaysia, jadi bayaran bulanan lain seperti sewa tidak ditolak. Itu dikira dalam "Baki selepas komitmen".`,
-	belanjawanku: `BNM juga menyatakan bahawa ${LOW} jauh lebih rendah daripada perbelanjaan yang digariskan oleh Belanjawanku KWSP (${belanjawanku.year}) bagi seorang bujang di bandar besar: ${wholeRinggit(belanjawanku.low)} hingga ${wholeRinggit(belanjawanku.high)} sebulan.`,
+	// Draf (#448): ayat selepas julat, ditulis daripada maksudnya.
+	belanjawanku: `BNM juga menyatakan bahawa ${LOW} jauh lebih rendah daripada perbelanjaan yang digariskan oleh Belanjawanku KWSP (${belanjawanku.year}) bagi seorang bujang di bandar besar: ${wholeRinggit(belanjawanku.low)} hingga ${wholeRinggit(belanjawanku.high)} sebulan. Jumlah itu untuk seorang sahaja, bukan seisi rumah. Belanjawanku juga mempunyai angka bagi jenis isi rumah yang berbeza.`,
 	lenders:
 		"Pemberi pinjaman menetapkan NDI minimum masing-\u2060masing. Itu amalan mereka, bukan penanda aras.",
 	source: FSR,

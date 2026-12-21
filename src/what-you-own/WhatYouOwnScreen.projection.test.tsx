@@ -47,6 +47,8 @@ projectionCases({
 		`In today's money this falls, because ${rate} is below the inflation figure used (${inflation}).`,
 	belowRecord: (rate, inflation) =>
 		`In today's money this falls, because even the record's highest rate, ${rate}, is below the inflation figure used (${inflation}).`,
+	epfYearCap:
+		"In this projection, voluntary contributions are counted only up to EPF's yearly limit of RM 100,000.00.",
 	epfMinimum:
 		"EPF Konvensional savings have a legal minimum dividend of 2.50% a year.",
 	uses: (age) => `Projections use retirement age ${age}.`,
@@ -81,5 +83,5 @@ projectionCases({
 	yes: "Yes",
 	no: "No",
 	rateMarket: "Please enter a rate from −50.00% to 50.00% a year.",
-	rateScheme: "Please enter a rate from 0.00% to 50.00% a year.",
+	rateScheme: "Please enter a rate from 0.00% to 15.00% a year.",
 });

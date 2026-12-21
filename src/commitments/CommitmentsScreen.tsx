@@ -1281,10 +1281,19 @@ function CommitmentForm({
 			? FORM.details.owedOverPayments(monthly, monthsLeft, owed)
 			: "";
 	const hint = (FORM.hint as Partial<Record<Kind, string>>)[kind];
-	// What a payment that isn't monthly counts a month, as it's typed.
+	// What a payment that isn't monthly counts a month, as it's typed: a BNPL plan's with its
+	// payments left, once they can be saved (#446).
 	const countedAs =
 		often !== "monthly" && problem === null && amount !== null
-			? FORM.countedAs(monthlyAmount({ kind, amount, often }))
+			? FORM.countedAs(
+					monthlyAmount({
+						kind,
+						amount,
+						often,
+						paymentsLeft:
+							leftProblem === null ? (paymentsLeft ?? undefined) : undefined,
+					}),
+				)
 			: "";
 	// Both ways into the form, from the picker and from a line, start at the number: after the
 	// sheet has placed its own focus, which it does as it opens. An ended line's starts at what's

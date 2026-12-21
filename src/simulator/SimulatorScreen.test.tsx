@@ -133,10 +133,13 @@ pageCases({
 		rateLabel: "Rate a year",
 		note: "Only for trying out here: What you own keeps its own figures.",
 		extraError: (most) => `Enter an amount from RM 0.00 to ${most} a month.`,
+		rateError: (min, max) => `Enter a rate from ${min} to ${max} a year.`,
 		epfMinimum:
 			"EPF Konvensional savings have a legal minimum dividend of 2.50% a year.",
 		yearLimit: (yearly) =>
 			`That's ${yearly} a year. EPF's limit for voluntary contributions such as i-Simpan is RM 100,000.00 a year.`,
+		epfYearCap:
+			"In this projection, voluntary contributions are counted only up to EPF's yearly limit of RM 100,000.00.",
 		names: {
 			epf: "EPF",
 			bank: "Bank account",
