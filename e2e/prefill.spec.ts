@@ -807,10 +807,12 @@ test("/map: a link's year shows in the About line while the tiles use it; after 
 	await expect(about).not.toContainText("2025");
 	await page
 		.locator('[data-tile="tax"]')
-		.getByRole("link", { name: "See Tax relief" })
+		.getByRole("link", { name: "Tax relief this year" })
 		.click();
 	await expect(page).toHaveURL(/\/tax-relief$/);
 	await expect(
-		page.getByRole("button", { name: "2026 rules, change the year" }),
-	).toBeVisible();
+		page
+			.getByRole("radiogroup", { name: "Financial year" })
+			.getByRole("radio", { name: "2026" }),
+	).toBeChecked();
 });
