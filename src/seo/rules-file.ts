@@ -25,6 +25,7 @@ import {
 	EPF_FORMULA_BP,
 	EPF_NONE_UP_TO,
 	EPF_STOPS_AT_AGE,
+	PCB_MINIMUM,
 	SOCSO_SECOND_CATEGORY_IF_JOINED_FROM_AGE,
 } from "../breakdown/rules";
 import {
@@ -50,7 +51,7 @@ export const SCHEME_NAMES = {
 export const EPF_ABOVE_TABLE_METHOD = `For a wage above ${formatRinggit(EPF_FORMULA_ABOVE)}, the Third Schedule gives each share as a rate of the wage and rounds the total up to the next ringgit. It doesn't say how the total is split. Petawang rounds the employee's share up to the next ringgit and gives the employer the rest: total = wage × (employee + employer), rounded up to the next ringgit; employee = wage × employee, rounded up to the next ringgit; employer = total − employee. So a payslip may differ by up to ${formatRinggit(100)}.`;
 
 /** How Petawang works out PCB, and what LHDN's computerised method does differently (CR10-1). */
-export const PCB_METHOD = `Petawang's estimate, for a salary that is the same every month. P = 12 × monthly salary − reliefs: self; EPF, 12 × the employee's EPF up to epfUpTo; spouse, in category 2 only; perChild for each child under 18, in categories 2 and 3. The row is the last whose M is below P in whole ringgit. Tax for the year = (P − M) × rate, rounded down to the sen, + B for the category; never below 0. Petawang spreads the year's tax evenly: PCB = tax for the year ÷ 12, rounded half up to the sen. LHDN's computerised method works the year out again each month, from the pay so far, and takes off what has already been deducted. It deducts nothing when the month's amount is under ${formatRinggit(1000)}, and it rounds up to the next 5 sen. Petawang also leaves out the SOCSO and EIS relief (up to ${formatRinggit(35000)} a year), which payroll counts only when it is claimed on Form TP1. So a payslip's PCB can differ.`;
+export const PCB_METHOD = `Petawang's estimate, for a salary that is the same every month. P = 12 × monthly salary − reliefs: self; EPF, 12 × the employee's EPF up to epfUpTo; spouse, in category 2 only; perChild for each child under 18, in categories 2 and 3. The row is the last whose M is below P in whole ringgit. Tax for the year = (P − M) × rate, rounded down to the sen, + B for the category; never below 0. Petawang spreads the year's tax evenly: PCB for an average month = tax for the year ÷ 12, rounded down to the sen, then rounded up to the next 5 sen, as LHDN's PCB specification rounds (§E). LHDN's computerised method works the year out again each month, from the pay so far, and takes off what has already been deducted; it deducts nothing in a month when that month's figure is under ${formatRinggit(PCB_MINIMUM)}, so at the lowest bands the tax is deducted later in the year instead. Tax relief adds up the 12 months that way. Petawang also leaves out the SOCSO and EIS relief (up to ${formatRinggit(35000)} a year), which payroll counts only when it is claimed on Form TP1. So a payslip's PCB can differ.`;
 
 export const SCHEMA_URL = absolute("/rules.schema.json");
 

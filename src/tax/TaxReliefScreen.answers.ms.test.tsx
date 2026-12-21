@@ -70,11 +70,12 @@ answersCases({
 		"Pelepasan anda sudah diambil kira dalam PCB bulanan melalui Borang TP1, jadi bayaran balik di sini hanya datang daripada derma dan zakat yang dibayar di luar potongan gaji.",
 	resultNone: "Tiada bayaran balik daripada apa yang dimasukkan di sini.",
 	pcbYear: "PCB setahun",
-	pcbSalary: (pcb) => `Daripada Gaji: ${pcb} sebulan × 12`,
+	pcbSalary: (pcb) =>
+		`Daripada Gaji: ${pcb} sebulan; jumlah setahun ialah 12 potongan bulanan mengikut kaedah LHDN, setiap satu dibundarkan ke atas kepada 5 sen`,
 	pcbTp1: (pcb) =>
-		`${pcb} sebulan dengan pelepasan dalam Borang TP1 anda, × 12`,
+		`${pcb} sebulan dengan pelepasan dalam Borang TP1 anda; jumlah setahun ialah 12 potongan bulanan mengikut kaedah LHDN, setiap satu dibundarkan ke atas kepada 5 sen`,
 	pcbZakat: (pcb, zakat) =>
-		`${pcb} sebulan, tolak zakat ${zakat} yang dipotong oleh majikan, × 12`,
+		`${pcb} sebulan, tolak zakat ${zakat} yang dipotong oleh majikan; jumlah setahun ialah 12 potongan bulanan mengikut kaedah LHDN, setiap satu dibundarkan ke atas kepada 5 sen`,
 	zakatAmount: (zakat) => `Zakat, sebagai rebat: ${zakat}`,
 	zakatQuestion: "Bagaimana zakat anda dibayar?",
 	zakatPayroll:
@@ -84,6 +85,7 @@ answersCases({
 		"Zakat ditolak terus daripada cukai, sekali sahaja: daripada Gaji atau Komitmen, bukan kedua-duanya.",
 	zakatAmountUnanswered: (zakat) =>
 		`Zakat: ${zakat}, tidak dikira sehingga anda memilih cara ia dibayar`,
+	zakatWorking: (monthly, months) => `${monthly} sebulan × ${months}`,
 	zakatPayrollNote:
 		"Majikan anda memotongnya bersama PCB, jadi PCB anda sudah berkurang sebanyak itu, dan ia tidak menambah bayaran balik.",
 	zakatSelfNote:

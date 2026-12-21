@@ -18,7 +18,7 @@ pageCases({
 	settings: "Your settings",
 	retire: "Retirement age",
 	retireHelp: (age) => `Above your age (${age}), up to 100.`,
-	retireError: "Enter a whole number of years, up to 100.",
+	retireError: "Enter a whole number of years, from 1 to 100.",
 	raise: "Salary increase a year",
 	raiseHelp:
 		"For reference: the median monthly wage of Malaysian citizens was RM 2,940.00 in 2025 (DOSM). Not a forecast.",
@@ -33,6 +33,15 @@ pageCases({
 	range: (low, high) => `Between ${low} and ${high}`,
 	nominal: (amount, year) =>
 		`In the ringgit of ${year}, before inflation is taken out: about ${amount}`,
+	moreThan: "More than",
+	nominalBeyond: (year) =>
+		`In the ringgit of ${year}, before inflation is taken out: more than RM 1,000,000,000,000`,
+	chartBeyond: "More than RM 1,000,000,000,000",
+	lessThan: "Less than",
+	nominalLess: (year) =>
+		`In the ringgit of ${year}, before inflation is taken out: less than RM 1,000`,
+	beyond:
+		"Some figures here reach RM 1,000,000,000,000 and stop there: past what this page works out.",
 	count: (n, fromSalary) =>
 		n === 0
 			? "Adds up EPF from your salary only."
@@ -105,6 +114,10 @@ pageCases({
 		monthly: (amount) => `, adding ${amount} a month`,
 		extra: (amount) => `, and a what-if ${amount} a month`,
 		at: (age, amount) => `At ${age}, middle estimate: about ${amount}`,
+		atLess: (age) => `At ${age}, middle estimate: less than RM 1,000`,
+		atBeyond: (age) =>
+			`At ${age}, middle estimate: more than RM 1,000,000,000,000`,
+		epfInvest: "i\u2060-\u2060Invest units aren't in this projection.",
 		out: "Not in the total.",
 		epfBasis: "Based on EPF's dividends, 2016 to 2025",
 		bankBasis:
@@ -112,6 +125,7 @@ pageCases({
 		whatIf: (rate) => `At a what-if rate of ${rate} a year`,
 		noRecord: "No public record: add a rate here or on What you own",
 		thing: "Not projected: a thing you own",
+		sspn: "SSPN savings are usually taken out for a child's education.",
 		edit: "Edit on What you own",
 		editLabel: (name) => `Edit on What you own: ${name}`,
 		tryOther: "Try other numbers here",
@@ -120,10 +134,13 @@ pageCases({
 		rateLabel: "Rate a year",
 		note: "Only for trying out here: What you own keeps its own figures.",
 		extraError: (most) => `Enter an amount from RM 0.00 to ${most} a month.`,
+		rateError: (min, max) => `Enter a rate from ${min} to ${max} a year.`,
 		epfMinimum:
 			"EPF Konvensional savings have a legal minimum dividend of 2.50% a year.",
 		yearLimit: (yearly) =>
 			`That's ${yearly} a year. EPF's limit for voluntary contributions such as i-Simpan is RM 100,000.00 a year.`,
+		epfYearCap:
+			"In this projection, voluntary contributions are counted only up to EPF's yearly limit of RM 100,000.00.",
 		names: {
 			epf: "EPF",
 			bank: "Bank account",

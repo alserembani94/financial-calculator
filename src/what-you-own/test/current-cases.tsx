@@ -61,6 +61,8 @@ export interface CurrentWords {
 	errorRate: string;
 	/** A year's amount over the most it takes (§24, QA315-4). */
 	errorYearTooLarge: (typed: string) => string;
+	/** An amount typed below 0.00 (#436). Draft. */
+	errorNegative: string;
 	/** The blocked note, then the language line (copy §14, §24). */
 	blocked: string;
 }
@@ -264,13 +266,13 @@ export function currentCases(W: CurrentWords) {
 			);
 		});
 
-		it("rejects a deposit placed after this month, a maturity before it was placed, and a rate past 50%, each with focus on its field", async () => {
+		it("rejects a deposit placed after this month, a maturity before it was placed, and a rate past 15% (#444), each with focus on its field", async () => {
 			vi.setSystemTime(new Date("2026-06-15T09:00:00"));
 			await visit();
 			const user = userEvent.setup();
 			const form = await openKind(user, W.fd);
 			await user.type(field(form, W.value), "50000");
-			await user.type(field(form, W.rate), "60");
+			await user.type(field(form, W.rate), "15.01");
 			await choose(user, monthOf(form, W.placed), W.monthName(7));
 			await choose(user, monthOf(form, W.matures), W.monthName(5));
 			await user.click(within(form).getByRole("button", { name: W.save }));
@@ -368,6 +370,31 @@ export function currentCases(W: CurrentWords) {
 						),
 				),
 			).toBeInTheDocument();
+			expect(kept()).toBeNull();
+		});
+
+		it("an amount below 0.00 paid in or taken out keeps its minus sign and says so, with focus on it (#436)", async () => {
+			await visit();
+			const user = userEvent.setup();
+			const form = await openKind(user, W.sspn);
+			await user.type(field(form, W.value), "8000");
+			await user.type(field(form, W.paidIn(2026)), "-300");
+			await user.type(field(form, W.takenOut(2026)), "-50");
+			await user.click(within(form).getByRole("button", { name: W.save }));
+			expect(field(form, W.paidIn(2026))).toHaveFocus();
+			const errors = within(form).getAllByText(
+				(_, element) =>
+					element?.tagName === "SPAN" &&
+					norm(element.textContent ?? "") === norm(W.errorNegative) &&
+					![...element.children].some(
+						(child) => norm(child.textContent ?? "") === norm(W.errorNegative),
+					),
+			);
+			// Paid in and taken out, each its own.
+			expect(errors).toHaveLength(2);
+			await user.clear(field(form, W.paidIn(2026)));
+			await user.click(within(form).getByRole("button", { name: W.save }));
+			expect(field(form, W.takenOut(2026))).toHaveFocus();
 			expect(kept()).toBeNull();
 		});
 

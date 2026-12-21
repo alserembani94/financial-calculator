@@ -64,7 +64,8 @@ describe("What you own's record with projections (#316)", () => {
 			units,
 			epf,
 			value({ id: 4, kind: "prs", ownRate: -5000 }),
-			value({ id: 5, kind: "bank", ownRate: 5000 }),
+			value({ id: 5, kind: "bank", ownRate: 1500 }),
+			value({ id: 6, kind: "unittrust", ownRate: 5000 }),
 		];
 		expect(saveWhatYouOwn(items)).toBe(true);
 		expect(kept()).toEqual({ version: 5, items });
@@ -92,10 +93,24 @@ describe("What you own's record with projections (#316)", () => {
 			put({ version: 5, items: [{ ...plain, ...bad }] });
 			expect(loadWhatYouOwn().items, JSON.stringify(bad)).toEqual([plain]);
 		}
-		// A market item takes down to -50.00%, not below.
+		// A market item takes down to -50.00%, not below, and up to 50.00%, not above.
 		const prs = value({ kind: "prs" });
 		put({ version: 5, items: [{ ...prs, ownRate: -5001 }] });
 		expect(loadWhatYouOwn().items).toEqual([prs]);
+		put({ version: 5, items: [{ ...prs, ownRate: 5001 }] });
+		expect(loadWhatYouOwn().items).toEqual([prs]);
+		// Deposits and schemes take up to 15.00%, not above (#444).
+		const { ownRate: _, ...epfPlain } = epf;
+		for (const item of [
+			value({ kind: "bank" }),
+			value({ kind: "asnb" }),
+			value({ kind: "th" }),
+			value({ kind: "sspn" }),
+			epfPlain,
+		]) {
+			put({ version: 5, items: [{ ...item, ownRate: 1501 }] });
+			expect(loadWhatYouOwn().items, item.kind).toEqual([item]);
+		}
 		// EPF takes 0.00% or more; a deposit uses its own rate, never an own rate; things none.
 		put({ version: 5, items: [{ ...epf, ownRate: -1 }] });
 		expect(loadWhatYouOwn().items).toEqual(
