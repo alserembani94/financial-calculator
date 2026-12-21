@@ -576,12 +576,13 @@ for (const lang of LANGS)
 			const W = WORDS[lang];
 			const C = CAP[lang];
 			await fixClock(page);
-			// ASB at the most an entry takes, at 50% a year: past the cap in every scenario.
+			// PRS at the most an entry takes, at 50% a year (a market item keeps rates up to 50%,
+			// #444): past the cap in every scenario.
 			await seedSimulator(page, {
 				items: [
 					{
 						id: 1,
-						kind: "asnb",
+						kind: "prs",
 						name: "",
 						asAt: "2026-12",
 						value: 10_000_000_000,
