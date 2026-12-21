@@ -895,8 +895,8 @@ function useRetireTile(
  * else the latest year whose rules are law), from `yearFigures`, the function the page calls, so
  * the two give one figure:
  * the possible refund (the result card's), the reliefs counted (its working's "Less tax reliefs")
- * and how many of the limits in Limits used still have room (`withRoom`; a yes-or-no relief's fixed
- * amount isn't a limit). No relief's name, no product or scheme, no amount left to spend: those stay
+ * and how many of the limits in Limits used still have room (`withRoom`, and donations to approved
+ * bodies' 10% once there's a salary; a yes-or-no relief's fixed amount isn't a limit). No relief's name, no product or scheme, no amount left to spend: those stay
  * on the page. The marks (ReliefMarks, one a limit, filled once reached) from tile-sm (16rem), as the
  * other pictures. The tile opens Tax relief.
  * - No salary, nothing added: the prompt to add it, leading to Salary.
@@ -939,25 +939,36 @@ function useTaxTile(
 	// disabled spouse's yes where spouse relief doesn't apply, which counts nothing ("Not counted",
 	// CR422-2): `notApplied` is only ever on a fixed row. Voluntary EPF reaching into life
 	// insurance's limit uses both, as the page lists both (PM422-6).
-	const limits = all.filter((limit) => !limit.fixed);
-	const room = withRoom(limits).length;
+	const reliefLimits = all.filter((limit) => !limit.fixed);
+	// Donations to approved bodies have a limit too once there's a salary, 10% of it: Limits used
+	// draws their row with a bar and "Limit reached" as it does a relief's, so it's one of the
+	// limits used; without a salary the page shows no limit for them, and neither does the count
+	// (RE422-1). Donations to the government have none ("no limit").
+	const approvedLimit =
+		donations.approvedCap !== null && donations.approvedEntries.length > 0;
+	const of = reliefLimits.length + (approvedLimit ? 1 : 0);
+	const room =
+		withRoom(reliefLimits).length +
+		(approvedLimit && donations.approved < (donations.approvedCap ?? 0)
+			? 1
+			: 0);
 	// Anything added for the year: a relief, or a donation, which isn't a relief type but is the
 	// person's own entry there and counts (PM422-5).
 	const added = all.length > 0 || donations.approved + donations.government > 0;
 	const count = !added ? (
 		<p data-note="nothing-added">{TAX.nothingAdded(year)}</p>
-	) : limits.length === 0 ? null : (
-		<p data-figure="room" data-room={room} data-of={limits.length}>
-			{TAX.room(room, limits.length)}
+	) : of === 0 ? null : (
+		<p data-figure="room" data-room={room} data-of={of}>
+			{TAX.room(room, of)}
 		</p>
 	);
 	const marks =
-		limits.length > 0 ? (
+		of > 0 ? (
 			<div data-picture="marks" className={PICTURE_FROM_SM}>
 				<ReliefMarks
-					total={limits.length}
-					filled={limits.length - room}
-					label={TAX.marks(room, limits.length)}
+					total={of}
+					filled={of - room}
+					label={TAX.marks(room, of)}
 				/>
 			</div>
 		) : undefined;

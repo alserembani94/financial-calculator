@@ -811,8 +811,7 @@ for (const [prefix, epf] of [
 
 // #422: Tax relief this year. 2026's entries: lifestyle at its RM 2,500.00 limit, medical RM 3,000.00
 // of RM 10,000.00, sports RM 500.00 of RM 1,000.00, a registered disabled person's yes (a fixed
-// amount, not a limit), and a donation to an approved body, which is no relief type: 3 limits, 2 with
-// room.
+// amount, not a limit), and a donation to the government, which has no limit: 3 limits, 2 with room.
 const RELIEFS = [
 	{ id: 1, relief: "lifestyle", amount: 250_000, name: "Laptop" },
 	{ id: 2, relief: "medical", amount: 300_000, name: "" },
@@ -823,7 +822,7 @@ const RELIEFS = [
 		relief: "donations",
 		amount: 100_000,
 		name: "",
-		donation: "approvedBody",
+		donation: "government",
 	},
 ];
 /** Every relief type 2026 takes on the page, each half used: the most marks a tile can show. */

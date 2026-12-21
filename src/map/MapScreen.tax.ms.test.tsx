@@ -29,7 +29,7 @@ mapTaxCases({
 		oneWithRoom: "1 had yang digunakan belum dicapai.",
 		oneFull: "1 had yang digunakan sudah dicapai.",
 	},
-	marksTwoOfThree: "3 had digunakan: 2 belum dicapai, 1 sudah dicapai.",
+	marksTwoOfThree: "3 had yang digunakan: 2 belum dicapai, 1 sudah dicapai.",
 	nothingAdded: (year) =>
 		`Belum ada pelepasan bagi tahun ${year} yang ditambah di Pelepasan cukai.`,
 	noSalary:

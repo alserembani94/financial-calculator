@@ -247,8 +247,9 @@ export const TAX = {
 	reliefs: (sen: Sen) => `Tax reliefs counted: ${formatRinggit(sen)}`,
 	/**
 	 * Of the limits in Limits used, how many are still below them ("Limit reached" on the page). A
-	 * yes-or-no relief's fixed amount isn't a limit, and voluntary EPF reaching into life insurance's
-	 * limit uses both (PM422-1, PM422-6). `of` is 1 or more.
+	 * yes-or-no relief's fixed amount isn't a limit, voluntary EPF reaching into life insurance's
+	 * limit uses both, and donations to approved bodies have one once there's a salary (PM422-1,
+	 * PM422-6, RE422-1). `of` is 1 or more.
 	 */
 	room: (room: number, of: number) =>
 		of === 1

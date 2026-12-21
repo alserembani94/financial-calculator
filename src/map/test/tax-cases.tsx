@@ -4,7 +4,8 @@
 // never imported from the wording modules, so a change of words fails here first. Every figure is
 // checked against the Tax relief page itself, rendered from the same storage: the refund (its
 // result card), the reliefs counted (its working's "Less tax reliefs") and the limits with room
-// (its Limits used rows with a bar, of those with a bar, and no "Limit reached").
+// (its Limits used rows with a bar, donations' included, of those with a bar, and no "Limit
+// reached").
 
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import {
@@ -133,8 +134,8 @@ const fromOtherTab = (key: string, value: string | null) =>
 /**
  * 2026's entries: lifestyle at its RM 2,500.00 limit, medical RM 3,000.00 of RM 10,000.00, sports
  * RM 500.00 of RM 1,000.00, and a registered disabled person's yes (a fixed amount, no limit to
- * fill), with a donation to an approved body, which is no relief type: 4 rows in Limits used, 3 of
- * them limits, 2 with room.
+ * fill), with a donation to the government, which has no limit: 4 reliefs in Limits used, 3 of
+ * them limits, 2 with room. A donation to an approved body has a limit (RE422-1): its own case.
  */
 const ENTRIES = [
 	{ id: 1, relief: "lifestyle", amount: 250_000, name: "Laptop" },
@@ -146,7 +147,7 @@ const ENTRIES = [
 		relief: "donations",
 		amount: 100_000,
 		name: "",
-		donation: "approvedBody",
+		donation: "government",
 	},
 ];
 
@@ -183,11 +184,15 @@ export function mapTaxCases(W: MapTaxWords) {
 			document
 				.querySelector(`main [data-figure="${name}"]`)
 				?.getAttribute("data-sen") ?? null;
-		const rows = [
+		const all = [
 			...document.querySelectorAll<HTMLElement>("main li[data-limit]"),
-		].filter((row) => !row.dataset.limit?.startsWith("donations"));
+		];
+		const rows = all.filter(
+			(row) => !row.dataset.limit?.startsWith("donations"),
+		);
 		// A limit to fill has a bar; a yes-or-no relief's fixed amount, or one not counted, has none.
-		const limits = rows.filter(
+		// Donations to approved bodies have one once there's a salary, to the government none.
+		const limits = all.filter(
 			(row) => row.querySelector('[aria-hidden="true"] > div[style]') !== null,
 		);
 		const room = limits.filter((row) => !read(row).includes(W.reached));
@@ -664,11 +669,15 @@ export function mapTaxCases(W: MapTaxWords) {
 			];
 			saveTax({ years: { 2026: { entries: donations } } });
 			const expected = await page();
+			// The approved bodies' 10% is a limit in Limits used (RE422-1); the government's has none.
+			expect(expected).toMatchObject({ rows: 0, limits: 1, room: 1 });
 			await visit(path);
 			expect(sen("refund")).toBe(expected.refund);
 			expect(tile().querySelector('[data-note="nothing-added"]')).toBeNull();
-			expect(tile().querySelector('[data-figure="room"]')).toBeNull();
-			expect(marks()).toEqual([]);
+			expect(read(tile().querySelector('[data-figure="room"]'))).toBe(
+				W.room.oneWithRoom,
+			);
+			expect(marks()).toEqual(["hollow"]);
 			cleanup();
 			// Without a salary, a donation to the government alone: the tile still opens Tax relief,
 			// with the note on what the refund needs.
@@ -677,6 +686,53 @@ export function mapTaxCases(W: MapTaxWords) {
 			await visit(path);
 			expect(variant()).toBe("plain");
 			expect(read(tile())).toBe(`${W.heading} ${W.needsSalary} ${W.link} →`);
+		});
+
+		it("a donation to an approved body: its 10% limit is one of the limits used once there's a salary, reached or with room, as Limits used shows it; without a salary no limit (RE422-1)", async () => {
+			salary();
+			const lifestyle = {
+				id: 1,
+				relief: "lifestyle",
+				amount: 250_000,
+				name: "",
+			};
+			const approved = (amount: number) => ({
+				id: 2,
+				relief: "donations",
+				amount,
+				name: "",
+				donation: "approvedBody",
+			});
+			// RM 1,000.00 of the RM 6,000.00 (10% of RM 60,000.00): room. Lifestyle is at its limit.
+			saveTax({ years: { 2026: { entries: [lifestyle, approved(100_000)] } } });
+			const under = await page();
+			expect(under).toMatchObject({ rows: 1, limits: 2, room: 1 });
+			let view = await visit(path);
+			expect(sen("refund")).toBe(under.refund);
+			expect(read(tile().querySelector('[data-figure="room"]'))).toBe(
+				W.room.oneOfTwo,
+			);
+			expect(marks()).toEqual(["filled", "hollow"]);
+			view.unmount();
+			// RM 6,000.00, exactly the limit: "Limit reached" on the page, so both are reached.
+			saveTax({ years: { 2026: { entries: [lifestyle, approved(600_000)] } } });
+			const over = await page();
+			expect(over).toMatchObject({ rows: 1, limits: 2, room: 0 });
+			view = await visit(path);
+			expect(sen("refund")).toBe(over.refund);
+			expect(read(tile().querySelector('[data-figure="room"]'))).toBe(
+				W.room.noneOfTwo,
+			);
+			expect(marks()).toEqual(["filled", "filled"]);
+			view.unmount();
+			// Without a salary the page shows the donation with no limit: only lifestyle's counts.
+			localStorage.removeItem(salaryStorageKey);
+			const none = await page();
+			expect(none).toMatchObject({ rows: 1, limits: 1, room: 0 });
+			await visit(path);
+			expect(read(tile().querySelector('[data-figure="room"]'))).toBe(
+				W.room.oneFull,
+			);
 		});
 
 		it("voluntary EPF reaching into life insurance's limit: both limits counted, as Limits used lists both (PM422-6)", async () => {

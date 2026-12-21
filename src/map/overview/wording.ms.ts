@@ -157,7 +157,7 @@ export const TAX: Words<typeof en.TAX> = {
 					? `Kesemua ${of} had yang digunakan belum dicapai.`
 					: `${room} daripada ${of} had yang digunakan belum dicapai.`,
 	marks: (room, of) =>
-		`${of} had digunakan: ${room} belum dicapai, ${of - room} sudah dicapai.`,
+		`${of} had yang digunakan: ${room} belum dicapai, ${of - room} sudah dicapai.`,
 	nothingAdded: (year) =>
 		`Belum ada pelepasan bagi tahun ${year} yang ditambah di Pelepasan cukai.`,
 	noSalary:
