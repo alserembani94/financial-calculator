@@ -248,6 +248,22 @@ describe("Tax relief in Malay, with a saved salary (#326)", () => {
 		);
 	});
 
+	it("a year chosen is kept for the visit in this tab, on the Malay page too (#449)", async () => {
+		savedSalary();
+		const { unmount } = await visit();
+		await userEvent
+			.setup()
+			.click(within(yearGroup()).getByRole("radio", { name: "2025" }));
+		unmount();
+		await visit();
+		expect(
+			within(yearGroup()).getByRole("radio", { name: "2025" }),
+		).toBeChecked();
+		expect(read(resultCard())).toContain(
+			"Menggunakan peraturan tahun 2025, daripada gaji yang anda simpan.",
+		);
+	});
+
 	it("PCB's note in Malay: RM 0.00 a month ends there; under RM 10.00 a month it says later months take it (PM443-4)", async () => {
 		savedSalary({ salary: 200_000 });
 		const first = await visit();
