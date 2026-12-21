@@ -11,7 +11,7 @@ const row = tv({
 		title: "min-w-0 flex-1 basis-48 text-body text-content-primary",
 		amount:
 			"ms-auto shrink-0 whitespace-nowrap text-end font-numeric text-amount-row text-content-primary",
-		basis: "mt-0.5 basis-full text-small text-content-secondary",
+		basis: "mt-0.5 basis-full max-w-reading text-small text-content-secondary",
 		hint: "mt-0.5 basis-full",
 	},
 	variants: {
