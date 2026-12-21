@@ -41,6 +41,8 @@ mapDragCases({
 	stillHidden: (title) => `${title} kekal tersembunyi.`,
 	resizing: (title) =>
 		`Menukar saiz ${title}. Lepaskan untuk mengekalkan saiz baharu, atau tekan Escape untuk mengembalikan saiz asalnya.`,
+	holdResizing: (title) =>
+		`Menukar saiz ${title}. Gerakkan jari untuk mengubahnya, kemudian lepaskan untuk mengekalkan saiz baharu.`,
 	resized: (title) => `Saiz ${title} ditukar.`,
 	dragStopped: (title) =>
 		`${title} dikembalikan ke tempat asalnya kerana susunan petak berubah mengikut lebar skrin.`,

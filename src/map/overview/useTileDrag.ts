@@ -78,6 +78,8 @@ export interface DragWords {
 	/** A tile or hidden tile picked up by pressing and holding it (#426): no Escape to name. */
 	holding: (title: string) => string;
 	resizing: (title: string) => string;
+	/** A corner held by a finger (#426, QA426-5): no Escape to name. */
+	holdResizing: (title: string) => string;
 	overHidden: (title: string) => string;
 	dropped: (title: string) => string;
 	resized: (title: string) => string;
@@ -249,11 +251,37 @@ function follow(grid: HTMLElement, s: Session) {
 	const most = window.innerHeight * HELD_MOST;
 	const scale =
 		box.height > most ? Math.floor((most / box.height) * 100) / 100 : 1;
+	// Never past the window's right edge (QA426-1): a tile hanging off it widens the page, and a
+	// phone's browser then widens its layout to match, so the page jumps and the bottom edge's
+	// auto-scroll goes off screen. Its right edge stops at the window's; the finger stays on it.
+	const right = s.cx + scale * (box.width - s.offX);
+	const x = s.cx - s.offX - box.left - Math.max(0, right - pageWidth());
 	li.style.transformOrigin = scale === 1 ? "" : `${s.offX}px ${s.offY}px`;
-	li.style.transform = `translate(${s.cx - s.offX - box.left}px, ${s.cy - s.offY - box.top}px)${scale === 1 ? "" : ` scale(${scale})`}`;
+	li.style.transform = `translate(${x}px, ${s.cy - s.offY - box.top}px)${scale === 1 ? "" : ` scale(${scale})`}`;
 	li.style.zIndex = "30";
 	// Over Hidden tiles it's shown there, in place of under it.
 	li.style.visibility = s.overTray ? "hidden" : "";
+}
+
+/** The window's width, without a scrollbar: what a tile mustn't hang past (QA426-1). */
+const pageWidth = () =>
+	document.documentElement.clientWidth || window.innerWidth;
+
+/**
+ * Where each tile is now, for the slide after a drag ends. The tile let go slides back at its full
+ * size from where it was seen, so it starts no further right than its whole width fits in the
+ * window: its slide doesn't widen the page either (QA426-1).
+ */
+function rectsAtEnd(grid: HTMLElement, id: TileId) {
+	const was = rectsOf(grid);
+	const li = tileIn(grid, id);
+	const at = was.get(id);
+	if (li && at)
+		was.set(id, {
+			left: Math.min(at.left, pageWidth() - li.offsetWidth),
+			top: at.top,
+		});
+	return was;
 }
 
 /** Lets the dragged tile go back to its place in the grid (its layer stays up while it slides). */
@@ -487,13 +515,16 @@ export function useTileDrag({
 		s.lx = s.cx;
 		s.ly = s.cy;
 		s.roamed = !s.touch;
-		underTray.current = pressedUnderTray(s) ? s : null;
+		// Whether Hidden tiles stuck over it is seen once it's drawn stuck (the layout effect).
+		underTray.current = null;
 		const first = onStart(s.id);
 		setDrag(view(s));
 		const title = titles[s.id];
 		const text =
 			s.mode === "resize"
-				? words.resizing(title)
+				? s.touch
+					? words.holdResizing(title)
+					: words.resizing(title)
 				: s.touch
 					? words.holding(title)
 					: words.dragging(title);
@@ -509,7 +540,7 @@ export function useTileDrag({
 		swallowNextClick();
 		release(s);
 		keepGrid();
-		if (grid) before.current = rectsOf(grid);
+		if (grid) before.current = rectsAtEnd(grid, s.id);
 		unfollow(grid, s.id);
 		setDrag(null);
 		if (cols === null) return;
@@ -562,7 +593,7 @@ export function useTileDrag({
 		stoppedHeld.current = why !== "lost";
 		keepGrid();
 		const grid = gridOf(frame.current);
-		if (grid) before.current = rectsOf(grid);
+		if (grid) before.current = rectsAtEnd(grid, s.id);
 		unfollow(grid, s.id);
 		setDrag(null);
 		if (why === "off") return;
@@ -647,6 +678,15 @@ export function useTileDrag({
 			el.style.touchAction = "none";
 			s.grabbed = el;
 		}
+		// Focus goes to the held tile's title, as a mouse's press puts it there. On a phone, Hidden
+		// tiles lists no chips while a tile is held, so focus left on an Add back there (where hiding
+		// a tile put it) would go with it, to the page (CR426-6).
+		if (s.mode === "tile")
+			gridOf(frame.current)
+				?.querySelector<HTMLElement>(
+					`li[data-tile="${s.id}"] [data-tile-title]`,
+				)
+				?.focus({ preventScroll: true });
 		begin(s);
 	};
 	const onHeld = useEffectEvent(lift);
@@ -844,12 +884,15 @@ export function useTileDrag({
 		if (!s?.live || s.done) return;
 		// A place that waited for SETTLE is shown once it's due, without another move.
 		if (s.waiting && performance.now() - s.changedAt >= SETTLE) update();
-		// Not while over Hidden tiles: it sticks to the top while a tile is dragged, so scrolling
-		// there would carry the page, and then Hidden tiles, away from the pointer.
-		if (s.overTray || !s.roamed) return;
+		if (!s.roamed) return;
 		// Up: within EDGE under the window's top, or under Hidden tiles while it's stuck there; at
 		// full speed above that line (beside Hidden tiles). Down: within EDGE of the window's bottom.
 		const top = topEdge(frame.current);
+		// Not while over Hidden tiles stuck to the top: scrolling there would carry the page away
+		// under it. Over Hidden tiles in its place on the page (a hidden tile held out, low on a
+		// tablet's screen), the window's edges scroll as anywhere: a finger can't scroll by hand
+		// mid-drag, and the grid may be below it (QA426-3).
+		if (s.overTray && top > 0) return;
 		const by =
 			s.cy < top + EDGE
 				? -Math.ceil((top + EDGE - Math.max(s.cy, top)) / 4)

@@ -73,6 +73,8 @@ export const SAID: Words<typeof en.SAID> = {
 	stillHidden: (title: string) => `${title} kekal tersembunyi.`,
 	resizing: (title: string) =>
 		`Menukar saiz ${title}. Lepaskan untuk mengekalkan saiz baharu, atau tekan Escape untuk mengembalikan saiz asalnya.`,
+	holdResizing: (title: string) =>
+		`Menukar saiz ${title}. Gerakkan jari untuk mengubahnya, kemudian lepaskan untuk mengekalkan saiz baharu.`,
 	resized: (title: string) => `Saiz ${title} ditukar.`,
 	resizeCancelled: (title: string) => `Saiz ${title} kekal seperti asal.`,
 	dragStopped: (title: string) =>

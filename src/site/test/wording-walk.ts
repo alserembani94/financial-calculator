@@ -656,6 +656,7 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"arrange.SAID.overHidden": { usual: ["Net worth"] },
 	"arrange.SAID.stillHidden": { usual: ["Net worth"] },
 	"arrange.SAID.resizing": { usual: ["Net worth"] },
+	"arrange.SAID.holdResizing": { usual: ["Net worth"] },
 	"arrange.SAID.resized": { usual: ["Net worth"] },
 	"arrange.SAID.resizeCancelled": { usual: ["Net worth"] },
 	"arrange.SAID.dragStopped": { usual: ["Net worth"] },

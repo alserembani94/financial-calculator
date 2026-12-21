@@ -41,6 +41,8 @@ mapDragCases({
 	stillHidden: (title) => `${title} stays hidden.`,
 	resizing: (title) =>
 		`Changing the size of ${title}. Let go to keep it, or press Escape to put it back.`,
+	holdResizing: (title) =>
+		`Changing the size of ${title}. Move your finger to change it, and let go to keep it.`,
 	resized: (title) => `${title} resized.`,
 	dragStopped: (title) =>
 		`${title} is back where it was, because the screen's width changed the layout.`,

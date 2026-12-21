@@ -93,6 +93,9 @@ export const SAID = {
 	/** A corner drag started. The size follows as it changes. */
 	resizing: (title: string) =>
 		`Changing the size of ${title}. Let go to keep it, or press Escape to put it back.`,
+	/** A corner held by a finger (#426, QA426-5): it names the finger, not Escape. */
+	holdResizing: (title: string) =>
+		`Changing the size of ${title}. Move your finger to change it, and let go to keep it.`,
 	/** A corner drag let go; where the tile is and its size follow. */
 	resized: (title: string) => `${title} resized.`,
 	/** Escape on a corner drag: the size is as it was (PM425-3). */

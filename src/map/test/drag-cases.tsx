@@ -53,6 +53,7 @@ export interface DragWords {
 	shown: (title: string) => string;
 	stillHidden: (title: string) => string;
 	resizing: (title: string) => string;
+	holdResizing: (title: string) => string;
 	resized: (title: string) => string;
 	dragStopped: (title: string) => string;
 	resizeCancelled: (title: string) => string;
@@ -1152,8 +1153,9 @@ export function mapDragCases(W: DragWords) {
 			await arrange();
 			boxed(tile("buffer") as Element, BUFFER_PHONE);
 			finger(card("buffer"), "pointerdown", 10, 310);
-			// Not yet, even after a moment: nothing said, nothing pressed, the page free to scroll.
-			await act(() => new Promise<void>((done) => setTimeout(done, 300)));
+			// Not yet, even most of the half second in: nothing said, nothing pressed, the page free
+			// to scroll. The half second is what lets a slow swipe scroll (QA426-4).
+			await act(() => new Promise<void>((done) => setTimeout(done, 440)));
 			expect(status()).toHaveTextContent("");
 			expect(touchMoveTaken(card("buffer"))).toBe(false);
 			await holdOn();
@@ -1547,6 +1549,60 @@ export function mapDragCases(W: DragWords) {
 			expect(kept()?.desktop.order.map((i) => i.id)).toEqual(BUFFER_LAST);
 		});
 
+		it("a finger held on a tablet's corner handle changes the size, and what's said names the finger, not Escape (QA426-5)", async () => {
+			salary();
+			await visit();
+			await arrange();
+			boxed(tile("takehome") as Element, {
+				left: 200,
+				top: 0,
+				width: 200,
+				height: 100,
+			});
+			const handle = grid().querySelector('[data-resize-handle="takehome"]');
+			finger(handle as Element, "pointerdown", 390, 90);
+			await holdOn();
+			expect(status()).toHaveTextContent(W.holdResizing(W.titles.takehome));
+			expect(status()).not.toHaveTextContent("Escape");
+			finger(window, "pointermove", 300, 90);
+			expect(status()).toHaveTextContent(
+				W.where(W.titles.takehome, 1, 3, W.small),
+			);
+			finger(window, "pointerup", 300, 90);
+			expect(status()).toHaveTextContent(
+				`${W.resized(W.titles.takehome)} ${W.where(W.titles.takehome, 1, 3, W.small)}`,
+			);
+		});
+
+		it("on a phone, a tile held while focus is on an Add back (Hidden tiles lists no chips then): focus goes to the held tile's title, not the page (CR426-6)", async () => {
+			salary();
+			await visit(2);
+			phone();
+			await arrange();
+			boxed(tray(), { left: 0, top: -200, width: 200, height: 100 });
+			boxed(tile("networth") as Element, {
+				left: 100,
+				top: 400,
+				width: 100,
+				height: 100,
+			});
+			finger(card("networth"), "pointerdown", 110, 410);
+			await holdOn();
+			finger(window, "pointermove", 50, -150);
+			finger(window, "pointerup", 50, -150);
+			const addBack = within(tray()).getByRole("button", {
+				name: W.addBack(W.titles.networth),
+			});
+			await waitFor(() => expect(addBack).toHaveFocus());
+			boxed(tile("buffer") as Element, BUFFER_PHONE);
+			finger(card("buffer"), "pointerdown", 10, 310);
+			await holdOn();
+			expect(status()).toHaveTextContent(W.holding(W.titles.buffer));
+			expect(addBack).not.toBeInTheDocument();
+			expect(titleButton(W.titles.buffer)).toHaveFocus();
+			finger(window, "pointerup", 10, 310);
+		});
+
 		it("the touch help line shows where there's a touch screen, and not otherwise", async () => {
 			salary();
 			const coarse = vi.spyOn(window, "matchMedia");
@@ -1574,6 +1630,39 @@ export function mapDragCases(W: DragWords) {
 			phone();
 			await arrange();
 			expect(screen.queryByText(W.holdHelp)).toBeNull();
+		});
+
+		it("on the desktop layout, a touch screen alone shows the touch help line, not the mouse's; with a mouse or trackpad too, both (QA426-7)", async () => {
+			salary();
+			const media = (fine: boolean) =>
+				vi.spyOn(window, "matchMedia").mockImplementation(
+					(query: string) =>
+						({
+							matches:
+								query === "(any-pointer: coarse)" ||
+								(fine && query === "(any-pointer: fine)"),
+							media: query,
+							onchange: null,
+							addEventListener: () => {},
+							removeEventListener: () => {},
+							addListener: () => {},
+							removeListener: () => {},
+							dispatchEvent: () => false,
+						}) as MediaQueryList,
+				);
+			let spy = media(false);
+			const view = await visit();
+			await arrange();
+			expect(screen.getByText(W.holdHelp)).toBeInTheDocument();
+			expect(screen.queryByText(W.dragHelp)).toBeNull();
+			view.unmount();
+			spy.mockRestore();
+			spy = media(true);
+			await visit();
+			await arrange();
+			expect(screen.getByText(W.holdHelp)).toBeInTheDocument();
+			expect(screen.getByText(W.dragHelp)).toBeInTheDocument();
+			spy.mockRestore();
 		});
 	});
 }

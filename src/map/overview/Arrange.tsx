@@ -147,6 +147,10 @@ export function ArrangedTiles({
 	const helpId = useId();
 	// A touch screen, even beside a mouse: its help line shows (#426).
 	const touchScreen = useMediaQuery("(any-pointer: coarse)");
+	// A touch screen with no mouse or trackpad beside it (a tablet on its own): the mouse's help
+	// line isn't for it, and three help lines would push Hidden tiles down the screen (QA426-7).
+	const fineToo = useMediaQuery("(any-pointer: fine)");
+	const mouseHelp = !touchScreen || fineToo;
 	const hiddenHeadingId = useId();
 
 	// After a change is drawn: focus back on what was used, in its new place (story 70). From the
@@ -536,7 +540,7 @@ export function ArrangedTiles({
 							<p id={helpId} className="text-small text-content-secondary">
 								{ARRANGE.help}
 							</p>
-							{kind === "desktop" ? (
+							{kind === "desktop" && mouseHelp ? (
 								<p
 									className="text-small text-content-secondary"
 									data-drag-help=""
@@ -584,7 +588,11 @@ export function ArrangedTiles({
 					</h2>
 					{drag !== null && drag.mode === "tile" ? (
 						<p
-							className="text-small text-content-secondary"
+							// On a phone, one line at most, cut short if it must: stuck to the top at 320px
+							// and 200% text, Malay's two lines made Hidden tiles 44% of the window
+							// (QA426-2). The whole line is still read, and what letting go here does is
+							// said as the tile comes over it.
+							className={`text-small text-content-secondary ${compact ? "truncate" : ""}`}
 							data-drop-to-hide=""
 						>
 							{ghost !== null ? (
