@@ -1,0 +1,28 @@
+# Known weaknesses in the app's packages, once a week (#499): Checks audits on a push only, so one
+# published in a quiet week would wait for the next. A run that finds one fails, and GitHub tells
+# whoever last changed the schedule.
+name: Weekly audit
+
+on:
+  schedule:
+    # Mondays 01:37 UTC, 09:37 in Malaysia, off the hour as Data upkeep is.
+    - cron: "37 1 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Audit dependencies
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+      # No install: it reads bun.lock only.
+      - run: bun audit
