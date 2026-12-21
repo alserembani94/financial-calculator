@@ -11,11 +11,12 @@ import {
 	CreditCard,
 	House,
 	Landmark,
+	MoveDiagonal2,
 	ReceiptText,
 	ShieldCheck,
 	Wallet,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import {
 	BenchmarkScale,
 	type BentoColumns,
@@ -29,6 +30,7 @@ import {
 	type ProjectionPoint,
 	SplitBar,
 	Tile,
+	type TileArrange,
 	TileFigure,
 } from "#/design-system";
 
@@ -397,6 +399,128 @@ export function TilePatterns() {
 				</p>
 				<BentoGrid aria-label="Overview sample" items={items} />
 			</div>
+			<ArrangePatterns />
+		</div>
+	);
+}
+
+/** A tile's arranging as Your map draws it on wider grids: a title button, the corner handle. */
+const arranged = (
+	label: string,
+	state: Partial<TileArrange> = {},
+): TileArrange => ({
+	label,
+	picked: false,
+	onPress: () => {},
+	onKeyDown: () => {},
+	draggable: true,
+	corner: (
+		<span
+			aria-hidden="true"
+			className="grid size-11 cursor-nwse-resize place-items-end rounded-card p-1.5 text-content-secondary"
+		>
+			<MoveDiagonal2 size={16} strokeWidth={1.75} />
+		</span>
+	),
+	...state,
+});
+
+const small = (
+	title: string,
+	icon: typeof Wallet,
+	amount: number,
+	arrange: TileArrange,
+) => (
+	<Tile
+		title={title}
+		icon={icon}
+		href="#tiles"
+		see="See the page"
+		figure={<TileFigure>{formatRinggit(amount)}</TileFigure>}
+		line="A sample line"
+		arrange={arrange}
+	/>
+);
+
+/** A cell by its index at `cols` columns, one cell each. */
+const cellAt = (index: number, cols: BentoColumns): BentoPlace =>
+	p(Math.floor(index / cols), index % cols, 1, 1);
+
+/**
+ * Arranging with a mouse (#425): TileArrange's states (draggable at rest, picked up with the
+ * keyboard, being dragged, with the corner handle) and BentoGrid's drop spot with `order="given"`.
+ * Development only, English only.
+ */
+export function ArrangePatterns() {
+	const [cols, setCols] = useState<BentoColumns | null>(null);
+	const ids = ["takehome", "owe", "networth"] as const;
+	const titles = {
+		takehome: "Take-home",
+		owe: "What you owe",
+		networth: "Net worth",
+	};
+	const icons = { takehome: Briefcase, owe: CreditCard, networth: Coins };
+	const all = [1, 2, 3, 4] as const;
+	// Net worth is being dragged: the others have moved up, and the spot is the next cell.
+	const items = ids.map((id, i) => ({
+		id,
+		at: Object.fromEntries(all.map((c) => [c, cellAt(i, c)])),
+		children: small(
+			titles[id],
+			icons[id],
+			100_000 * (i + 1),
+			arranged(`${titles[id]}, row 1 column ${i + 1}, size small`, {
+				dragging: id === "networth",
+			}),
+		),
+	}));
+	return (
+		<div className="flex flex-col gap-4" data-testid="arrange-patterns">
+			<h3 className="text-title-sm">
+				Arranging: TileArrange and the drop spot
+			</h3>
+			<p className="max-w-2xl text-small text-content-secondary">
+				While arranging, the title is a button. On wider grids a tile can be
+				dragged (a grab cursor, no text selection) and has a 44px corner handle
+				for its size, pointer only: the options menu does the same. Picked up
+				with the keyboard or being dragged, it's pressed, with a dashed ring;
+				dragged, it's lifted with a shadow. The grid's drop spot is a dashed
+				cell, hidden from screen readers, drawn under the tiles; mid-drag the
+				grid keeps its DOM order (order given).
+			</p>
+			<div className="grid gap-4 md:grid-cols-3">
+				{small("Take-home", Briefcase, 426_820, arranged("Take-home, at rest"))}
+				{small(
+					"Safety buffer",
+					ShieldCheck,
+					1_200_000,
+					arranged("Safety buffer, picked up", { picked: true }),
+				)}
+				{small(
+					"Net worth",
+					Coins,
+					30_000_000,
+					arranged("Net worth, being dragged", { dragging: true }),
+				)}
+			</div>
+			<BentoGrid
+				aria-label="Arranging sample"
+				items={items}
+				order="given"
+				onColumns={setCols}
+				spot={
+					cols === null
+						? undefined
+						: {
+								at: cellAt(ids.length, cols),
+								children: (
+									<div className="grid place-items-center rounded-card border-2 border-dashed border-interactive-primary bg-surface-accent p-(--padding-card) text-center text-small font-semibold text-interactive-primary">
+										Drops here
+									</div>
+								),
+							}
+				}
+			/>
 		</div>
 	);
 }

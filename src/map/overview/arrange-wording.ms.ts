@@ -70,6 +70,10 @@ export const SAID: Words<typeof en.SAID> = {
 	resizing: (title: string) =>
 		`Menukar saiz ${title}. Lepaskan untuk mengekalkan saiz baharu, atau tekan Escape untuk mengembalikan saiz asalnya.`,
 	resized: (title: string) => `Saiz ${title} ditukar.`,
+	resizeCancelled: (title: string) =>
+		`Penukaran saiz dibatalkan. ${title} kekal pada saiz asalnya.`,
 	dragStopped: (title: string) =>
 		`${title} dikembalikan ke tempat asalnya kerana susunan petak berubah mengikut lebar skrin.`,
+	otherTab: (title: string) =>
+		`Pengalihan ${title} dihentikan kerana petak telah diubah dalam tab lain. Petak kini dipaparkan seperti yang ditinggalkan oleh tab itu.`,
 };

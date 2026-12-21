@@ -89,7 +89,13 @@ export const SAID = {
 		`Changing the size of ${title}. Let go to keep it, or press Escape to put it back.`,
 	/** A corner drag let go; where the tile is and its size follow. */
 	resized: (title: string) => `${title} resized.`,
+	/** Escape on a corner drag: the size is as it was (PM425-3). */
+	resizeCancelled: (title: string) =>
+		`Size change cancelled. ${title} keeps the size it had.`,
 	/** The grid crossed 840px mid-drag: the drag is stopped and nothing changed. */
 	dragStopped: (title: string) =>
 		`${title} is back where it was, because the screen's width changed the layout.`,
+	/** Another tab changed the tiles mid-drag: the drag stops, and that tab's tiles show (CR425-5). */
+	otherTab: (title: string) =>
+		`Moving ${title} stopped, because the tiles were changed in another tab. They're shown as that tab left them.`,
 } as const;

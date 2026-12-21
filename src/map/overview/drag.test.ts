@@ -61,6 +61,26 @@ describe("cellAt: the cell whose top-left corner is nearest the tile's", () => {
 		expect(cellAt(0, 5000, UNEVEN)).toEqual({ row: 3, col: 0 });
 	});
 
+	it("with the cell it's at kept, another wins only once it's `bias` pixels nearer than it, in rows and in columns (QA425-2)", () => {
+		// Rows 0 and 1 start at 0 and 164: the middle is 82.
+		const at0 = { row: 0, col: 0 };
+		const at1 = { row: 1, col: 1 };
+		// Kept at row 0, row 1 wins past 82 + 8 / 2 = 86.
+		expect(cellAt(0, 84, UNEVEN, at0, 8)).toEqual(at0);
+		expect(cellAt(0, 86, UNEVEN, at0, 8)).toEqual(at0);
+		expect(cellAt(0, 87, UNEVEN, at0, 8)).toEqual({ row: 1, col: 0 });
+		// Coming back up from row 1, it stays there past the middle, to 78.
+		expect(cellAt(112, 80, UNEVEN, at1, 8)).toEqual(at1);
+		expect(cellAt(112, 78, UNEVEN, at1, 8)).toEqual(at1);
+		expect(cellAt(112, 77, UNEVEN, at1, 8)).toEqual({ row: 0, col: 1 });
+		// Columns 0 and 1 start at 0 and 112: the middle is 56, so kept at column 0 to 60.
+		expect(cellAt(60, 0, UNEVEN, at0, 8)).toEqual(at0);
+		expect(cellAt(61, 0, UNEVEN, at0, 8)).toEqual({ row: 0, col: 1 });
+		// Without a kept cell, or with no bias, the nearest as before.
+		expect(cellAt(0, 84, UNEVEN)).toEqual({ row: 1, col: 0 });
+		expect(cellAt(0, 84, UNEVEN, at0, 0)).toEqual({ row: 1, col: 0 });
+	});
+
 	it("a grid with no measured rows yet: the first row", () => {
 		expect(cellAt(200, 300, { ...UNEVEN, rows: [] })).toEqual({
 			row: 0,

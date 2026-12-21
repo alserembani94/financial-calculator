@@ -40,4 +40,9 @@ mapDragCases({
 	resized: (title) => `${title} resized.`,
 	dragStopped: (title) =>
 		`${title} is back where it was, because the screen's width changed the layout.`,
+	resizeCancelled: (title) =>
+		`Size change cancelled. ${title} keeps the size it had.`,
+	resetName: "Back to the usual order",
+	otherTab: (title) =>
+		`Moving ${title} stopped, because the tiles were changed in another tab. They're shown as that tab left them.`,
 });

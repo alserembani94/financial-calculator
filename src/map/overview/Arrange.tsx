@@ -218,10 +218,19 @@ export function ArrangedTiles({
 		where,
 		commit,
 		focus: setFocusAfter,
-		onStart: () => setPicked(null),
+		// A tile picked up with the keyboard is put down by a drag of another, and that's said
+		// first, as picking up another with the keyboard says it (QA425-7).
+		onStart: (id) => {
+			setPicked(null);
+			return held !== null && held.id !== id
+				? SAID.dropped(titles[held.id])
+				: "";
+		},
 	});
 	const drag = dragging.drag;
-	const onOtherTab = useEffectEvent(() => dragging.stop("storage"));
+	const onOtherTab = useEffectEvent((next: Layout) =>
+		dragging.stop("storage", next),
+	);
 
 	// Mid-drag, the grid shows where the tiles would be if it were let go now.
 	const shownIn = (k: LayoutKind) =>
@@ -250,9 +259,10 @@ export function ArrangedTiles({
 	useEffect(() => {
 		const onStorage = (event: StorageEvent) => {
 			if (event.key !== null && event.key !== mapLayoutStorageKey) return;
-			setLayout(loadMapLayout());
+			const next = loadMapLayout();
+			setLayout(next);
 			setPicked(null);
-			onOtherTab();
+			onOtherTab(next);
 		};
 		window.addEventListener("storage", onStorage);
 		return () => window.removeEventListener("storage", onStorage);
@@ -439,7 +449,7 @@ export function ArrangedTiles({
 								<span
 									aria-hidden="true"
 									data-resize-handle={id}
-									className="grid size-11 cursor-nwse-resize touch-none place-items-end rounded-card p-1.5 text-content-secondary hover:text-interactive-primary"
+									className="grid size-11 cursor-nwse-resize place-items-end rounded-card p-1.5 text-content-secondary hover:text-interactive-primary"
 								>
 									<MoveDiagonal2 size={16} strokeWidth={1.75} />
 								</span>
@@ -449,11 +459,17 @@ export function ArrangedTiles({
 		return [{ id, at, children: tile(id, { rows: here?.h, arrange }) }];
 	});
 
+	// Hidden tiles sticks to the top while a tile is dragged. (Your map's header never sticks: only
+	// Salary's does, so nothing covers it or is covered: CR425-10.)
+	const stuck = drag !== null && drag.mode !== "resize";
+
 	// Nothing is kept mid-drag, so Hidden tiles lists what it did when the drag began.
 	const hiddenHere = kind === null ? [] : layout[kind].hidden;
-	// A tile dragged over Hidden tiles shows there as it would be once let go.
-	const ghost =
-		drag !== null && drag.mode === "tile" && drag.overTray ? drag.id : null;
+	// A tile dragged over Hidden tiles shows there as it would be once let go. Its place is kept,
+	// unseen, for the whole drag, so Hidden tiles doesn't grow as the pointer comes over it and push
+	// the grid down under the pointer (QA425-6).
+	const ghostFor = drag !== null && drag.mode === "tile" ? drag.id : null;
+	const ghost = ghostFor !== null && drag?.overTray ? ghostFor : null;
 	const spotAt =
 		drag !== null && drag.mode !== "resize" && !drag.overTray && cols !== null
 			? place(drag.preview.order, cols).find((p) => p.id === drag.id)
@@ -489,6 +505,9 @@ export function ArrangedTiles({
 								onPress={() => {
 									if (kind === null) return;
 									setPicked(null);
+									// From the keyboard while the mouse holds a tile: the drag
+									// stops first, so letting go doesn't write over this (CR425-11).
+									dragging.stop("off");
 									commit(kind, reset(kind));
 									say(SAID.reset);
 								}}
@@ -533,7 +552,7 @@ export function ArrangedTiles({
 						drag?.overTray
 							? "border-2 border-interactive-primary bg-surface-elevated"
 							: "border border-line-mark bg-surface-screen"
-					} ${drag !== null && drag.mode !== "resize" ? "sticky top-2 z-20 shadow-overlay" : ""}`}
+					} ${stuck ? "sticky top-2 z-20 shadow-overlay" : ""}`}
 				>
 					<h2
 						id={hiddenHeadingId}
@@ -551,7 +570,7 @@ export function ArrangedTiles({
 					) : hiddenHere.length === 0 ? (
 						<p className="text-small text-content-secondary">{HIDDEN.none}</p>
 					) : null}
-					{hiddenHere.length > 0 || ghost !== null ? (
+					{hiddenHere.length > 0 || ghostFor !== null ? (
 						<ul className="flex flex-wrap gap-2">
 							{hiddenHere.map((id) => {
 								const Icon = icons[id];
@@ -565,7 +584,7 @@ export function ArrangedTiles({
 											// On wider grids, drag it out onto the grid to bring it back (#425).
 											data-hidden-chip={chip ? id : undefined}
 											className={`flex min-h-11 min-w-0 items-center gap-2 text-small font-semibold ${
-												chip ? "cursor-grab touch-none select-none" : ""
+												chip ? "cursor-grab select-none" : ""
 											} ${
 												drag?.mode === "chip" && drag.id === id
 													? "rounded-control outline-2 outline-offset-2 outline-interactive-primary outline-dashed"
@@ -611,14 +630,14 @@ export function ArrangedTiles({
 									</li>
 								);
 							})}
-							{ghost !== null ? (
+							{ghostFor !== null ? (
 								// Where the dragged tile goes if it's let go here: said already, so not read.
 								<li
 									aria-hidden="true"
-									data-hidden-ghost={ghost}
-									className="flex min-h-11 min-w-0 items-center gap-2 rounded-control border-2 border-dashed border-interactive-primary bg-surface-elevated px-3 text-small font-semibold text-content-primary"
+									data-hidden-ghost={ghost ?? undefined}
+									className={`flex min-h-11 min-w-0 items-center gap-2 rounded-control border-2 border-dashed border-interactive-primary bg-surface-elevated px-3 text-small font-semibold text-content-primary ${ghost === null ? "invisible" : ""}`}
 								>
-									{titles[ghost]}
+									{titles[ghostFor]}
 								</li>
 							) : null}
 						</ul>

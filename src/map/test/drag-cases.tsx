@@ -49,6 +49,10 @@ export interface DragWords {
 	resizing: (title: string) => string;
 	resized: (title: string) => string;
 	dragStopped: (title: string) => string;
+	resizeCancelled: (title: string) => string;
+	otherTab: (title: string) => string;
+	/** "Back to the usual order", the reset button's name. */
+	resetName: string;
 }
 
 const salary = () =>
@@ -98,6 +102,7 @@ function pointer(
 	x: number,
 	y: number,
 	pointerType = "mouse",
+	button = 0,
 ) {
 	const event = new PointerEvent(type, {
 		bubbles: true,
@@ -105,7 +110,7 @@ function pointer(
 		clientX: x,
 		clientY: y,
 		pointerId: 1,
-		button: 0,
+		button,
 		pointerType,
 		isPrimary: true,
 	});
@@ -464,7 +469,8 @@ export function mapDragCases(W: DragWords) {
 			const user = userEvent.setup();
 			await user.keyboard("{Escape}");
 			pointer(window, "pointerup", 250, 50);
-			expect(status()).toHaveTextContent(W.cancelled(W.titles.takehome));
+			// A size change, said as one (PM425-3).
+			expect(status()).toHaveTextContent(W.resizeCancelled(W.titles.takehome));
 			expect(localStorage.getItem(mapLayoutStorageKey)).toBe(before);
 		});
 
@@ -611,7 +617,8 @@ export function mapDragCases(W: DragWords) {
 				);
 			});
 			expect(spot()).toBeNull();
-			expect(status()).toHaveTextContent(W.cancelled(W.titles.buffer));
+			// Not "back where it was": that tab's tiles show now, and why is said (CR425-5).
+			expect(status()).toHaveTextContent(W.otherTab(W.titles.buffer));
 			pointer(window, "pointerup", 310, 210);
 			expect(localStorage.getItem(mapLayoutStorageKey)).toBe(theirs);
 		});
@@ -694,6 +701,12 @@ export function mapDragCases(W: DragWords) {
 			expect(titleButton(W.titles.owe)).toHaveAttribute("aria-pressed", "true");
 			boxed(tile("buffer") as Element, BUFFER_BOX);
 			pointer(card("buffer"), "pointerdown", 210, 110);
+			// Started, but not yet over another cell: what starting it says.
+			pointer(window, "pointermove", 220, 120);
+			// Said, as picking up another with the keyboard says it (QA425-7).
+			expect(status()).toHaveTextContent(
+				`${W.dropped(W.titles.owe)} ${W.dragging(W.titles.buffer)}`,
+			);
 			pointer(window, "pointermove", 310, 210);
 			expect(titleButton(W.titles.owe)).toHaveAttribute(
 				"aria-pressed",
@@ -747,6 +760,178 @@ export function mapDragCases(W: DragWords) {
 			expect(status()).toHaveTextContent(
 				W.where(W.titles.buffer, 3, 1, W.small),
 			);
+		});
+
+		it("the drop spot doesn't flicker: cells come from the grid as it was when the drag began, the cell it's at wins near a boundary, and a new place waits 120ms after the last (QA425-2)", async () => {
+			salary();
+			await visit();
+			await arrange();
+			boxed(tile("buffer") as Element, BUFFER_BOX);
+			pointer(card("buffer"), "pointerdown", 210, 110);
+			// Top-left corner on row 3, column 4.
+			pointer(window, "pointermove", 310, 210);
+			const rowOf = () => spot()?.style.getPropertyValue("--bento-row-4");
+			expect(rowOf()).toBe("3 / span 1");
+			await new Promise((r) => setTimeout(r, 150));
+			// The preview's rows grow (row 2 is now 300px): the same pointer still means row 3, since
+			// the cells are the ones drawn when the drag began.
+			grid().style.gridTemplateRows = "100px 300px 100px";
+			pointer(window, "pointermove", 311, 211);
+			await new Promise((r) => setTimeout(r, 150));
+			expect(rowOf()).toBe("3 / span 1");
+			grid().style.gridTemplateRows = "100px 100px 100px";
+			// The corner 1px nearer row 2 than row 3 (row 2 starts at 100, row 3 at 200): still row 3,
+			// and a hand's 1px tremor there changes nothing and says nothing.
+			pointer(window, "pointermove", 310, 159);
+			await new Promise((r) => setTimeout(r, 150));
+			const said = status()?.firstElementChild;
+			for (const y of [160, 158, 160, 158, 160, 158]) {
+				pointer(window, "pointermove", 310, y);
+				await new Promise((r) => setTimeout(r, 20));
+			}
+			await new Promise((r) => setTimeout(r, 150));
+			expect(rowOf()).toBe("3 / span 1");
+			expect(status()?.firstElementChild).toBe(said);
+			// Clearly nearer row 2: it goes there.
+			pointer(window, "pointermove", 310, 130);
+			expect(rowOf()).toBe("2 / span 1");
+			// Straight on to row 1 within 120ms: that waits, then shows without another move.
+			pointer(window, "pointermove", 310, 10);
+			expect(rowOf()).toBe("2 / span 1");
+			await waitFor(() => expect(rowOf()).toBe("1 / span 1"));
+			// Let go before a waiting place shows: it lands where the pointer is.
+			pointer(window, "pointermove", 310, 210);
+			pointer(window, "pointerup", 310, 210);
+			expect(kept()?.desktop.order.map((i) => i.id)).toEqual(BUFFER_LAST);
+		});
+
+		it("over Hidden tiles the grid is as it was at the start, with the tile's place empty, and Hidden tiles doesn't grow as the tile comes over it (PM425-4, QA425-6)", async () => {
+			salary();
+			await visit();
+			await arrange();
+			const placeOf = (id: string) => [
+				tile(id)?.style.getPropertyValue("--bento-row-4"),
+				tile(id)?.style.getPropertyValue("--bento-col-4"),
+			];
+			const others = A4.filter((id) => id !== "buffer");
+			const before = others.map(placeOf);
+			boxed(tray(), { left: 0, top: -200, width: 400, height: 100 });
+			boxed(tile("buffer") as Element, BUFFER_BOX);
+			pointer(card("buffer"), "pointerdown", 210, 110);
+			pointer(window, "pointermove", 310, 210);
+			// On its way, the others moved for it.
+			expect(others.map(placeOf)).not.toEqual(before);
+			const items = tray().querySelectorAll("li").length;
+			pointer(window, "pointermove", 50, -150);
+			expect(status()).toHaveTextContent(W.overHidden(W.titles.buffer));
+			expect(others.map(placeOf)).toEqual(before);
+			// The ghost's place was there, unseen, from the drag's start.
+			expect(tray().querySelectorAll("li").length).toBe(items);
+			pointer(window, "pointerup", 50, -150);
+			expect(kept()?.desktop.hidden).toEqual(["buffer"]);
+		});
+
+		it("another tab's change mid-drag: focus goes to the tile where that tab put it, or its Add back if that tab hid it (CR425-5)", async () => {
+			salary();
+			await visit();
+			await arrange();
+			const theirs = (hidden: boolean) =>
+				JSON.stringify({
+					version: 1,
+					desktop: {
+						order: [
+							{ id: "left", w: 2, h: 2 },
+							...(hidden ? [] : [{ id: "buffer", w: 1, h: 1 }]),
+						],
+						hidden: hidden ? ["buffer"] : [],
+					},
+					phone: { order: [], hidden: [] },
+				});
+			const otherTab = (value: string) => {
+				localStorage.setItem(mapLayoutStorageKey, value);
+				act(() => {
+					window.dispatchEvent(
+						new StorageEvent("storage", { key: mapLayoutStorageKey }),
+					);
+				});
+			};
+			boxed(tile("buffer") as Element, BUFFER_BOX);
+			pointer(card("buffer"), "pointerdown", 210, 110);
+			pointer(window, "pointermove", 310, 210);
+			otherTab(theirs(false));
+			expect(status()).toHaveTextContent(W.otherTab(W.titles.buffer));
+			pointer(window, "pointerup", 310, 210);
+			await waitFor(() => expect(titleButton(W.titles.buffer)).toHaveFocus());
+			boxed(tile("buffer") as Element, BUFFER_BOX);
+			pointer(card("buffer"), "pointerdown", 210, 110);
+			pointer(window, "pointermove", 310, 210);
+			otherTab(theirs(true));
+			expect(status()).toHaveTextContent(W.otherTab(W.titles.buffer));
+			pointer(window, "pointerup", 310, 210);
+			await waitFor(() =>
+				expect(
+					within(tray()).getByRole("button", {
+						name: W.addBack(W.titles.buffer),
+					}),
+				).toHaveFocus(),
+			);
+		});
+
+		it("Done or Back to the usual order from the keyboard mid-drag stops it: letting go after writes nothing (CR425-11)", async () => {
+			salary();
+			await visit();
+			const user = await arrange();
+			boxed(tile("buffer") as Element, BUFFER_BOX);
+			pointer(card("buffer"), "pointerdown", 210, 110);
+			pointer(window, "pointermove", 310, 210);
+			const reset = screen.getByRole("button", {
+				name: new RegExp(W.resetName),
+			});
+			reset.focus();
+			await user.keyboard("{Enter}");
+			expect(spot()).toBeNull();
+			pointer(window, "pointerup", 310, 210);
+			expect(kept()?.desktop.order.map((i) => i.id)).not.toEqual(BUFFER_LAST);
+			const resetKept = localStorage.getItem(mapLayoutStorageKey);
+			boxed(tile("buffer") as Element, BUFFER_BOX);
+			pointer(card("buffer"), "pointerdown", 210, 110);
+			pointer(window, "pointermove", 310, 210);
+			expect(spot()).not.toBeNull();
+			const done = document.querySelector<HTMLElement>("[data-arrange-toggle]");
+			done?.focus();
+			await user.keyboard("{Enter}");
+			pointer(window, "pointerup", 310, 210);
+			expect(localStorage.getItem(mapLayoutStorageKey)).toBe(resetKept);
+			expect(document.documentElement).not.toHaveAttribute("data-tile-drag");
+		});
+
+		it("only the main button drags: a right-button press neither drags nor takes focus (QA425-5)", async () => {
+			salary();
+			await visit();
+			await arrange();
+			const done = document.querySelector<HTMLElement>("[data-arrange-toggle]");
+			done?.focus();
+			const title = titleButton(W.titles.buffer);
+			boxed(tile("buffer") as Element, BUFFER_BOX);
+			pointer(title, "pointerdown", 210, 110, "mouse", 2);
+			pointer(window, "pointermove", 310, 210, "mouse", 2);
+			pointer(window, "pointerup", 310, 210, "mouse", 2);
+			expect(spot()).toBeNull();
+			expect(title).not.toHaveFocus();
+			expect(kept()).toBeNull();
+		});
+
+		it("while a drag is live the page has no scroll anchoring (data-tile-drag on <html>; QA425-1)", async () => {
+			salary();
+			await visit();
+			await arrange();
+			boxed(tile("buffer") as Element, BUFFER_BOX);
+			pointer(card("buffer"), "pointerdown", 210, 110);
+			expect(document.documentElement).not.toHaveAttribute("data-tile-drag");
+			pointer(window, "pointermove", 310, 210);
+			expect(document.documentElement).toHaveAttribute("data-tile-drag", "");
+			pointer(window, "pointerup", 310, 210);
+			expect(document.documentElement).not.toHaveAttribute("data-tile-drag");
 		});
 
 		it("a drag isn't started from a tile's ⋯ button", async () => {

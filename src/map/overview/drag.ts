@@ -24,23 +24,36 @@ export function trackStarts(sizes: readonly number[], gap: number): number[] {
 	return starts;
 }
 
-/** The index of the start nearest `x`; of two as near, the first. */
-function nearest(starts: readonly number[], x: number): number {
-	let best = 0;
-	for (let i = 1; i < starts.length; i++)
-		if (Math.abs(starts[i] - x) < Math.abs(starts[best] - x)) best = i;
+/**
+ * The index of the start nearest `x`; of two as near, the first (or the kept one). The start at `keep` counts as
+ * `bias` pixels nearer than it is, so a point near the middle between two stays with the one it was
+ * at (a hand's tremor doesn't flip it back and forth: QA425-2).
+ */
+function nearest(
+	starts: readonly number[],
+	x: number,
+	keep = -1,
+	bias = 0,
+): number {
+	const far = (i: number) => Math.abs(starts[i] - x) - (i === keep ? bias : 0);
+	// A tie with the kept start keeps it; otherwise of two as near, the first.
+	let best = keep >= 0 && keep < starts.length ? keep : 0;
+	for (let i = 0; i < starts.length; i++) if (far(i) < far(best)) best = i;
 	return best;
 }
 
 /**
  * The cell whose top-left corner is nearest a tile's top-left corner at `x`, `y` (pixels from the
  * grid's top-left): a tile more than half over a cell counts as there. The row can be one past the
- * last, so a tile can be dropped under the others. Rows and columns from 0.
+ * last, so a tile can be dropped under the others. Rows and columns from 0. With `keep`, the cell
+ * the tile is at now wins until another is `bias` pixels nearer, in each direction.
  */
 export function cellAt(
 	x: number,
 	y: number,
 	tracks: Tracks,
+	keep?: { row: number; col: number } | null,
+	bias = 0,
 ): { row: number; col: number } {
 	const colStarts = trackStarts(tracks.cols, tracks.colGap);
 	const rows = trackStarts(tracks.rows, tracks.rowGap);
@@ -52,8 +65,8 @@ export function cellAt(
 				tracks.rows[tracks.rows.length - 1] +
 				tracks.rowGap;
 	return {
-		row: nearest([...rows, end], y),
-		col: colStarts.length === 0 ? 0 : nearest(colStarts, x),
+		row: nearest([...rows, end], y, keep?.row, bias),
+		col: colStarts.length === 0 ? 0 : nearest(colStarts, x, keep?.col, bias),
 	};
 }
 

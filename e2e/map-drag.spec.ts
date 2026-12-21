@@ -45,6 +45,8 @@ const WORDS = {
 		dragStopped: (t: string) =>
 			`${t} is back where it was, because the screen's width changed the layout.`,
 		addBack: (t: string) => `Add back ${t}`,
+		resizeCancelled: (t: string) =>
+			`Size change cancelled. ${t} keeps the size it had.`,
 		small: "small",
 		large: "large",
 	},
@@ -71,6 +73,8 @@ const WORDS = {
 		dragStopped: (t: string) =>
 			`${t} dikembalikan ke tempat asalnya kerana susunan petak berubah mengikut lebar skrin.`,
 		addBack: (t: string) => `Papar semula ${t}`,
+		resizeCancelled: (t: string) =>
+			`Penukaran saiz dibatalkan. ${t} kekal pada saiz asalnya.`,
 		small: "kecil",
 		large: "besar",
 	},
@@ -350,7 +354,7 @@ for (const prefix of ["", "/ms"] as const) {
 		await page.mouse.move(at3.x - cellW * 2, at3.y - 300, { steps: 8 });
 		await page.keyboard.press("Escape");
 		await page.mouse.up();
-		await expect(status(page)).toHaveText(W.cancelled(W.takehome));
+		await expect(status(page)).toHaveText(W.resizeCancelled(W.takehome));
 		expect(JSON.parse((await kept(page)) ?? "null")).toEqual(saved);
 	});
 
@@ -784,3 +788,224 @@ for (const prefix of ["", "/ms"] as const)
 		}
 		expect(found).toEqual([]);
 	});
+
+/** Counts what the status says from now on: each sentence is a new node (CR424-4). */
+const countSaid = (page: Page) =>
+	page.evaluate(() => {
+		const w = window as unknown as { saidCount: number };
+		w.saidCount = 0;
+		const region = document.querySelector(
+			'[role="status"][data-arrange-status]',
+		);
+		if (!region) return;
+		new MutationObserver((records) => {
+			for (const r of records) w.saidCount += r.addedNodes.length;
+		}).observe(region, { childList: true });
+	});
+const said = (page: Page) =>
+	page.evaluate(() => (window as unknown as { saidCount: number }).saidCount);
+
+/** Where the drop spot is from the grid's top-left, or "none". */
+const spotAt = (page: Page) =>
+	page.evaluate(() => {
+		const s = document.querySelector("li[data-drop-spot]");
+		if (!s) return "none";
+		const g = (s.parentElement as HTMLElement).getBoundingClientRect();
+		const r = s.getBoundingClientRect();
+		return `${Math.round(r.left - g.left)},${Math.round(r.top - g.top)}`;
+	});
+
+test("a hand's 1px tremor doesn't move the drop spot or say anything, near any row boundary (QA425-2)", async ({
+	page,
+}) => {
+	test.setTimeout(90_000);
+	await page.setViewportSize({ width: 1280, height: 2200 });
+	await seed(page);
+	await openArranging(page);
+	await expect(grid(page)).toHaveAttribute("data-columns", "4");
+	// The rows as drawn before the drag: each boundary is halfway between two row starts.
+	const rows = await grid(page).evaluate((ul) => {
+		const style = getComputedStyle(ul);
+		const gap = Number.parseFloat(style.rowGap) || 0;
+		let at = 0;
+		const starts: number[] = [];
+		for (const size of style.gridTemplateRows
+			.split(" ")
+			.map(Number.parseFloat)) {
+			starts.push(at);
+			at += size + gap;
+		}
+		return starts;
+	});
+	// QA's place (Net worth's top 450px down, beside Left's lower half), then each boundary.
+	const tops = [450, ...rows.slice(1).map((r, i) => (rows[i] + r) / 2)];
+	const t = await box(tile(page, "networth"));
+	const at = { x: t.x + 16, y: t.y + t.h / 2 };
+	await page.mouse.move(at.x, at.y);
+	await page.mouse.down();
+	await page.mouse.move(at.x, at.y + 6);
+	const g = await box(grid(page));
+	for (const top of tops) {
+		const x = g.x + (at.x - t.x);
+		const y = Math.round(g.y + top + (at.y - t.y));
+		await page.mouse.move(x, y, { steps: 20 });
+		await page.waitForTimeout(300);
+		await countSaid(page);
+		const spots = new Set<string>();
+		for (let i = 0; i < 20; i++) {
+			await page.mouse.move(x, y + (i % 2));
+			await page.waitForTimeout(16);
+			spots.add(await spotAt(page));
+		}
+		await page.waitForTimeout(200);
+		spots.add(await spotAt(page));
+		expect([...spots], `spots for a tile top ${top}px down`).toHaveLength(1);
+		expect(await said(page), `said for a tile top ${top}px down`).toBe(0);
+	}
+	await page.keyboard.press("Escape");
+	await page.mouse.up();
+});
+
+test("no page jump mid-drag after an auto-scroll: scroll anchoring is off while a tile is dragged (QA425-1)", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 900, height: 900 });
+	await seed(page);
+	await openArranging(page);
+	await expect(grid(page)).toHaveAttribute("data-columns", "3");
+	// QA's steps: Net worth's bottom 10px under the window's bottom, by the wheel.
+	const t0 = await box(tile(page, "networth"));
+	await page.mouse.move(450, 450);
+	await page.mouse.wheel(0, t0.y + t0.h - 900 + 10);
+	await page.waitForTimeout(500);
+	const t = await box(tile(page, "networth"));
+	// Pressed on its body within 48px of the window's bottom: the page auto-scrolls a little.
+	const at = { x: t.x + t.w / 2, y: t.y + t.h - 30 };
+	expect(at.y).toBeGreaterThan(900 - 48);
+	await page.mouse.move(at.x, at.y);
+	await page.mouse.down();
+	await page.mouse.move(at.x, at.y - 6);
+	await page.waitForTimeout(300);
+	// Then up toward the first row's first cell, in 20 steps, as a hand would.
+	const g = await box(grid(page));
+	const to = { x: g.x + (at.x - t.x), y: g.y + (at.y - t.y) };
+	const from = { x: at.x, y: at.y - 6 };
+	const ys = [await page.evaluate(() => Math.round(window.scrollY))];
+	for (let i = 1; i <= 20; i++) {
+		await page.mouse.move(
+			from.x + ((to.x - from.x) * i) / 20,
+			from.y + ((to.y - from.y) * i) / 20,
+		);
+		ys.push(await page.evaluate(() => Math.round(window.scrollY)));
+	}
+	// Auto-scroll moves the page a few pixels a frame; Chromium's scroll anchoring moved it by 200
+	// to 500px in one step as the grid reflowed above what it anchored to.
+	const steps = ys.slice(1).map((y, i) => Math.abs(y - ys[i]));
+	expect(Math.max(...steps), ys.join(" ")).toBeLessThan(60);
+	await page.keyboard.press("Escape");
+	await page.mouse.up();
+});
+
+test("auto-scroll: down near the window's bottom; up just under Hidden tiles while it's stuck to the top; never while over Hidden tiles (QA425-3, QA425-5)", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1280, height: 700 });
+	await seed(page);
+	await openArranging(page);
+	const scrollY = () => page.evaluate(() => Math.round(window.scrollY));
+	// Down: Take-home held, the pointer 10px over the window's bottom.
+	await tile(page, "takehome").evaluate((li) =>
+		li.scrollIntoView({ block: "center" }),
+	);
+	await page.waitForTimeout(200);
+	const top = await scrollY();
+	const from = await pickUp(page, "takehome");
+	await page.mouse.move(from.x, 690, { steps: 8 });
+	await page.waitForTimeout(500);
+	expect(await scrollY()).toBeGreaterThan(top + 100);
+	await page.keyboard.press("Escape");
+	await page.mouse.up();
+	// Up: from the bottom of the page, Tax relief dragged up to just under the stuck Hidden tiles.
+	await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+	await page.waitForTimeout(200);
+	const bottom = await scrollY();
+	// Pressed on its body, near its top (the bottom of the page is at the window's bottom edge).
+	const taxBox = await box(tile(page, "tax"));
+	const tax = { x: taxBox.x + taxBox.w / 2, y: taxBox.y + 70 };
+	await page.mouse.move(tax.x, tax.y);
+	await page.mouse.down();
+	await page.mouse.move(tax.x, tax.y - 20, { steps: 4 });
+	const tray = page.locator("[data-hidden-tiles]");
+	await expect(tray).toHaveCSS("position", "sticky");
+	const trayBox = await tray.boundingBox();
+	// Stuck at the top, it covers the window's top edge zone.
+	expect((trayBox?.y ?? 0) + (trayBox?.height ?? 0)).toBeGreaterThan(48);
+	// Over Hidden tiles: it would be hidden there, and the page stays still.
+	await page.mouse.move(tax.x, (trayBox?.y ?? 0) + (trayBox?.height ?? 0) / 2, {
+		steps: 8,
+	});
+	await expect(tray).toHaveAttribute("data-drop-over", "");
+	const over = await scrollY();
+	await page.waitForTimeout(500);
+	expect(await scrollY()).toBe(over);
+	// Just under it: the page scrolls up.
+	const overBox = await tray.boundingBox();
+	await page.mouse.move(
+		tax.x,
+		(overBox?.y ?? 0) + (overBox?.height ?? 0) + 16,
+		{ steps: 3 },
+	);
+	await expect(tray).not.toHaveAttribute("data-drop-over", "");
+	await expect.poll(scrollY, { timeout: 3000 }).toBeLessThan(bottom - 200);
+	await page.keyboard.press("Escape");
+	await page.mouse.up();
+	expect(await kept(page)).toBeNull();
+});
+
+test("only the main mouse button drags: a right-button drag moves nothing and says nothing (QA425-5)", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1440, height: 1400 });
+	await seed(page);
+	await openArranging(page);
+	const start = await orders(page);
+	const b = await box(tile(page, "buffer"));
+	await page.mouse.move(b.x + b.w / 2, b.y + b.h - 24);
+	await page.mouse.down({ button: "right" });
+	await page.mouse.move(b.x + 300, b.y + 300, { steps: 10 });
+	await expect(spot(page)).toHaveCount(0);
+	await page.mouse.up({ button: "right" });
+	await page.keyboard.press("Escape");
+	expect((await orders(page)).dom).toEqual(start.dom);
+	expect(await kept(page)).toBeNull();
+	await expect(status(page)).toHaveText("");
+});
+
+test("a wheel scroll while the corner is held changes the size without another mouse move (QA425-4)", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1440, height: 800 });
+	await seed(page);
+	await openArranging(page);
+	await tile(page, "takehome").evaluate((li) =>
+		li.scrollIntoView({ block: "center" }),
+	);
+	await page.waitForTimeout(200);
+	const handle = page.locator('[data-resize-handle="takehome"]');
+	const h = await handle.boundingBox();
+	const at = { x: (h?.x ?? 0) + 22, y: (h?.y ?? 0) + 22 };
+	await page.mouse.move(at.x, at.y);
+	await page.mouse.down();
+	await page.mouse.move(at.x + 12, at.y + 12, { steps: 3 });
+	await expect(status(page)).toHaveText(
+		`Changing the size of ${WORDS[""].takehome}. Let go to keep it, or press Escape to put it back.`,
+	);
+	// Take-home is Wide (2x1); a row and a bit more down, by the wheel alone, makes it Large.
+	await page.mouse.wheel(0, 320);
+	await expect(status(page)).toContainText(WORDS[""].large);
+	await page.mouse.up();
+	const saved = JSON.parse((await kept(page)) ?? "null");
+	expect(
+		saved?.desktop.order.find((i: { id: string }) => i.id === "takehome"),
+	).toEqual({ id: "takehome", w: 2, h: 2 });
+});

@@ -640,6 +640,15 @@ h1[tabindex="-1"]:focus-visible {
 	stroke-width: 1.5;
 }
 
+/*
+ * While a tile is dragged on Your map (#425, useTileDrag sets data-tile-drag on <html>): no scroll
+ * anchoring. The grid reflows under the pointer at each new place, and Chromium would otherwise move
+ * the page by hundreds of pixels to keep a tile above still (QA425-1).
+ */
+:root[data-tile-drag] {
+	overflow-anchor: none;
+}
+
 /* A screen at least 37.5rem tall at the current text size: room for a sticky header (spec #13 §3). */
 @custom-variant tall (@media (min-height: 37.5rem));
 
