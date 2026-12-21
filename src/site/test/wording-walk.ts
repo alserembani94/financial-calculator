@@ -25,6 +25,8 @@ import * as educationEn from "#/education/wording";
 import * as educationMs from "#/education/wording.ms";
 import * as guidesEn from "#/guides/wording";
 import * as guidesMs from "#/guides/wording.ms";
+import * as arrangeEn from "#/map/overview/arrange-wording";
+import * as arrangeMs from "#/map/overview/arrange-wording.ms";
 import * as overviewEn from "#/map/overview/wording";
 import * as overviewMs from "#/map/overview/wording.ms";
 import * as mapEn from "#/map/wording";
@@ -67,6 +69,7 @@ export const MODULES = {
 	tax: [taxEn, taxMs],
 	whatYouOwn: [whatYouOwnEn, whatYouOwnMs],
 	simulator: [simulatorEn, simulatorMs],
+	arrange: [arrangeEn, arrangeMs],
 } as const;
 
 // Sample values for every function, by its path, each under a label: enough to reach each wording
@@ -639,6 +642,19 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		from55: [30_100_000, 35_200_000, true],
 	},
 	"simulator.RESULT.yourMapNone": { persaraan: [false], from55: [true] },
+	// #424: arranging Your map's tiles.
+	"arrange.MENU.options": { usual: ["Net worth"] },
+	"arrange.SAID.where": { usual: ["Net worth", 2, 3, "small"] },
+	"arrange.SAID.picked": { usual: ["Net worth"] },
+	"arrange.SAID.dropped": { usual: ["Net worth"] },
+	"arrange.SAID.cancelled": { usual: ["Net worth"] },
+	"arrange.SAID.hidden": { usual: ["Net worth"] },
+	"arrange.SAID.shown": { usual: ["Net worth"] },
+	"arrange.SAID.layoutChanged": { usual: ["Net worth"] },
+	"arrange.SAID.edge.left": { usual: ["Net worth"] },
+	"arrange.SAID.edge.right": { usual: ["Net worth"] },
+	"arrange.SAID.edge.up": { usual: ["Net worth"] },
+	"arrange.SAID.edge.down": { usual: ["Net worth"] },
 	"simulator.RESULT.before55": { epf: [67_153_711, 80_115_021] },
 	"simulator.RESULT.epfAlone": { range: [74_838_260, 105_557_364] },
 	"simulator.RESULT.benchmarkSource": { year: [2026] },

@@ -56,9 +56,10 @@ export const DEVICE = {
 	 * goes and what stays, then Clear saved details again to confirm, or Keep (copy §5.1's Keep).
 	 * "What you own and Simulator settings" is a draft (#307 and #315, what-you-own-copy.md §17 and
 	 * §24), for copy §14's "Also clears What you own and the Simulator's settings".
+	 * "how Your map's tiles are arranged" is #424's (story 79), for the Malay specialist.
 	 */
 	clearConfirm:
-		"This clears everything Petawang keeps about you on this device: your salary, savings, commitments, tax reliefs, what you own and Simulator settings. Language and display settings stay.",
+		"This clears everything Petawang keeps about you on this device: your salary, savings, commitments, tax reliefs, what you own, how Your map's tiles are arranged and Simulator settings. Language and display settings stay.",
 	keep: "Keep",
 } as const;
 

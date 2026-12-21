@@ -1,11 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import {
+	ArrowLeft,
 	ArrowRight,
 	BriefcaseBusiness,
+	EyeOff,
 	Info,
 	Lock,
 	MapIcon,
-	Menu,
+	Menu as MenuIcon,
 	Newspaper,
 	PiggyBank,
 	Receipt,
@@ -29,6 +31,10 @@ import {
 	Link,
 	MapSketch,
 	Mark,
+	Menu,
+	MenuItem,
+	MenuSection,
+	MenuSeparator,
 	MotionSwitcher,
 	NavItem,
 	NavMenu,
@@ -542,6 +548,7 @@ function Catalogue() {
 				<ButtonShowcase />
 				<InputsShowcase />
 				<OverlaysShowcase />
+				<MenuShowcase />
 				<NavigationShowcase />
 				<LayoutFeedbackShowcase />
 				<BrandShowcase />
@@ -1032,6 +1039,58 @@ function OverlaysShowcase() {
 	);
 }
 
+/** Menu (#424): a ⋯ button with a few actions on one thing, a selectable section with ticks. */
+function MenuShowcase() {
+	const [size, setSize] = useState<string>("1x1");
+	const shape = (classes: string) => (
+		<span
+			className={`block rounded-[2px] border-2 border-current ${classes}`}
+		/>
+	);
+	return (
+		<Group
+			title="Menu"
+			note="A ⋯ button (44px) for a few actions on one thing: here, a Your map tile's. Open it: Move later, the sizes with a shape and a tick on the current one, and Hide. Arrow keys move in the list; Escape closes it and focus returns to the button."
+		>
+			<div
+				data-testid="menu-sample"
+				className="flex items-center gap-4 rounded-card border border-line-neutral bg-surface-elevated p-(--padding-card)"
+			>
+				<span className="text-small font-semibold">Net worth</span>
+				<Menu label="Options for Net worth">
+					<MenuSection>
+						<MenuItem id="earlier" icon={<ArrowLeft />} isDisabled>
+							Move earlier
+						</MenuItem>
+						<MenuItem id="later" icon={<ArrowRight />}>
+							Move later
+						</MenuItem>
+					</MenuSection>
+					<MenuSeparator />
+					<MenuSection
+						title="Size"
+						selectedKey={size}
+						onSelect={(key) => setSize(String(key))}
+					>
+						<MenuItem id="1x1" icon={shape("h-3 w-3")}>
+							Small
+						</MenuItem>
+						<MenuItem id="2x1" icon={shape("h-3 w-6")}>
+							Wide
+						</MenuItem>
+					</MenuSection>
+					<MenuSeparator />
+					<MenuSection>
+						<MenuItem id="hide" icon={<EyeOff />}>
+							Hide
+						</MenuItem>
+					</MenuSection>
+				</Menu>
+			</div>
+		</Group>
+	);
+}
+
 /** The explanation pages, as the header's "Deductions" group lists them. */
 const deductionPages: NavMenuEntry[] = [
 	{
@@ -1299,7 +1358,7 @@ function NavigationShowcase() {
 				<div className="flex flex-wrap items-center gap-6 rounded-card border border-line-neutral bg-surface-elevated p-(--padding-card)">
 					<DialogTrigger>
 						<Button variant="secondary">
-							<Menu aria-hidden="true" strokeWidth={1.5} />
+							<MenuIcon aria-hidden="true" strokeWidth={1.5} />
 							Open the drawer
 						</Button>
 						<Drawer title="Menu" closeLabel={CONTROLS.close}>

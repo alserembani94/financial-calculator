@@ -2,7 +2,7 @@
 // Left after commitments and Take-home show their figures, from Commitments' and Salary's own
 // modules; Safety buffer, What you owe and Net worth (#420) What you own's, from its own measures;
 // EPF retirement savings (#421) Your map's own projection, the Simulator's line under EPF's
-// benchmarks; Tax relief a prompt until its ticket (#422). Display only: arranging is #424.
+// benchmarks; Tax relief a prompt until its ticket (#422). Arranged in ./Arrange.tsx (#424).
 
 import {
 	Briefcase,
@@ -26,8 +26,6 @@ import { commitmentsAgainst, type Pay } from "#/commitments/take-home";
 import { COMMITMENTS_WORDS } from "#/commitments/words";
 import {
 	BenchmarkScale,
-	BentoGrid,
-	type BentoItem,
 	BreakdownBar,
 	type BreakdownSegment,
 	formatRinggit,
@@ -69,7 +67,8 @@ import {
 	projectionPlan,
 } from "#/what-you-own/projections";
 import { WHAT_YOU_OWN_WORDS } from "#/what-you-own/words";
-import { placesByColumns, TILE_IDS, type TileId } from "./layout";
+import { ArrangedTiles } from "./Arrange";
+import type { TileId } from "./layout";
 import { OVERVIEW_WORDS } from "./words";
 
 /** Each tile's icon: its source page's own (spec #415, "Tile look"). */
@@ -171,16 +170,15 @@ export function Overview({
 		networth,
 		...prompts,
 	};
-	const places = placesByColumns();
-	const items: BentoItem[] = TILE_IDS.flatMap((id) => {
-		const at = places.get(id);
-		if (!at) return [];
-		const { variant, href, see, figure, line, children } = content[id];
-		return [
-			{
-				id,
-				at,
-				children: (
+	// The grid in the kept layout, arranged from "Arrange tiles" (#424, ./Arrange.tsx).
+	return (
+		<ArrangedTiles
+			label={OVERVIEW}
+			titles={TITLE}
+			icons={TILE_ICON}
+			tile={(id, { rows, arrange }) => {
+				const { variant, href, see, figure, line, children } = content[id];
+				return (
 					<Tile
 						variant={variant}
 						title={TITLE[id]}
@@ -189,14 +187,15 @@ export function Overview({
 						see={see}
 						figure={figure}
 						line={line}
+						rows={rows}
+						arrange={arrange}
 					>
 						{children}
 					</Tile>
-				),
-			},
-		];
-	});
-	return <BentoGrid aria-label={OVERVIEW} items={items} />;
+				);
+			}}
+		/>
+	);
 }
 
 /**
@@ -279,23 +278,33 @@ function useLeftTile(
 				) : null}
 			</>
 		),
+		// Detail by size (#424): a one-row tile (2x1) keeps the figures, the DSR with its signal and
+		// its scale with BNM's 60% line (stories 9, 66: Left is never narrower than 2 columns so
+		// that its DSR bar always fits; CR424-5), and the NDI line, and leaves out only the split
+		// bar; the row grows to hold it. A one-row tile from tile-xl (full width) shows everything,
+		// side by side. Widths can't tell 2x1 from 2x2, so the tile's rows say (`data-rows`).
 		children: (
-			<div className="flex flex-col gap-4">
-				<SplitBar
-					label={HERO.bar(leftAfter)}
-					parts={[
-						{
-							label: LEFT.split.commitments,
-							amount: amounts.loans + amounts.payments,
-							series: "ink",
-						},
-						{
-							label: LEFT.split.left,
-							amount: amounts.left,
-							series: "takehome",
-						},
-					]}
-				/>
+			<div className="flex flex-col gap-4 group-data-[rows=1]/tile:@tile-xl/tile:grid group-data-[rows=1]/tile:@tile-xl/tile:grid-cols-3 group-data-[rows=1]/tile:@tile-xl/tile:items-start group-data-[rows=1]/tile:@tile-xl/tile:gap-x-6">
+				<div
+					data-picture="split"
+					className="group-data-[rows=1]/tile:hidden group-data-[rows=1]/tile:@tile-xl/tile:block"
+				>
+					<SplitBar
+						label={HERO.bar(leftAfter)}
+						parts={[
+							{
+								label: LEFT.split.commitments,
+								amount: amounts.loans + amounts.payments,
+								series: "ink",
+							},
+							{
+								label: LEFT.split.left,
+								amount: amounts.left,
+								series: "takehome",
+							},
+						]}
+					/>
+				</div>
 				<div className="flex flex-col gap-1">
 					<p className="text-small font-semibold">{DSR.title}</p>
 					<p
@@ -308,21 +317,23 @@ function useLeftTile(
 					<Signal tone={DSR_TONE[dsr.side]} className="self-start">
 						{DSR.signal[dsr.side]}
 					</Signal>
-					<BenchmarkScale
-						min={0}
-						max={SCALE_MAX}
-						value={dsr.basisPoints}
-						benchmark={BENCHMARKS.dsrHigh.basisPoints}
-						concernSide="above"
-						valueLabel={DSR.percent(dsr.basisPoints)}
-						benchmarkLabel={DSR.marker}
-						// PIDM's range, shaded and unlabelled (story 10): the sources line names PIDM.
-						band={{
-							from: BENCHMARKS.pidmAdvisable.from,
-							to: BENCHMARKS.pidmAdvisable.to,
-						}}
-						label={DSR.scale(dsr.basisPoints)}
-					/>
+					<div data-picture="scale">
+						<BenchmarkScale
+							min={0}
+							max={SCALE_MAX}
+							value={dsr.basisPoints}
+							benchmark={BENCHMARKS.dsrHigh.basisPoints}
+							concernSide="above"
+							valueLabel={DSR.percent(dsr.basisPoints)}
+							benchmarkLabel={DSR.marker}
+							// PIDM's range, shaded and unlabelled (story 10): the sources line names PIDM.
+							band={{
+								from: BENCHMARKS.pidmAdvisable.from,
+								to: BENCHMARKS.pidmAdvisable.to,
+							}}
+							label={DSR.scale(dsr.basisPoints)}
+						/>
+					</div>
 					<p className="text-caption text-content-secondary">{LEFT.sources}</p>
 				</div>
 				<div className="flex flex-col gap-1">

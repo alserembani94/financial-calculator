@@ -22,8 +22,11 @@ export interface BentoPlace {
 export interface BentoItem {
 	/** A key for the tile, also on its cell as `data-tile`. */
 	id: string;
-	/** Where it sits at each column count. The caller's layout engine works these out. */
-	at: Record<BentoColumns, BentoPlace>;
+	/**
+	 * Where it sits at each column count. The caller's layout engine works these out. A count left
+	 * out means the tile isn't drawn at that count (hidden in that layout).
+	 */
+	at: Partial<Record<BentoColumns, BentoPlace>>;
 	/** The tile, usually a `Tile`. It fills its cell. */
 	children: ReactNode;
 }
@@ -47,13 +50,19 @@ const span = (start: number, size: number) => `${start + 1} / span ${size}`;
 
 /**
  * A tile's placement at each column count, as custom properties: the grid picks the one for its
- * width with a container query, so the tiles never wait for a measurement or a script. Set with
- * the style prop, which the CSP allows (style-src 'self'; no `<style>` elements).
+ * width with a container query, so the tiles never wait for a measurement or a script. A count
+ * with no place sets `--bento-display-N: none`. Set with the style prop, which the CSP allows
+ * (style-src 'self'; no `<style>` elements, `cssText` or `insertRule`).
  */
-function cellStyle(at: Record<BentoColumns, BentoPlace>): CSSProperties {
+function cellStyle(at: BentoItem["at"]): CSSProperties {
 	const style: Record<string, string> = {};
 	for (const cols of BENTO_COLUMNS) {
-		const { row, col, w, h } = at[cols];
+		const place = at[cols];
+		if (!place) {
+			style[`--bento-display-${cols}`] = "none";
+			continue;
+		}
+		const { row, col, w, h } = place;
 		style[`--bento-col-${cols}`] = span(col, w);
 		style[`--bento-row-${cols}`] = span(row, h);
 	}
@@ -70,20 +79,21 @@ function columnsOf(list: HTMLElement): BentoColumns {
 
 /**
  * The items in reading order at `cols` columns: by row, then column, as they're seen. Items that
- * start on the same cell keep their given order.
+ * start on the same cell keep their given order; items not drawn at `cols` go last.
  */
 export function bentoReadingOrder(
 	items: readonly BentoItem[],
 	cols: BentoColumns,
 ): BentoItem[] {
+	const key = (item: BentoItem) => {
+		const place = item.at[cols];
+		return place
+			? [place.row, place.col]
+			: [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY];
+	};
 	return items
-		.map((item, index) => ({ item, index }))
-		.sort(
-			(a, b) =>
-				a.item.at[cols].row - b.item.at[cols].row ||
-				a.item.at[cols].col - b.item.at[cols].col ||
-				a.index - b.index,
-		)
+		.map((item, index) => ({ item, index, at: key(item) }))
+		.sort((a, b) => a.at[0] - b.at[0] || a.at[1] - b.at[1] || a.index - b.index)
 		.map(({ item }) => item);
 }
 
@@ -104,6 +114,9 @@ export function bentoReadingOrder(
  * ```tsx
  * <BentoGrid items={[{ id: "takehome", at: placesOf("takehome"), children: <Tile … /> }]} />
  * ```
+ *
+ * **Hidden tiles:** leave a column count out of an item's `at` and it isn't drawn at that count
+ * (a tile hidden in the phone layout only, say).
  *
  * **Accessibility:** a list, one item a tile. Where tiles float up into gaps, what's seen first
  * isn't always first in `items`, so the grid draws them in the order they're seen at its column
@@ -129,7 +142,11 @@ export function BentoGrid({
 	useEffect(() => {
 		if (cols !== null) onColumns?.(cols);
 	}, [cols, onColumns]);
-	const ordered = cols === null ? items : bentoReadingOrder(items, cols);
+	// Once measured, only the items with a place at this count are drawn (the rest are hidden).
+	const ordered =
+		cols === null
+			? items
+			: bentoReadingOrder(items, cols).filter((item) => item.at[cols]);
 	return (
 		<div
 			className={["@container/bento w-full", className]
@@ -147,7 +164,7 @@ export function BentoGrid({
 						key={id}
 						data-tile={id}
 						style={cellStyle(at)}
-						className="flex min-w-0 [grid-column:var(--bento-col-1)] [grid-row:var(--bento-row-1)] @bento-2/bento:[grid-column:var(--bento-col-2)] @bento-2/bento:[grid-row:var(--bento-row-2)] @bento-3/bento:[grid-column:var(--bento-col-3)] @bento-3/bento:[grid-row:var(--bento-row-3)] @bento-4/bento:[grid-column:var(--bento-col-4)] @bento-4/bento:[grid-row:var(--bento-row-4)] *:flex-1"
+						className="flex min-w-0 [display:var(--bento-display-1,flex)] @bento-2/bento:[display:var(--bento-display-2,flex)] @bento-3/bento:[display:var(--bento-display-3,flex)] @bento-4/bento:[display:var(--bento-display-4,flex)] [grid-column:var(--bento-col-1)] [grid-row:var(--bento-row-1)] @bento-2/bento:[grid-column:var(--bento-col-2)] @bento-2/bento:[grid-row:var(--bento-row-2)] @bento-3/bento:[grid-column:var(--bento-col-3)] @bento-3/bento:[grid-row:var(--bento-row-3)] @bento-4/bento:[grid-column:var(--bento-col-4)] @bento-4/bento:[grid-row:var(--bento-row-4)] *:flex-1"
 					>
 						{children}
 					</li>

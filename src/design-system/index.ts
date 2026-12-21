@@ -31,6 +31,15 @@ export { Icon, type IconProps } from "./components/Icon";
 export { InlineAlert, type InlineAlertProps } from "./components/InlineAlert";
 export { Link, type LinkProps, ownLineLink } from "./components/Link";
 export {
+	Menu,
+	MenuItem,
+	type MenuItemProps,
+	type MenuProps,
+	MenuSection,
+	type MenuSectionProps,
+	MenuSeparator,
+} from "./components/Menu";
+export {
 	MotionSwitcher,
 	type MotionSwitcherProps,
 } from "./components/MotionSwitcher";
@@ -144,6 +153,7 @@ export {
 export { TermHint, type TermHintProps } from "./patterns/TermHint";
 export {
 	Tile,
+	type TileArrange,
 	TileFigure,
 	type TileFigureProps,
 	type TileProps,
