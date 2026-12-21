@@ -5,8 +5,10 @@
 // only turn them into the lines people read. Every string is whole, for translation, with its
 // Malay twin in ./wording.ms.ts.
 
+import { PCB_MINIMUM } from "#/breakdown";
 import { AMOUNT_MAX } from "#/commitments";
 import { formatRinggit, type Sen } from "#/design-system";
+import { NAME_MAX } from "#/site/device-list";
 import { formatDate } from "#/site/language";
 import type { TaxSourceId } from "./sources";
 
@@ -41,7 +43,8 @@ export const RESULT = {
 	about: "About",
 	pcbYear: "PCB for the year",
 	/**
-	 * How PCB for the year is worked out: Salary's a month × 12; with TP1 Yes, a month with the
+	 * How PCB for the year is worked out: Salary's a month, the year the 12 deductions LHDN's method
+	 * makes (CR443-2, draft); with TP1 Yes, a month with the
 	 * reliefs on Form TP1; with a relief PCB counts without TP1 (a disabled person's), a month with
 	 * it, so not Salary's figure (CR329-3); with zakat the employer takes off PCB, less it a month
 	 * (#329, draft but the first). From a prefilled link's salary, it says so (PM332-4, draft).
@@ -58,21 +61,35 @@ export const RESULT = {
 			how.payrollZakat === null
 				? ""
 				: `, less ${formatRinggit(how.payrollZakat)} of zakat your employer takes`;
+		// Draft (CR443-2, PM443-4): the year is the 12 real deductions (`pcbMonths`), not the
+		// month × 12. Nothing to say about months at RM 0; under the RM 10 minimum, LHDN deducts
+		// nothing in a month, so the months after take more (pcb.md §3.11).
+		const months =
+			pcb === 0
+				? ""
+				: `; the year is the 12 deductions LHDN's method makes, each rounded up to 5 sen${
+						pcb < PCB_MINIMUM
+							? `, with nothing deducted in a month when PCB would be under ${formatRinggit(PCB_MINIMUM)}, so later months take it`
+							: ""
+					}`;
 		return how.from === "tp1"
-			? `${formatRinggit(pcb)} a month with the reliefs on your Form TP1${zakat}, × 12`
+			? `${formatRinggit(pcb)} a month with the reliefs on your Form TP1${zakat}${months}`
 			: how.from === "withoutTp1"
-				? `${formatRinggit(pcb)} a month with the reliefs PCB counts without Form TP1${zakat}, × 12`
+				? `${formatRinggit(pcb)} a month with the reliefs PCB counts without Form TP1${zakat}${months}`
 				: how.payrollZakat !== null
-					? `${formatRinggit(pcb)} a month${zakat}, × 12`
+					? `${formatRinggit(pcb)} a month${zakat}${months}`
 					: how.link
-						? `From the link's salary: ${formatRinggit(pcb)} a month × 12`
-						: `From Salary: ${formatRinggit(pcb)} a month × 12`;
+						? `From the link's salary: ${formatRinggit(pcb)} a month${months}`
+						: `From Salary: ${formatRinggit(pcb)} a month${months}`;
 	},
 	taxAfter: "Tax after reliefs",
 	taxAfterNote: "After your reliefs, donations and rebates",
 	/** Once zakat counts: it's answered how it's paid (PM329-1). */
 	taxAfterNoteZakat:
 		"After your reliefs, donations and rebates, including zakat",
+	/** Draft (#439, PM439-2): the zakat rebate is at least the tax before it, so reliefs change nothing. */
+	zakatCoversTax:
+		"Your zakat already brings the tax to RM\u00a00, so more reliefs don't change the tax after reliefs.",
 	estimate:
 		"This is an estimate. LHDN decides what counts when it assesses your return.",
 	/**
@@ -81,8 +98,9 @@ export const RESULT = {
 	 */
 	disabledInPcb:
 		"PCB here counts the disabled person's relief, as payroll does once your employer knows. If your employer doesn't, your payslip's PCB is higher, and more could come back when you file.",
+	/** Draft (PM443-2): the year's PCB here already uses LHDN's month-by-month method. */
 	payslipGap:
-		"Your payslip's PCB uses LHDN's month-by-month method and rounding, so the year's real PCB can differ a little.",
+		"A payslip's PCB can still differ a little from Petawang's, for example in how EPF relief is spread over the year.",
 	none: "No refund from what's entered here.",
 	/** Under the figure whenever TP1 is Yes, whatever the figure (copy §3). */
 	tp1Yes:
@@ -95,7 +113,9 @@ export const RESULT = {
 		`Tax after reliefs includes the ${formatRinggit(rebate)} spouse rebate, which alimony earns when chargeable income is ${formatRinggit(threshold)} or less. PCB doesn't count it, so it can come back when you file.`,
 	mayOwe:
 		"You could still owe tax when you file, for reasons Petawang doesn't know about, such as a bonus, allowances, rent you receive, or PCB taken too low.",
-	takeHome: "Salary's take-home doesn't change: it matches your payslip.",
+	/** Draft (PM443-1): Salary shows an average month; a payslip's PCB moves by month (pcb.md §3.11). */
+	takeHome:
+		"Salary's take-home doesn't change. It's an average month: with LHDN's month-by-month method, a payslip's PCB, and so its take-home, can differ from month to month.",
 	rules: (year: number) => `Uses ${year} rules, from your saved salary.`,
 	/** While a prefilled link's salary shows (PM332-1; draft, as Commitments' rules line). */
 	rulesFromLink: (year: number) =>
@@ -217,6 +237,9 @@ export const ENTRIES = {
 	/** An entry whose relief, or kind, isn't one in the chosen year (#293.5, copy §7). */
 	notThisYear: (year: number) => `Not a relief in ${year}`,
 	notThisYearNote: (year: number) => `Kept, but not counted for ${year}.`,
+	/** Draft (#439): the same relief has a figure on What you own, which counts in its place. */
+	fromWhatYouOwn:
+		"Kept, but not counted: What you own's figure counts for this relief.",
 } as const;
 
 /** The add sheet: the tiles, then the relief's form (copy §7, §8). */
@@ -229,7 +252,8 @@ export const SHEET = {
 	back: "Back to the reliefs",
 	amount: (year: number) => `Paid in ${year}`,
 	name: "Name (optional)",
-	nameHint: 'Only for you, such as "Klinik gigi".',
+	/** With the most a name keeps (#437). */
+	nameHint: `Only for you, such as "Klinik gigi". Up to ${NAME_MAX} characters.`,
 	limit: (cap: Sen) => `Limit ${ringgit(cap)} a year`,
 	/** A yes or no relief's amount, in place of `limit`: fixed, not a limit to fill (draft, CR328-6). */
 	fixed: (amount: Sen) => `Fixed amount ${ringgit(amount)} a year`,
@@ -271,6 +295,9 @@ export const SHEET = {
 	 */
 	fromCommitments: (name: string, own: boolean) =>
 		`Your ${own ? name : inSentence(name)} from Commitments already counts here.`,
+	/** Draft (#439, QA439-1): What you own's figure counts for this relief, so an entry is set aside. */
+	fromWhatYouOwn:
+		"What you own's figure already counts for this relief. An entry here is kept, but not counted.",
 	save: "Save",
 	saveChanges: "Save changes",
 	cancel: "Cancel",
@@ -395,6 +422,14 @@ export const FROM_COMMITMENTS = {
 		needed:
 			"To count this, enter the interest from your bank's yearly statement, or add the amount owed and months left on Commitments.",
 		/**
+		 * In `needed`'s place when Commitments has the amount owed and months left, but the monthly
+		 * amount for every month left comes to no more than the amount owed (#437). Draft.
+		 */
+		noEstimate: (monthly: Sen, months: number, owed: Sen) =>
+			`No estimate: ${formatRinggit(monthly)} a month for ${months === 1 ? "1 month" : `${months} months`} comes to ${formatRinggit(monthly * months)}, no more than the ${formatRinggit(owed)} owed on Commitments, so the interest can't be worked out. Enter it from your bank's yearly statement.`,
+		/** After `noEstimate`: the way to the loan's figures. Draft (#437). */
+		checkLink: "Check the loan's details on Commitments",
+		/**
 		 * Draft (CR331-1, PM331-1): a year before this one has no estimate, as Commitments' details
 		 * are today's; only the statement's figure counts.
 		 */
@@ -408,6 +443,35 @@ export const FROM_COMMITMENTS = {
 		/** Draft in the copy. */
 		link: "Add the loan's details on Commitments",
 	},
+} as const;
+
+/**
+ * "From What you own" (draft, #439): SSPN, PRS and voluntary EPF paid in the year on What you own,
+ * each under its relief. SSPN counts once "For your own child?" is answered yes.
+ */
+export const FROM_WHAT_YOU_OWN = {
+	heading: "From What you own",
+	names: {
+		sspn: "SSPN",
+		prs: "PRS",
+		epfVoluntary: "Voluntary EPF",
+	},
+	/** A row's figure for the year. */
+	yearFigure: (amount: Sen, year: number) =>
+		`${formatRinggit(amount)} in ${year}`,
+	/** Under SSPN's name, with something taken out: how its figure is worked out. */
+	sspnNet: (paidIn: Sen, takenOut: Sen) =>
+		`${formatRinggit(paidIn)} paid in, less ${formatRinggit(takenOut)} taken out`,
+	ownChild: "For your own child?",
+	yes: "Yes",
+	no: "No",
+	unanswered: "Not counted until you choose.",
+	notOwnChild: "Not counted: SSPN relief is for savings for your own child.",
+	/** Draft (Atif, 2026-12-21): withdrawals bring SSPN's figure to RM 0, so a typed amount counts. */
+	withdrawnToZero:
+		"Not counted: withdrawals bring this to RM\u00a00. Withdrawals for your child's higher education don't reduce the relief, so an SSPN amount you type on this page counts instead.",
+	/** The link under each row, with the scheme's name between, for screen readers only (QA439-2). */
+	change: { start: "Change", end: "on What you own" },
 } as const;
 
 /** "Limits used" (copy §9): what's used against each limit, as facts, never what's left to spend. */
@@ -445,6 +509,9 @@ export const LIMITS = {
 	/** A house loan's estimated interest (#331, PM331-2; draft). */
 	commitmentsEstimate: (name: string, amount: Sen) =>
 		`From Commitments: ${name}, about ${formatRinggit(amount)} (estimate)`,
+	/** Draft (#439): a What you own figure counted under the relief. */
+	whatYouOwn: (name: string, amount: Sen) =>
+		`From What you own: ${name}, ${formatRinggit(amount)}`,
 	// Draft in the copy (#327): voluntary EPF counted under life insurance's limit.
 	spilled: (amount: Sen) =>
 		`From voluntary EPF, above the EPF relief's limit: ${formatRinggit(amount)}`,

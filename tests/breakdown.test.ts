@@ -55,10 +55,11 @@ describe("Breakdown: how the totals are made", () => {
 		}
 	});
 
-	it("PCB is the year's tax / 12, to the sen (N2)", () => {
+	it("PCB is the year's tax / 12, cut to the sen, up to the next 5 sen, also under RM10 (N2, #443, CR443-1)", () => {
 		for (const [salary, age, year, status] of cases) {
 			const r = b(salary, { age, year, status, children: 1 });
-			expect(r.pcb).toBe(Math.floor((2 * r.annualTax + 12) / 24));
+			const month = Math.floor(r.annualTax / 12);
+			expect(r.pcb).toBe(Math.ceil(month / 5) * 5);
 		}
 	});
 
@@ -77,18 +78,18 @@ describe("Breakdown: v1-baseline.md worked figures (age 30, single, 2026)", () =
 		[2000, "220", "24.40", "3.90", "0", "1751.70", "2298.05"],
 		[2500, "275", "30.60", "4.90", "0", "2189.50", "2872.75"],
 		[3000, "330", "36.90", "5.90", "0", "2627.20", "3447.55"],
-		[3500, "385", "43.10", "6.90", "1.67", "3063.33", "4022.25"],
-		[4000, "440", "49.40", "7.90", "16.67", "3486.03", "4597.05"],
+		[3500, "385", "43.10", "6.90", "1.70", "3063.30", "4022.25"],
+		[4000, "440", "49.40", "7.90", "16.70", "3486.00", "4597.05"],
 		[4500, "495", "55.60", "8.90", "80.00", "3860.50", "5171.75"],
 		[5000, "550", "61.90", "9.90", "110.00", "4268.20", "5746.55"],
 		[5500, "605", "68.10", "10.90", "152.50", "4663.50", "6266.25"],
 		[6000, "660", "74.40", "11.90", "207.50", "5046.20", "6836.05"],
-		[7000, "770", "74.40", "11.90", "324.17", "5819.53", "7956.05"],
-		[8000, "880", "74.40", "11.90", "514.17", "6519.53", "9076.05"],
-		[10000, "1100", "74.40", "11.90", "929.17", "7884.53", "11316.05"],
-		[15000, "1650", "74.40", "11.90", "2179.17", "11084.53", "16916.05"],
-		[20000, "2200", "74.40", "11.90", "3429.17", "14284.53", "22516.05"],
-		[25000, "2750", "74.40", "11.90", "4679.17", "17484.53", "28116.05"],
+		[7000, "770", "74.40", "11.90", "324.20", "5819.50", "7956.05"],
+		[8000, "880", "74.40", "11.90", "514.20", "6519.50", "9076.05"],
+		[10000, "1100", "74.40", "11.90", "929.20", "7884.50", "11316.05"],
+		[15000, "1650", "74.40", "11.90", "2179.20", "11084.50", "16916.05"],
+		[20000, "2200", "74.40", "11.90", "3429.20", "14284.50", "22516.05"],
+		[25000, "2750", "74.40", "11.90", "4679.20", "17484.50", "28116.05"],
 	])("RM%s: EPF %s, SOCSO %s, EIS %s, PCB %s, take-home %s, employer cost %s", (salary, epf, socso, eis, pcb, takeHome, cost) => {
 		const r = b(salary);
 		expect([
@@ -105,11 +106,11 @@ describe("Breakdown: v1-baseline.md worked figures (age 30, single, 2026)", () =
 		[1700, "1501.45"],
 		[2000, "1766.35"],
 		[3000, "2649.35"],
-		[4000, "3515.68"],
+		[4000, "3515.65"],
 		[5000, "4305.35"],
 		[6000, "5090.85"],
-		[10000, "7929.18"],
-		[25000, "17529.18"],
+		[10000, "7929.15"],
+		[25000, "17529.15"],
 	])("2025 (no SKBBK), RM%s: take-home %s", (salary, takeHome) => {
 		expect(b(salary, { year: 2025 }).takeHome).toBe(rm(takeHome));
 		expect(b(salary, { skbbkOptedOut: true }).takeHome).toBe(rm(takeHome));
@@ -118,8 +119,8 @@ describe("Breakdown: v1-baseline.md worked figures (age 30, single, 2026)", () =
 	it.each([
 		[17, "550", "61.90", "0", "110.00", "4278.10", "650", "86.65", "0"],
 		[30, "550", "61.90", "9.90", "110.00", "4268.20", "650", "86.65", "9.90"],
-		[60, "0", "37.15", "0", "134.17", "4828.68", "200", "61.90", "0"],
-		[75, "0", "37.15", "0", "134.17", "4828.68", "0", "61.90", "0"],
+		[60, "0", "37.15", "0", "134.20", "4828.65", "200", "61.90", "0"],
+		[75, "0", "37.15", "0", "134.20", "4828.65", "0", "61.90", "0"],
 	])("RM5,000 at age %s", (age, epf, socso, eis, pcb, takeHome, erEpf, erSocso, erEis) => {
 		const r = b(5000, { age });
 		expect([
@@ -138,9 +139,9 @@ describe("Breakdown: v1-baseline.md worked figures (age 30, single, 2026)", () =
 
 	it.each([
 		[2000, "1751.70", "2298.05", "480"],
-		[4000, "3486.03", "4597.05", "960"],
-		[9000, "7219.53", "10196.05", "2070"],
-		[15000, "11084.53", "16916.05", "3450"],
+		[4000, "3486.00", "4597.05", "960"],
+		[9000, "7219.50", "10196.05", "2070"],
+		[15000, "11084.50", "16916.05", "3450"],
 	])("salary breakdown dashboard, RM%s: take-home %s, employer cost %s, into EPF %s", (salary, takeHome, cost, intoEpf) => {
 		const r = b(salary);
 		expect([r.takeHome, r.employerCost, r.intoEpf]).toEqual(
@@ -167,27 +168,27 @@ describe("Breakdown: findings for a salary negotiation (v1-baseline.md §7)", ()
 		expect(falls).toBe(1415);
 	});
 
-	it("RM4,000 -> RM4,001 loses RM36.79 (the rebate ends) and recovers at RM4,045", () => {
-		expect(takeHome(4000) - takeHome(4001)).toBe(rm(36.79));
+	it("RM4,000 -> RM4,001 loses RM36.80 (the rebate ends) and recovers at RM4,045", () => {
+		expect(takeHome(4000) - takeHome(4001)).toBe(rm("36.80"));
 		expect(takeHome(4044)).toBeLessThan(takeHome(4000));
 		expect(takeHome(4045)).toBeGreaterThanOrEqual(takeHome(4000));
 	});
 
-	it("RM5,000 -> RM5,001 loses RM11.46 and recovers at RM5,014; employer cost falls RM35.10", () => {
-		expect(takeHome(5000) - takeHome(5001)).toBe(rm(11.46));
+	it("RM5,000 -> RM5,001 loses RM11.50 and recovers at RM5,014; employer cost falls RM35.10", () => {
+		expect(takeHome(5000) - takeHome(5001)).toBe(rm("11.50"));
 		expect(takeHome(5013)).toBeLessThan(takeHome(5000));
 		expect(takeHome(5014)).toBeGreaterThanOrEqual(takeHome(5000));
 		expect(b(5000).employerCost - b(5001).employerCost).toBe(rm(35.1));
 	});
 
 	it.each([
-		["married-spouse-working", 1, 4166, "32.37", 4209],
-		["married-spouse-working", 2, 4333, "32.38", 4373],
-		["married-spouse-working", 3, 4500, "36.89", 4545],
-		["married-spouse-not-working", 0, 4333, "49.04", 4393],
-		["married-spouse-not-working", 1, 4500, "53.56", 4565],
-		["married-spouse-not-working", 2, 4666, "49.02", 4729],
-		["married-spouse-not-working", 3, 4833, "49.04", 4893],
+		["married-spouse-working", 1, 4166, "32.40", 4209],
+		["married-spouse-working", 2, 4333, "32.40", 4373],
+		["married-spouse-working", 3, 4500, "36.90", 4545],
+		["married-spouse-not-working", 0, 4333, "49.05", 4393],
+		["married-spouse-not-working", 1, 4500, "53.60", 4565],
+		["married-spouse-not-working", 2, 4666, "49.05", 4729],
+		["married-spouse-not-working", 3, 4833, "49.05", 4893],
 	] as [
 		MaritalStatus,
 		number,

@@ -107,8 +107,13 @@ export interface Waterfall {
 export interface Measures {
 	/** Null with no commitments a month: there's nothing to count months of. */
 	months: MonthsCovered | null;
-	/** Null unless something is owed (#281, 2). */
+	/**
+	 * Null unless something is owed (#281, 2), and null while a loan has no amount owed (#438): no
+	 * balance is worked out from a loan's details (#276, 5), so the debt would read smaller than it is.
+	 */
 	ratios: Ratios | null;
+	/** Loans on Commitments with no amount owed: while any, the ratios aren't shown (#438). */
+	uncounted: number;
 	/** Null with no take-home: no salary saved, nor one in a link showing (#281, 11). */
 	waterfall: Waterfall | null;
 }
@@ -159,7 +164,7 @@ export function measures(
 				}
 			: null;
 	let ratios: Ratios | null = null;
-	if (result.owe > 0) {
+	if (result.owe > 0 && result.uncounted === 0) {
 		const sumOf = (kinds: readonly Kind[]) =>
 			items
 				.filter((item) => kinds.includes(item.kind))
@@ -185,5 +190,5 @@ export function measures(
 					savingShare: basisPoints(saving, takeHome),
 					left: takeHome - commitments - saving,
 				};
-	return { months, ratios, waterfall };
+	return { months, ratios, uncounted: result.uncounted, waterfall };
 }

@@ -689,7 +689,8 @@ function walkWords(f: WalkthroughFigures) {
 				"Without Form TP1, the PCB taken each month counted only relief for yourself and for EPF. The donation, life insurance, SOCSO and EIS, and zakat weren't counted, so more was taken than the year's tax. The difference is a refund, paid after the return is filed. If PCB had been less than the year's tax, the difference would be a balance, paid on filing.",
 			sums: [
 				{
-					label: `PCB on salary, 12 × ${rm(f.pcbMonth)}`,
+					// Draft (CR443-4): the 12 deductions, about the month each.
+					label: `PCB on salary, 12 months of about ${rm(f.pcbMonth)}`,
 					value: rm(f.pcbOnSalary),
 				},
 				{ label: "PCB on the bonus", value: rm(f.pcbOnBonus) },
@@ -720,7 +721,8 @@ function walkWords(f: WalkthroughFigures) {
 			toActual: "Switch to actual size.",
 			toZoomed: "Switch to zoomed in size.",
 		},
-		note: `Example figures under ${f.year} rules. PCB on the bonus is shown as the extra tax for the year that the bonus brings, which is how LHDN's method works it out at this salary. Real payslips round PCB each month, so they can differ slightly.`,
+		/** Its last sentence is a draft (CR443-4). */
+		note: `Example figures under ${f.year} rules. PCB on the bonus is shown as the extra tax for the year that the bonus brings, which is how LHDN's method works it out at this salary. PCB on salary is the 12 deductions LHDN's method makes, each rounded up to 5 sen; a real payslip can still differ slightly.`,
 		/** The Tax relief line (#361), under the walkthrough. */
 		petawang:
 			"Petawang's Tax relief page starts from your salary only, without bonus, allowances or other income.",
