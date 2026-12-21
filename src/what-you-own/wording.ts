@@ -206,7 +206,8 @@ export const WORKING = {
 	heading: "How it's worked out",
 	values:
 		"Each value is the one you typed, at its own date. Petawang doesn't grow it to today or look up prices.",
-	owe: "What you owe comes from Commitments: the amount still owed on each loan and card.",
+	/** The second sentence is a draft (#446, PM446-1): BNPL's figure is worked out, not typed. */
+	owe: "What you owe comes from Commitments: the amount still owed on each loan and card. For buy now, pay later, it's the payments left times the amount per payment.",
 	epf: "EPF is split by account: Fleksibel is available now, Sejahtera is for set purposes, Persaraan is locked until 55.",
 	/** From 55 (#312's split). Draft (§22). */
 	epf55:

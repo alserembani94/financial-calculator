@@ -284,10 +284,33 @@ export function netWorthCases(W: NetWorthWords) {
 			expect(await axe(container)).toHaveNoViolations();
 		});
 
+		it("counts a BNPL plan's payments left × its amount, with no interest (#446)", async () => {
+			commitments([
+				// 3 × RM 150.00 left every two weeks: RM 450.00 owed.
+				{
+					kind: "bnpl",
+					amount: 15_000,
+					paymentsLeft: 3,
+					often: "fortnightly",
+				},
+			]);
+			await visit();
+			expect(read(owe())).toBe(
+				norm(`${W.oweHeading} RM 450.00 ${W.kinds.bnpl} RM 450.00 ${W.change}`),
+			);
+			expect(sen("owe")).toBe("45000");
+			// Counted: no "Add it on Commitments" that couldn't be done there.
+			expect(within(owe()).getAllByRole("link")).toHaveLength(1);
+			expect(
+				within(owe()).getByRole("link", { name: W.change }),
+			).toHaveAttribute("href", W.commitmentsPath);
+		});
+
 		it("says how many loans aren't counted, BNPL with them, and links to change them once every one is counted", async () => {
 			commitments([
 				{ kind: "personal", amount: 42_000 },
-				{ kind: "bnpl", amount: 10_000, paymentsLeft: 3 },
+				// Saved with no payments left (#446): nothing to multiply, so no amount owed.
+				{ kind: "bnpl", amount: 10_000 },
 			]);
 			await visit();
 			expect(read(owe())).toBe(
