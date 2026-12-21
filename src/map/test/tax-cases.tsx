@@ -671,6 +671,24 @@ export function mapTaxCases(W: MapTaxWords) {
 			);
 		});
 
+		it("a link's year kept after Save goes with Clear: details saved again from another tab show this year (#423)", async () => {
+			await visit(`${path}#gross=8000&age=35&year=2025`);
+			await act(async () =>
+				screen.getByRole("button", { name: W.save }).click(),
+			);
+			expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
+				W.refund(2025),
+			);
+			await clearSaved(userEvent.setup(), W.clear);
+			salary();
+			fromOtherTab(salaryStorageKey, localStorage.getItem(salaryStorageKey));
+			await waitFor(() =>
+				expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
+					W.refund(2026),
+				),
+			);
+		});
+
 		it("a link's year Tax relief doesn't offer: this year, as the page opens on (#423)", async () => {
 			salary();
 			await visit(`${path}#gross=8000&age=35&year=2027`);
