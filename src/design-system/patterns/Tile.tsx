@@ -40,7 +40,7 @@ const tile = tv({
 		title: "min-w-0 text-small font-semibold wrap-break-word",
 		line: "text-small text-content-secondary wrap-break-word",
 		lines:
-			"relative col-start-2 row-start-1 -me-(--padding-card) -mt-(--padding-card) hidden @tile-lg/tile:block",
+			"relative col-start-2 row-start-1 -me-(--padding-card) -mt-(--padding-card) hidden @tile-lg/tile:block print:hidden",
 		see: "mt-auto hidden text-small text-interactive-primary @tile-link/tile:block",
 		// Arranging: the title is a button that picks the tile up, not a link (CR419-13).
 		handle: [
@@ -50,9 +50,9 @@ const tile = tv({
 		],
 		// The ⋯ menu's place: above the title link's cover, at the top end (wide grids) or the
 		// bottom end (phones).
-		action: "absolute end-2 z-10 flex",
+		action: "absolute end-2 z-10 flex print:hidden",
 		// A pointer-only control in the bottom-end corner (a resize handle), above the cover.
-		corner: "absolute end-0 bottom-0 z-10 flex",
+		corner: "absolute end-0 bottom-0 z-10 flex print:hidden",
 	},
 	variants: {
 		picked: { true: {}, false: {} },
@@ -303,7 +303,7 @@ export function Tile({
 				data-arranging={arrange ? "" : undefined}
 				className={s.root({ class: className })}
 			>
-				<div className={s.header()}>
+				<div data-tile-header="" className={s.header()}>
 					{variant === "hero" ? (
 						<div
 							data-contour=""

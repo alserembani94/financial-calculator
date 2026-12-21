@@ -77,6 +77,55 @@ export const blockStorage = (page: Page) =>
 		});
 	});
 
+/**
+ * Your map's tiles (#419, #424): text that runs out of its own tile, a tile's card that scrolls
+ * sideways, a button (the ⋯ menu while arranging) out of its tile, and any sideways scroll of the
+ * page, measured on each text node's own boxes. Each as `tile: "its first 30 characters"`.
+ */
+export const outOfTiles = (page: Page) =>
+	page.evaluate(() => {
+		const out: string[] = [];
+		const root = document.documentElement;
+		if (root.scrollWidth > root.clientWidth)
+			out.push(
+				`page scrolls sideways by ${root.scrollWidth - root.clientWidth}px`,
+			);
+		for (const tile of document.querySelectorAll<HTMLElement>(
+			"li[data-tile]",
+		)) {
+			const box = tile.getBoundingClientRect();
+			const walker = document.createTreeWalker(tile, NodeFilter.SHOW_TEXT);
+			for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+				if (!n.textContent?.trim()) continue;
+				const range = document.createRange();
+				range.selectNodeContents(n);
+				for (const r of range.getClientRects())
+					if (
+						r.width > 0 &&
+						(r.left < box.left - 0.5 ||
+							r.right > box.right + 0.5 ||
+							r.bottom > box.bottom + 0.5)
+					)
+						out.push(`${tile.dataset.tile}: "${n.textContent.slice(0, 30)}"`);
+			}
+			const inner = tile.querySelector<HTMLElement>("[data-tile-variant]");
+			if (inner && inner.scrollWidth > inner.clientWidth)
+				out.push(
+					`${tile.dataset.tile} scrolls by ${inner.scrollWidth - inner.clientWidth}px`,
+				);
+			for (const control of tile.querySelectorAll<HTMLElement>("button")) {
+				const b = control.getBoundingClientRect();
+				if (
+					b.left < box.left - 0.5 ||
+					b.right > box.right + 0.5 ||
+					b.bottom > box.bottom + 0.5
+				)
+					out.push(`${tile.dataset.tile}: a button out of its tile`);
+			}
+		}
+		return out;
+	});
+
 /** What the stress run reads from /map. */
 export interface MapMeasure {
 	/** px the page scrolls sideways: scrollWidth - clientWidth. */

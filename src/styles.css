@@ -132,7 +132,8 @@
 	--app-shadow-overlay: 0 8px 24px color-mix(in srgb, var(--ink-900) 16%, transparent);
 }
 
-@media (prefers-color-scheme: dark) {
+/* Dark on screens only: printed on paper, every page is in the light mapping (#427). */
+@media screen and (prefers-color-scheme: dark) {
 	:root:not([data-theme="light"]) {
 		color-scheme: dark;
 		--app-content-primary: var(--ink-50);
@@ -170,40 +171,42 @@
 	}
 }
 
-:root[data-theme="dark"] {
-	color-scheme: dark;
-	--app-content-primary: var(--ink-50);
-	--app-content-secondary: var(--ink-200);
-	--app-content-tertiary: var(--ink-400);
-	--app-interactive-primary: var(--teal-300);
-	--app-interactive-primary-hover: var(--teal-200);
-	--app-interactive-primary-active: var(--teal-100);
-	--app-on-interactive: var(--ink-950);
-	--app-interactive-secondary: var(--ink-450);
-	--app-interactive-subtle: color-mix(in srgb, var(--teal-300) 12%, transparent);
-	--app-surface-screen: var(--ink-950);
-	--app-surface-elevated: var(--ink-850);
-	--app-surface-neutral: color-mix(in srgb, var(--white) 7%, transparent);
-	--app-surface-accent: var(--teal-950);
-	--app-line-neutral: color-mix(in srgb, var(--white) 18%, transparent);
-	--app-scrim: color-mix(in srgb, var(--black) 64%, transparent);
-	--app-negative: var(--red-300);
-	--app-negative-surface: var(--red-950);
-	--app-positive: var(--green-300);
-	--app-positive-surface: var(--green-950);
-	--app-warning-content: var(--yellow-200);
-	--app-warning-surface: var(--yellow-950);
-	--app-signal-concern: var(--amber-300);
-	--app-signal-concern-surface: var(--amber-950);
-	--app-signal-clear: var(--blue-200);
-	--app-signal-clear-surface: var(--blue-950);
-	--app-brand-contour: var(--ochre-300);
-	--app-chart-takehome: var(--teal-400);
-	--app-chart-epf: var(--indigo-500);
-	--app-chart-socso: var(--orange-450);
-	--app-chart-eis: var(--plum-400);
-	--app-chart-pcb: var(--yellow-500);
-	--app-shadow-overlay: none;
+@media screen {
+	:root[data-theme="dark"] {
+		color-scheme: dark;
+		--app-content-primary: var(--ink-50);
+		--app-content-secondary: var(--ink-200);
+		--app-content-tertiary: var(--ink-400);
+		--app-interactive-primary: var(--teal-300);
+		--app-interactive-primary-hover: var(--teal-200);
+		--app-interactive-primary-active: var(--teal-100);
+		--app-on-interactive: var(--ink-950);
+		--app-interactive-secondary: var(--ink-450);
+		--app-interactive-subtle: color-mix(in srgb, var(--teal-300) 12%, transparent);
+		--app-surface-screen: var(--ink-950);
+		--app-surface-elevated: var(--ink-850);
+		--app-surface-neutral: color-mix(in srgb, var(--white) 7%, transparent);
+		--app-surface-accent: var(--teal-950);
+		--app-line-neutral: color-mix(in srgb, var(--white) 18%, transparent);
+		--app-scrim: color-mix(in srgb, var(--black) 64%, transparent);
+		--app-negative: var(--red-300);
+		--app-negative-surface: var(--red-950);
+		--app-positive: var(--green-300);
+		--app-positive-surface: var(--green-950);
+		--app-warning-content: var(--yellow-200);
+		--app-warning-surface: var(--yellow-950);
+		--app-signal-concern: var(--amber-300);
+		--app-signal-concern-surface: var(--amber-950);
+		--app-signal-clear: var(--blue-200);
+		--app-signal-clear-surface: var(--blue-950);
+		--app-brand-contour: var(--ochre-300);
+		--app-chart-takehome: var(--teal-400);
+		--app-chart-epf: var(--indigo-500);
+		--app-chart-socso: var(--orange-450);
+		--app-chart-eis: var(--plum-400);
+		--app-chart-pcb: var(--yellow-500);
+		--app-shadow-overlay: none;
+	}
 }
 
 /*
@@ -763,4 +766,43 @@ h1[tabindex="-1"]:focus-visible {
 @utility figure-fit {
 	white-space: nowrap;
 	font-size: min(1em, calc(100cqi / (var(--figure-chars, 1) * 0.6)));
+}
+
+/* Print (#427, spec #415 "Prefilled links, llms.txt, calculator tool, print"): Your map's tiles in
+   the order they're seen on screen (BentoGrid draws the DOM in that order), one a cell in two
+   columns, or one column on a page narrower than 36rem (200% text on A4), so the order has no gaps;
+   none split across pages, and the pictures printed in their colours. The arrange controls (Arrange tiles, Hidden tiles, the
+   help lines, each tile's ⋯ and resize handle: print:hidden where they're drawn) and the hero's
+   contour lines (Tile) aren't printed, and a tile picked up prints as it reads. Outside any layer,
+   so it outranks the placement utilities. */
+@media print {
+	[data-bento] {
+		grid-template-columns: minmax(0, 1fr);
+		grid-auto-rows: auto;
+		/* The pictures' fills print: without them a bar or a month cell is only its outline. */
+		print-color-adjust: exact;
+	}
+	[data-bento] > li {
+		display: flex;
+		grid-column: auto;
+		grid-row: auto;
+		break-inside: avoid;
+	}
+	@container bento (min-width: 36rem) {
+		[data-bento] {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+	[data-bento] > [data-drop-spot] {
+		display: none;
+	}
+	[data-tile-header] {
+		grid-template-columns: minmax(0, 1fr);
+		padding-inline-end: 0;
+	}
+	[data-tile-variant][data-arranging] {
+		padding-bottom: var(--padding-card);
+		outline: none;
+		box-shadow: none;
+	}
 }

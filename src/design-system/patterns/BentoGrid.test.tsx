@@ -254,6 +254,70 @@ describe("BentoGrid while a tile is dragged (#425)", () => {
 	});
 });
 
+describe("BentoGrid printed (#427)", () => {
+	afterEach(() => vi.unstubAllGlobals());
+
+	it("isn't measured again while printing: the screen's count and order are what print", () => {
+		const observers: (() => void)[] = [];
+		vi.stubGlobal(
+			"ResizeObserver",
+			class {
+				constructor(private callback: () => void) {}
+				observe() {
+					observers.push(this.callback);
+				}
+				disconnect() {}
+				unobserve() {}
+			},
+		);
+		let printing = false;
+		const screenMedia = window.matchMedia.bind(window);
+		vi.stubGlobal("matchMedia", (query: string) =>
+			query === "print"
+				? {
+						media: query,
+						get matches() {
+							return printing;
+						},
+						addEventListener() {},
+						removeEventListener() {},
+					}
+				: screenMedia(query),
+		);
+		const counts: BentoColumns[] = [];
+		renderInApp(
+			<BentoGrid
+				aria-label="Overview"
+				items={FLOATS}
+				onColumns={(cols) => counts.push(cols)}
+			/>,
+		);
+		const list = screen.getByRole("list", { name: "Overview" });
+		const order = () =>
+			within(list)
+				.getAllByRole("listitem")
+				.map((li) => li.dataset.tile);
+		const resize = (tracks: string) => {
+			list.style.gridTemplateColumns = tracks;
+			act(() => {
+				for (const callback of observers) callback();
+			});
+		};
+		resize("100px 100px 100px");
+		expect(order()).toEqual(["a", "c", "b"]);
+		// The printed page's two columns (styles.css, "Print") aren't taken for the screen's.
+		printing = true;
+		resize("100px 100px");
+		expect(list).toHaveAttribute("data-columns", "3");
+		expect(order()).toEqual(["a", "c", "b"]);
+		// Back on screen, it's measured again.
+		printing = false;
+		resize("100px 100px");
+		expect(list).toHaveAttribute("data-columns", "2");
+		expect(counts).toEqual([3, 2]);
+	});
+});
+
 describe("the bento and tile steps (tokens)", () => {
 	// Pinned against spec #415 and the owner's decision on #411's columns (3 from an 840px screen, 4
 	// from 1160px): bento-3 and bento-4 are the grid's width on Your map's page at those screens
