@@ -1065,7 +1065,7 @@ describe("Commitments: DSR and NDI (#220)", () => {
 				"Outside the group BNM's analysis flags",
 				"How this is worked out",
 				"Take-home (RM 4,268.20) minus loans and credit a month (RM 1,154.83). It's Bank Negara Malaysia's measure, so other monthly payments such as rent aren't taken off. That's what \"Left after commitments\" does.",
-				"BNM also notes that RM 1,000 is well below what EPF's Belanjawanku (2023) guides a single person in a major city to spend: RM 1,840 to RM 2,440 a month.",
+				"BNM also notes that RM 1,000 is well below what EPF's Belanjawanku (2023) guides a single person in a major city to spend: RM 1,840 to RM 2,440 a month. Those amounts are for one person, not a household. Belanjawanku has figures for other households too.",
 				"Lenders set their own minimum NDI. That's their practice, not a benchmark.",
 				"Source: BNM, Financial Stability Review, first half 2024 (opens in a new tab) . Checked 10 December 2026.",
 			].join(" "),
