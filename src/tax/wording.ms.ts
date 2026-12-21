@@ -107,6 +107,9 @@ export const ZAKAT: Words<typeof en.ZAKAT> = {
 	amount: (zakat) => `Zakat, sebagai rebat: ${formatRinggit(zakat)}`,
 	amountUnanswered: (zakat) =>
 		`Zakat: ${formatRinggit(zakat)}, tidak dikira sehingga anda memilih cara ia dibayar`,
+	// Draf (#452).
+	working: (monthly, months) => `${formatRinggit(monthly)} sebulan × ${months}`,
+	workingYearly: (yearly) => `${formatRinggit(yearly)} setahun`,
 	once: "Zakat ditolak terus daripada cukai, sekali sahaja: daripada Gaji atau Komitmen, bukan kedua-\u2060duanya.",
 	payrollNote:
 		"Majikan anda memotongnya bersama PCB, jadi PCB anda sudah berkurang sebanyak itu, dan ia tidak menambah bayaran balik.",

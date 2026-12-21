@@ -371,6 +371,8 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	},
 	"tax.ZAKAT.amount": { year: [130_200] },
 	"tax.ZAKAT.amountUnanswered": { year: [130_200] },
+	"tax.ZAKAT.working": { year: [10_088, 12], ended: [5_000, 6] },
+	"tax.ZAKAT.workingYearly": { yearly: [100_000] },
 	"tax.WORKING.rebates": {
 		none: [{ personal: null, zakat: false }],
 		zakat: [{ personal: null, zakat: true }],

@@ -65,6 +65,7 @@ answersCases({
 		"Zakat comes off the tax itself, once: from Salary or from Commitments, not both.",
 	zakatAmountUnanswered: (zakat) =>
 		`Zakat: ${zakat}, not counted until you choose how it's paid`,
+	zakatWorking: (monthly, months) => `${monthly} a month × ${months}`,
 	zakatPayrollNote:
 		"Your employer takes it with PCB, so your PCB is already lower by it, and it doesn't add to a refund.",
 	zakatSelfNote:

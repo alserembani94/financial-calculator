@@ -652,6 +652,7 @@ const ANSWERS = {
 		zakat: "How is your zakat paid?",
 		payroll: "My employer takes it off my PCB (through payroll or Form TP1)",
 		self: "I pay it myself",
+		zakatWorking: "RM 108.50 a month × 12",
 		working: "How this is worked out",
 	},
 	"/ms/tax-relief": {
@@ -668,6 +669,7 @@ const ANSWERS = {
 		payroll:
 			"Majikan menolaknya daripada PCB saya (melalui potongan gaji atau Borang TP1)",
 		self: "Saya bayar sendiri",
+		zakatWorking: "RM 108.50 sebulan × 12",
 		working: "Cara ia dikira",
 	},
 } satisfies Record<Path, unknown>;
@@ -800,6 +802,12 @@ for (const path of PATHS)
 			"data-sen",
 			"3850",
 		);
+		// The year's zakat shows its working (#452): Salary's RM108.50 a month × 12.
+		expect(
+			(
+				await page.locator('[data-note="zakat-working"]').innerText()
+			).replaceAll("\u00a0", " "),
+		).toBe(A.zakatWorking);
 		await choose(page, A.zakat, A.payroll);
 		await expect(page.locator('[data-figure="pcb-year"]')).toHaveAttribute(
 			"data-sen",

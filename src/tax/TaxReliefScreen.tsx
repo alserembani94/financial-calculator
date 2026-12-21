@@ -50,6 +50,7 @@ import {
 	type TaxYear,
 	workOut,
 	zakatFor,
+	zakatWorking,
 } from "./calculate";
 import { FromCommitments } from "./FromCommitments";
 import { FromWhatYouOwn } from "./FromWhatYouOwn";
@@ -787,6 +788,8 @@ function ZakatChoice({
 	const headingId = useId();
 	const zakat = figures.zakat;
 	if (!zakat) return null;
+	// The month's figure × the months (#452): why it can be a few sen from Salary's yearly zakat.
+	const working = zakatWorking(zakat);
 	// The same figure however it's paid (QA329-2), and said not to count while unanswered (PM329-2).
 	return (
 		<Card>
@@ -803,6 +806,16 @@ function ZakatChoice({
 					? ZAKAT.amountUnanswered(zakat.year)
 					: ZAKAT.amount(zakat.year)}
 			</p>
+			{working ? (
+				<p
+					className="text-small text-content-secondary"
+					data-note="zakat-working"
+				>
+					{"yearly" in working
+						? ZAKAT.workingYearly(working.yearly)
+						: ZAKAT.working(working.monthly, working.months)}
+				</p>
+			) : null}
 			<RadioGroup
 				name="zakat-paid"
 				aria-labelledby={headingId}
