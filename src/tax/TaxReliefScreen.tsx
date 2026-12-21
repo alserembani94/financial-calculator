@@ -760,7 +760,9 @@ function ZakatChoice({
 					className="text-small text-content-secondary"
 					data-note="zakat-working"
 				>
-					{ZAKAT.working(working.monthly, working.months)}
+					{"yearly" in working
+						? ZAKAT.workingYearly(working.yearly)
+						: ZAKAT.working(working.monthly, working.months)}
 				</p>
 			) : null}
 			<RadioGroup

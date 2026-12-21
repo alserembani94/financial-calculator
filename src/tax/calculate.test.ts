@@ -797,6 +797,24 @@ describe("zakat, a rebate counted once (#329, #297.3)", () => {
 		expect(of(Array(12).fill(0))).toBeNull();
 	});
 
+	it("a yearly line paid all year counts its yearly amount, shown as a year with no × 12 (Atif, 2026-12-21)", () => {
+		const yearly = zakatFor(2026, null, [
+			{
+				id: 1,
+				kind: "otherPayment",
+				purpose: "zakat",
+				amount: 100_000,
+				often: "yearly",
+				name: "Zakat",
+				enteredIn: "2026-01",
+			},
+		]);
+		expect(yearly?.year).toBe(100_000);
+		expect(yearly?.monthly).toBe(8_333);
+		expect(yearly?.byMonth.at(-1)).toBe(8_337);
+		expect(yearly && zakatWorking(yearly)).toEqual({ yearly: 100_000 });
+	});
+
 	it("not answered: it counts nothing, so the refund isn't overstated", () => {
 		const year = workOut(withZakat, [], {
 			zakat: zakatFor(2026, withZakat.zakat, []),
@@ -877,17 +895,17 @@ describe("zakat, a rebate counted once (#329, #297.3)", () => {
 		expect(self.refund).toBe(self.pcbYear);
 	});
 
-	it("one figure for the year however it's paid: a yearly RM1,000 line is RM83.33 a month, RM999.96 both ways (QA329-2)", () => {
+	it("one figure for the year however it's paid: a yearly RM1,000 line is RM1,000 both ways, RM83.33 a month and the rest in December (QA329-2; Atif, 2026-12-21)", () => {
 		const zakat = zakatFor(2026, null, [line(100_000, "zakat", "yearly")]);
-		expect(zakat?.year).toBe(99_996);
+		expect(zakat?.year).toBe(100_000);
 		const payroll = workOut(withZakat, [], { zakat, zakatPaid: "payroll" });
 		const self = workOut(withZakat, [], { zakat, zakatPaid: "self" });
-		expect(payroll.zakatRebate).toBe(99_996);
-		expect(self.zakatRebate).toBe(99_996);
-		expect(payroll.zakatInPcb).toBe(99_996);
+		expect(payroll.zakatRebate).toBe(100_000);
+		expect(self.zakatRebate).toBe(100_000);
+		expect(payroll.zakatInPcb).toBe(100_000);
 		expect(payroll.taxAfter).toBe(self.taxAfter);
-		// Payroll takes RM83.33 a month off PCB: (RM207.50 − RM83.33) × 12.
-		expect(payroll.pcbYear).toBe((20_750 - 8_333) * 12);
+		// Payroll takes RM83.33 a month off PCB, and RM83.37 in December.
+		expect(payroll.pcbYear).toBe((20_750 - 8_333) * 11 + (20_750 - 8_337));
 	});
 
 	it("zakat declared on Form TP1 is the employer's answer: PCB already takes it, so it isn't refunded (CR329-1)", () => {
