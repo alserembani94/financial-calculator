@@ -50,6 +50,11 @@ const viaWorker = async (input: RequestInfo | URL, init?: RequestInit) => {
 /** Fails the test on any console output: the tool logs nothing (ADR-0010). */
 const printed: unknown[][] = [];
 beforeEach(() => {
+	// With no year asked, the tool reads the calendar and warns once it has passed the latest rules.
+	// Fixed inside those rules' year, so the tests give the same result on any day. Only Date is
+	// faked: the MCP client needs real timers.
+	vi.useFakeTimers({ toFake: ["Date"] });
+	vi.setSystemTime(new Date(`${LATEST_YEAR}-06-01T00:00:00+08:00`));
 	sent = [];
 	printed.length = 0;
 	for (const method of [
@@ -65,6 +70,7 @@ beforeEach(() => {
 		});
 });
 afterEach(() => {
+	vi.useRealTimers();
 	vi.restoreAllMocks();
 	expect(printed).toEqual([]);
 });
@@ -582,8 +588,6 @@ const SINGLE: Details = {
 	status: "single",
 	children: 0,
 };
-/** The calendar year in Malaysia (UTC+8, no daylight saving), as the tool reads it. */
-const thisYear = () => new Date(Date.now() + 8 * 3_600_000).getUTCFullYear();
 
 type Zakat = NonNullable<ReturnType<typeof breakdown>["zakat"]>;
 const m = (sen: number) => ({ sen, text: formatRinggit(sen) });
@@ -644,7 +648,9 @@ describe("the full breakdown (#239)", () => {
 			expect(out.socso.basis).toBe(salaryEn.socsoBasis(b, DEFAULT_OPTIONS));
 			expect(out.eis.basis).toBe(salaryEn.eisBasis(b, LATEST_YEAR));
 			expect(out.pcb.basis).toBe(salaryEn.pcbBasis(b, LATEST_YEAR));
-			expect(out.notes).toEqual(salaryEn.notes(b, DEFAULT_OPTIONS, thisYear()));
+			expect(out.notes).toEqual(
+				salaryEn.notes(b, DEFAULT_OPTIONS, LATEST_YEAR),
+			);
 		}
 		const usual = await call(BASIC);
 		expect(usual.epf.reasons).toEqual([]);
@@ -727,7 +733,7 @@ describe("the full breakdown (#239)", () => {
 		const published = await call({ ...BASIC, year: LATEST_YEAR });
 		expect(
 			published.notes.filter((note) => /year|calendar/.test(note.id)),
-		).toEqual(thisYear() > LATEST_YEAR ? [expect.anything()] : []);
+		).toEqual([]);
 		// Every year the tool can use is law: only YEARS, which the law-only bundle check guards.
 		expect(YEARS).toContain(published.rulesYear);
 	});
@@ -1095,7 +1101,7 @@ describe("the full breakdown in Malay (#239)", () => {
 		expect(out.socso.basis).toBe(salaryMs.socsoBasis(b, options));
 		expect(out.eis.basis).toBe(salaryMs.eisBasis(b, LATEST_YEAR));
 		expect(out.pcb.basis).toBe(salaryMs.pcbBasis(b, LATEST_YEAR));
-		expect(out.notes).toEqual(salaryMs.notes(b, options, thisYear()));
+		expect(out.notes).toEqual(salaryMs.notes(b, options, LATEST_YEAR));
 		expect(out.zakat?.heading).toBe("Zakat, untuk makluman");
 		expect(out.zakat?.explanation).toBe(salaryMs.BREAKDOWN.zakat.explanation);
 		expect(out.sources.map((source) => source.publisher)).toEqual(
