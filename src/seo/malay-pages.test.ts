@@ -90,29 +90,31 @@ describe("the Malay twins (#113)", () => {
 		}
 	});
 
-	it.each(
-		each,
-	)("%s keeps to the English limits, which are not raised", (_, entry) => {
-		expect(entry.title.length).toBeLessThanOrEqual(60);
-		expect(entry.description.length).toBeLessThanOrEqual(155);
-		expect(entry.og.name?.length ?? 0).toBeLessThanOrEqual(24);
-		expect(entry.og.line?.length ?? 0).toBeLessThanOrEqual(60);
-		expect(entry.title).toMatch(/ · Petawang$/);
-		expect(entry.title).not.toMatch(/\b20\d\d\b/);
-	});
+	it.each(each)(
+		"%s keeps to the English limits, which are not raised",
+		(_, entry) => {
+			expect(entry.title.length).toBeLessThanOrEqual(60);
+			expect(entry.description.length).toBeLessThanOrEqual(155);
+			expect(entry.og.name?.length ?? 0).toBeLessThanOrEqual(24);
+			expect(entry.og.line?.length ?? 0).toBeLessThanOrEqual(60);
+			expect(entry.title).toMatch(/ · Petawang$/);
+			expect(entry.title).not.toMatch(/\b20\d\d\b/);
+		},
+	);
 
-	it.each(
-		each,
-	)("%s keeps to the brand's Malay wording rules, and English's", (_, entry) => {
-		for (const text of strings({ ...entry, card: cardFor(entry) })) {
-			expect(avoidedMalayWords(text, AVOIDED), text).toEqual([]);
-			expect(avoidedWords(text), text).toEqual([]);
-			expect(unlawfulYear(text), text).toBe(false);
-			// A plain hyphen in search and card text: the fonts and search snippets lack U+2011, and
-			// U+2060 is for the page's own text only.
-			expect(text, text).not.toMatch(/[‑⁠]/);
-		}
-	});
+	it.each(each)(
+		"%s keeps to the brand's Malay wording rules, and English's",
+		(_, entry) => {
+			for (const text of strings({ ...entry, card: cardFor(entry) })) {
+				expect(avoidedMalayWords(text, AVOIDED), text).toEqual([]);
+				expect(avoidedWords(text), text).toEqual([]);
+				expect(unlawfulYear(text), text).toBe(false);
+				// A plain hyphen in search and card text: the fonts and search snippets lack U+2011, and
+				// U+2060 is for the page's own text only.
+				expect(text, text).not.toMatch(/[‑⁠]/);
+			}
+		},
+	);
 
 	it.each(each)("%s is in Malay, not the English page's text", (_, entry) => {
 		const english = PAGES.find((p) => `ms-${p.id}` === entry.id) as PageEntry;
@@ -173,25 +175,28 @@ describe("the Malay JSON-LD (#113)", () => {
 		);
 	});
 
-	it.each(
-		withGraph.map((t) => [t.id, t] as const),
-	)("%s says ms-MY on every node that names a language but the site's, which names both, and its page is the Malay address", (_, entry) => {
-		const nodes = graph(entry);
-		for (const node of nodes.filter((n) => "inLanguage" in n))
-			expect(node.inLanguage, String(node["@type"])).toEqual(
-				node["@type"] === "WebSite" ? ["en-MY", "ms-MY"] : "ms-MY",
+	it.each(withGraph.map((t) => [t.id, t] as const))(
+		"%s says ms-MY on every node that names a language but the site's, which names both, and its page is the Malay address",
+		(_, entry) => {
+			const nodes = graph(entry);
+			for (const node of nodes.filter((n) => "inLanguage" in n))
+				expect(node.inLanguage, String(node["@type"])).toEqual(
+					node["@type"] === "WebSite" ? ["en-MY", "ms-MY"] : "ms-MY",
+				);
+			const own = nodes.find((n) =>
+				["WebApplication", "Article", "AboutPage"].includes(
+					n["@type"] as string,
+				),
+			) as JsonLd;
+			expect(own.url).toBe(`${ORIGIN}${entry.path}`);
+			expect(own["@id"]).toMatch(new RegExp(`^${ORIGIN}${entry.path}#`));
+			expect(own.description ?? entry.description).toBe(entry.description);
+			const english = PAGES.find((p) => `ms-${p.id}` === entry.id) as PageEntry;
+			expect(JSON.stringify(own)).not.toBe(
+				JSON.stringify(graph(english).find((n) => n["@type"] === own["@type"])),
 			);
-		const own = nodes.find((n) =>
-			["WebApplication", "Article", "AboutPage"].includes(n["@type"] as string),
-		) as JsonLd;
-		expect(own.url).toBe(`${ORIGIN}${entry.path}`);
-		expect(own["@id"]).toMatch(new RegExp(`^${ORIGIN}${entry.path}#`));
-		expect(own.description ?? entry.description).toBe(entry.description);
-		const english = PAGES.find((p) => `ms-${p.id}` === entry.id) as PageEntry;
-		expect(JSON.stringify(own)).not.toBe(
-			JSON.stringify(graph(english).find((n) => n["@type"] === own["@type"])),
-		);
-	});
+		},
+	);
 
 	it("cites each Malay Article's source by its Malay title and publisher, as the page shows them (PM113-2)", () => {
 		for (const scheme of SCHEMES) {

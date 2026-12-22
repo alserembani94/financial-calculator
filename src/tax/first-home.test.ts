@@ -175,12 +175,15 @@ describe("why there's no estimate (#437)", () => {
 		[2_400_001, 12],
 		[40_000_000, 300],
 		[1, 1],
-	])("owed %j over %j months: short exactly when there's no rate (CR437-4)", (owed, monthsLeft) => {
-		const line = { ...LINE, owed, monthsLeft };
-		expect(figuresShort(line) !== null).toBe(
-			monthlyRate(owed, LINE.amount, monthsLeft) === null,
-		);
-	});
+	])(
+		"owed %j over %j months: short exactly when there's no rate (CR437-4)",
+		(owed, monthsLeft) => {
+			const line = { ...LINE, owed, monthsLeft };
+			expect(figuresShort(line) !== null).toBe(
+				monthlyRate(owed, LINE.amount, monthsLeft) === null,
+			);
+		},
+	);
 
 	it("counts a month as Commitments does: a yearly payment's twelfth", () => {
 		expect(

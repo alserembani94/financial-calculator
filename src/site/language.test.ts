@@ -36,21 +36,20 @@ describe("formatDate", () => {
 	});
 
 	// Node reads TZ again when it changes, so each zone is the device's for the call.
-	it.each([
-		"Pacific/Pago_Pago",
-		"Pacific/Kiritimati",
-		"Asia/Kuala_Lumpur",
-	])("keeps the calendar day on a device in %s", (zone) => {
-		const before = process.env.TZ;
-		process.env.TZ = zone;
-		try {
-			expect(formatDate("2026-01-01", "en")).toBe("1 January 2026");
-			expect(formatDate("2026-12-31", "en")).toBe("31 December 2026");
-		} finally {
-			if (before === undefined) delete process.env.TZ;
-			else process.env.TZ = before;
-		}
-	});
+	it.each(["Pacific/Pago_Pago", "Pacific/Kiritimati", "Asia/Kuala_Lumpur"])(
+		"keeps the calendar day on a device in %s",
+		(zone) => {
+			const before = process.env.TZ;
+			process.env.TZ = zone;
+			try {
+				expect(formatDate("2026-01-01", "en")).toBe("1 January 2026");
+				expect(formatDate("2026-12-31", "en")).toBe("31 December 2026");
+			} finally {
+				if (before === undefined) delete process.env.TZ;
+				else process.env.TZ = before;
+			}
+		},
+	);
 
 	it("uses the page codes the setup decided (#81)", () => {
 		expect(LOCALE).toEqual({ en: "en-MY", ms: "ms-MY" });

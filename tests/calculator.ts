@@ -101,5 +101,5 @@ export const calculator = {
 	breakdown,
 };
 
-export type { MaritalStatus, Year };
 export { rm } from "../src/breakdown/money";
+export type { MaritalStatus, Year };

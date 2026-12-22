@@ -77,80 +77,82 @@ describe("the walkthrough's figures (#371)", () => {
 		expect(f.refund - f.balance).toBe(f.pcbForYear - f.taxForYear);
 	});
 
-	it.each(
-		YEARS,
-	)("cut any chargeable income into the year file's bands as the rows give them, in %i", (year) => {
-		const raw = RAW[year];
-		for (let ringgit = 0; ringgit <= 2_100_000; ringgit += 1_237) {
-			const P = ringgit * 100;
-			const slices = slicesOf(year, P);
-			// Worked out here from the year file alone: each band's part of P at its own rate.
-			const expected = raw
-				.map((b, i) => {
-					const top = Math.min(
-						P,
-						(raw[i + 1]?.fromExclusive ?? Infinity) * 100,
-					);
-					const width = Math.max(0, top - b.fromExclusive * 100);
-					return { width, tax: Math.round(width * b.rate) };
-				})
-				.filter((s) => s.width > 0);
-			expect(
-				slices.map((s) => [s.width, s.tax]),
-				`RM${ringgit}`,
-			).toEqual(expected.map((s) => [s.width, s.tax]));
-			expect(
-				slices.every((s, k) => k === 0 || s.from > slices[k - 1].from),
-			).toBe(true);
-		}
-	});
+	it.each(YEARS)(
+		"cut any chargeable income into the year file's bands as the rows give them, in %i",
+		(year) => {
+			const raw = RAW[year];
+			for (let ringgit = 0; ringgit <= 2_100_000; ringgit += 1_237) {
+				const P = ringgit * 100;
+				const slices = slicesOf(year, P);
+				// Worked out here from the year file alone: each band's part of P at its own rate.
+				const expected = raw
+					.map((b, i) => {
+						const top = Math.min(
+							P,
+							(raw[i + 1]?.fromExclusive ?? Infinity) * 100,
+						);
+						const width = Math.max(0, top - b.fromExclusive * 100);
+						return { width, tax: Math.round(width * b.rate) };
+					})
+					.filter((s) => s.width > 0);
+				expect(
+					slices.map((s) => [s.width, s.tax]),
+					`RM${ringgit}`,
+				).toEqual(expected.map((s) => [s.width, s.tax]));
+				expect(
+					slices.every((s, k) => k === 0 || s.from > slices[k - 1].from),
+				).toBe(true);
+			}
+		},
+	);
 
-	it.each(
-		YEARS,
-	)("with no bonus, give the tax Tax relief's workOut() gives, in %i", (year) => {
-		const example = { ...TAX_WALKTHROUGH_EXAMPLE, bonus: 0 };
-		const f = walkthroughFigures(year, example);
-		const salary = fromSalary(
-			{
-				salary: example.salary,
-				age: example.age,
-				status: "single",
-				children: 0,
-			},
-			{ skbbk: false },
-			year,
-		);
-		const zakat = {
-			from: "commitments" as const,
-			monthly: example.zakat / 12,
-			byMonth: Array.from({ length: 12 }, () => example.zakat / 12),
-			year: example.zakat,
-		};
-		const worked = workOut(
-			salary,
-			[
+	it.each(YEARS)(
+		"with no bonus, give the tax Tax relief's workOut() gives, in %i",
+		(year) => {
+			const example = { ...TAX_WALKTHROUGH_EXAMPLE, bonus: 0 };
+			const f = walkthroughFigures(year, example);
+			const salary = fromSalary(
 				{
-					id: 1,
-					relief: "lifeInsurance",
-					amount: example.lifeInsurance,
-					name: "",
+					salary: example.salary,
+					age: example.age,
+					status: "single",
+					children: 0,
 				},
-				{
-					id: 2,
-					relief: "donations",
-					amount: example.donation,
-					name: "",
-					donation: "approvedBody",
-				},
-			],
-			{ zakat, zakatPaid: "self" },
-		);
-		expect(f.chargeable).toBe(worked.working.chargeable);
-		expect(f.taxAtRates).toBe(worked.working.taxAtRates);
-		expect(f.taxForYear).toBe(worked.taxAfter);
-		expect(f.pcbForYear).toBe(worked.pcbYear);
-		expect(f.refund).toBe(worked.refund);
-	});
+				{ skbbk: false },
+				year,
+			);
+			const zakat = {
+				from: "commitments" as const,
+				monthly: example.zakat / 12,
+				byMonth: Array.from({ length: 12 }, () => example.zakat / 12),
+				year: example.zakat,
+			};
+			const worked = workOut(
+				salary,
+				[
+					{
+						id: 1,
+						relief: "lifeInsurance",
+						amount: example.lifeInsurance,
+						name: "",
+					},
+					{
+						id: 2,
+						relief: "donations",
+						amount: example.donation,
+						name: "",
+						donation: "approvedBody",
+					},
+				],
+				{ zakat, zakatPaid: "self" },
+			);
+			expect(f.chargeable).toBe(worked.working.chargeable);
+			expect(f.taxAtRates).toBe(worked.working.taxAtRates);
+			expect(f.taxForYear).toBe(worked.taxAfter);
+			expect(f.pcbForYear).toBe(worked.pcbYear);
+			expect(f.refund).toBe(worked.refund);
+		},
+	);
 
 	it("put PCB on the RM6,000 bonus at RM660, as LHDN's method gives (#359)", () => {
 		expect(walkthroughFigures(2026).pcbOnBonus).toBe(66_000);

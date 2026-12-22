@@ -1,5 +1,5 @@
 {
-	"$schema": "https://biomejs.dev/schemas/2.2.4/schema.json",
+	"$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
 	"vcs": {
 		"enabled": false,
 		"clientKind": "git",
@@ -45,9 +45,28 @@
 	"linter": {
 		"enabled": true,
 		"rules": {
-			"recommended": true
+			"preset": "recommended"
 		}
 	},
+	"overrides": [
+		{
+			"includes": ["**/src/**/*.test.*", "**/src/**/test/**", "**/tests/**"],
+			"linter": {
+				"rules": {
+					"correctness": {
+						"noComponentHookFactories": "off",
+						"noPlaywrightMissingAwait": "off"
+					}
+				}
+			}
+		},
+		{
+			"includes": ["**/e2e/**/*.ts"],
+			"linter": {
+				"rules": { "performance": { "useDomNodeTextContent": "off" } }
+			}
+		}
+	],
 	"javascript": {
 		"formatter": {
 			"quoteStyle": "double"

@@ -501,24 +501,27 @@ export function mapNetWorthCases(W: MapNetWorthWords) {
 		it.each([
 			["saved details", ""],
 			["a link's details only, unsaved", "#gross=8000&age=40"],
-		])("the DSR and NDI cards follow Commitments changed in another tab, with %s showing", async (_, hash) => {
-			salary();
-			own(ITEMS);
-			commitments([{ kind: "car", amount: 115_483 }]);
-			// What a fresh visit shows with the house loan and the card, the other tab's list.
-			commitments(LINES);
-			const fresh = await visit(`${path}${hash}`);
-			const expected = { dsr: dsr(), ndi: ndi() };
-			fresh.unmount();
-			commitments([{ kind: "car", amount: 115_483 }]);
-			await visit(`${path}${hash}`);
-			expect(dsr()).not.toBe(expected.dsr);
-			await fromOtherTab(commitmentsStorageKey, owing(LINES));
-			expect({ dsr: dsr(), ndi: ndi() }).toEqual(expected);
-			expect(figure("net-worth")?.getAttribute("data-sen")).toBe("19630051");
-			if (hash)
-				expect(screen.getByRole("button", { name: W.discard })).toBeVisible();
-		});
+		])(
+			"the DSR and NDI cards follow Commitments changed in another tab, with %s showing",
+			async (_, hash) => {
+				salary();
+				own(ITEMS);
+				commitments([{ kind: "car", amount: 115_483 }]);
+				// What a fresh visit shows with the house loan and the card, the other tab's list.
+				commitments(LINES);
+				const fresh = await visit(`${path}${hash}`);
+				const expected = { dsr: dsr(), ndi: ndi() };
+				fresh.unmount();
+				commitments([{ kind: "car", amount: 115_483 }]);
+				await visit(`${path}${hash}`);
+				expect(dsr()).not.toBe(expected.dsr);
+				await fromOtherTab(commitmentsStorageKey, owing(LINES));
+				expect({ dsr: dsr(), ndi: ndi() }).toEqual(expected);
+				expect(figure("net-worth")?.getAttribute("data-sen")).toBe("19630051");
+				if (hash)
+					expect(screen.getByRole("button", { name: W.discard })).toBeVisible();
+			},
+		);
 
 		it("while a link's details show, follows Your map's figure saved to Salary's record by another tab (an older build), as What you own does", async () => {
 			salary();

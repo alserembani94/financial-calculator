@@ -93,17 +93,20 @@ describe("the copy (#224, copy §14 and §7.1)", () => {
 	it.each([
 		["en", en, siteEn],
 		["ms", ms, siteMs],
-	] as const)("names the page alike everywhere, in %s (CR224-5)", (lang, words, site) => {
-		// The h1, the header's and drawer's link, the Article's headline and the share card.
-		expect(
-			new Set([
-				words.CCRIS.title,
-				site.NAV.ccris,
-				guideHeadline("ccris", lang),
-				ogTitle("ccris", lang),
-			]),
-		).toEqual(new Set([words.CCRIS.title]));
-	});
+	] as const)(
+		"names the page alike everywhere, in %s (CR224-5)",
+		(lang, words, site) => {
+			// The h1, the header's and drawer's link, the Article's headline and the share card.
+			expect(
+				new Set([
+					words.CCRIS.title,
+					site.NAV.ccris,
+					guideHeadline("ccris", lang),
+					ogTitle("ccris", lang),
+				]),
+			).toEqual(new Set([words.CCRIS.title]));
+		},
+	);
 
 	it("gives the page's description as the copy's, in both languages", () => {
 		const description = row("Description (meta)");

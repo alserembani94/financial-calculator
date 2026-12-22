@@ -418,37 +418,42 @@ describe("Commitments: what's left after them (#219)", () => {
 		["no salary saved", undefined],
 		["saved details without a salary", { salary: null }],
 		["saved details without an age", { age: null }],
-	])("with %s, says to add the salary, linking to Salary's details form", async (_, record) => {
-		if (record) savedSalary(record);
-		savedLines(EXAMPLE);
-		const { router, container } = await visit();
-		expect(screen.queryByRole("region", { name: HERO })).toBeNull();
-		const card = screen.getByRole("region", {
-			name: "Add your salary to compare",
-		});
-		expect(
-			within(card).getByRole("heading", {
-				level: 2,
+	])(
+		"with %s, says to add the salary, linking to Salary's details form",
+		async (_, record) => {
+			if (record) savedSalary(record);
+			savedLines(EXAMPLE);
+			const { router, container } = await visit();
+			expect(screen.queryByRole("region", { name: HERO })).toBeNull();
+			const card = screen.getByRole("region", {
 				name: "Add your salary to compare",
-			}),
-		).toBeInTheDocument();
-		expect(
-			within(card).getByText(
-				"Your commitments are listed with their totals. Add your salary to see what's left after them.",
-			),
-		).toBeInTheDocument();
-		// The lists and their totals still work.
-		expect(total(LOANS)).toBe("RM 1,154.83");
-		expect(total(PAYMENTS)).toBe("RM 1,000.00");
-		expect(screen.queryByText(/rules, from your saved salary/)).toBeNull();
-		const link = within(card).getByRole("link", { name: "Add your salary" });
-		expect(link).toHaveAttribute("href", "/salary#edit");
-		expect(await axe(container)).toHaveNoViolations();
-		await userEvent.setup().click(link);
-		await waitFor(() => expect(router.state.location.pathname).toBe("/salary"));
-		// Salary opens its details form there, and takes `#edit` out of the address once read.
-		await screen.findByRole("heading", { level: 1, name: /salary/i });
-	});
+			});
+			expect(
+				within(card).getByRole("heading", {
+					level: 2,
+					name: "Add your salary to compare",
+				}),
+			).toBeInTheDocument();
+			expect(
+				within(card).getByText(
+					"Your commitments are listed with their totals. Add your salary to see what's left after them.",
+				),
+			).toBeInTheDocument();
+			// The lists and their totals still work.
+			expect(total(LOANS)).toBe("RM 1,154.83");
+			expect(total(PAYMENTS)).toBe("RM 1,000.00");
+			expect(screen.queryByText(/rules, from your saved salary/)).toBeNull();
+			const link = within(card).getByRole("link", { name: "Add your salary" });
+			expect(link).toHaveAttribute("href", "/salary#edit");
+			expect(await axe(container)).toHaveNoViolations();
+			await userEvent.setup().click(link);
+			await waitFor(() =>
+				expect(router.state.location.pathname).toBe("/salary"),
+			);
+			// Salary opens its details form there, and takes `#edit` out of the address once read.
+			await screen.findByRole("heading", { level: 1, name: /salary/i });
+		},
+	);
 });
 
 describe("Commitments: the picker", () => {
@@ -609,54 +614,57 @@ describe("Commitments: each kind's form (copy §5.2)", () => {
 			"pay",
 			"Fixed payments you've agreed to keep making. Day-to-day spending such as food and petrol isn't counted here.",
 		],
-	])("%s: its title, its one required number first, its hint and the optional name", async (kind, title, label, key, hint) => {
-		await visit();
-		const form = await pick(userEvent.setup(), kind);
-		expect(form).toHaveAccessibleName(title);
-		const fields = within(form).getAllByRole("textbox");
-		// BNPL asks its payments left too (#221), between the two.
-		expect(fields).toHaveLength(key === "bnpl" ? 3 : 2);
-		const [amount] = fields;
-		const name = fields.at(-1);
-		expect(amount).toHaveAccessibleName(label);
-		// Its HTML name is its prefilled-link key, its id fixed (#206).
-		expect(amount).toHaveAttribute("name", key);
-		expect(amount).toHaveAttribute("id", "commitment-amount");
-		if (hint)
-			expect(
-				norm(
-					amount.getAttribute("aria-describedby")
-						? (document.getElementById(
-								amount.getAttribute("aria-describedby")?.split(" ")[0] ?? "",
-							)?.textContent ?? "")
-						: "",
-				),
-			).toBe(norm(hint));
-		else expect(amount).not.toHaveAttribute("aria-describedby");
-		expect(name).toHaveAccessibleName("Name (optional)");
-		// Its own example, with no brand or product in it, and the most a name keeps (#437).
-		expect(name).toHaveAccessibleDescription(
-			`Only for you, such as "${NAME_EXAMPLES[kind]}". Up to 40 characters.`,
-		);
-		expect(name).toHaveAttribute("id", "commitment-name");
-		// A public body's figure shows its source and date (CLAUDE.md): the card's 5% and RM 50.00.
-		const source = within(form).queryByText(/^Source:/);
-		if (key === "card")
-			expect(norm(source?.textContent ?? "")).toBe(
-				"Source: BNM, Credit Card and Credit Card-i policy document, 19 December 2025. The RM 50.00 comes from its worked example.",
+	])(
+		"%s: its title, its one required number first, its hint and the optional name",
+		async (kind, title, label, key, hint) => {
+			await visit();
+			const form = await pick(userEvent.setup(), kind);
+			expect(form).toHaveAccessibleName(title);
+			const fields = within(form).getAllByRole("textbox");
+			// BNPL asks its payments left too (#221), between the two.
+			expect(fields).toHaveLength(key === "bnpl" ? 3 : 2);
+			const [amount] = fields;
+			const name = fields.at(-1);
+			expect(amount).toHaveAccessibleName(label);
+			// Its HTML name is its prefilled-link key, its id fixed (#206).
+			expect(amount).toHaveAttribute("name", key);
+			expect(amount).toHaveAttribute("id", "commitment-amount");
+			if (hint)
+				expect(
+					norm(
+						amount.getAttribute("aria-describedby")
+							? (document.getElementById(
+									amount.getAttribute("aria-describedby")?.split(" ")[0] ?? "",
+								)?.textContent ?? "")
+							: "",
+					),
+				).toBe(norm(hint));
+			else expect(amount).not.toHaveAttribute("aria-describedby");
+			expect(name).toHaveAccessibleName("Name (optional)");
+			// Its own example, with no brand or product in it, and the most a name keeps (#437).
+			expect(name).toHaveAccessibleDescription(
+				`Only for you, such as "${NAME_EXAMPLES[kind]}". Up to 40 characters.`,
 			);
-		else expect(source).toBeNull();
-		expect(
-			within(form).getByRole("button", { name: "Save commitment" }),
-		).toBeInTheDocument();
-		expect(
-			within(form).getByRole("button", { name: "Cancel" }),
-		).toBeInTheDocument();
-		// Adding, there's nothing to remove.
-		expect(
-			within(form).queryByRole("button", { name: "Remove this commitment" }),
-		).toBeNull();
-	});
+			expect(name).toHaveAttribute("id", "commitment-name");
+			// A public body's figure shows its source and date (CLAUDE.md): the card's 5% and RM 50.00.
+			const source = within(form).queryByText(/^Source:/);
+			if (key === "card")
+				expect(norm(source?.textContent ?? "")).toBe(
+					"Source: BNM, Credit Card and Credit Card-i policy document, 19 December 2025. The RM 50.00 comes from its worked example.",
+				);
+			else expect(source).toBeNull();
+			expect(
+				within(form).getByRole("button", { name: "Save commitment" }),
+			).toBeInTheDocument();
+			expect(
+				within(form).getByRole("button", { name: "Cancel" }),
+			).toBeInTheDocument();
+			// Adding, there's nothing to remove.
+			expect(
+				within(form).queryByRole("button", { name: "Remove this commitment" }),
+			).toBeNull();
+		},
+	);
 
 	it.each([
 		["", "Please enter the amount"],
@@ -664,30 +672,33 @@ describe("Commitments: each kind's form (copy §5.2)", () => {
 		// The issue's own example: the minus stays and the error shows (#436).
 		["-500", "Please enter an amount above RM 0.00"],
 		["1000000.01", "Please enter an amount up to RM 1,000,000.00"],
-	])("%j: Save shows the error, keeps the form and moves focus to the number", async (typed, error) => {
-		await visit();
-		const user = userEvent.setup();
-		const form = await pick(user, "House loan");
-		const amount = within(form).getByRole("textbox", {
-			name: "Monthly instalment",
-		});
-		if (typed) await user.type(amount, typed);
-		await user.click(
-			within(form).getByRole("button", { name: "Save commitment" }),
-		);
-		expect(
-			norm(within(form).getByText(/^Please enter/).textContent ?? ""),
-		).toBe(error);
-		expect(amount).toHaveAttribute("aria-invalid", "true");
-		expect(amount).toHaveFocus();
-		if (typed === "-500") expect(amount).toHaveValue("-RM\u00a0500.00");
-		expect(stored()).toBeNull();
-		// Fixed, the error goes as it's typed.
-		await user.clear(amount);
-		await user.type(amount, "1500");
-		expect(within(form).queryByText(/^Please enter/)).toBeNull();
-		expect(await axe(form)).toHaveNoViolations();
-	});
+	])(
+		"%j: Save shows the error, keeps the form and moves focus to the number",
+		async (typed, error) => {
+			await visit();
+			const user = userEvent.setup();
+			const form = await pick(user, "House loan");
+			const amount = within(form).getByRole("textbox", {
+				name: "Monthly instalment",
+			});
+			if (typed) await user.type(amount, typed);
+			await user.click(
+				within(form).getByRole("button", { name: "Save commitment" }),
+			);
+			expect(
+				norm(within(form).getByText(/^Please enter/).textContent ?? ""),
+			).toBe(error);
+			expect(amount).toHaveAttribute("aria-invalid", "true");
+			expect(amount).toHaveFocus();
+			if (typed === "-500") expect(amount).toHaveValue("-RM\u00a0500.00");
+			expect(stored()).toBeNull();
+			// Fixed, the error goes as it's typed.
+			await user.clear(amount);
+			await user.type(amount, "1500");
+			expect(within(form).queryByText(/^Please enter/)).toBeNull();
+			expect(await axe(form)).toHaveNoViolations();
+		},
+	);
 });
 
 describe("Commitments: the lists", () => {
@@ -1409,28 +1420,31 @@ describe("Commitments: card, BNPL, insurance and other payments (#221)", () => {
 		["0", "zero"],
 		["61", "above 60"],
 		["12.5", "not whole (#436)"],
-	])("BNPL: payments left %j (%s) shows the error and takes focus; 60 saves", async (typed) => {
-		await visit();
-		const user = userEvent.setup();
-		const form = await pick(user, "Buy now, pay later");
-		await user.type(amountIn(form), "120");
-		const left = within(form).getByRole("textbox", { name: "Payments left" });
-		if (typed) await user.type(left, typed);
-		await save(user, form);
-		expect(
-			norm(within(form).getByText(/^Please enter/).textContent ?? ""),
-		).toBe("Please enter a whole number of payments left, from 1 to 60");
-		expect(left).toHaveAttribute("aria-invalid", "true");
-		expect(left).toHaveFocus();
-		expect(stored()).toBeNull();
-		expect(await axe(form)).toHaveNoViolations();
-		await user.clear(left);
-		await user.type(left, "60");
-		expect(within(form).queryByText(/^Please enter/)).toBeNull();
-		await save(user, form);
-		await closed();
-		expect(stored()?.lines[0].paymentsLeft).toBe(60);
-	});
+	])(
+		"BNPL: payments left %j (%s) shows the error and takes focus; 60 saves",
+		async (typed) => {
+			await visit();
+			const user = userEvent.setup();
+			const form = await pick(user, "Buy now, pay later");
+			await user.type(amountIn(form), "120");
+			const left = within(form).getByRole("textbox", { name: "Payments left" });
+			if (typed) await user.type(left, typed);
+			await save(user, form);
+			expect(
+				norm(within(form).getByText(/^Please enter/).textContent ?? ""),
+			).toBe("Please enter a whole number of payments left, from 1 to 60");
+			expect(left).toHaveAttribute("aria-invalid", "true");
+			expect(left).toHaveFocus();
+			expect(stored()).toBeNull();
+			expect(await axe(form)).toHaveNoViolations();
+			await user.clear(left);
+			await user.type(left, "60");
+			expect(within(form).queryByText(/^Please enter/)).toBeNull();
+			await save(user, form);
+			await closed();
+			expect(stored()?.lines[0].paymentsLeft).toBe(60);
+		},
+	);
 
 	it("BNPL: an empty amount takes focus before the payments left", async () => {
 		await visit();
@@ -1720,23 +1734,26 @@ describe("Commitments: how interest is charged and loan details (#222)", () => {
 		["Rent", false, false],
 		["Insurance or takaful", false, false],
 		["Other regular payment", false, false],
-	])("%s: interest asked %s, loan details offered %s", async (kind, interest, details) => {
-		await visit();
-		const form = await pick(userEvent.setup(), kind);
-		expect(
-			within(form).queryByRole("radiogroup", {
-				name: "How is interest charged?",
-			}) !== null,
-		).toBe(interest);
-		expect(
-			within(form).queryByRole("button", {
-				name: "Add loan details (optional)",
-			}) !== null,
-		).toBe(details);
-		expect(
-			within(form).queryByRole("button", { name: "What's the difference?" }),
-		).toBeNull();
-	});
+	])(
+		"%s: interest asked %s, loan details offered %s",
+		async (kind, interest, details) => {
+			await visit();
+			const form = await pick(userEvent.setup(), kind);
+			expect(
+				within(form).queryByRole("radiogroup", {
+					name: "How is interest charged?",
+				}) !== null,
+			).toBe(interest);
+			expect(
+				within(form).queryByRole("button", {
+					name: "Add loan details (optional)",
+				}) !== null,
+			).toBe(details);
+			expect(
+				within(form).queryByRole("button", { name: "What's the difference?" }),
+			).toBeNull();
+		},
+	);
 
 	it("What's the difference? is closed, and opens on the worked example, worked out by the module, and the full guide (#225)", async () => {
 		await visit();
@@ -1871,28 +1888,31 @@ describe("Commitments: how interest is charged and loan details (#222)", () => {
 			"Please enter the months in the agreement as a whole number, from 1 to 420",
 			"months",
 		],
-	])("a flat rate of %j over %j months: Save says %j and focuses the field", async (typedRate, typedMonths, error, which) => {
-		await visit();
-		const user = userEvent.setup();
-		const form = await pick(user, "Personal loan");
-		await user.type(amountIn(form), "433.33");
-		await user.click(within(form).getByRole("radio", { name: "Flat rate" }));
-		const rate = field(form, "Flat rate a year (optional)");
-		const months = field(form, "Months in the agreement (optional)");
-		await user.type(rate, typedRate);
-		if (typedMonths) await user.type(months, typedMonths);
-		await save(user, form);
-		expect(
-			norm(within(form).getByText(/^Please enter/).textContent ?? ""),
-		).toBe(error);
-		const wrong = which === "rate" ? rate : months;
-		expect(wrong).toHaveAttribute("aria-invalid", "true");
-		expect(wrong).toHaveFocus();
-		if (typedRate === "-3") expect(rate).toHaveValue("-3.00%");
-		expect(onBalance()).toBe("");
-		expect(stored()).toBeNull();
-		expect(await axe(form)).toHaveNoViolations();
-	});
+	])(
+		"a flat rate of %j over %j months: Save says %j and focuses the field",
+		async (typedRate, typedMonths, error, which) => {
+			await visit();
+			const user = userEvent.setup();
+			const form = await pick(user, "Personal loan");
+			await user.type(amountIn(form), "433.33");
+			await user.click(within(form).getByRole("radio", { name: "Flat rate" }));
+			const rate = field(form, "Flat rate a year (optional)");
+			const months = field(form, "Months in the agreement (optional)");
+			await user.type(rate, typedRate);
+			if (typedMonths) await user.type(months, typedMonths);
+			await save(user, form);
+			expect(
+				norm(within(form).getByText(/^Please enter/).textContent ?? ""),
+			).toBe(error);
+			const wrong = which === "rate" ? rate : months;
+			expect(wrong).toHaveAttribute("aria-invalid", "true");
+			expect(wrong).toHaveFocus();
+			if (typedRate === "-3") expect(rate).toHaveValue("-3.00%");
+			expect(onBalance()).toBe("");
+			expect(stored()).toBeNull();
+			expect(await axe(form)).toHaveNoViolations();
+		},
+	);
 
 	it("a flat rate at its bounds, 0.01% and 30%, over 1 and 420 months, saves", async () => {
 		await visit();
@@ -2085,29 +2105,35 @@ describe("Commitments: how interest is charged and loan details (#222)", () => {
 		["0", "Please enter a whole number of months left, from 1 to 420"],
 		["421", "Please enter a whole number of months left, from 1 to 420"],
 		["12.5", "Please enter a whole number of months left, from 1 to 420"],
-	])("months left of %j: Save says %j, opening the details if they were closed, with focus there", async (typed, error) => {
-		await visit();
-		const user = userEvent.setup();
-		const form = await pick(user, "Other loan");
-		await user.type(amountIn(form), "200");
-		await user.click(detailsToggle(form));
-		await user.type(field(form, "Months left"), typed);
-		// Closed again before Save.
-		await user.click(detailsToggle(form));
-		await save(user, form);
-		await waitFor(() => expect(field(form, "Months left")).toHaveFocus());
-		expect(detailsToggle(form)).toHaveAttribute("aria-expanded", "true");
-		expect(field(form, "Months left")).toHaveAttribute("aria-invalid", "true");
-		expect(
-			norm(within(form).getByText(/^Please enter/).textContent ?? ""),
-		).toBe(error);
-		expect(stored()).toBeNull();
-		expect(await axe(form)).toHaveNoViolations();
-		// Fixed, the error goes as it's typed.
-		await user.clear(field(form, "Months left"));
-		await user.type(field(form, "Months left"), "12");
-		expect(within(form).queryByText(/^Please enter/)).toBeNull();
-	});
+	])(
+		"months left of %j: Save says %j, opening the details if they were closed, with focus there",
+		async (typed, error) => {
+			await visit();
+			const user = userEvent.setup();
+			const form = await pick(user, "Other loan");
+			await user.type(amountIn(form), "200");
+			await user.click(detailsToggle(form));
+			await user.type(field(form, "Months left"), typed);
+			// Closed again before Save.
+			await user.click(detailsToggle(form));
+			await save(user, form);
+			await waitFor(() => expect(field(form, "Months left")).toHaveFocus());
+			expect(detailsToggle(form)).toHaveAttribute("aria-expanded", "true");
+			expect(field(form, "Months left")).toHaveAttribute(
+				"aria-invalid",
+				"true",
+			);
+			expect(
+				norm(within(form).getByText(/^Please enter/).textContent ?? ""),
+			).toBe(error);
+			expect(stored()).toBeNull();
+			expect(await axe(form)).toHaveNoViolations();
+			// Fixed, the error goes as it's typed.
+			await user.clear(field(form, "Months left"));
+			await user.type(field(form, "Months left"), "12");
+			expect(within(form).queryByText(/^Please enter/)).toBeNull();
+		},
+	);
 
 	it("months left at its bounds, 1 and 420, and empty, save", async () => {
 		await visit();
@@ -3339,94 +3365,103 @@ describe("Commitments: where to learn more (#227)", () => {
 	it.each([
 		["a phone", false],
 		["a laptop", true],
-	])("on %s: last in the results column, after DSR, NDI and (on a laptop) the CCRIS card", async (_, wide) => {
-		if (wide) stubResizableWidth(true);
-		savedSalary();
-		savedLines(EXAMPLE);
-		const { container } = await visit();
-		const card = expectCard();
-		const column = results();
-		const dsr = screen.getByRole("region", {
-			name: "Debt service ratio (DSR)",
-		});
-		const ndi = screen.getByRole("region", {
-			name: "Net disposable income (NDI)",
-		});
-		if (wide) {
-			// Two columns (#418): DSR, NDI and the card under the lists, followed only by the page's
-			// foot; the hero alone on the right.
-			expect(column).toBe(document.querySelector("[data-column='more']"));
-			expect(column.lastElementChild).toBe(taxReliefLine());
-			expect(taxReliefLine()?.previousElementSibling).toBe(card);
-			expect(dsr.parentElement).toBe(column);
-		} else {
-			expect(column.lastElementChild).toBe(card);
-			expect(dsr.parentElement).toBe(column);
-		}
-		expect(follows(dsr, ndi)).toBe(true);
-		expect(follows(ndi, card)).toBe(true);
-		// After the hero, the lists and Add, so on a phone it reads last.
-		expect(follows(hero(), card)).toBe(true);
-		expect(follows(list(PAYMENTS), card)).toBe(true);
-		expect(follows(addButton(), card)).toBe(true);
-		const ccris = screen.queryByRole("region", {
-			name: "What lenders can see in CCRIS",
-		});
-		if (wide) {
-			expect(ccris?.parentElement).toBe(column);
-			expect(follows(ccris as HTMLElement, card)).toBe(true);
-		} else {
-			expect(ccris).toBeNull();
+	])(
+		"on %s: last in the results column, after DSR, NDI and (on a laptop) the CCRIS card",
+		async (_, wide) => {
+			if (wide) stubResizableWidth(true);
+			savedSalary();
+			savedLines(EXAMPLE);
+			const { container } = await visit();
+			const card = expectCard();
+			const column = results();
+			const dsr = screen.getByRole("region", {
+				name: "Debt service ratio (DSR)",
+			});
+			const ndi = screen.getByRole("region", {
+				name: "Net disposable income (NDI)",
+			});
+			if (wide) {
+				// Two columns (#418): DSR, NDI and the card under the lists, followed only by the page's
+				// foot; the hero alone on the right.
+				expect(column).toBe(document.querySelector("[data-column='more']"));
+				expect(column.lastElementChild).toBe(taxReliefLine());
+				expect(taxReliefLine()?.previousElementSibling).toBe(card);
+				expect(dsr.parentElement).toBe(column);
+			} else {
+				expect(column.lastElementChild).toBe(card);
+				expect(dsr.parentElement).toBe(column);
+			}
+			expect(follows(dsr, ndi)).toBe(true);
+			expect(follows(ndi, card)).toBe(true);
+			// After the hero, the lists and Add, so on a phone it reads last.
+			expect(follows(hero(), card)).toBe(true);
+			expect(follows(list(PAYMENTS), card)).toBe(true);
+			expect(follows(addButton(), card)).toBe(true);
+			const ccris = screen.queryByRole("region", {
+				name: "What lenders can see in CCRIS",
+			});
+			if (wide) {
+				expect(ccris?.parentElement).toBe(column);
+				expect(follows(ccris as HTMLElement, card)).toBe(true);
+			} else {
+				expect(ccris).toBeNull();
+				expect(
+					follows(
+						document.getElementById("commitment-ccris-summary") as HTMLElement,
+						card,
+					),
+				).toBe(true);
+			}
+			// Nothing of the main column's comes after it: only the page's foot, the line to Tax relief
+			// (#333), in a row of its own on a phone, last under the lists from lg.
+			const main = screen.getByRole("main");
+			if (wide) expect(main.lastElementChild).toBe(column);
+			else {
+				expect(main.lastElementChild).toBe(taxReliefLine());
+				expect(taxReliefLine()?.previousElementSibling).toBe(column);
+			}
+			expect(await axe(container)).toHaveNoViolations();
+		},
+	);
+
+	it.each([
+		["a phone", false],
+		["a laptop", true],
+	])(
+		"on %s with no salary and no lines: still shown, after Add your salary to compare and the empty list",
+		async (_, wide) => {
+			if (wide) stubResizableWidth(true);
+			const { container } = await visit();
+			expect(
+				screen.queryByRole("region", { name: "Debt service ratio (DSR)" }),
+			).toBeNull();
+			const card = expectCard();
 			expect(
 				follows(
-					document.getElementById("commitment-ccris-summary") as HTMLElement,
+					screen.getByRole("region", { name: "Add your salary to compare" }),
 					card,
 				),
 			).toBe(true);
-		}
-		// Nothing of the main column's comes after it: only the page's foot, the line to Tax relief
-		// (#333), in a row of its own on a phone, last under the lists from lg.
-		const main = screen.getByRole("main");
-		if (wide) expect(main.lastElementChild).toBe(column);
-		else {
-			expect(main.lastElementChild).toBe(taxReliefLine());
-			expect(taxReliefLine()?.previousElementSibling).toBe(column);
-		}
-		expect(await axe(container)).toHaveNoViolations();
-	});
+			expect(follows(addButton(), card)).toBe(true);
+			expect(screen.getByRole("main").lastElementChild).toBe(results());
+			expect(await axe(container)).toHaveNoViolations();
+		},
+	);
 
 	it.each([
 		["a phone", false],
 		["a laptop", true],
-	])("on %s with no salary and no lines: still shown, after Add your salary to compare and the empty list", async (_, wide) => {
-		if (wide) stubResizableWidth(true);
-		const { container } = await visit();
-		expect(
-			screen.queryByRole("region", { name: "Debt service ratio (DSR)" }),
-		).toBeNull();
-		const card = expectCard();
-		expect(
-			follows(
-				screen.getByRole("region", { name: "Add your salary to compare" }),
-				card,
-			),
-		).toBe(true);
-		expect(follows(addButton(), card)).toBe(true);
-		expect(screen.getByRole("main").lastElementChild).toBe(results());
-		expect(await axe(container)).toHaveNoViolations();
-	});
-
-	it.each([
-		["a phone", false],
-		["a laptop", true],
-	])("on %s with lines and no salary: still shown, the same", async (_, wide) => {
-		if (wide) stubResizableWidth(true);
-		savedLines(EXAMPLE);
-		await visit();
-		expect(screen.queryByRole("region", { name: HERO })).toBeNull();
-		expectCard();
-		expect(follows(list(PAYMENTS), learnMore())).toBe(true);
-	});
+	])(
+		"on %s with lines and no salary: still shown, the same",
+		async (_, wide) => {
+			if (wide) stubResizableWidth(true);
+			savedLines(EXAMPLE);
+			await visit();
+			expect(screen.queryByRole("region", { name: HERO })).toBeNull();
+			expectCard();
+			expect(follows(list(PAYMENTS), learnMore())).toBe(true);
+		},
+	);
 
 	it.each([
 		// RM 4,268.20 take-home throughout but for the last two (RM 1,489.10).
@@ -3459,20 +3494,23 @@ describe("Commitments: where to learn more (#227)", () => {
 			{ salary: 170_000 },
 			[{ kind: "personal", amount: 60_000 }],
 		],
-	] as const)("is the same card whatever the signals: %s", async (_, salary, lines) => {
-		savedSalary(salary);
-		savedLines([...lines]);
-		await visit();
-		expectCard();
-		// Last but the page's foot, the line to Tax relief, which shows with lines (#333).
-		const main = screen.getByRole("main");
-		const foot = taxReliefLine();
-		expect(foot !== null).toBe(lines.length > 0);
-		expect(foot ? foot.previousElementSibling : main.lastElementChild).toBe(
-			results(),
-		);
-		if (foot) expect(main.lastElementChild).toBe(foot);
-	});
+	] as const)(
+		"is the same card whatever the signals: %s",
+		async (_, salary, lines) => {
+			savedSalary(salary);
+			savedLines([...lines]);
+			await visit();
+			expectCard();
+			// Last but the page's foot, the line to Tax relief, which shows with lines (#333).
+			const main = screen.getByRole("main");
+			const foot = taxReliefLine();
+			expect(foot !== null).toBe(lines.length > 0);
+			expect(foot ? foot.previousElementSibling : main.lastElementChild).toBe(
+				results(),
+			);
+			if (foot) expect(main.lastElementChild).toBe(foot);
+		},
+	);
 
 	it("no link carries what the person entered or saved, nor unsaved values from a prefilled link", async () => {
 		savedSalary({ salary: 612_345 });
@@ -3519,36 +3557,39 @@ describe("Commitments: the way to Tax relief (#333)", () => {
 	it.each([
 		["a phone", false],
 		["a laptop", true],
-	])("on %s: one line at the page's foot, linking to /tax-relief", async (_, wide) => {
-		if (wide) stubResizableWidth(true);
-		savedSalary();
-		savedLines([
-			{ kind: "insurance", amount: 25_000 },
-			{ kind: "otherPayment", amount: 60_000 },
-			{ kind: "house", amount: 150_000 },
-		]);
-		const { container } = await visit();
-		const line = taxReliefLine();
-		expect(line).not.toBeNull();
-		const foot = line as HTMLElement;
-		// The page's last line: a row of its own on a phone; from `lg` (#418), the last thing under
-		// the lists, after Where to learn more.
-		if (wide) {
-			const more = document.querySelector("[data-column='more']");
-			expect(screen.getByRole("main").lastElementChild).toBe(more);
-			expect(more?.lastElementChild).toBe(foot);
-		} else expect(screen.getByRole("main").lastElementChild).toBe(foot);
-		expect(linkIn(foot)).toHaveAccessibleName("Tax relief");
-		expect(linkIn(foot)).toHaveAttribute("href", "/tax-relief");
-		// One line, never one on each line: it's the only way to Tax relief in the page's main.
-		expect(
-			within(screen.getByRole("main"))
-				.getAllByRole("link")
-				.filter((a) => a.getAttribute("href") === "/tax-relief"),
-		).toEqual([linkIn(foot)]);
-		expect(norm(foot.textContent ?? "")).not.toMatch(TELLS_THE_PERSON);
-		expect(await axe(container)).toHaveNoViolations();
-	});
+	])(
+		"on %s: one line at the page's foot, linking to /tax-relief",
+		async (_, wide) => {
+			if (wide) stubResizableWidth(true);
+			savedSalary();
+			savedLines([
+				{ kind: "insurance", amount: 25_000 },
+				{ kind: "otherPayment", amount: 60_000 },
+				{ kind: "house", amount: 150_000 },
+			]);
+			const { container } = await visit();
+			const line = taxReliefLine();
+			expect(line).not.toBeNull();
+			const foot = line as HTMLElement;
+			// The page's last line: a row of its own on a phone; from `lg` (#418), the last thing under
+			// the lists, after Where to learn more.
+			if (wide) {
+				const more = document.querySelector("[data-column='more']");
+				expect(screen.getByRole("main").lastElementChild).toBe(more);
+				expect(more?.lastElementChild).toBe(foot);
+			} else expect(screen.getByRole("main").lastElementChild).toBe(foot);
+			expect(linkIn(foot)).toHaveAccessibleName("Tax relief");
+			expect(linkIn(foot)).toHaveAttribute("href", "/tax-relief");
+			// One line, never one on each line: it's the only way to Tax relief in the page's main.
+			expect(
+				within(screen.getByRole("main"))
+					.getAllByRole("link")
+					.filter((a) => a.getAttribute("href") === "/tax-relief"),
+			).toEqual([linkIn(foot)]);
+			expect(norm(foot.textContent ?? "")).not.toMatch(TELLS_THE_PERSON);
+			expect(await axe(container)).toHaveNoViolations();
+		},
+	);
 
 	it("shows with Salary's zakat alone, and with a salary or without", async () => {
 		savedSalary({ zakat: true });

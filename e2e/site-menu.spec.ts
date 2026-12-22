@@ -104,6 +104,19 @@ const clearFocusLog = (page: Page) =>
 	page.evaluate(() => {
 		(window as unknown as { focusLog: string[] }).focusLog.length = 0;
 	});
+/**
+ * Waits until the drawer has taken focus twice. React Aria focuses a dialog again half a second after
+ * it opens, for VoiceOver on iOS, and on a slow machine that second focus landed in the log just
+ * after it was cleared (seen on #511).
+ */
+const drawerFocusSettled = async (page: Page) => {
+	const tag = await drawer(page).evaluate((el) =>
+		el.textContent?.trim().slice(0, 20),
+	);
+	await expect
+		.poll(async () => (await focusLog(page)).filter((t) => t === tag).length)
+		.toBe(2);
+};
 
 /** Waits until no animation runs (the drawer's slide and fade). */
 const atRest = (page: Page) =>
@@ -447,6 +460,7 @@ test.describe("the drawer", () => {
 			await expect(drawer(page)).toBeVisible();
 			await expect(drawer(page)).toBeFocused();
 			await atRest(page);
+			await drawerFocusSettled(page);
 			await clearFocusLog(page);
 			if (how === "Close")
 				await drawer(page).getByRole("button", { name: "Close" }).click();
@@ -554,6 +568,7 @@ test.describe("the drawer", () => {
 			});
 			await menuButton(page).click();
 			await atRest(page);
+			await drawerFocusSettled(page);
 			await clearFocusLog(page);
 			await drawer(page)
 				.getByRole("link", { name: new RegExp(`^${link}`) })

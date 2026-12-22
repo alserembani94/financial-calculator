@@ -39,13 +39,16 @@ describe("the worked example (#225)", () => {
 			"Pinjaman yang sama, dua cara",
 			"RM 12,345.67 selama 3 tahun pada kadar rata 4.25%: faedah RM 1,574.07 dan ansuran RM 98.76. Ansuran yang sama atas baki bersamaan kadar tahunan lebih kurang 9.99%.",
 		],
-	])("%s shows whatever the form's flatExample gives", async (path, heading, line) => {
-		const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
-		await act(() => router.load());
-		render(<RouterProvider router={router} />);
-		const region = await screen.findByRole("region", { name: heading });
-		expect(norm(region.querySelector("p")?.textContent ?? "")).toBe(line);
-	});
+	])(
+		"%s shows whatever the form's flatExample gives",
+		async (path, heading, line) => {
+			const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
+			await act(() => router.load());
+			render(<RouterProvider router={router} />);
+			const region = await screen.findByRole("region", { name: heading });
+			expect(norm(region.querySelector("p")?.textContent ?? "")).toBe(line);
+		},
+	);
 
 	it("is the same function the form's worked example reads", async () => {
 		const form = await import("#/commitments/wording");

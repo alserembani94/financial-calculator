@@ -447,7 +447,7 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 				</Button>
 			)}
 			{/* The offer's question, heard as it shows: focus stays on Add, with the offer next. */}
-			{/* biome-ignore lint/a11y/useSemanticElements: an <output> isn't announced reliably as a live region; role="status" is (as ResultFigure's). */}
+			{/* An <output> isn't announced reliably as a live region; role="status" is (as ResultFigure's). */}
 			<div role="status" className="sr-only">
 				{offer ? ASSET_OFFER.question[offer.kind] : ""}
 			</div>

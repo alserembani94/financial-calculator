@@ -54,25 +54,26 @@ const yearsOf = ({ from, to }: { from: number; to: number }) =>
 	Array.from({ length: to - from + 1 }, (_, i) => String(from + i));
 
 describe("the projection's data files", () => {
-	it.each(
-		FILES,
-	)("%s names its source, the years it covers, the day it was checked and when new data is due", (_, data) => {
-		expect(data.source).toEqual({
-			publisher: expect.stringMatching(/^(EPF|DOSM)$/),
-			title: expect.stringMatching(/\S/),
-			url: expect.stringMatching(/^https:\/\/www\.(kwsp|dosm)\.gov\.my\//),
-		});
-		expect(data.coversYears, "coversYears").toEqual({
-			from: expect.any(Number),
-			to: expect.any(Number),
-		});
-		const { from, to } = data.coversYears;
-		expect(Number.isInteger(from) && Number.isInteger(to)).toBe(true);
-		expect(to).toBeGreaterThanOrEqual(from);
-		expect(isDay(data.checkedOn), "checkedOn").toBe(true);
-		expect(isDay(data.nextExpected), "nextExpected").toBe(true);
-		expect(data.nextExpected > data.checkedOn).toBe(true);
-	});
+	it.each(FILES)(
+		"%s names its source, the years it covers, the day it was checked and when new data is due",
+		(_, data) => {
+			expect(data.source).toEqual({
+				publisher: expect.stringMatching(/^(EPF|DOSM)$/),
+				title: expect.stringMatching(/\S/),
+				url: expect.stringMatching(/^https:\/\/www\.(kwsp|dosm)\.gov\.my\//),
+			});
+			expect(data.coversYears, "coversYears").toEqual({
+				from: expect.any(Number),
+				to: expect.any(Number),
+			});
+			const { from, to } = data.coversYears;
+			expect(Number.isInteger(from) && Number.isInteger(to)).toBe(true);
+			expect(to).toBeGreaterThanOrEqual(from);
+			expect(isDay(data.checkedOn), "checkedOn").toBe(true);
+			expect(isDay(data.nextExpected), "nextExpected").toBe(true);
+			expect(data.nextExpected > data.checkedOn).toBe(true);
+		},
+	);
 
 	it("the dividend record and CPI cover the same 10 years, 2016 to 2025, and roll together (#70)", () => {
 		expect(dividends.coversYears).toEqual({ from: 2016, to: 2025 });
@@ -269,18 +270,19 @@ describe("the scheme records", () => {
 		["bnm-deposit-rates.json", bnm, "BNM", /^https:\/\/www\.bnm\.gov\.my\//],
 	] as const;
 
-	it.each(
-		SCHEME_FILES,
-	)("%s names its public body, the years it covers, the day it was checked and when new data is due", (_, data, publisher, url) => {
-		expect(data.source.publisher).toBe(publisher);
-		expect(data.source.title).toMatch(/\S/);
-		expect(data.source.url).toMatch(url);
-		expect(isDay(data.checkedOn)).toBe(true);
-		// ASNB's record was checked again when ASB's FY2026 was declared.
-		expect(data.checkedOn).toBe(data === asnb ? "2026-12-20" : "2026-12-12");
-		expect(isDay(data.nextExpected)).toBe(true);
-		expect(data.nextExpected > data.checkedOn).toBe(true);
-	});
+	it.each(SCHEME_FILES)(
+		"%s names its public body, the years it covers, the day it was checked and when new data is due",
+		(_, data, publisher, url) => {
+			expect(data.source.publisher).toBe(publisher);
+			expect(data.source.title).toMatch(/\S/);
+			expect(data.source.url).toMatch(url);
+			expect(isDay(data.checkedOn)).toBe(true);
+			// ASNB's record was checked again when ASB's FY2026 was declared.
+			expect(data.checkedOn).toBe(data === asnb ? "2026-12-20" : "2026-12-12");
+			expect(isDay(data.nextExpected)).toBe(true);
+			expect(data.nextExpected > data.checkedOn).toBe(true);
+		},
+	);
 
 	it("aren't read by /rules.json, and pass the law-only bundle guard as whole files", async () => {
 		const { files } = await loadRules();

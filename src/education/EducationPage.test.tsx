@@ -67,7 +67,7 @@ const tableRows = (container: HTMLElement) =>
 
 /** The article's JSON-LD node in a page's graph. */
 const article = (id: SchemeId) =>
-	(entry(id).jsonLd?.["@graph"] as Record<string, unknown>[]).find(
+	(entry(id).jsonLd?.["@graph"] as Record<string, unknown>[] | undefined)?.find(
 		(n) => n["@type"] === "Article",
 	) as Record<
 		string,

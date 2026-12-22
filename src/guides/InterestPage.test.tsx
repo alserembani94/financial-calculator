@@ -110,24 +110,27 @@ describe("the copy (#225, copy §15)", () => {
 	it.each([
 		["en", en, siteEn, 0],
 		["ms", ms, siteMs, 1],
-	] as const)("names the page alike everywhere, in %s", (lang, words, site, i) => {
-		// The h1, the header's and drawer's link, the Article's headline and the share card's title.
-		expect(
-			new Set([
-				words.INTEREST.title,
-				site.NAV.interest,
-				guideHeadline("interest", lang),
-				ogTitle("interest", lang),
-			]),
-		).toEqual(new Set([words.INTEREST.title]));
-		// The drawer's and More's line is copy §1's.
-		const nav = copyRows("## 1. Header, drawer and footer");
-		// §1 has a "Guide page" row for each guide: this one's is the last.
-		expect(site.NAV.interest).toBe(copyRow(nav, "Guide page")[i]);
-		expect(site.NAV.lines.interest).toBe(
-			copyRow(nav, "Drawer line, How loan interest works")[i],
-		);
-	});
+	] as const)(
+		"names the page alike everywhere, in %s",
+		(lang, words, site, i) => {
+			// The h1, the header's and drawer's link, the Article's headline and the share card's title.
+			expect(
+				new Set([
+					words.INTEREST.title,
+					site.NAV.interest,
+					guideHeadline("interest", lang),
+					ogTitle("interest", lang),
+				]),
+			).toEqual(new Set([words.INTEREST.title]));
+			// The drawer's and More's line is copy §1's.
+			const nav = copyRows("## 1. Header, drawer and footer");
+			// §1 has a "Guide page" row for each guide: this one's is the last.
+			expect(site.NAV.interest).toBe(copyRow(nav, "Guide page")[i]);
+			expect(site.NAV.lines.interest).toBe(
+				copyRow(nav, "Drawer line, How loan interest works")[i],
+			);
+		},
+	);
 
 	it("gives the page the drafted short description and card name, in both languages", () => {
 		const en = entry("interest");

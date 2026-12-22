@@ -704,7 +704,7 @@ export function ArrangedTiles({
 			{/* Only while arranging, so the page has one status region otherwise (the unsaved band's).
 			    It's there, empty, from Arrange tiles on, so each change after it is announced. */}
 			{arranging ? (
-				// biome-ignore lint/a11y/useSemanticElements: an <output> isn't announced reliably as a live region; role="status" is (as ResultFigure's).
+				// An <output> isn't announced reliably as a live region; role="status" is (as ResultFigure's).
 				<div role="status" className="sr-only" data-arrange-status="">
 					<span key={said.n}>
 						{said.n === notKeptAt

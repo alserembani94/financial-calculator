@@ -117,20 +117,23 @@ describe("arriving with What you own's keys (#320)", () => {
 	it.each([
 		["nothing saved", [], [1, 2, 3], 4],
 		["items saved but no EPF", [bank(1), bank(2)], [3], 4],
-	] as const)("a link with items and EPF keys, %s: EPF's id is after every item's, never one of theirs (CR320-3)", (_, saved, ids, epfId) => {
-		if (saved.length > 0) savedOwn([...saved]);
-		arrive(
-			saved.length > 0
-				? "#own=asnb:12000&epf=85000"
-				: "#own=asnb:12000&own=gold:8500&own=vehicle:40000&epf=85000&epfs=17000&epff=8000",
-			load(),
-		);
-		const own = readUnsaved()?.own;
-		expect(own?.items?.map((item) => item.id)).toEqual(ids);
-		expect(own?.epf?.id).toBe(epfId);
-		const shownIds = shown().map((item) => item.id);
-		expect(new Set(shownIds).size).toBe(shownIds.length);
-	});
+	] as const)(
+		"a link with items and EPF keys, %s: EPF's id is after every item's, never one of theirs (CR320-3)",
+		(_, saved, ids, epfId) => {
+			if (saved.length > 0) savedOwn([...saved]);
+			arrive(
+				saved.length > 0
+					? "#own=asnb:12000&epf=85000"
+					: "#own=asnb:12000&own=gold:8500&own=vehicle:40000&epf=85000&epfs=17000&epff=8000",
+				load(),
+			);
+			const own = readUnsaved()?.own;
+			expect(own?.items?.map((item) => item.id)).toEqual(ids);
+			expect(own?.epf?.id).toBe(epfId);
+			const shownIds = shown().map((item) => item.id);
+			expect(new Set(shownIds).size).toBe(shownIds.length);
+		},
+	);
 
 	it("editing a link's entry while unsaved changes that entry only: no mixed or second item (QA320-1)", () => {
 		arrive("#own=asnb:12000&epf=85000", load());

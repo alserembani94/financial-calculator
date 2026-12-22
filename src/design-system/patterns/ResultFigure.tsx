@@ -224,7 +224,7 @@ export function ResultFigure({
 				<span className="sr-only">{spoken}</span>
 			</p>
 			{context ? <div className={s.context()}>{context}</div> : null}
-			{/* biome-ignore lint/a11y/useSemanticElements: an <output> isn't announced reliably as a live region; role="status" is. */}
+			{/* An <output> isn't announced reliably as a live region; role="status" is. */}
 			<div role="status" className="sr-only">
 				{announcement}
 			</div>

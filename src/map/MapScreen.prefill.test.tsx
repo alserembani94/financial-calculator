@@ -259,16 +259,19 @@ describe("Your map from a prefilled link: saved Details", () => {
 		"gross=5000&age=30&epf=45000",
 		"gross=5000&age=30&status=single&kids=0&skbbk=1&zakat=0&epf=45000&epftype=conventional",
 		"epf=45000",
-	])("a link whose every value is what's saved shows no band and holds nothing: %s (PM183-4)", async (link) => {
-		saved();
-		const view = await visit(`/map#${link}`);
-		expect(band()).toBeNull();
-		expect(
-			screen.getByRole("button", { name: "Clear saved details" }),
-		).toBeInTheDocument();
-		await again(view);
-		expect(band()).toBeNull();
-	});
+	])(
+		"a link whose every value is what's saved shows no band and holds nothing: %s (PM183-4)",
+		async (link) => {
+			saved();
+			const view = await visit(`/map#${link}`);
+			expect(band()).toBeNull();
+			expect(
+				screen.getByRole("button", { name: "Clear saved details" }),
+			).toBeInTheDocument();
+			await again(view);
+			expect(band()).toBeNull();
+		},
+	);
 
 	it.each([
 		["gross=5001", "salary"],
@@ -281,11 +284,14 @@ describe("Your map from a prefilled link: saved Details", () => {
 		["epf=45000.01", "EPF savings"],
 		["epftype=syariah", "the dividend type"],
 		["gross=5000&year=2025", "a year, which is never saved"],
-	])("a link differing only in one value shows the band: %s (%s)", async (link) => {
-		saved();
-		await visit(`/map#${link}`);
-		expect(band()).not.toBeNull();
-	});
+	])(
+		"a link differing only in one value shows the band: %s (%s)",
+		async (link) => {
+			saved();
+			await visit(`/map#${link}`);
+			expect(band()).not.toBeNull();
+		},
+	);
 
 	it("a married link matches saved married Details whichever the spouse, and differs on children", async () => {
 		saved({ status: "married-spouse-working", children: 2 });
@@ -308,15 +314,18 @@ describe("Your map from a prefilled link: saved Details", () => {
 			"This link asked for 2027 rules, which Petawang doesn't have, so it uses 2026 rules.",
 		],
 		["gross=5000&age=300", "Some values in the link couldn't be used."],
-	])("a link equal to what's saved still says what it couldn't use: %s (RE183-1)", async (link, note) => {
-		saved();
-		await visit("/map#gross=8000");
-		cleanup();
-		await visit(`/map#${link}`);
-		expect(text(screen.getByRole("region", { name: note }))).toBe(note);
-		expect(screen.queryByRole("button", { name: "Discard" })).toBeNull();
-		expect(norm(field().value)).toBe("RM 45,000.00");
-	});
+	])(
+		"a link equal to what's saved still says what it couldn't use: %s (RE183-1)",
+		async (link, note) => {
+			saved();
+			await visit("/map#gross=8000");
+			cleanup();
+			await visit(`/map#${link}`);
+			expect(text(screen.getByRole("region", { name: note }))).toBe(note);
+			expect(screen.queryByRole("button", { name: "Discard" })).toBeNull();
+			expect(norm(field().value)).toBe("RM 45,000.00");
+		},
+	);
 
 	it("the wife deduction counts when married", async () => {
 		saved({ status: "married-spouse-working", children: 0 });
@@ -462,15 +471,18 @@ describe("Your map from a prefilled link: the notes", () => {
 			"year=2019",
 			"This link asked for 2019 rules, which Petawang doesn't have, so it uses 2026 rules.",
 		],
-	])("a link with nothing usable: a band of its note only, and the hash cleared: %s (CR183-1)", async (link, note) => {
-		const { container, router } = await visit(`/map#${link}`);
-		const region = screen.getByRole("region", { name: note });
-		expect(text(region)).toBe(note);
-		expect(within(region).queryByRole("button")).toBeNull();
-		expect(screen.getByRole("heading", { name: EMPTY })).toBeInTheDocument();
-		await waitFor(() => expect(router.history.location.hash).toBe(""));
-		expect(await axeOpen(container)).toHaveNoViolations();
-	});
+	])(
+		"a link with nothing usable: a band of its note only, and the hash cleared: %s (CR183-1)",
+		async (link, note) => {
+			const { container, router } = await visit(`/map#${link}`);
+			const region = screen.getByRole("region", { name: note });
+			expect(text(region)).toBe(note);
+			expect(within(region).queryByRole("button")).toBeNull();
+			expect(screen.getByRole("heading", { name: EMPTY })).toBeInTheDocument();
+			await waitFor(() => expect(router.history.location.hash).toBe(""));
+			expect(await axeOpen(container)).toHaveNoViolations();
+		},
+	);
 
 	it("a link with nothing usable leaves earlier unsaved details as they were, with its note (story 27)", async () => {
 		const first = await visit(EXAMPLE);
@@ -826,21 +838,24 @@ describe("Your map from a link with commitments (#229)", () => {
 	it.each([
 		["/map#loan=car:500", "of commitments only", "They aren't saved yet."],
 		["/map#age=30&loan=car:500", "with no salary", "The year isn't saved."],
-	])("%s, a link %s and no saved salary: no DSR or NDI, so the band links to Commitments (PM229-1)", async (path, _, line) => {
-		const { container } = await visit(path);
-		expect(text(band())).toContain(
-			`${line} See this link's commitments on Commitments.`,
-		);
-		expect(
-			screen
-				.getByRole("link", {
-					name: "See this link's commitments on Commitments.",
-				})
-				.getAttribute("href"),
-		).toBe("/commitments");
-		expect(dsr()).toBeUndefined();
-		expect(await axeOpen(container)).toHaveNoViolations();
-	});
+	])(
+		"%s, a link %s and no saved salary: no DSR or NDI, so the band links to Commitments (PM229-1)",
+		async (path, _, line) => {
+			const { container } = await visit(path);
+			expect(text(band())).toContain(
+				`${line} See this link's commitments on Commitments.`,
+			);
+			expect(
+				screen
+					.getByRole("link", {
+						name: "See this link's commitments on Commitments.",
+					})
+					.getAttribute("href"),
+			).toBe("/commitments");
+			expect(dsr()).toBeUndefined();
+			expect(await axeOpen(container)).toHaveNoViolations();
+		},
+	);
 
 	it("Save keeps the link's lines as the list, and leaves the salary record alone", async () => {
 		saved();

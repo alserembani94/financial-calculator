@@ -28,32 +28,35 @@ describe("Your EPF accounts: the copy (#321, copy §26.3)", () => {
 	const rows = copyRows("### 26.3 Your EPF accounts, on /epf", "what-you-own");
 	const row = (name: string) => copyRow(rows, name).map(norm);
 
-	it.each(
-		LANGS,
-	)("is the copy word for word, in %s", (_, words, site, __, i) => {
-		const A = words.EPF_ACCOUNTS;
-		expect(A.heading).toBe(row("Heading")[i]);
-		expect(norm(A.accountsHeading)).toBe(row("Accounts: heading")[i]);
-		for (const [n, line] of A.intro.entries())
-			expect(norm(line)).toBe(row(`Intro ${n + 1}`)[i]);
-		for (const account of A.accounts)
-			expect(norm(account.text)).toBe(row(`Account: ${account.name}`)[i]);
-		expect(norm(A.allThree)).toBe(row("All three")[i]);
-		expect(norm(A.moving)).toBe(row("Moving")[i]);
-		expect(A.from55.heading).toBe(row("From 55: heading")[i]);
-		expect(norm(A.from55.text)).toBe(row("From 55: text")[i]);
-		expect(A.voluntary.heading).toBe(row("Voluntary: heading")[i]);
-		expect(norm(A.voluntary.intro)).toBe(row("Voluntary: intro")[i]);
-		for (const scheme of A.voluntary.schemes)
-			expect(norm(scheme.text)).toBe(row(`Voluntary: ${norm(scheme.name)}`)[i]);
-		expect(norm(A.voluntary.terms)).toBe(row("Voluntary: terms")[i]);
-		expect(site.NAV["epf-accounts"]).toBe(row("Guides menus: name")[i]);
-		expect(site.NAV.lines["epf-accounts"]).toBe(row("Guides menus: line")[i]);
-		// Every row is used: the accounts', the schemes' and the rest.
-		expect(rows.size - 1).toBe(
-			13 + A.accounts.length + A.voluntary.schemes.length,
-		);
-	});
+	it.each(LANGS)(
+		"is the copy word for word, in %s",
+		(_, words, site, __, i) => {
+			const A = words.EPF_ACCOUNTS;
+			expect(A.heading).toBe(row("Heading")[i]);
+			expect(norm(A.accountsHeading)).toBe(row("Accounts: heading")[i]);
+			for (const [n, line] of A.intro.entries())
+				expect(norm(line)).toBe(row(`Intro ${n + 1}`)[i]);
+			for (const account of A.accounts)
+				expect(norm(account.text)).toBe(row(`Account: ${account.name}`)[i]);
+			expect(norm(A.allThree)).toBe(row("All three")[i]);
+			expect(norm(A.moving)).toBe(row("Moving")[i]);
+			expect(A.from55.heading).toBe(row("From 55: heading")[i]);
+			expect(norm(A.from55.text)).toBe(row("From 55: text")[i]);
+			expect(A.voluntary.heading).toBe(row("Voluntary: heading")[i]);
+			expect(norm(A.voluntary.intro)).toBe(row("Voluntary: intro")[i]);
+			for (const scheme of A.voluntary.schemes)
+				expect(norm(scheme.text)).toBe(
+					row(`Voluntary: ${norm(scheme.name)}`)[i],
+				);
+			expect(norm(A.voluntary.terms)).toBe(row("Voluntary: terms")[i]);
+			expect(site.NAV["epf-accounts"]).toBe(row("Guides menus: name")[i]);
+			expect(site.NAV.lines["epf-accounts"]).toBe(row("Guides menus: line")[i]);
+			// Every row is used: the accounts', the schemes' and the rest.
+			expect(rows.size - 1).toBe(
+				13 + A.accounts.length + A.voluntary.schemes.length,
+			);
+		},
+	);
 
 	it("takes its figures from KWSP's restructuring FAQ, never typed in the words", () => {
 		expect(
@@ -107,104 +110,109 @@ describe("Your EPF accounts' sources (#321)", () => {
 });
 
 describe("the Your EPF accounts section on /epf (#321)", () => {
-	it.each(
-		LANGS,
-	)("follows the rates, with its own h2, its accounts and voluntary contributions, in %s", async (lang, words, site, path) => {
-		const { container } = await visit(path);
-		const A = words.EPF_ACCOUNTS;
-		const region = screen.getByRole("region", { name: A.heading });
-		const heading = within(region).getByRole("heading", { level: 2 });
-		expect(heading.id).toBe(EPF_ACCOUNTS_ID);
-		expect(
-			container.querySelectorAll(`[id="${EPF_ACCOUNTS_ID}"]`),
-		).toHaveLength(1);
-		expect(
-			within(region)
-				.getAllByRole("heading", { level: 3 })
-				.map((h) => h.textContent),
-		).toEqual([A.accountsHeading, A.from55.heading, A.voluntary.heading]);
-		const all = text(region);
-		for (const line of [
-			...A.intro,
-			A.allThree,
-			A.moving,
-			A.from55.text,
-			A.voluntary.intro,
-			A.voluntary.terms,
-			...[...A.accounts, ...A.voluntary.schemes].flatMap((item) => [
-				item.name,
-				item.text,
-			]),
-		])
-			expect(all).toContain(norm(line));
-		// The section's last h2 before Sources.
-		const h2s = screen
-			.getAllByRole("heading", { level: 2 })
-			.map((h) => h.textContent);
-		expect(h2s.slice(-2)).toEqual([A.heading, site.READING.sources]);
-		// Its sources follow the scheme's own: the FAQ with its day, the four pages without one.
-		const sources = screen.getByRole("region", { name: site.READING.sources });
-		const links = within(sources).getAllByRole("link");
-		expect(links.slice(1).map((a) => a.getAttribute("href"))).toEqual(
-			EPF_ACCOUNTS_SOURCES.map((s) => s.href[lang]),
-		);
-		const lines = within(sources)
-			.getAllByRole("paragraph")
-			.map((p) => norm(p.textContent ?? ""));
-		expect(lines).toHaveLength(1 + EPF_ACCOUNTS_SOURCES.length);
-		const checked = lang === "en" ? "Checked" : "Disemak";
-		expect(lines[1]).toContain(checked);
-		// Each named as the scheme's own source note names it: EPF in English, KWSP in Malay.
-		const publisher = site.sourcePublisher("epf");
-		for (const line of lines.slice(1))
-			expect(line).toMatch(
-				new RegExp(`^${site.CONTROLS.source}: ${publisher}, `),
+	it.each(LANGS)(
+		"follows the rates, with its own h2, its accounts and voluntary contributions, in %s",
+		async (lang, words, site, path) => {
+			const { container } = await visit(path);
+			const A = words.EPF_ACCOUNTS;
+			const region = screen.getByRole("region", { name: A.heading });
+			const heading = within(region).getByRole("heading", { level: 2 });
+			expect(heading.id).toBe(EPF_ACCOUNTS_ID);
+			expect(
+				container.querySelectorAll(`[id="${EPF_ACCOUNTS_ID}"]`),
+			).toHaveLength(1);
+			expect(
+				within(region)
+					.getAllByRole("heading", { level: 3 })
+					.map((h) => h.textContent),
+			).toEqual([A.accountsHeading, A.from55.heading, A.voluntary.heading]);
+			const all = text(region);
+			for (const line of [
+				...A.intro,
+				A.allThree,
+				A.moving,
+				A.from55.text,
+				A.voluntary.intro,
+				A.voluntary.terms,
+				...[...A.accounts, ...A.voluntary.schemes].flatMap((item) => [
+					item.name,
+					item.text,
+				]),
+			])
+				expect(all).toContain(norm(line));
+			// The section's last h2 before Sources.
+			const h2s = screen
+				.getAllByRole("heading", { level: 2 })
+				.map((h) => h.textContent);
+			expect(h2s.slice(-2)).toEqual([A.heading, site.READING.sources]);
+			// Its sources follow the scheme's own: the FAQ with its day, the four pages without one.
+			const sources = screen.getByRole("region", {
+				name: site.READING.sources,
+			});
+			const links = within(sources).getAllByRole("link");
+			expect(links.slice(1).map((a) => a.getAttribute("href"))).toEqual(
+				EPF_ACCOUNTS_SOURCES.map((s) => s.href[lang]),
 			);
-		// Every source has been opened, so every line says when, and none points to an English page.
-		for (const line of lines.slice(1)) {
-			expect(line).toContain(checked);
-			expect(line).not.toContain("(dalam bahasa Inggeris)");
-		}
-		expect(await axe(container)).toHaveNoViolations();
-	});
+			const lines = within(sources)
+				.getAllByRole("paragraph")
+				.map((p) => norm(p.textContent ?? ""));
+			expect(lines).toHaveLength(1 + EPF_ACCOUNTS_SOURCES.length);
+			const checked = lang === "en" ? "Checked" : "Disemak";
+			expect(lines[1]).toContain(checked);
+			// Each named as the scheme's own source note names it: EPF in English, KWSP in Malay.
+			const publisher = site.sourcePublisher("epf");
+			for (const line of lines.slice(1))
+				expect(line).toMatch(
+					new RegExp(`^${site.CONTROLS.source}: ${publisher}, `),
+				);
+			// Every source has been opened, so every line says when, and none points to an English page.
+			for (const line of lines.slice(1)) {
+				expect(line).toContain(checked);
+				expect(line).not.toContain("(dalam bahasa Inggeris)");
+			}
+			expect(await axe(container)).toHaveNoViolations();
+		},
+	);
 
-	it.each(
-		LANGS,
-	)("is linked from the footer's Savings and investments line, in %s", async (lang, _, site, path) => {
-		await visit(lang === "en" ? "/ccris" : "/ms/ccris");
-		const footer = screen.getByRole("navigation", { name: site.FOOTER.nav });
-		const link = within(footer).getByRole("link", {
-			name: site.NAV["epf-accounts"],
-		});
-		expect(link).toHaveAttribute("href", `${path}#${EPF_ACCOUNTS_ID}`);
-	});
+	it.each(LANGS)(
+		"is linked from the footer's Savings and investments line, in %s",
+		async (lang, _, site, path) => {
+			await visit(lang === "en" ? "/ccris" : "/ms/ccris");
+			const footer = screen.getByRole("navigation", { name: site.FOOTER.nav });
+			const link = within(footer).getByRole("link", {
+				name: site.NAV["epf-accounts"],
+			});
+			expect(link).toHaveAttribute("href", `${path}#${EPF_ACCOUNTS_ID}`);
+		},
+	);
 });
 
 describe("what the Your EPF accounts section never shows (#321, CR321-9)", () => {
-	it.each(
-		LANGS,
-	)("names no firm, tells no one what to do, ranks nothing and gives no rate but the split, in %s", async (_, words, __, path) => {
-		const { unmount } = await visit(path);
-		const region = screen.getByRole("region", {
-			name: words.EPF_ACCOUNTS.heading,
-		});
-		const all = text(region);
-		unmount();
-		expect(namesAFirm(all)).toBe(false);
-		expect(all).not.toMatch(TELLS_THE_PERSON);
-		// "on top" says "as well", not a rank: that phrase, and only it, is taken out, a
-		// counted number of times (three times in English, never in Malay: RE321-4).
-		expect(all.match(/\bon top\b/g)?.length ?? 0).toBe(
-			path.startsWith("/ms") ? 0 : 3,
-		);
-		expect(all.replace(/\bon top\b/g, "")).not.toMatch(RANKS);
-		expect("the top fund").toMatch(RANKS);
-		const { persaraan, sejahtera, fleksibel } = EPF_SPLIT;
-		expect(all.match(/\d+(?:\.\d+)?%/g)).toEqual(
-			[persaraan, sejahtera, fleksibel].map((n) => `${n}%`),
-		);
-		// The checks still catch what they're for.
-		expect(namesAFirm(`${all} Public Mutual`)).toBe(true);
-		expect(`${all} you should`).toMatch(TELLS_THE_PERSON);
-	});
+	it.each(LANGS)(
+		"names no firm, tells no one what to do, ranks nothing and gives no rate but the split, in %s",
+		async (_, words, __, path) => {
+			const { unmount } = await visit(path);
+			const region = screen.getByRole("region", {
+				name: words.EPF_ACCOUNTS.heading,
+			});
+			const all = text(region);
+			unmount();
+			expect(namesAFirm(all)).toBe(false);
+			expect(all).not.toMatch(TELLS_THE_PERSON);
+			// "on top" says "as well", not a rank: that phrase, and only it, is taken out, a
+			// counted number of times (three times in English, never in Malay: RE321-4).
+			expect(all.match(/\bon top\b/g)?.length ?? 0).toBe(
+				path.startsWith("/ms") ? 0 : 3,
+			);
+			expect(all.replace(/\bon top\b/g, "")).not.toMatch(RANKS);
+			expect("the top fund").toMatch(RANKS);
+			const { persaraan, sejahtera, fleksibel } = EPF_SPLIT;
+			expect(all.match(/\d+(?:\.\d+)?%/g)).toEqual(
+				[persaraan, sejahtera, fleksibel].map((n) => `${n}%`),
+			);
+			// The checks still catch what they're for.
+			expect(namesAFirm(`${all} Public Mutual`)).toBe(true);
+			expect(`${all} you should`).toMatch(TELLS_THE_PERSON);
+		},
+	);
 });

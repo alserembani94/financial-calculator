@@ -134,10 +134,13 @@ describe("PCB: annual tax and the monthly figure", () => {
 		[9000, "8450", "704.20"],
 		[15000, "26150", "2179.20"],
 		[25000, "56150", "4679.20"],
-	])("single RM%s: tax RM%s a year, PCB RM%s a month", (salary, annual, monthly) => {
-		expect(tax(salary)).toBe(rm(annual));
-		expect(pcb(salary)).toBe(rm(monthly));
-	});
+	])(
+		"single RM%s: tax RM%s a year, PCB RM%s a month",
+		(salary, annual, monthly) => {
+			expect(tax(salary)).toBe(rm(annual));
+			expect(pcb(salary)).toBe(rm(monthly));
+		},
+	);
 
 	it("the row is chosen on the whole-ringgit part of P (P = 35,000.99 stays in the 3% row)", () => {
 		// RM5,000 gives P = 47,000; extra relief moves P to the boundary.
@@ -322,11 +325,10 @@ describe("PCB: marital status and children (v1-baseline.md §6)", () => {
 		["married-spouse-not-working", 1, 4501],
 		["married-spouse-not-working", 2, 4667],
 		["married-spouse-not-working", 3, 4834],
-	] as [
-		MaritalStatus,
-		number,
-		number,
-	][])("%s with %s children: PCB starts at RM%s", (status, kids, start) => {
-		expect(firstWithPcb(status, kids)).toBe(start);
-	});
+	] as [MaritalStatus, number, number][])(
+		"%s with %s children: PCB starts at RM%s",
+		(status, kids, start) => {
+			expect(firstWithPcb(status, kids)).toBe(start);
+		},
+	);
 });

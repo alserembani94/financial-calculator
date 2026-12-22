@@ -59,57 +59,57 @@ describe("the drawing's scenes (#372)", () => {
 			);
 	});
 
-	it.each([
-		false,
-		true,
-	])("keys every block from step 1, in the same order, at every step and phase (actual size: %s)", (actualSize) => {
-		const scenes = all(actualSize);
-		const ids = scenes[0].shown.blocks.map((b) => b.id);
-		expect(new Set(ids).size).toBe(ids.length);
-		for (const { shown } of scenes)
-			expect(shown.blocks.map((b) => b.id)).toEqual(ids);
-		// Ones not shown yet wait at opacity 0 where they start: the donation and zakat lift off
-		// the bar they come from, the refund waits where it's first shown.
-		const blocks = scenes[0].shown.blocks;
-		const taxRow = bar(blocks, "tax-outline").row;
-		expect(bar(blocks, "donation")).toMatchObject({ row: 0, opacity: 0 });
-		expect(bar(blocks, "relief-self")).toMatchObject({ row: 0, opacity: 0 });
-		const zakat = bar(end(9, actualSize).blocks, "zakat");
-		expect(zakat).toMatchObject({ row: taxRow, opacity: 0 });
-		expect(zakat.left).toBeCloseTo(
-			bar(end(10, actualSize).blocks, "zakat").left,
-		);
-		expect(bar(blocks, "refund")).toMatchObject({ row: taxRow, opacity: 0 });
-		expect(bar(blocks, "refund").left).toBeCloseTo(
-			bar(end(11, actualSize).blocks, "refund").left,
-		);
-	});
+	it.each([false, true])(
+		"keys every block from step 1, in the same order, at every step and phase (actual size: %s)",
+		(actualSize) => {
+			const scenes = all(actualSize);
+			const ids = scenes[0].shown.blocks.map((b) => b.id);
+			expect(new Set(ids).size).toBe(ids.length);
+			for (const { shown } of scenes)
+				expect(shown.blocks.map((b) => b.id)).toEqual(ids);
+			// Ones not shown yet wait at opacity 0 where they start: the donation and zakat lift off
+			// the bar they come from, the refund waits where it's first shown.
+			const blocks = scenes[0].shown.blocks;
+			const taxRow = bar(blocks, "tax-outline").row;
+			expect(bar(blocks, "donation")).toMatchObject({ row: 0, opacity: 0 });
+			expect(bar(blocks, "relief-self")).toMatchObject({ row: 0, opacity: 0 });
+			const zakat = bar(end(9, actualSize).blocks, "zakat");
+			expect(zakat).toMatchObject({ row: taxRow, opacity: 0 });
+			expect(zakat.left).toBeCloseTo(
+				bar(end(10, actualSize).blocks, "zakat").left,
+			);
+			expect(bar(blocks, "refund")).toMatchObject({ row: taxRow, opacity: 0 });
+			expect(bar(blocks, "refund").left).toBeCloseTo(
+				bar(end(11, actualSize).blocks, "refund").left,
+			);
+		},
+	);
 
-	it.each([
-		false,
-		true,
-	])("keeps the tax and PCB bars, and the stage's height, fixed on every step (actual size: %s)", (actualSize) => {
-		const scenes = all(actualSize);
-		const first = scenes[0].shown;
-		for (const { shown } of scenes) {
-			expect(shown.rows).toBe(first.rows);
-			for (const id of [
-				"tax-outline",
-				"tax-label",
-				"pcb-salary",
-				"pcb-bonus",
-				"pcb-label",
-			]) {
-				const was = by(first.blocks, id);
-				const is = by(shown.blocks, id);
-				expect([is.row, is.left, is.opacity], id).toEqual([
-					was.row,
-					was.left,
-					1,
-				]);
+	it.each([false, true])(
+		"keeps the tax and PCB bars, and the stage's height, fixed on every step (actual size: %s)",
+		(actualSize) => {
+			const scenes = all(actualSize);
+			const first = scenes[0].shown;
+			for (const { shown } of scenes) {
+				expect(shown.rows).toBe(first.rows);
+				for (const id of [
+					"tax-outline",
+					"tax-label",
+					"pcb-salary",
+					"pcb-bonus",
+					"pcb-label",
+				]) {
+					const was = by(first.blocks, id);
+					const is = by(shown.blocks, id);
+					expect([is.row, is.left, is.opacity], id).toEqual([
+						was.row,
+						was.left,
+						1,
+					]);
+				}
 			}
-		}
-	});
+		},
+	);
 
 	it("keeps every bar inside the stage", () => {
 		for (const actualSize of [false, true])
@@ -257,25 +257,26 @@ describe("the walkthrough's timing (#374)", () => {
 		expect(css).toContain(`--motion-hover: ${FADE_MS}ms;`);
 	});
 
-	it.each(
-		YEARS,
-	)("settles every step within 1.5s, with staggers 40ms apart and 500ms at most (%s)", (year) => {
-		const g = walkthroughFigures(year);
-		expect(STAGGER_MS).toBeLessThanOrEqual(40);
-		for (let step = 1; step < sceneSteps(g); step++) {
-			const phases = Array.from({ length: phaseCount(g, step) }, (_, p) =>
-				phaseMs(g, W, step, p, { actualSize: false }),
-			);
-			for (const ms of phases)
-				expect(ms - MOTION_STEP_MS, `step ${step + 1}`).toBeLessThanOrEqual(
-					500,
+	it.each(YEARS)(
+		"settles every step within 1.5s, with staggers 40ms apart and 500ms at most (%s)",
+		(year) => {
+			const g = walkthroughFigures(year);
+			expect(STAGGER_MS).toBeLessThanOrEqual(40);
+			for (let step = 1; step < sceneSteps(g); step++) {
+				const phases = Array.from({ length: phaseCount(g, step) }, (_, p) =>
+					phaseMs(g, W, step, p, { actualSize: false }),
 				);
-			expect(
-				phases.reduce((a, b) => a + b, 0),
-				`step ${step + 1}`,
-			).toBeLessThanOrEqual(1500);
-		}
-	});
+				for (const ms of phases)
+					expect(ms - MOTION_STEP_MS, `step ${step + 1}`).toBeLessThanOrEqual(
+						500,
+					);
+				expect(
+					phases.reduce((a, b) => a + b, 0),
+					`step ${step + 1}`,
+				).toBeLessThanOrEqual(1500);
+			}
+		},
+	);
 
 	it("staggers the groups that move together, and nothing else", () => {
 		const at = { bands: 3, added: 4 + f.slices.length };

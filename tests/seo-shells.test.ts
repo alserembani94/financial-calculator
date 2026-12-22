@@ -465,18 +465,13 @@ describe("sitemap.xml", () => {
 		expect(xml).not.toMatch(/priority|changefreq/);
 	});
 
-	it.each([
-		"/a&b",
-		"/a'b",
-		"/a b",
-		"/gaji-é",
-		"/Salary",
-		"/a\nb",
-		"/a\u0000b",
-	])("fails the build on the path %j, which the registry's rule rejects", (path) => {
-		// Workers Builds deploys without running the tests, so the build itself checks (SEC-1, QA-4).
-		expect(() => sitemapXml([page({ path })])).toThrow(/unsafe path/);
-	});
+	it.each(["/a&b", "/a'b", "/a b", "/gaji-é", "/Salary", "/a\nb", "/a\u0000b"])(
+		"fails the build on the path %j, which the registry's rule rejects",
+		(path) => {
+			// Workers Builds deploys without running the tests, so the build itself checks (SEC-1, QA-4).
+			expect(() => sitemapXml([page({ path })])).toThrow(/unsafe path/);
+		},
+	);
 
 	it.each([
 		"2026-02-30",
@@ -485,11 +480,14 @@ describe("sitemap.xml", () => {
 		"01-11-2026",
 		"2026-11-01T00:00:00Z",
 		"2026-11-01<",
-	])("fails the build on the dateModified %j, which isn't a real day", (date) => {
-		expect(() => sitemapXml([page({ dateModified: date })])).toThrow(
-			/not a real day/,
-		);
-	});
+	])(
+		"fails the build on the dateModified %j, which isn't a real day",
+		(date) => {
+			expect(() => sitemapXml([page({ dateModified: date })])).toThrow(
+				/not a real day/,
+			);
+		},
+	);
 
 	it("takes a real day, a leap day included", () => {
 		expect(sitemapXml([page({ dateModified: "2028-02-29" })])).toContain(
@@ -1458,11 +1456,14 @@ describe("the page at / (#109, #82 R2)", () => {
 		["a fragment", { hash: "#top" }, "#top"],
 		["both", { search: "?a=1&b=2", hash: "#top" }, "?a=1&b=2#top"],
 		["neither", {}, ""],
-	])("keeps %s, as the 302 without the Malay pages keeps the query", (_, address, kept) => {
-		expect(runHome({ saved: "ms" }, address)).toEqual([`/ms/salary${kept}`]);
-		expect(runHome({ saved: null }, address)).toEqual([`/salary${kept}`]);
-		expect(runHome("blocked", address)).toEqual([`/salary${kept}`]);
-	});
+	])(
+		"keeps %s, as the 302 without the Malay pages keeps the query",
+		(_, address, kept) => {
+			expect(runHome({ saved: "ms" }, address)).toEqual([`/ms/salary${kept}`]);
+			expect(runHome({ saved: null }, address)).toEqual([`/salary${kept}`]);
+			expect(runHome("blocked", address)).toEqual([`/salary${kept}`]);
+		},
+	);
 
 	it("sends a person to English when storage is blocked or broken", () => {
 		expect(runHome("blocked")).toEqual(["/salary"]);

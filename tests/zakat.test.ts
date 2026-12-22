@@ -154,16 +154,19 @@ describe("Zakat: information, not a deduction (V6)", () => {
 		string,
 		string,
 		string,
-	][])("RM%s %o: zakat RM%s a year (RM%s a month), left after zakat RM%s, rebate RM%s, not recoverable RM%s", (salary, opts, annual, monthly, left, rebate, lost) => {
-		const z = withZakat(salary, opts);
-		expect(z).toEqual({
-			annual: rm(annual),
-			monthly: rm(monthly),
-			leftAfterZakat: rm(left),
-			rebate: rm(rebate),
-			notRefunded: rm(lost),
-		});
-	});
+	][])(
+		"RM%s %o: zakat RM%s a year (RM%s a month), left after zakat RM%s, rebate RM%s, not recoverable RM%s",
+		(salary, opts, annual, monthly, left, rebate, lost) => {
+			const z = withZakat(salary, opts);
+			expect(z).toEqual({
+				annual: rm(annual),
+				monthly: rm(monthly),
+				leftAfterZakat: rm(left),
+				rebate: rm(rebate),
+				notRefunded: rm(lost),
+			});
+		},
+	);
 
 	it("children are ignored for single, as for tax", () => {
 		expect(withZakat(6000, { children: 2 })).toEqual(withZakat(6000));

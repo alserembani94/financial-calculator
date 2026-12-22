@@ -90,8 +90,9 @@ for (const path of PATHS)
 			await page.goto(path);
 			await page.getByRole("contentinfo").waitFor();
 			const box = await page.evaluate(() => {
-				const [column, details] = document.querySelector("article")
-					?.children as HTMLCollection;
+				const [column, details] = (
+					document.querySelector("article") as HTMLElement
+				).children;
 				const a = column.getBoundingClientRect();
 				const b = details.getBoundingClientRect();
 				// Only what's drawn: each copy of "On this page" is display: none at the other's widths.

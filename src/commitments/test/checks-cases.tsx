@@ -153,16 +153,19 @@ export function checksCases(W: ChecksWords) {
 			"rent",
 			"insurance",
 			"otherPayment",
-		] as const)("%s: the name's hint is the kind's own, with the limit", async (kind) => {
-			await visit();
-			const user = userEvent.setup();
-			await pick(user, kind);
-			const name = field(W.name);
-			expect(name).toHaveAccessibleDescription(W.nameHints[kind]);
-			// The limit said is the one kept: 41 characters typed, 40 kept.
-			await user.type(name, "x".repeat(41));
-			expect(name).toHaveValue("x".repeat(40));
-		});
+		] as const)(
+			"%s: the name's hint is the kind's own, with the limit",
+			async (kind) => {
+				await visit();
+				const user = userEvent.setup();
+				await pick(user, kind);
+				const name = field(W.name);
+				expect(name).toHaveAccessibleDescription(W.nameHints[kind]);
+				// The limit said is the one kept: 41 characters typed, 40 kept.
+				await user.type(name, "x".repeat(41));
+				expect(name).toHaveValue("x".repeat(40));
+			},
+		);
 
 		it("months left above the months in the agreement: Save says so on months left, with focus there, and nothing is saved", async () => {
 			await visit();
@@ -299,26 +302,29 @@ export function checksCases(W: ChecksWords) {
 		it.each([
 			["0", "months left of 0"],
 			["421", "months left above 420"],
-		])("months left %s, which can't be saved: no note, only its error (CR437-1, %s)", async (months) => {
-			await visit();
-			const user = userEvent.setup();
-			await pick(user, "house");
-			await user.type(amountIn(), "100");
-			await user.click(
-				within(sheet()).getByRole("button", { name: W.details }),
-			);
-			await user.type(field(W.monthsLeft), months);
-			await user.type(field(W.owed), "420000");
-			expect(owedNote()).toBe("");
-			await save(user);
-			await waitFor(() =>
-				expect(field(W.monthsLeft)).toHaveAccessibleDescription(
-					expect.stringContaining(W.monthsLeftRange),
-				),
-			);
-			expect(owedNote()).toBe("");
-			expect(stored()).toBeNull();
-		});
+		])(
+			"months left %s, which can't be saved: no note, only its error (CR437-1, %s)",
+			async (months) => {
+				await visit();
+				const user = userEvent.setup();
+				await pick(user, "house");
+				await user.type(amountIn(), "100");
+				await user.click(
+					within(sheet()).getByRole("button", { name: W.details }),
+				);
+				await user.type(field(W.monthsLeft), months);
+				await user.type(field(W.owed), "420000");
+				expect(owedNote()).toBe("");
+				await save(user);
+				await waitFor(() =>
+					expect(field(W.monthsLeft)).toHaveAccessibleDescription(
+						expect.stringContaining(W.monthsLeftRange),
+					),
+				);
+				expect(owedNote()).toBe("");
+				expect(stored()).toBeNull();
+			},
+		);
 
 		it("an amount that can't be saved: no note, as there's no monthly amount to compare (CR437-1)", async () => {
 			await visit();
@@ -404,18 +410,23 @@ export function checksCases(W: ChecksWords) {
 		it.each([
 			["property", "house", () => W.removeOwnProperty],
 			["vehicle", "car", () => W.removeOwnVehicle],
-		] as const)("an unnamed %s linked: named by its kind, and no Tax relief line without an answer", async (itemKind, kind, words) => {
-			savedLines([{ kind, assetId: 2 }]);
-			own([property(2, "", itemKind)]);
-			await visit();
-			const user = userEvent.setup();
-			await user.click(
-				screen.getByRole("button", { name: W.edit(W.inSentence[kind]) }),
-			);
-			await user.click(within(sheet()).getByRole("button", { name: W.remove }));
-			const question = within(sheet()).getByRole("group");
-			expect(question).toHaveAccessibleDescription(words());
-		});
+		] as const)(
+			"an unnamed %s linked: named by its kind, and no Tax relief line without an answer",
+			async (itemKind, kind, words) => {
+				savedLines([{ kind, assetId: 2 }]);
+				own([property(2, "", itemKind)]);
+				await visit();
+				const user = userEvent.setup();
+				await user.click(
+					screen.getByRole("button", { name: W.edit(W.inSentence[kind]) }),
+				);
+				await user.click(
+					within(sheet()).getByRole("button", { name: W.remove }),
+				);
+				const question = within(sheet()).getByRole("group");
+				expect(question).toHaveAccessibleDescription(words());
+			},
+		);
 
 		it("a line with neither: the question alone, described by nothing", async () => {
 			savedLines([{ name: "Rumah Bangi" }]);

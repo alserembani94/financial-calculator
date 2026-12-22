@@ -63,8 +63,7 @@ export function epfAdditions(
 
 /** A published record's range, or the person's own rate (decision #278, 6 and 7). */
 export type Rates =
-	| { basis: "record"; range: Scenarios }
-	| { basis: "own"; rate: number };
+	{ basis: "record"; range: Scenarios } | { basis: "own"; rate: number };
 
 export interface ItemInput {
 	/** The value now, as typed: whole sen, 0 or more. */

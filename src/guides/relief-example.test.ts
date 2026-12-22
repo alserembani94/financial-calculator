@@ -40,38 +40,40 @@ const EXPECTED = {
 };
 
 describe("the guide's figures (#334)", () => {
-	it.each(
-		YEARS.map((year) => [year] as const),
-	)("under %i's rules: RM 59,000 chargeable, RM 2,490 tax, RM 110 less three ways but zakat's RM 1,000, and RM 660 to RM 200 at the line", (year) => {
-		expect(reliefsGuideFigures(year)).toEqual({ year, ...EXPECTED });
-	});
+	it.each(YEARS.map((year) => [year] as const))(
+		"under %i's rules: RM 59,000 chargeable, RM 2,490 tax, RM 110 less three ways but zakat's RM 1,000, and RM 660 to RM 200 at the line",
+		(year) => {
+			expect(reliefsGuideFigures(year)).toEqual({ year, ...EXPECTED });
+		},
+	);
 
-	it.each(
-		YEARS.map((year) => [year] as const),
-	)("in %i, agree with the tax at the year's rates less the rebate", (year) => {
-		const f = reliefsGuideFigures(year);
-		// RM72,000 less the self relief (RM9,000) and EPF up to its limit (RM4,000).
-		expect(f.chargeable).toBe(f.salary * 12 - 900_000 - f.epfCap);
-		// Above the rebate's line, Salary's tax is the tax at the year's rates.
-		expect(f.tax).toBe(taxAtRates(year, f.chargeable));
-		expect(f.tax - f.lessByRelief).toBe(
-			taxAtRates(year, f.chargeable - f.amount),
-		);
-		// The RM1,000 is all in the top band: the band's rate on it.
-		expect(f.lessByRelief).toBe((f.amount * f.rateBp) / 10_000);
-		// A donation within its 10% comes off the same income, so it lowers the tax as much.
-		expect(f.amount).toBeLessThanOrEqual(
-			(f.salary * 12 * f.donationShareBp) / 10_000,
-		);
-		expect(f.lessByDonation).toBe(f.lessByRelief);
-		// Zakat comes off the tax itself, all of it while the tax is larger.
-		expect(f.lessByZakat).toBe(f.amount);
-		// At the line the rebate comes off; just above it, it doesn't.
-		expect(f.edge.taxFrom).toBe(taxAtRates(year, f.edge.from));
-		expect(f.edge.taxTo).toBe(taxAtRates(year, f.edge.to) - f.rebate);
-		expect(f.edge.to).toBe(f.rebateUpTo);
-		expect(f.edge.less).toBe(f.edge.taxFrom - f.edge.taxTo);
-	});
+	it.each(YEARS.map((year) => [year] as const))(
+		"in %i, agree with the tax at the year's rates less the rebate",
+		(year) => {
+			const f = reliefsGuideFigures(year);
+			// RM72,000 less the self relief (RM9,000) and EPF up to its limit (RM4,000).
+			expect(f.chargeable).toBe(f.salary * 12 - 900_000 - f.epfCap);
+			// Above the rebate's line, Salary's tax is the tax at the year's rates.
+			expect(f.tax).toBe(taxAtRates(year, f.chargeable));
+			expect(f.tax - f.lessByRelief).toBe(
+				taxAtRates(year, f.chargeable - f.amount),
+			);
+			// The RM1,000 is all in the top band: the band's rate on it.
+			expect(f.lessByRelief).toBe((f.amount * f.rateBp) / 10_000);
+			// A donation within its 10% comes off the same income, so it lowers the tax as much.
+			expect(f.amount).toBeLessThanOrEqual(
+				(f.salary * 12 * f.donationShareBp) / 10_000,
+			);
+			expect(f.lessByDonation).toBe(f.lessByRelief);
+			// Zakat comes off the tax itself, all of it while the tax is larger.
+			expect(f.lessByZakat).toBe(f.amount);
+			// At the line the rebate comes off; just above it, it doesn't.
+			expect(f.edge.taxFrom).toBe(taxAtRates(year, f.edge.from));
+			expect(f.edge.taxTo).toBe(taxAtRates(year, f.edge.to) - f.rebate);
+			expect(f.edge.to).toBe(f.rebateUpTo);
+			expect(f.edge.less).toBe(f.edge.taxFrom - f.edge.taxTo);
+		},
+	);
 
 	it("works out tax on a chargeable income as Salary's annualTax() does, for any sen", () => {
 		for (const year of YEARS) {

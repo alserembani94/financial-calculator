@@ -200,21 +200,26 @@ describe("Commitments in Malay (#218)", () => {
 		["Pinjaman lain", "Tambah pinjaman lain", "Jumlah setiap bulan"],
 		["Sewa", "Tambah sewa", "Jumlah setiap bulan"],
 		["Bayaran tetap lain", "Tambah bayaran tetap lain", "Jumlah"],
-	])("%s: the form's title and its required number", async (kind, title, label) => {
-		await visit();
-		const form = await pick(userEvent.setup(), kind);
-		expect(form).toHaveAccessibleName(title);
-		expect(within(form).getAllByRole("textbox")[0]).toHaveAccessibleName(label);
-		expect(
-			within(form).getByRole("textbox", { name: "Nama (pilihan)" }),
-		).toHaveAccessibleDescription(
-			`Untuk rujukan anda sahaja, contohnya "${NAME_EXAMPLES[kind]}". Sehingga 40 aksara.`,
-		);
-		expect(
-			within(form).getByRole("button", { name: "Kembali ke jenis komitmen" }),
-		).toBeInTheDocument();
-		expect(englishIn(read(form))).toEqual([]);
-	});
+	])(
+		"%s: the form's title and its required number",
+		async (kind, title, label) => {
+			await visit();
+			const form = await pick(userEvent.setup(), kind);
+			expect(form).toHaveAccessibleName(title);
+			expect(within(form).getAllByRole("textbox")[0]).toHaveAccessibleName(
+				label,
+			);
+			expect(
+				within(form).getByRole("textbox", { name: "Nama (pilihan)" }),
+			).toHaveAccessibleDescription(
+				`Untuk rujukan anda sahaja, contohnya "${NAME_EXAMPLES[kind]}". Sehingga 40 aksara.`,
+			);
+			expect(
+				within(form).getByRole("button", { name: "Kembali ke jenis komitmen" }),
+			).toBeInTheDocument();
+			expect(englishIn(read(form))).toEqual([]);
+		},
+	);
 
 	it("the hints: house, card, PTPTN and other regular payment", async () => {
 		await visit();
@@ -1286,43 +1291,48 @@ describe("Commitments in Malay: where to learn more (#227)", () => {
 	it.each([
 		["a phone", false],
 		["a laptop", true],
-	])("on %s: last in the results column, after DSR, NDI and (on a laptop) the CCRIS card, with no English left", async (_, wide) => {
-		if (wide) stubResizableWidth(true);
-		savedSalary();
-		savedLines([
-			{ kind: "car", amount: 70_670, name: "Myvi" },
-			{ kind: "ptptn", amount: 17_813 },
-			{ kind: "rent", amount: 90_000 },
-		]);
-		const { container } = await visit();
-		const card = expectCard();
-		const column = card.parentElement as HTMLElement;
-		// Only the page's foot, the line to Tax relief, comes after it (#333): in a row of its own on
-		// a phone, last in the same column from lg (#418).
-		const foot = (
-			wide ? column.lastElementChild : screen.getByRole("main").lastElementChild
-		) as HTMLElement;
-		if (wide) expect(foot.previousElementSibling).toBe(card);
-		else {
-			expect(column.lastElementChild).toBe(card);
-			expect(foot.previousElementSibling).toBe(column);
-		}
-		expect(
-			within(foot).getByRole("link", { name: "Pelepasan cukai" }),
-		).toHaveAttribute("href", "/ms/tax-relief");
-		const ndi = screen.getByRole("region", {
-			name: "Pendapatan boleh guna bersih (NDI)",
-		});
-		expect(ndi.parentElement).toBe(column);
-		expect(follows(ndi, card)).toBe(true);
-		const ccris = screen.queryByRole("region", {
-			name: "Apa yang pemberi pinjaman boleh lihat dalam CCRIS",
-		});
-		if (wide) expect(follows(ccris as HTMLElement, card)).toBe(true);
-		else expect(ccris).toBeNull();
-		expect(englishIn(read(container))).toEqual([]);
-		expect(await axe(container)).toHaveNoViolations();
-	});
+	])(
+		"on %s: last in the results column, after DSR, NDI and (on a laptop) the CCRIS card, with no English left",
+		async (_, wide) => {
+			if (wide) stubResizableWidth(true);
+			savedSalary();
+			savedLines([
+				{ kind: "car", amount: 70_670, name: "Myvi" },
+				{ kind: "ptptn", amount: 17_813 },
+				{ kind: "rent", amount: 90_000 },
+			]);
+			const { container } = await visit();
+			const card = expectCard();
+			const column = card.parentElement as HTMLElement;
+			// Only the page's foot, the line to Tax relief, comes after it (#333): in a row of its own on
+			// a phone, last in the same column from lg (#418).
+			const foot = (
+				wide
+					? column.lastElementChild
+					: screen.getByRole("main").lastElementChild
+			) as HTMLElement;
+			if (wide) expect(foot.previousElementSibling).toBe(card);
+			else {
+				expect(column.lastElementChild).toBe(card);
+				expect(foot.previousElementSibling).toBe(column);
+			}
+			expect(
+				within(foot).getByRole("link", { name: "Pelepasan cukai" }),
+			).toHaveAttribute("href", "/ms/tax-relief");
+			const ndi = screen.getByRole("region", {
+				name: "Pendapatan boleh guna bersih (NDI)",
+			});
+			expect(ndi.parentElement).toBe(column);
+			expect(follows(ndi, card)).toBe(true);
+			const ccris = screen.queryByRole("region", {
+				name: "Apa yang pemberi pinjaman boleh lihat dalam CCRIS",
+			});
+			if (wide) expect(follows(ccris as HTMLElement, card)).toBe(true);
+			else expect(ccris).toBeNull();
+			expect(englishIn(read(container))).toEqual([]);
+			expect(await axe(container)).toHaveNoViolations();
+		},
+	);
 
 	it.each([
 		["a phone", false],
@@ -1356,12 +1366,15 @@ describe("Commitments in Malay: where to learn more (#227)", () => {
 		],
 		["no loans", 500_000, [{ kind: "rent", amount: 90_000 }]],
 		["lines and no salary", null, [{ kind: "car", amount: 70_670 }]],
-	] as const)("is the same card whatever the signals: %s", async (_, salary, lines) => {
-		if (salary !== null) savedSalary(salary);
-		savedLines([...lines]);
-		await visit();
-		expectCard();
-	});
+	] as const)(
+		"is the same card whatever the signals: %s",
+		async (_, salary, lines) => {
+			if (salary !== null) savedSalary(salary);
+			savedLines([...lines]);
+			await visit();
+			expectCard();
+		},
+	);
 
 	it("no link carries what the person entered", async () => {
 		savedSalary(612_345);

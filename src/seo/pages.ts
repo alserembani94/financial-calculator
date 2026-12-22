@@ -68,12 +68,11 @@ export {
 	SCHEMES,
 	type SchemeId,
 } from "./page-ids";
-
-/** The site's origin (origin.ts). */
-export { ORIGIN };
-
-/** The site's name, as `og:site_name` and the end of every title (titles.ts). */
-export { SITE_NAME };
+/**
+ * The site's origin (origin.ts), and its name, as `og:site_name` and the end of every title
+ * (titles.ts).
+ */
+export { ORIGIN, SITE_NAME };
 
 /** The licence of the rules data and the education text (docs/licence.md): CC BY 4.0. */
 export const LICENSE = "https://creativecommons.org/licenses/by/4.0/";

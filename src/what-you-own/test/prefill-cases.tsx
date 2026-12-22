@@ -263,16 +263,16 @@ export function prefillCases(w: PrefillWords) {
 			expect(net()).toBe(500_000);
 		});
 
-		it.each([
-			"#edit-epf",
-			"#edit-1",
-		])("%s opens a form, and is never read or cleared as a link", async (hash) => {
-			savedOwn([bank(1, 100)]);
-			await visit(`${w.path}${hash}`);
-			expect(await screen.findByRole("dialog")).toBeInTheDocument();
-			expect(band()).toBeNull();
-			expect(sessionStorage.getItem(unsavedStorageKey)).toBeNull();
-		});
+		it.each(["#edit-epf", "#edit-1"])(
+			"%s opens a form, and is never read or cleared as a link",
+			async (hash) => {
+				savedOwn([bank(1, 100)]);
+				await visit(`${w.path}${hash}`);
+				expect(await screen.findByRole("dialog")).toBeInTheDocument();
+				expect(band()).toBeNull();
+				expect(sessionStorage.getItem(unsavedStorageKey)).toBeNull();
+			},
+		);
 
 		it("EPF keys show in EPF's row, unsaved; Save writes the one shared value", async () => {
 			await visit(`${w.path}#epf=45000&epfs=1000&epff=500`);

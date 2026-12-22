@@ -90,17 +90,20 @@ describe("Breakdown: v1-baseline.md worked figures (age 30, single, 2026)", () =
 		[15000, "1650", "74.40", "11.90", "2179.20", "11084.50", "16916.05"],
 		[20000, "2200", "74.40", "11.90", "3429.20", "14284.50", "22516.05"],
 		[25000, "2750", "74.40", "11.90", "4679.20", "17484.50", "28116.05"],
-	])("RM%s: EPF %s, SOCSO %s, EIS %s, PCB %s, take-home %s, employer cost %s", (salary, epf, socso, eis, pcb, takeHome, cost) => {
-		const r = b(salary);
-		expect([
-			r.epf.employee,
-			r.socso.employee,
-			r.eis.employee,
-			r.pcb,
-			r.takeHome,
-			r.employerCost,
-		]).toEqual([epf, socso, eis, pcb, takeHome, cost].map((x) => rm(x)));
-	});
+	])(
+		"RM%s: EPF %s, SOCSO %s, EIS %s, PCB %s, take-home %s, employer cost %s",
+		(salary, epf, socso, eis, pcb, takeHome, cost) => {
+			const r = b(salary);
+			expect([
+				r.epf.employee,
+				r.socso.employee,
+				r.eis.employee,
+				r.pcb,
+				r.takeHome,
+				r.employerCost,
+			]).toEqual([epf, socso, eis, pcb, takeHome, cost].map((x) => rm(x)));
+		},
+	);
 
 	it.each([
 		[1700, "1501.45"],
@@ -121,33 +124,41 @@ describe("Breakdown: v1-baseline.md worked figures (age 30, single, 2026)", () =
 		[30, "550", "61.90", "9.90", "110.00", "4268.20", "650", "86.65", "9.90"],
 		[60, "0", "37.15", "0", "134.20", "4828.65", "200", "61.90", "0"],
 		[75, "0", "37.15", "0", "134.20", "4828.65", "0", "61.90", "0"],
-	])("RM5,000 at age %s", (age, epf, socso, eis, pcb, takeHome, erEpf, erSocso, erEis) => {
-		const r = b(5000, { age });
-		expect([
-			r.epf.employee,
-			r.socso.employee,
-			r.eis.employee,
-			r.pcb,
-			r.takeHome,
-			r.epf.employer,
-			r.socso.employer,
-			r.eis.employer,
-		]).toEqual(
-			[epf, socso, eis, pcb, takeHome, erEpf, erSocso, erEis].map((x) => rm(x)),
-		);
-	});
+	])(
+		"RM5,000 at age %s",
+		(age, epf, socso, eis, pcb, takeHome, erEpf, erSocso, erEis) => {
+			const r = b(5000, { age });
+			expect([
+				r.epf.employee,
+				r.socso.employee,
+				r.eis.employee,
+				r.pcb,
+				r.takeHome,
+				r.epf.employer,
+				r.socso.employer,
+				r.eis.employer,
+			]).toEqual(
+				[epf, socso, eis, pcb, takeHome, erEpf, erSocso, erEis].map((x) =>
+					rm(x),
+				),
+			);
+		},
+	);
 
 	it.each([
 		[2000, "1751.70", "2298.05", "480"],
 		[4000, "3486.00", "4597.05", "960"],
 		[9000, "7219.50", "10196.05", "2070"],
 		[15000, "11084.50", "16916.05", "3450"],
-	])("salary breakdown dashboard, RM%s: take-home %s, employer cost %s, into EPF %s", (salary, takeHome, cost, intoEpf) => {
-		const r = b(salary);
-		expect([r.takeHome, r.employerCost, r.intoEpf]).toEqual(
-			[takeHome, cost, intoEpf].map((x) => rm(x)),
-		);
-	});
+	])(
+		"salary breakdown dashboard, RM%s: take-home %s, employer cost %s, into EPF %s",
+		(salary, takeHome, cost, intoEpf) => {
+			const r = b(salary);
+			expect([r.takeHome, r.employerCost, r.intoEpf]).toEqual(
+				[takeHome, cost, intoEpf].map((x) => rm(x)),
+			);
+		},
+	);
 });
 
 describe("Breakdown: findings for a salary negotiation (v1-baseline.md §7)", () => {
@@ -189,21 +200,18 @@ describe("Breakdown: findings for a salary negotiation (v1-baseline.md §7)", ()
 		["married-spouse-not-working", 1, 4500, "53.60", 4565],
 		["married-spouse-not-working", 2, 4666, "49.05", 4729],
 		["married-spouse-not-working", 3, 4833, "49.05", 4893],
-	] as [
-		MaritalStatus,
-		number,
-		number,
-		string,
-		number,
-	][])("%s, %s children: the rebate line at RM%s costs RM%s; recovers at RM%s", (status, children, at, loss, recover) => {
-		expect(
-			takeHome(at, status, children) - takeHome(at + 1, status, children),
-		).toBe(rm(loss));
-		expect(takeHome(recover - 1, status, children)).toBeLessThan(
-			takeHome(at, status, children),
-		);
-		expect(takeHome(recover, status, children)).toBeGreaterThanOrEqual(
-			takeHome(at, status, children),
-		);
-	});
+	] as [MaritalStatus, number, number, string, number][])(
+		"%s, %s children: the rebate line at RM%s costs RM%s; recovers at RM%s",
+		(status, children, at, loss, recover) => {
+			expect(
+				takeHome(at, status, children) - takeHome(at + 1, status, children),
+			).toBe(rm(loss));
+			expect(takeHome(recover - 1, status, children)).toBeLessThan(
+				takeHome(at, status, children),
+			);
+			expect(takeHome(recover, status, children)).toBeGreaterThanOrEqual(
+				takeHome(at, status, children),
+			);
+		},
+	);
 });
