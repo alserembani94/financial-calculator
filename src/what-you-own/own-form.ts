@@ -92,47 +92,50 @@ export function ownFormFor(
 	now: string,
 ): OwnFormFor {
 	const kept = item && !isEpfItem(item) && "value" in item ? item : undefined;
-	const earlier = (amount: YearAmount | undefined) =>
-		amount && amount.year < yearOf(now) ? amount : undefined;
 	return {
 		kind,
 		kept,
 		now,
 		byUnits: isUnitsKind(kind) && !kept,
-		paidBefore: earlier(kept?.paidThisYear),
-		takenBefore: earlier(kept?.takenOutThisYear),
+		paidBefore: earlierYears(kept?.paidThisYear, now),
+		takenBefore: earlierYears(kept?.takenOutThisYear, now),
 	};
 }
 
 /** The calendar year of a month such as "2026-12". */
 export const yearOf = (month: string) => Number(month.slice(0, 4));
 
+/** This year's amount as saved, for its field; null when it's an earlier year's or none. */
+export const thisYears = (amount: YearAmount | undefined, now: string) =>
+	amount?.year === yearOf(now) ? amount.amount : null;
+
+/** An earlier year's amount as saved, if that's what is kept. */
+export const earlierYears = (amount: YearAmount | undefined, now: string) =>
+	amount && amount.year < yearOf(now) ? amount : undefined;
+
 /** What the fields hold as the form opens: the item's, or the defaults while adding. */
 export function openingTyped(
 	{ kept, now }: OwnFormFor,
 	item: Item | undefined,
 ): OwnTyped {
-	const thisYears = (amount: YearAmount | undefined) =>
-		amount?.year === yearOf(now) ? amount.amount : null;
 	const optionalMonth = (saved: string | undefined): MonthTyped => ({
 		month: saved?.slice(5, 7) ?? NO_MONTH,
 		year: (saved ?? now).slice(0, 4),
 	});
-	const asAt = item?.asAt ?? now;
 	return {
 		name: item?.name ?? "",
 		value: kept?.value ?? null,
 		units: item && "units" in item ? item.units : "",
 		price: item && "price" in item ? item.price : "",
 		share: formatShare(kept?.share ?? SHARE_FULL),
-		asAt: { month: asAt.slice(5, 7), year: asAt.slice(0, 4) },
+		asAt: monthTyped(item?.asAt ?? now),
 		rate: kept?.rate ?? null,
 		placed: optionalMonth(kept?.placed),
 		maturity: optionalMonth(kept?.maturity),
 		classB: kept?.kind === "asnb" && kept.classB === true,
 		ownRate: item && "ownRate" in item ? (item.ownRate ?? null) : null,
-		paid: thisYears(kept?.paidThisYear),
-		taken: thisYears(kept?.takenOutThisYear),
+		paid: thisYears(kept?.paidThisYear, now),
+		taken: thisYears(kept?.takenOutThisYear, now),
 	};
 }
 
@@ -219,8 +222,14 @@ function priceProblem(reading: UnitsReading): OwnProblems["price"] {
 	return reading.total === null ? null : "total-zero";
 }
 
+/** A month such as "2026-03" as its two fields. */
+export const monthTyped = (month: string): MonthTyped => ({
+	month: month.slice(5, 7),
+	year: month.slice(0, 4),
+});
+
 /** Two fields as a month such as "2026-03". */
-const monthText = ({ year, month }: MonthTyped) => `${year}-${month}`;
+export const monthText = ({ year, month }: MonthTyped) => `${year}-${month}`;
 
 /** An optional month, undefined for none given. */
 const monthGiven = (typed: MonthTyped) =>
