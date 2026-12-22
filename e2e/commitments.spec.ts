@@ -13,6 +13,7 @@ import { expect, test } from "./fixtures";
 import {
 	clippedIn,
 	forbidOffsite,
+	newTabFrom,
 	pick,
 	runsPast,
 	SALARY_KEY,
@@ -2740,7 +2741,6 @@ for (const { width, height, listed, motion } of [
 
 test("a Ctrl- or Cmd-clicked offer opens What you own in another tab and leaves no hand-off behind in this one (CR314-5, QA314-2)", async ({
 	page,
-	context,
 }) => {
 	const O = OFFER["/commitments"];
 	// The offer scrolls itself into view after Save; reduced, that's one jump, so the click below
@@ -2751,34 +2751,13 @@ test("a Ctrl- or Cmd-clicked offer opens What you own in another tab and leaves 
 	await page.getByRole("heading", { level: 1 }).waitFor();
 	await addLoan(page, O, O.house);
 	await expect(page.locator("[data-offer]")).toBeInViewport({ ratio: 1 });
-	// Where the click lands, and whether anything stops the browser's own Ctrl-click, for #492.
-	await page.evaluate(() => {
-		document.addEventListener(
-			"click",
-			(event) => {
-				const w = window as unknown as { clicked?: () => string };
-				const target = event.target as Element;
-				w.clicked = () =>
-					`${target.tagName}${target.closest("a") ? " in a link" : ""}, ctrl ${event.ctrlKey}, prevented ${event.defaultPrevented}`;
-			},
-			{ capture: false, once: true },
-		);
-	});
-	// A new tab is a new renderer: on a busy CI runner that can take longer than the 5s action
-	// timeout, so the wait for it is the test's own (#492).
-	const opened = context.waitForEvent("page", { timeout: 20_000 });
-	await page
-		.getByRole("link", { name: O.link })
-		.click({ modifiers: ["ControlOrMeta"] });
-	const tab = await opened.catch(async (error) => {
-		const clicked = await page.evaluate(
-			() =>
-				(window as unknown as { clicked?: () => string }).clicked?.() ??
-				"no click reached the page",
-		);
-		throw new Error(`No new tab (#492). Click: ${clicked}. ${error}`);
-	});
-	await tab.close();
+	expect(
+		await newTabFrom(page, () =>
+			page
+				.getByRole("link", { name: O.link })
+				.click({ modifiers: ["ControlOrMeta"] }),
+		),
+	).toBe("newTab /what-you-own");
 	// Still on Commitments here, with nothing held for What you own.
 	await expect(page).toHaveURL(/\/commitments$/);
 	expect(

@@ -20,6 +20,7 @@
 			"**/answer-files.ts",
 			"**/golden-count.ts",
 			"**/data-upkeep.ts",
+			"**/live-check.ts",
 			"**/icons.ts",
 			"**/headers.ts",
 			"**/launch-switch.ts",

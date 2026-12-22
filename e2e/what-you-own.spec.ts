@@ -29,6 +29,7 @@ import {
 	sideways,
 	THEME_KEY,
 } from "./page";
+import { ready } from "./settle";
 
 const KEY = "petawang-what-you-own";
 
@@ -441,6 +442,8 @@ for (const lang of LANGS)
 					.getByRole("banner")
 					.getByRole("button", { name: W.tools })
 					.click();
+				// Its card stops moving before the click (settle.ts).
+				await ready(page);
 				await page
 					.getByRole("menu", { name: W.tools })
 					.getByRole("menuitem", { name: W.card })
@@ -451,6 +454,7 @@ for (const lang of LANGS)
 					.getByRole("banner")
 					.getByRole("button", { name: W.menu, exact: true })
 					.click();
+				await ready(page);
 				await page
 					.getByRole("dialog", { name: W.menu })
 					.getByRole("list", { name: W.tools })

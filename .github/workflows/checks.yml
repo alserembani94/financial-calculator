@@ -32,7 +32,7 @@ jobs:
           bunx tsc -b
           bunx tsc -p tests
       - name: Lint and format
-        run: bunx biome check src tests e2e worker headers.ts launch-switch.ts articles.ts article-seo.ts content json-pick.ts seo-shells.ts og-cards.ts answer-files.ts golden-count.ts data-upkeep.ts icons.ts playwright.config.ts vite.config.ts vite.worker.config.ts vitest.config.ts biome.json public
+        run: bunx biome check src tests e2e worker headers.ts launch-switch.ts articles.ts article-seo.ts content json-pick.ts seo-shells.ts og-cards.ts answer-files.ts golden-count.ts data-upkeep.ts live-check.ts icons.ts playwright.config.ts vite.config.ts vite.worker.config.ts vitest.config.ts biome.json public
       - name: Unit tests
         run: bunx vitest run
       - name: Build
@@ -52,11 +52,18 @@ jobs:
           MERGE_GATE: "1"
 
   # Docs-only pushes skip e2e: nothing the site serves changed. docs/research/data/ is not docs
-  # here, because the build reads it (answer-files.ts). main always runs the full suite.
+  # here, because the build reads it (answer-files.ts).
+  # A merge into main skips e2e too, but only when its files are exactly the ones its pull request's
+  # last commit had, and e2e passed on that commit: main's ruleset asks for an up-to-date, green
+  # branch, so that is the usual case. Anything else on main, a squash merge included, runs the full
+  # suite, and so does a run started by hand from the Actions tab.
   changes:
     name: What changed
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: read
+      checks: read
     outputs:
       site: ${{ steps.diff.outputs.site }}
     steps:
@@ -67,9 +74,23 @@ jobs:
       - id: diff
         env:
           REF: ${{ github.ref }}
+          EVENT: ${{ github.event_name }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ "$REF" = "refs/heads/main" ] || ! git rev-parse -q --verify origin/main >/dev/null; then
+          if [ "$EVENT" != "push" ] || ! git rev-parse -q --verify origin/main >/dev/null; then
             echo "site=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ "$REF" = "refs/heads/main" ]; then
+            site=true
+            if head=$(git rev-parse -q --verify 'HEAD^2') &&
+              [ "$(git rev-parse 'HEAD^{tree}')" = "$(git rev-parse "$head^{tree}")" ]; then
+              passed=$(gh api -X GET "repos/$GITHUB_REPOSITORY/commits/$head/check-runs" \
+                -f check_name='End-to-end (Chromium)' -f filter=latest \
+                --jq '[.check_runs[] | select(.app.slug == "github-actions") | .conclusion] | length > 0 and all(. == "success")') || passed=false
+              if [ "$passed" = "true" ]; then site=false; fi
+              echo "Same files as $head; e2e passed there: $passed"
+            fi
+            echo "site=$site" >> "$GITHUB_OUTPUT"; exit 0
           fi
           files=$(git diff --name-only "$(git merge-base origin/main HEAD)" HEAD)
           other=$(printf '%s\n' "$files" | grep -vE '^docs/|^[^/]+\.md$' || true)
@@ -100,10 +121,30 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bunx playwright install --with-deps chromium
       # Builds, serves with the production headers, and fails on any CSP violation (ADR-0006).
+      # Playwright splits by number of tests, not by time, and even thirds took 13, 5 and 17 minutes.
+      # These are each shard's share of the tests, first to last, set from the times of one run on
+      # 22 December 2026; set them again when the shards drift apart. The variable isn't in
+      # Playwright's documentation: check it still works when Playwright is updated.
       - run: bunx playwright test --shard=${{ matrix.shard }}/3
+        env:
+          PWTEST_SHARD_WEIGHTS: "457:532:345"
+      # The page as text, in the log too, where it can be read without downloading anything.
+      - name: Show the page a failed test left
+        if: ${{ failure() }}
+        run: find test-results -name error-context.md -exec sh -c 'echo "::group::$1"; cat "$1"; echo "::endgroup::"' _ {} \;
+      # What a failed test left: its trace (`bunx playwright show-trace <trace.zip>`), a screenshot and
+      # the page's contents. Every figure in it is a test's own.
+      - name: Keep what a failed test left
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-failures-${{ matrix.shard }}-attempt-${{ github.run_attempt }}
+          path: test-results/
+          retention-days: 7
+          if-no-files-found: ignore
 
   # The check main's ruleset requires, by this name: passes when every shard passed, or when
-  # e2e was skipped because only docs changed.
+  # e2e was skipped because only docs changed or the same files had already passed.
   e2e:
     name: End-to-end (Chromium)
     needs: [changes, e2e-shard]
@@ -118,5 +159,5 @@ jobs:
         run: |
           echo "changes=$CHANGES site=$SITE shards=$SHARDS"
           if [ "$CHANGES" != "success" ]; then exit 1; fi
-          if [ "$SITE" = "false" ]; then echo "Docs only: e2e skipped."; exit 0; fi
+          if [ "$SITE" = "false" ]; then echo "Docs only, or files already tested: e2e skipped."; exit 0; fi
           [ "$SHARDS" = "success" ]

@@ -32,6 +32,7 @@ import {
 	type Theme,
 	WHAT_YOU_OWN_KEY,
 } from "./page";
+import { ready } from "./settle";
 import { chartTextProblems, seedSimulator } from "./simulator";
 import { seedTaxRelief, TAX_OPEN } from "./tax";
 import { MAP_LABELS, salaryLabels, siteWords } from "./words";
@@ -1013,15 +1014,17 @@ for (const [width, textSize] of [
 		]) {
 			await page.goto(path);
 			const { NAV } = siteWords(path);
-			await page
+			const tools = page
 				.locator("header nav")
-				.getByRole("button", { name: NAV.tools })
-				.click();
+				.getByRole("button", { name: NAV.tools });
+			await tools.waitFor();
+			// Before it opens: the panel's place is worked out once, on opening, so a font that
+			// arrives later would move the button away from it.
+			await ready(page);
+			await tools.click();
 			const menu = page.getByRole("menu", { name: NAV.tools });
 			await expect(menu).toBeVisible();
-			await page.waitForFunction(() =>
-				document.getAnimations().every((a) => a.playState !== "running"),
-			);
+			await ready(page);
 			const measured = await menu.evaluate((m) => {
 				const panel = m.closest("[data-trigger]") as HTMLElement;
 				const row = document.querySelector("header > div") as HTMLElement;

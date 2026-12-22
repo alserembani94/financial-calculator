@@ -24,7 +24,12 @@ export default defineConfig({
 		// A wrong selector fails in 5 s, not 30 s (QC retro, step 3).
 		actionTimeout: 5_000,
 		navigationTimeout: 20_000,
-		trace: "off",
+		// CI keeps a failed test's trace and last screenshot, uploaded by checks.yml: without them two
+		// flaky tests stayed unexplained (#155, #492). Not on this machine: `--trace on` when needed.
+		trace: process.env.CI
+			? { mode: "retain-on-failure", screenshots: false, sources: false }
+			: "off",
+		screenshot: process.env.CI ? "only-on-failure" : "off",
 		// Lay text out unhinted, as phones do. CI's stock headless shell hints fonts, so each glyph is a
 		// whole pixel wide; phones (2x scale and up) and this sandbox's shell use fractional widths.
 		// "RM 999,999.99" at 32px is 245px hinted against 241px unhinted, so the same check could pass

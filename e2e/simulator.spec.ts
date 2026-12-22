@@ -17,6 +17,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { measureMap } from "./map";
 import { forbidOffsite, setTextSize, sideways } from "./page";
+import { ready } from "./settle";
 import { chartTextProblems, SIMULATOR_KEY, seedSimulator } from "./simulator";
 
 const WORDS = {
@@ -151,6 +152,8 @@ for (const lang of LANGS)
 					.getByRole("banner")
 					.getByRole("button", { name: W.tools })
 					.click();
+				// Its card stops moving before the click (settle.ts).
+				await ready(page);
 				await page
 					.getByRole("menu", { name: W.tools })
 					.getByRole("menuitem", { name: W.card })
@@ -160,6 +163,7 @@ for (const lang of LANGS)
 					.getByRole("banner")
 					.getByRole("button", { name: W.menu, exact: true })
 					.click();
+				await ready(page);
 				await page
 					.getByRole("dialog", { name: W.menu })
 					.getByRole("list", { name: W.tools })
