@@ -11,6 +11,7 @@ import { TOOL_PAGES } from "../src/site/site-pages";
 import { expect, test } from "./fixtures";
 import { savedRecord } from "./map";
 import { forbidOffsite, SALARY_KEY, setTextSize, sideways } from "./page";
+import { ready } from "./settle";
 import { exactly, pageWords, salaryLabels } from "./words";
 
 /** Saved details, so Salary shows a breakdown (and, below lg, its form starts closed). */
@@ -183,6 +184,8 @@ test.describe("one row on laptop and wider", () => {
 			for (const width of [1160, 1280, 1366, 1440, 1920, 2560]) {
 				await page.setViewportSize({ width, height: 800 });
 				await page.goto(path);
+				await header(page).waitFor();
+				await ready(page);
 				await expectOneRow(page, path, `${width}px`);
 			}
 			expect(offsite).toEqual([]);

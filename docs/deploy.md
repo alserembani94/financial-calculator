@@ -10,7 +10,7 @@ Petawang is a Cloudflare Worker named `financial-calculator` that serves the sta
 
 ## Make Checks gate the deploy
 
-Workers Builds deploys every push to `main` as soon as it lands; it doesn't wait for GitHub Actions. For the Checks workflow to stop a failing commit from going live, protect `main` on GitHub: **Settings → Rules → Rulesets → New branch ruleset**, target the default branch, turn on **Require a pull request before merging** and **Require status checks to pass** with both checks (`Types, lint, unit tests, build, audit` and `End-to-end (Chromium)`), turn on **Require branches to be up to date before merging** (so the commit Cloudflare deploys is the one Checks tested), keep **Restrict deletions** and **Block force pushes** on, and leave the bypass list empty. Without it, Checks only reports.
+Workers Builds deploys every push to `main` as soon as it lands; it doesn't wait for GitHub Actions. For the Checks workflow to stop a failing commit from going live, protect `main` on GitHub: **Settings → Rules → Rulesets → New branch ruleset**, target the default branch, turn on **Require a pull request before merging** and **Require status checks to pass** with both checks (`Types, lint, unit tests, build, audit` and `End-to-end (Chromium)`), turn on **Require branches to be up to date before merging** (so the commit Cloudflare deploys is the one Checks tested, and Checks needn't run the browser tests again on `main` when the files are the same), keep **Restrict deletions** and **Block force pushes** on, and leave the bypass list empty. Without it, Checks only reports.
 
 ## Data upkeep reminders
 
@@ -66,6 +66,10 @@ Afterwards, **Settings → Domains & Routes** should show only finance.alseremba
 - **`robots.txt`:** the build writes the site's own: `User-agent: *`, `Allow: /`, `Disallow: /go/` (the prefilled links' redirects, #186) and the sitemap's address. Cloudflare can add its own lines above these. It does so only when **Enable Bot Preference Sync** is on and at least one of the Search, Agent or Training policies blocks or disallows. The settings are under **Security → Settings**: filter by **Bot traffic**, then open **AI Crawler and Agent access policies**. Cloudflare's settings index still links to it under its old name, **Instruct AI bot traffic with robots.txt**. Cloudflare's added lines are its rules for AI crawlers and its Content Signals Policy. With every policy set to allow, the live file is the repo's lines only. Setting Training to **Disallow** also blocks AI-training crawlers at Cloudflare's edge, not only in `robots.txt`; mixed-use crawlers are left out of that block. Which policies to set is chosen there, not in the repo; #35 sets and checks them. Source: [Cloudflare, robots.txt setting](https://developers.cloudflare.com/bots/additional-configurations/managed-robots-txt/), last updated 2 November 2026.
 
 ## 4. Check the live site
+
+After each merge, `.github/workflows/live-check.yml` waits for Cloudflare to deploy it, then runs `bun live-check.ts`: statuses, types and every header in `public/_headers` for a handful of pages and files, the scripts and share cards those pages ask for, the plain 404s, the `/go/` redirects and http to https. A failed **Live site** run on `main` means the site isn't as it should be, or Cloudflare didn't deploy: see Rolling back below. Run it by hand from the Actions tab, or with `bun live-check.ts`. It doesn't open the site in a browser, so the console check at the end of this section is still yours after a change to hosting.
+
+The same checks by hand:
 
 ```bash
 curl -sI https://finance.alserembani.com/

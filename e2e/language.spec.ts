@@ -12,6 +12,7 @@ import {
 	sideways,
 	WHAT_YOU_OWN_KEY,
 } from "./page";
+import { ready } from "./settle";
 import { MAP_LABELS, salaryLabels, siteWords } from "./words";
 
 /** The key the switch saves the language under (`src/site/saved-language.ts`). */
@@ -220,11 +221,15 @@ test.describe("the switch", () => {
 	}) => {
 		await page.goto("/salary");
 		await mark(page);
-		const opened = context.waitForEvent("page");
+		await theSwitch(page).waitFor();
+		await ready(page);
+		// 20 s for the tab, not the 5 s an action gets: on CI it sometimes hadn't opened by then, and
+		// why isn't known (#155).
+		const opened = context.waitForEvent("page", { timeout: 20_000 });
 		await theSwitch(page).click({ button: "middle" });
 		const tab = await opened;
-		await tab.waitForLoadState();
-		expect(new URL(tab.url()).pathname).toBe("/ms/salary");
+		// Waits for the address: a new tab is about:blank at first.
+		await expect(tab).toHaveURL(/\/ms\/salary$/);
 		await tab.close();
 		// This tab stayed where it was, and / now follows the choice.
 		expect(new URL(page.url()).pathname).toBe("/salary");

@@ -2751,18 +2751,23 @@ test("a Ctrl- or Cmd-clicked offer opens What you own in another tab and leaves 
 	await page.getByRole("heading", { level: 1 }).waitFor();
 	await addLoan(page, O, O.house);
 	await expect(page.locator("[data-offer]")).toBeInViewport({ ratio: 1 });
-	// Where the click lands, and whether anything stops the browser's own Ctrl-click, for #492.
+	// What the click did, for #492. On window, capturing: React Aria stops the click at the link, so
+	// a listener further out that waits for it to bubble never hears it, even when the tab opens.
 	await page.evaluate(() => {
-		document.addEventListener(
-			"click",
-			(event) => {
-				const w = window as unknown as { clicked?: () => string };
-				const target = event.target as Element;
-				w.clicked = () =>
-					`${target.tagName}${target.closest("a") ? " in a link" : ""}, ctrl ${event.ctrlKey}, prevented ${event.defaultPrevented}`;
-			},
-			{ capture: false, once: true },
-		);
+		const heard: (() => string)[] = [];
+		(window as unknown as { heard: typeof heard }).heard = heard;
+		for (const type of ["pointerdown", "pointerup", "click"] as const)
+			window.addEventListener(
+				type,
+				(event) => {
+					const target = event.target as Element;
+					heard.push(
+						() =>
+							`${type} on ${target.tagName}${target.closest("a") ? " in a link" : ""}, ctrl ${event.ctrlKey}, prevented ${event.defaultPrevented}`,
+					);
+				},
+				{ capture: true },
+			);
 	});
 	// A new tab is a new renderer: on a busy CI runner that can take longer than the 5s action
 	// timeout, so the wait for it is the test's own (#492).
@@ -2771,12 +2776,14 @@ test("a Ctrl- or Cmd-clicked offer opens What you own in another tab and leaves 
 		.getByRole("link", { name: O.link })
 		.click({ modifiers: ["ControlOrMeta"] });
 	const tab = await opened.catch(async (error) => {
-		const clicked = await page.evaluate(
-			() =>
-				(window as unknown as { clicked?: () => string }).clicked?.() ??
-				"no click reached the page",
+		const heard = await page.evaluate(() =>
+			(window as unknown as { heard?: (() => string)[] }).heard?.map((say) =>
+				say(),
+			),
 		);
-		throw new Error(`No new tab (#492). Click: ${clicked}. ${error}`);
+		throw new Error(
+			`No new tab (#492). Heard: ${heard?.join("; ") || "nothing"}. This tab is at ${page.url()}, of ${context.pages().length} open. ${error}`,
+		);
 	});
 	await tab.close();
 	// Still on Commitments here, with nothing held for What you own.
