@@ -832,7 +832,7 @@ describe("the titles the client sets (titles.ts, CR11-5)", () => {
 	it("import only the languages' module, so the app's entry chunk doesn't carry the registry", () => {
 		const source = readFileSync(join(import.meta.dirname, "titles.ts"), "utf8");
 		expect(source.match(/^import\b.*$/gm)).toEqual([
-			'import { type Lang, PREFIX } from "../site/language";',
+			'import { isMalayPath, type Lang, PREFIX } from "../site/language";',
 		]);
 		const language = readFileSync(
 			join(import.meta.dirname, "../site/language.ts"),

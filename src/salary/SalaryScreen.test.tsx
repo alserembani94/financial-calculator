@@ -982,3 +982,78 @@ describe("Salary screen: hints for an adopted child and the wife deduction (#447
 		expect(OPTIONS_TEXT.wife.help).toContain("RM\u00a05,000");
 	});
 });
+
+describe("what's typed last, and another tab (#504)", () => {
+	const elsewhere = (value: string | null) =>
+		act(() => {
+			if (value === null) localStorage.removeItem(salaryStorageKey);
+			else localStorage.setItem(salaryStorageKey, value);
+			window.dispatchEvent(
+				new StorageEvent("storage", {
+					key: salaryStorageKey,
+					storageArea: localStorage,
+				}),
+			);
+		});
+	const retype = async (box: HTMLElement, value: string) => {
+		const user = userEvent.setup();
+		await user.clear(box);
+		await user.type(box, value);
+		return user;
+	};
+	const open = async () => {
+		const user = userEvent.setup();
+		await user.click(
+			screen.getAllByRole("button", { name: "Edit details" })[0],
+		);
+	};
+
+	it("saves a salary as soon as its field is left", async () => {
+		saved();
+		renderInApp(<SalaryScreen />);
+		await open();
+		const user = await retype(salaryBox(), "6000");
+		await user.tab();
+		expect(stored()).toMatchObject({ salary: 600_000, age: 30 });
+	});
+
+	it("saves a salary typed just before the page is left, with the field still in use", async () => {
+		saved();
+		const { unmount } = renderInApp(<SalaryScreen />);
+		await open();
+		await retype(salaryBox(), "6000");
+		unmount();
+		expect(stored()).toMatchObject({ salary: 600_000, age: 30 });
+	});
+
+	it("keeps the last valid salary when the page is left on one that isn't", async () => {
+		saved();
+		const { unmount } = renderInApp(<SalaryScreen />);
+		await open();
+		await retype(salaryBox(), "6");
+		unmount();
+		expect(stored()).toMatchObject({ salary: 500_000 });
+	});
+
+	it("empties when another tab clears the details, and an edit brings none of them back", async () => {
+		saved();
+		renderInApp(<SalaryScreen />);
+		await elsewhere(null);
+		expect(salaryBox()).toHaveValue("");
+		expect(ageBox()).toHaveValue("");
+		await retype(ageBox(), "31");
+		await wait(400);
+		expect(stored()).toMatchObject({ salary: null, age: 31 });
+	});
+
+	it("shows what another tab saved, and keeps a salary still being typed", async () => {
+		saved();
+		renderInApp(<SalaryScreen />);
+		await open();
+		await retype(salaryBox(), "7000");
+		await elsewhere(JSON.stringify({ ...stored(), salary: 550_000, age: 41 }));
+		expect(ageBox()).toHaveValue("41");
+		await wait(400);
+		expect(stored()).toMatchObject({ salary: 700_000, age: 41 });
+	});
+});

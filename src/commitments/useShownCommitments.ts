@@ -12,18 +12,29 @@ export function useShownCommitments() {
 	/** What's saved: the list a link's commitments would replace, and the guarantor's answer. */
 	const [saved, setSaved] = useState(loadCommitments);
 	const [lines, setLines] = useState(() => link?.commitments ?? saved.lines);
+	/** The lines shown are a link's, unsaved. */
+	const fromLink = link?.commitments != null;
 	return {
 		link,
 		saved,
 		/** The lines shown: the link's while they show, else the saved list. */
 		lines,
 		setLines,
-		/** The lines shown are a link's, unsaved. */
-		fromLink: link?.commitments != null,
+		fromLink,
 		/** Saved commitments exist: saving a link's commitments would replace them. */
 		replacingCommitments: saved.lines.length > 0,
 		/** After an edit to the link's other parts (What you own's, #320): read again. */
 		refreshLink: () => setLink(readUnsaved()),
+		/**
+		 * After a save here, or a change in another tab (#351): what's saved now, read again. A link's
+		 * lines keep showing while they do. Returns it.
+		 */
+		refresh: () => {
+			const now = loadCommitments();
+			setSaved(now);
+			if (!fromLink) setLines(now.lines);
+			return now;
+		},
 		/** After Save or Discard: the link is gone, and what's saved now shows. Returns it. */
 		reload: () => {
 			const now = loadCommitments();

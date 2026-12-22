@@ -39,6 +39,7 @@ import {
 } from "#/prefill/unsaved";
 import { useLinkArrival } from "#/prefill/useLinkArrival";
 import { shownDetails } from "#/salary/shown";
+import { salaryStorageKey } from "#/salary/storage";
 import { NoSalaryCard } from "#/site/NoSalaryCard";
 import { usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
@@ -96,7 +97,6 @@ import {
 	LENDERS,
 	type LeftAfter,
 	type Lender,
-	LINES_MAX,
 	LINK_KEY,
 	type Line,
 	lineAsOf,
@@ -119,6 +119,9 @@ import { DsrCard, NdiCard } from "./MeasureCards";
 import { removeNotes } from "./remove-notes";
 import {
 	cleanName,
+	commitmentsStorageKey,
+	isFull,
+	loadCommitments,
 	NAME_MAX,
 	nextId,
 	saveCommitments,
@@ -242,12 +245,13 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 		setLines,
 		fromLink,
 		replacingCommitments,
+		refresh,
 		reload,
 	} = useShownCommitments();
+	// "Have you guaranteed a loan for someone else?": yes or no, kept with the lines (#226).
+	const { guarantor, blocked } = stored;
 	/** The Details shown, saved or a link's: the take-home, and whether saving replaces them. */
 	const [shown, setShown] = useState(shownDetails);
-	// "Have you guaranteed a loan for someone else?": yes or no, kept with the lines (#226).
-	const [guarantor, setGuarantor] = useState(stored.guarantor);
 	// Laptops get the CCRIS card in the results column; phones the summary line and the guarantor
 	// card under the lists (#226). One or the other is in the page, never both.
 	const wide = useMediaQuery(LG_QUERY);
@@ -255,7 +259,6 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 	// text zoomed), and the guarantor question between the lists and the CCRIS card: focus in them
 	// is kept through the move (CR418-1, QA418-4).
 	useKeepFocusAcrossLayout(wide);
-	const [blocked, setBlocked] = useState(stored.blocked);
 	const [sheet, setSheet] = useState<Sheet>({ at: "closed" });
 	// Read as the page arrives, as Your map reads the saved Details, and again after Save or Discard.
 	const [takeHome, setTakeHome] = useState(() => shownTakeHome(shown));
@@ -297,9 +300,37 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 		};
 	}, [offer, sheetClosed]);
 
+	// Another tab changed the list, or Clear saved details cleared it (#351): show what's kept now,
+	// and Salary's details with it. A line's open form closes if the line is gone, with focus on
+	// Add; a new line's stays open, with what's typed, and Save adds it to the list as it is then.
+	// A `null` key is all of storage cleared.
+	useEffect(() => {
+		const onStorage = (event: StorageEvent) => {
+			if (event.key === null || event.key === salaryStorageKey) {
+				const details = shownDetails();
+				setShown(details);
+				setTakeHome(shownTakeHome(details));
+			}
+			if (event.key !== null && event.key !== commitmentsStorageKey) return;
+			const now = refresh();
+			if (fromLink) return;
+			const gone = (id: number) => !now.lines.some((line) => line.id === id);
+			if (offer && gone(offer.loanId)) setOffer(null);
+			if (sheet.at === "form" && sheet.line && gone(sheet.line.id)) {
+				setSheet({ at: "closed" });
+				setFocusTo(ADD_ID);
+			}
+		};
+		window.addEventListener("storage", onStorage);
+		return () => window.removeEventListener("storage", onStorage);
+	}, [sheet, offer, fromLink, refresh, setFocusTo]);
+
+	/** The list a change starts from: the link's while it shows, else as it's kept now (#351). */
+	const current = () => (fromLink ? { lines } : loadCommitments());
 	/**
-	 * A change to the list: kept with the link's while they show, else saved (#229), with each
-	 * line's link to What you own as it's kept now, which What you own sets (#314).
+	 * A changed list: kept with the link's while they show, else saved (#229), with each line's
+	 * link to What you own as it's kept now, which What you own sets (#314). `next` starts from
+	 * `current()`, so a save never brings back what another tab removed, nor loses what it added.
 	 */
 	const keep = (next: Line[]) => {
 		if (fromLink) {
@@ -307,23 +338,18 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 			editUnsavedCommitments(next);
 			return;
 		}
-		const linked = withKeptLinks(next);
-		setLines(linked);
-		setBlocked(!saveCommitments(linked, guarantor));
+		saveCommitments(withKeptLinks(next));
+		refresh();
 	};
 	// The answer isn't a commitment: it's saved with the saved list, even while a link's show.
 	const onGuarantor = (answer: Guarantor) => {
-		setGuarantor(answer);
-		setBlocked(
-			!saveCommitments(withKeptLinks(fromLink ? stored.lines : lines), answer),
-		);
+		saveCommitments(loadCommitments().lines, answer);
+		refresh();
 	};
 	/** After Save or Discard: what's saved now shows, as on a return visit. */
 	const showSaved = () => {
-		const now = reload();
+		reload();
 		const details = shownDetails();
-		setGuarantor(now.guarantor);
-		setBlocked(now.blocked);
 		setShown(details);
 		setTakeHome(shownTakeHome(details));
 	};
@@ -351,21 +377,26 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 		// An edit replaces the line's details whole, so one taken out (a flat rate after On the
 		// balance is chosen) doesn't stay behind.
 		// Its link to What you own, if any, is kept: `keep` reads it as it's kept now (#314).
-		const id = line ? line.id : nextId(lines);
+		const now = current();
+		const id = line ? line.id : nextId(now.lines);
+		// Filled in another tab meanwhile: the message in Add's place says so.
+		const added = !line && !isFull(now);
 		const next = line
-			? lines.map((each) =>
+			? now.lines.map((each) =>
 					each.id === line.id
 						? { id: each.id, kind: each.kind, ...edited }
 						: each,
 				)
-			: [...lines, { id, kind, ...edited }];
+			: added
+				? [...now.lines, { id, kind, ...edited }]
+				: now.lines;
 		keep(next);
 		setSheet({ at: "closed" });
 		// A new house or car loan, saved: the offer, right after Add, which keeps focus as after any
 		// new line; the offer's question is announced (#314).
 		// Not while What you own's list is full: its form wouldn't open there (QA314-4).
 		const offered: FromLoan | null =
-			!line &&
+			added &&
 			!fromLink &&
 			isAssetKind(kind) &&
 			!isOwnListFull(loadWhatYouOwn())
@@ -376,11 +407,11 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 		// counts again. The line that fills the list: Add, which opened the sheet, gives way to the
 		// message.
 		if (line) setFocusTo(editId(line));
-		else if (next.length >= LINES_MAX) setFocusTo(FULL_ID);
+		else if (isFull({ ...now, lines: next })) setFocusTo(FULL_ID);
 	};
 	// Removing a loan takes its link to What you own with it: the item there stays, unlinked (#314).
 	const onRemove = (line: Line) => {
-		keep(lines.filter(({ id }) => id !== line.id));
+		keep(current().lines.filter(({ id }) => id !== line.id));
 		setOffer(null);
 		setSheet({ at: "closed" });
 		setFocusTo(ADD_ID);
@@ -391,7 +422,7 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 		setFocusTo(ADD_ID);
 	};
 	const result = commitmentsAgainst(lines, takeHome, month);
-	const full = lines.length >= LINES_MAX;
+	const full = isFull(fromLink ? { lines } : stored);
 	const listed = lines.length > 0 || result.zakat !== null;
 	const kinds = ccrisKinds([...result.groups.loans, ...result.groups.payments]);
 	// The laptop card's names: each line's kind, with its own name (PM226-2). Salary's zakat isn't

@@ -507,20 +507,23 @@ describe("ProjectionChart", () => {
 				}
 			},
 		);
+		const live = () => watching.filter((each) => !each.disconnected);
 		try {
 			const { rerender } = renderInApp(<ProjectionChart {...props} />);
-			// The plot and its three labels.
-			expect(watching).toHaveLength(1);
-			expect(watching[0]?.observed).toHaveLength(4);
+			// The plot and its three labels. Strict Mode mounts twice, and lets the first one go (#500).
+			expect(live()).toHaveLength(1);
+			expect(live()[0]?.observed).toHaveLength(4);
+			const [first] = live();
+			const made = watching.length;
 			// Reading another age re-renders, and the observer stays.
 			fireEvent.keyDown(screen.getByRole("slider"), { key: "ArrowLeft" });
 			rerender(<ProjectionChart {...props} />);
-			expect(watching).toHaveLength(1);
+			expect(watching).toHaveLength(made);
 			// New labels: a new observer for them, and the old one let go.
 			rerender(<ProjectionChart {...props} tiers={props.tiers.slice(0, 2)} />);
-			expect(watching).toHaveLength(2);
-			expect(watching[0]?.disconnected).toBe(true);
-			expect(watching[1]?.observed).toHaveLength(3);
+			expect(first?.disconnected).toBe(true);
+			expect(live()).toHaveLength(1);
+			expect(live()[0]?.observed).toHaveLength(3);
 		} finally {
 			vi.unstubAllGlobals();
 		}

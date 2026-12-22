@@ -5,7 +5,7 @@
 // which imports nothing, by a relative path: the build config reads it through pages.ts
 // (seo-shells.ts).
 
-import { type Lang, PREFIX } from "../site/language";
+import { isMalayPath, type Lang, PREFIX } from "../site/language";
 
 /** The site's name, as `og:site_name` and the end of every title. */
 export const SITE_NAME = "Petawang";
@@ -84,10 +84,6 @@ export function articleTitle(title: string): string {
 	return full.length <= TITLE_MAX ? full : title;
 }
 
-/** Whether an address is under /ms: a Malay page's, or a missing one that gets the Malay not-found page. */
-const isMalay = (pathname: string) =>
-	pathname === PREFIX.ms || pathname.startsWith(`${PREFIX.ms}/`);
-
 /**
  * The titles of the pages with an address, by address. Every such page's path is `/<id>`, and its
  * Malay twin's `/ms/<id>` (#108), with its Malay title (#113).
@@ -119,6 +115,6 @@ export function titleFor(
 	// own title (an article's, from its record, #165), so this leaves the title alone.
 	if (route?.includes("$")) return undefined;
 	if (route !== pathname)
-		return pageTitle("not-found", isMalay(pathname) ? "ms" : "en");
+		return pageTitle("not-found", isMalayPath(pathname) ? "ms" : "en");
 	return BY_PATH.get(pathname);
 }

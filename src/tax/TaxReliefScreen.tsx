@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from "react";
 import { type Sen, YEARS, type Year } from "#/breakdown";
+import { commitmentsStorageKey, loadCommitments } from "#/commitments/storage";
 import { useShownCommitments } from "#/commitments/useShownCommitments";
 import {
 	Card,
@@ -25,6 +26,7 @@ import {
 } from "#/prefill/unsaved";
 import { useLinkArrival } from "#/prefill/useLinkArrival";
 import { shownDetails } from "#/salary/shown";
+import { salaryStorageKey } from "#/salary/storage";
 import { SALARY_WORDS } from "#/salary/words";
 import { NoSalaryCard } from "#/site/NoSalaryCard";
 import { useLang, usePageHref, useWords } from "#/site/page-language";
@@ -34,7 +36,7 @@ import { useFocusAfterClose } from "#/site/sheet/sheet";
 import { sitePath } from "#/site/site-pages";
 import { SITE_WORDS } from "#/site/words";
 import { shownItems } from "#/what-you-own/from-link";
-import { loadWhatYouOwn } from "#/what-you-own/storage";
+import { loadWhatYouOwn, whatYouOwnStorageKey } from "#/what-you-own/storage";
 import { AmountText } from "./AmountText";
 import { type AlreadyCounted, type TaxYear, zakatWorking } from "./calculate";
 import { FromCommitments } from "./FromCommitments";
@@ -59,8 +61,10 @@ import {
 	ZAKAT_SOURCE,
 } from "./sources";
 import {
-	ENTRIES_MAX,
+	entriesIn,
+	isYearFull,
 	linePartsOf,
+	loadTax,
 	NO_LINE_PARTS,
 	nextEntryId,
 	type PaidEntry,
@@ -68,6 +72,7 @@ import {
 	type TaxRecord,
 	TP1_ANSWERS,
 	type Tp1Answer,
+	taxStorageKey,
 	withAnswer,
 	withEntries,
 	withLineParts,
@@ -134,6 +139,7 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 		lines,
 		fromLink,
 		replacingCommitments,
+		refresh,
 		reload,
 	} = useShownCommitments();
 	// Read once as the page arrives: on a prefilled link's year while its details show and the page
@@ -213,18 +219,47 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 		ownChild,
 	});
 
-	/** A changed record, kept. */
-	const store = (changed: typeof record) => {
-		setRecord(changed);
-		setBlocked(!saveTax(changed));
+	// Another tab changed what this page reads, or Clear saved details cleared it (#351): show
+	// what's kept now. An open form closes if its entry is gone, with focus on Add; a new entry's
+	// stays open, with what's typed, and Save adds it to the list as it is then. Nothing is saved
+	// here: an answer whose line has gone is dropped from what's kept by the next save. A `null` key
+	// is all of storage cleared.
+	useEffect(() => {
+		const onStorage = ({ key }: StorageEvent) => {
+			const changed = (one: string) => key === null || key === one;
+			if (changed(salaryStorageKey)) setShown(shownDetails());
+			if (changed(whatYouOwnStorageKey)) setOwnSaved(loadWhatYouOwn().items);
+			if (!changed(taxStorageKey) && !changed(commitmentsStorageKey)) return;
+			const now = openRecord(refresh());
+			setRecord(now.record);
+			setBlocked(now.blocked);
+			if (sheet.at !== "form" || !sheet.entry) return;
+			const { id } = sheet.entry;
+			if (entriesIn(now.record, year).some((entry) => entry.id === id)) return;
+			setSheet({ at: "closed" });
+			setFocusTo(ADD_ID);
+		};
+		window.addEventListener("storage", onStorage);
+		return () => window.removeEventListener("storage", onStorage);
+	}, [sheet, year, refresh, setFocusTo]);
+
+	/**
+	 * A change to the record, saved: made to it as it's kept now, read again first, so a save never
+	 * loses what another tab added nor brings back what it removed (#351).
+	 */
+	const store = (edit: (now: TaxRecord) => TaxRecord) => {
+		saveTax(edit(openRecord(loadCommitments()).record));
+		const now = openRecord(loadCommitments());
+		setRecord(now.record);
+		setBlocked(now.blocked);
 	};
 	/**
 	 * A change to what's said about a line: kept with the link while its lines show, never on the
 	 * device (#332); else saved.
 	 */
-	const storeLines = (changed: TaxRecord) => {
-		if (!fromLink) return store(changed);
-		const parts = linePartsOf(changed);
+	const storeLines = (edit: (now: TaxRecord) => TaxRecord) => {
+		if (!fromLink) return store(edit);
+		const parts = linePartsOf(edit(lineRecord));
 		setLinkParts(parts);
 		editUnsavedTax(parts);
 	};
@@ -243,33 +278,38 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 		shown.saved.kind !== "empty" && shown.saved.saved !== null;
 	/** SSPN's "For your own child?": kept with a link's What you own part while it shows (CR439-4). */
 	const answerOwnChild = (answer: YesNo) => {
-		if (!link?.own) return store(withSspnOwnChild(record, answer));
+		if (!link?.own) return store((now) => withSspnOwnChild(now, answer));
 		setLinkOwnChild(answer);
 		editUnsavedOwnChild(answer);
 	};
 	/** An answer for the year (#329), saved with the rest as it was. */
 	const answer = (change: Pick<YearRecord, "tp1" | "zakat">) =>
-		store(withYear(record, year, change));
+		store((now) => withYear(now, year, change));
 
 	/** A change to the year's entries, saved with the other years as they were. */
-	const keep = (next: PaidEntry[]) => store(withEntries(record, year, next));
+	const keep = (edit: (entries: PaidEntry[], now: TaxRecord) => PaidEntry[]) =>
+		store((now) => withEntries(now, year, edit(entriesIn(now, year), now)));
 	const onSave = (
 		relief: ReliefId,
 		entry: PaidEntry | undefined,
 		typed: Typed,
 	) => {
-		const next = entry
-			? entries.map((each) =>
+		keep((kept, now) => {
+			if (entry)
+				return kept.map((each) =>
 					each.id === entry.id ? { ...each, ...typed } : each,
-				)
-			: [...entries, { id: nextEntryId(entries), relief, ...typed }];
-		keep(next);
+				);
+			// Filled in another tab meanwhile: the message in Add's place says so.
+			if (isYearFull(now, year)) return kept;
+			const id = nextEntryId(kept, now.years[year]?.unread);
+			return [...kept, { id, relief, ...typed }];
+		});
 		setSheet({ at: "closed" });
 		if (entry) setFocusTo(editId(entry));
-		else if (next.length >= ENTRIES_MAX) setFocusTo(FULL_ID);
+		else if (isYearFull(loadTax().record, year)) setFocusTo(FULL_ID);
 	};
 	const onRemove = (entry: PaidEntry) => {
-		keep(entries.filter(({ id }) => id !== entry.id));
+		keep((kept) => kept.filter(({ id }) => id !== entry.id));
 		setSheet({ at: "closed" });
 		setFocusTo(ADD_ID);
 	};
@@ -339,9 +379,9 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 				fromLink={fromLink}
 				setAside={setAside}
 				onAnswer={(line, choice, price) =>
-					storeLines(
+					storeLines((now) =>
 						withAnswer(
-							lineRecord,
+							now,
 							line,
 							choice.relief ?? "none",
 							choice.donation,
@@ -350,10 +390,10 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 					)
 				}
 				onOverride={(line, amount) =>
-					storeLines(withOverride(lineRecord, year, line, amount))
+					storeLines((now) => withOverride(now, year, line, amount))
 				}
 				onStatement={(line, amount) =>
-					storeLines(withStatement(lineRecord, year, line, amount))
+					storeLines((now) => withStatement(now, year, line, amount))
 				}
 			/>
 			<FromWhatYouOwn
@@ -365,6 +405,7 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 			<PaidInYear
 				year={year}
 				entries={entries}
+				full={isYearFull(record, year)}
 				setAside={setAside}
 				blocked={blocked}
 				notApplied={limits.flatMap((l) => (l.notApplied ? [l.relief] : []))}

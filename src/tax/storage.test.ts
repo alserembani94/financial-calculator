@@ -264,7 +264,7 @@ describe("a newer build's fields (CR327-6)", () => {
 });
 
 describe("two tabs (QC: storage shared by two screens)", () => {
-	it("Clear saved details in tab B, then an edit in tab A: tab A saves every year it holds again, as Commitments does", () => {
+	it("Clear saved details in tab B, then an edit in tab A: tab A saves every year of the record it's given, so the page reads it again first (#351)", () => {
 		saveTax(
 			withEntries(withEntries(emptyRecord(), 2025, [entry()]), 2026, [
 				entry({ relief: "sports", amount: 50_000 }),
