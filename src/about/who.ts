@@ -10,7 +10,7 @@ export interface InEachLanguage<T> {
 
 /**
  * Whether the owner has written `text`: it has a letter in it, so spaces or zero-width characters
- * don't count. /about (WhoSection) and the merge gate (./merge-gate.test.ts) both use it.
+ * don't count. /about (WhoSection) and ./who.test.ts both use it.
  */
 export const isWritten = (text: string) => /\p{L}/u.test(text);
 
@@ -42,11 +42,9 @@ export interface Who {
 }
 
 /**
- * Not supplied yet: the owner hasn't said who's behind Petawang, or how to get in touch. While it
- * is `null`, /about shows a placeholder notice in this section, the JSON-LD's publisher is the
- * "Petawang" organisation, and the merge-gate test fails (src/about/merge-gate.test.ts), so the
- * pull request can't merge until it's filled in. The gate also needs every language's paragraphs
- * and profile words. Write nothing here that the owner didn't: the Malay is the owner's to write,
+ * The owner's words. If this were `null`, /about would show a placeholder notice in this section
+ * and the JSON-LD's publisher would be the "Petawang" organisation, so ./who.test.ts fails unless
+ * it has every language's paragraphs and profile words. Write nothing here that the owner didn't: the Malay is the owner's to write,
  * not a translation of the English (#111).
  */
 export const WHO: Who | null = {

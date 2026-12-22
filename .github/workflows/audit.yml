@@ -1,6 +1,6 @@
-# Known weaknesses in the app's packages, once a week (#499): Checks audits on a push only, so one
-# published in a quiet week would wait for the next. A run that finds one fails, and GitHub tells
-# whoever last changed the schedule.
+# Known weaknesses in the app's packages, once a week (#499): Checks audits only a branch that
+# changes packages, so nothing else would notice one published later. A run that finds one fails,
+# and GitHub tells whoever last changed the schedule.
 name: Weekly audit
 
 on:
