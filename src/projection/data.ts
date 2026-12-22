@@ -192,7 +192,7 @@ const PUBLISHED_YEARS = Object.keys(BASIC_SAVINGS_AT_60)
  */
 export function basicSavingsFor(year: number): BasicSavings {
 	const last = PUBLISHED_YEARS[PUBLISHED_YEARS.length - 1];
-	const published = year > last ? last : year;
+	const published = Math.min(year, last);
 	const amount = BASIC_SAVINGS_AT_60[published];
 	if (amount === undefined)
 		throw new Error(`projection data: no Basic Savings at 60 for ${year}`);

@@ -223,5 +223,6 @@ export const oldestChecked = (
 	records: Readonly<Record<Scheme, SchemeRecord>> = SCHEME_RECORDS,
 ): string =>
 	SCHEMES.map((scheme) => records[scheme].checkedOn).reduce((a, b) =>
+		// biome-ignore lint/complexity/useMathMinMax: these are dates as text, which Math.min turns into NaN.
 		b < a ? b : a,
 	);

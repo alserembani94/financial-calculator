@@ -651,7 +651,7 @@ function Announcer({
 					: "";
 	const settled = useSettled(text, ANNOUNCE_AFTER_MS);
 	return (
-		// biome-ignore lint/a11y/useSemanticElements: an <output> isn't announced reliably as a live region; role="status" is.
+		// An <output> isn't announced reliably as a live region; role="status" is.
 		<div role="status" className="sr-only" data-announce="">
 			{settled}
 		</div>
