@@ -58,3 +58,21 @@ export function removeNotes(line: Line): RemoveNotes {
 				: null,
 	};
 }
+
+/**
+ * Under a line's "Remove {line}?", read as it opens (#437): its Tax relief answer goes with it, and
+ * the item on What you own it's linked to stays, unlinked. Only the parts that apply.
+ */
+export function removeLines(
+	words: {
+		tax: string;
+		own: (kind: "property" | "vehicle", name: string) => string;
+	},
+	line: Line,
+): string[] {
+	const { tax, own } = removeNotes(line);
+	return [
+		...(tax ? [words.tax] : []),
+		...(own ? [words.own(own.kind, own.name)] : []),
+	];
+}

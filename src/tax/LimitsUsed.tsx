@@ -3,9 +3,9 @@ import type { Sen, Year } from "#/breakdown";
 import { Card, formatRinggit } from "#/design-system";
 import { useLang, useWords } from "#/site/page-language";
 import type { Donations, LimitUsed } from "./calculate";
+import { useSourceName } from "./entry-names";
 import { useLineName } from "./FromCommitments";
 import { type Source, sourceKey } from "./lines";
-import { useSourceName } from "./PaidInYear";
 import { reliefFor } from "./reliefs";
 import { TAX_WORDS } from "./words";
 
