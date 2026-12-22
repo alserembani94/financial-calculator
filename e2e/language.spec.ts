@@ -7,6 +7,7 @@ import { expect, test } from "./fixtures";
 import { blockStorage, mapRecord } from "./map";
 import {
 	forbidOffsite,
+	newTabFrom,
 	SALARY_KEY,
 	setTextSize,
 	sideways,
@@ -217,20 +218,14 @@ test.describe("the switch", () => {
 
 	test("a middle click opens the other language in a new tab and saves the choice, as a click does", async ({
 		page,
-		context,
 	}) => {
 		await page.goto("/salary");
 		await mark(page);
 		await theSwitch(page).waitFor();
 		await ready(page);
-		// 20 s for the tab, not the 5 s an action gets: on CI it sometimes hadn't opened by then, and
-		// why isn't known (#155).
-		const opened = context.waitForEvent("page", { timeout: 20_000 });
-		await theSwitch(page).click({ button: "middle" });
-		const tab = await opened;
-		// Waits for the address: a new tab is about:blank at first.
-		await expect(tab).toHaveURL(/\/ms\/salary$/);
-		await tab.close();
+		expect(
+			await newTabFrom(page, () => theSwitch(page).click({ button: "middle" })),
+		).toBe("newTab /ms/salary");
 		// This tab stayed where it was, and / now follows the choice.
 		expect(new URL(page.url()).pathname).toBe("/salary");
 		expect(await marked(page)).toBe(true);
