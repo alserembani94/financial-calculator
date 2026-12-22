@@ -162,3 +162,5 @@ Replaced by [owner-questions.md](owner-questions.md). They stay here only becaus
 ## Code audit (2026-12-22)
 
 [code-audit.md](code-audit.md): the app and Worker code checked against frontend, React and security practice, and for readability, complexity and reuse, with what to fix first and what turning on Strict Mode found. Tests are out of scope.
+
+[test-suite-audit.md](test-suite-audit.md): every unit and e2e test judged on standards, readability, usefulness, overlap and how it's split, with measured flakiness, timings and coverage, and what to fix first. Seven detailed reports, with a grade for each file, are in `test-suite-audit/`. **Research only.**
