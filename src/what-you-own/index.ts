@@ -406,6 +406,9 @@ export function valueProblem(
 export const asAtProblem = (asAt: string, now: string): "future" | null =>
 	asAt > now ? "future" : null;
 
+/** An optional month's choice for none given (#315), in its field. */
+export const NO_MONTH = "none";
+
 /** Why a fixed deposit's rate can't be saved (#315), or null when it can. None given is fine. */
 export const rateProblem = (bp: number | null): "rate" | null =>
 	bp === null ||

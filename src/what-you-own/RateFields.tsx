@@ -21,7 +21,7 @@ export const CLASS_B_ID = "own-class-b";
 const EPF_MINIMUM = 250;
 
 /** A rate typed as a percent, in hundredths of a percent; null when empty. */
-const toBasisPoints = (n: number | null) =>
+export const toBasisPoints = (n: number | null) =>
 	n === null || Number.isNaN(n) ? null : Math.round(n * 10_000);
 
 /**

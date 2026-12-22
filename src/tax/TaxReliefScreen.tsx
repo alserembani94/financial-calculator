@@ -51,8 +51,8 @@ import {
 	PaidInYear,
 	ReliefSheet,
 	type Sheet,
-	type Typed,
 } from "./PaidInYear";
+import type { ReliefEntry } from "./relief-form";
 import { rebateThreshold, spouseRebate } from "./reliefs";
 import {
 	TAX_SOURCE_IDS,
@@ -292,7 +292,7 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 	const onSave = (
 		relief: ReliefId,
 		entry: PaidEntry | undefined,
-		typed: Typed,
+		typed: ReliefEntry,
 	) => {
 		keep((kept, now) => {
 			if (entry)
