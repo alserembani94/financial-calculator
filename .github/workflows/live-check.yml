@@ -6,7 +6,7 @@ name: Live site
 
 on:
   push:
-    branches: [main, claude/project-thread-y3u4bx]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -32,7 +32,7 @@ jobs:
           bun-version: 1.4.4
       # Run by hand, there's no deploy to wait for: it checks what is live now.
       - name: Wait for Cloudflare's deploy
-        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        if: ${{ github.event_name == 'push' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
