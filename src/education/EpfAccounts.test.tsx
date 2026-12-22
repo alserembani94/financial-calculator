@@ -12,12 +12,8 @@ import { namesAFirm, RANKS } from "#/guides/test/savings-guards";
 import { guideWarnings, isRealDay } from "#/seo/pages";
 import * as siteEn from "#/site/wording";
 import * as siteMs from "#/site/wording.ms";
-import {
-	EPF_ACCOUNTS_ID,
-	EPF_ACCOUNTS_SOURCES,
-	EPF_AGES,
-	EPF_SPLIT,
-} from "./epf-accounts";
+import { EPF_ACCOUNTS_SOURCES, EPF_AGES, EPF_SPLIT } from "./epf-accounts";
+import { EPF_ACCOUNTS_ID } from "./section-ids";
 import * as en from "./wording";
 import * as ms from "./wording.ms";
 

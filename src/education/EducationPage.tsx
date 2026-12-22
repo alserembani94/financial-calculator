@@ -22,8 +22,9 @@ import { SiteFooter } from "#/site/SiteFooter";
 import { SiteHeader } from "#/site/SiteHeader";
 import { ToolLinkLine } from "#/site/ToolLinkLine";
 import { SITE_WORDS } from "#/site/words";
-import { EPF_ACCOUNTS_ID, EPF_ACCOUNTS_SOURCES } from "./epf-accounts";
+import { EPF_ACCOUNTS_SOURCES } from "./epf-accounts";
 import { exampleBands, exampleRows } from "./examples";
+import { EPF_ACCOUNTS_ID } from "./section-ids";
 import type { YearRules } from "./wording";
 import { EDUCATION_WORDS } from "./words";
 

@@ -7,7 +7,7 @@ import {
 	type Year,
 	yearFacts,
 } from "#/breakdown";
-import { AGE_60 } from "#/breakdown/rules";
+import { AGE_60 } from "#/breakdown/details";
 import {
 	AmountRow,
 	AmountTable,

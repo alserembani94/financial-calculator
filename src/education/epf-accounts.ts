@@ -15,9 +15,6 @@ import {
 	type SavingsSource,
 } from "../guides/savings-sources";
 
-/** The id of the section's h2, which the Guides menus and the footer link to (`/epf#…`). */
-export const EPF_ACCOUNTS_ID = "your-epf-accounts";
-
 /**
  * KWSP's account restructuring (Account Restructuring FAQ V1.1, Q1, Q6 and Q22; `KWSP_ACCOUNTS`):
  * from 11 May 2024, new contributions under 55 split 75:15:10 into Akaun Persaraan, Sejahtera and

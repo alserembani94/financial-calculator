@@ -10,43 +10,25 @@ import {
 	type SocsoBand,
 	type Year,
 } from "./data";
+import {
+	AGE_60,
+	CATEGORY,
+	EIS_FROM_AGE,
+	EPF_STOPS_AT_AGE,
+	type MaritalStatus,
+} from "./details";
 import { ceilToRinggit, divHalfUp, type Sen } from "./money";
 
-export type MaritalStatus =
-	| "single"
-	| "married-spouse-not-working"
-	| "married-spouse-working"
-	| "divorced-or-widowed";
-
-export const CATEGORY: Record<MaritalStatus, 1 | 2 | 3> = {
-	single: 1,
-	"married-spouse-not-working": 2,
-	"married-spouse-working": 3,
-	"divorced-or-widowed": 3,
-};
-
-/** EIS starts at this age. */
-export const EIS_FROM_AGE = 18;
-/** From this age: no employee EPF (employer 4%), SOCSO employment injury only, no EIS. */
-export const AGE_60 = 60;
-/**
- * SOCSO's second category also covers someone who first joined at this age or older, with no
- * contribution payable before it (Act 4, First Schedule; docs/research/socso.md §2.2). The
- * calculator doesn't ask when someone joined, so it uses the first category below AGE_60.
- */
-export const SOCSO_SECOND_CATEGORY_IF_JOINED_FROM_AGE = 55;
-/** EPF stops entirely at this age. */
-export const EPF_STOPS_AT_AGE = 75;
-/**
- * From this age EPF holds retirement savings in Akaun 55 and Akaun Emas, and every contribution
- * counts toward them; before it, Akaun Persaraan gets 75% (#61).
- */
-export const EPF_ACCOUNTS_CHANGE_AT_AGE = 55;
-
-/** Whether a value (say, one restored from storage) is a known marital status. */
-export function isMaritalStatus(value: unknown): value is MaritalStatus {
-	return typeof value === "string" && Object.hasOwn(CATEGORY, value);
-}
+export {
+	AGE_60,
+	CATEGORY,
+	EIS_FROM_AGE,
+	EPF_ACCOUNTS_CHANGE_AT_AGE,
+	EPF_STOPS_AT_AGE,
+	isMaritalStatus,
+	type MaritalStatus,
+	SOCSO_SECOND_CATEGORY_IF_JOINED_FROM_AGE,
+} from "./details";
 
 export interface Contribution {
 	employee: Sen;

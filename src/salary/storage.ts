@@ -10,7 +10,7 @@ import {
 	type MaritalStatus,
 	type Sen,
 } from "#/breakdown";
-import { EPF_ACCOUNTS_CHANGE_AT_AGE } from "#/breakdown/rules";
+import { EPF_ACCOUNTS_CHANGE_AT_AGE } from "#/breakdown/details";
 import { clearCommitments } from "#/commitments/storage";
 import { clearMapLayout } from "#/map/overview/saved-layout";
 import { SAVINGS_NOW_MAX, type Savings } from "#/projection";

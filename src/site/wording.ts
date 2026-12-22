@@ -4,7 +4,7 @@
 
 import type { ReactNode } from "react";
 import type { SourceId, Year } from "#/breakdown";
-import type { DeductionGuideId, GuideId, SchemeId } from "#/seo/pages";
+import type { DeductionGuideId, GuideId, SchemeId } from "#/seo/page-ids";
 import { dotList, formatDate } from "./language";
 
 /** "a, b, c and d": names in an English list, with what goes between them. */

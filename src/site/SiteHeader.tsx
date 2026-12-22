@@ -10,7 +10,7 @@ import { Link as RACLink, RouterProvider } from "react-aria-components";
 import { isComplete } from "#/breakdown";
 import { buttonStyles, NavItem, NavMenu, SiteNav } from "#/design-system";
 import { shownDetails, shownInput } from "#/salary/shown";
-import { DEDUCTION_GUIDES, type GuideId, SCHEMES } from "#/seo/pages";
+import { DEDUCTION_GUIDES, type GuideId, SCHEMES } from "#/seo/page-ids";
 import { DisplaySettings } from "./DisplaySettings";
 import { HeaderSettings, LanguageSwitch } from "./LanguageSwitch";
 import { usePageHref, useWords } from "./page-language";

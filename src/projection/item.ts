@@ -26,7 +26,7 @@
 // up to a safe integer, so no total can lose a sen to floating point.
 
 import type { Sen } from "../breakdown";
-import { EPF_STOPS_AT_AGE } from "../breakdown/rules";
+import { EPF_STOPS_AT_AGE } from "../breakdown/details";
 import type { Scenarios } from "./data";
 import { inRinggitOfTheYear, yearOn } from "./index";
 
