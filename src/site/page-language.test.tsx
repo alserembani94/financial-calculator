@@ -19,7 +19,6 @@ import {
 	STRINGS_KEY,
 	supplyReactAriaStrings,
 } from "./react-aria-strings";
-import { MS_MARK, markWords } from "./test/mark-words";
 import type * as en from "./wording";
 import { SITE_WORDS } from "./words";
 
@@ -61,32 +60,11 @@ describe("the page language", () => {
 		expect(link()).toHaveAttribute("href", "/about");
 	});
 
-	it("does the same for a real screen part, the footer, with marked Malay words", () => {
-		const marked: typeof SITE_WORDS = {
-			en: SITE_WORDS.en,
-			ms: markWords(SITE_WORDS.ms),
-		};
-		// The footer reads SITE_WORDS itself; here the marked copy stands in through the same hook.
-		function Footer() {
-			const { FOOTER } = useWords(marked);
-			const href = usePageHref();
-			return <a href={href("/about")}>{FOOTER.about}</a>;
-		}
-		const { rerender } = render(inLang("en", <Footer />));
-		expect(screen.getByRole("link")).toHaveTextContent(
-			/^About Petawang and how it works things out$/,
-		);
-		rerender(inLang("ms", <Footer />));
-		expect(screen.getByRole("link")).toHaveTextContent(
-			`${MS_MARK}${SITE_WORDS.ms.FOOTER.about}`,
-		);
-		expect(screen.getByRole("link")).toHaveAttribute("href", "/ms/about");
-	});
-
-	it("re-renders the real footer's links under /ms when the layout turns Malay", () => {
+	it("re-renders the real footer's words, and its links under /ms, when the layout turns Malay", () => {
 		const { container, rerender } = render(inLang("en", <SiteFooter />));
 		const hrefs = () =>
 			[...container.querySelectorAll("a")].map((a) => a.getAttribute("href"));
+		expect(container).toHaveTextContent(SITE_WORDS.en.FOOTER.about);
 		expect(hrefs()).toEqual([
 			"/epf",
 			"/socso",
@@ -101,6 +79,8 @@ describe("the page language", () => {
 			"/about",
 		]);
 		rerender(inLang("ms", <SiteFooter />));
+		expect(container).toHaveTextContent(SITE_WORDS.ms.FOOTER.about);
+		expect(container).not.toHaveTextContent(SITE_WORDS.en.FOOTER.about);
 		expect(hrefs()).toEqual([
 			"/ms/epf",
 			"/ms/socso",

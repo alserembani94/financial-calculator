@@ -18,6 +18,8 @@ import {
 	keyOf,
 	SIGNAL_CLASS,
 } from "./test/guards";
+import { CHART } from "./wording";
+import { CHART as CHART_MS } from "./wording.ms";
 
 const [, en, ms] = pairs.find(([name]) => name === "simulator") ?? [];
 
@@ -148,5 +150,25 @@ describe("the Simulator's screen (#318)", () => {
 				readFileSync(join(import.meta.dirname, file), "utf8"),
 				file,
 			).not.toMatch(SIGNAL_CLASS);
+	});
+});
+
+/** The chart's tier labels, at the edges of "k" and "m" (#64), and of "ribu" and "juta" (#112). */
+describe("the chart's tiers in short form", () => {
+	it.each([
+		[270_000, "270k", "270 ribu"],
+		[999_000, "999k", "999 ribu"],
+		[999_950, "1m", "1 juta"],
+		[999_999.99, "1m", "1 juta"],
+		[1_000_000, "1m", "1 juta"],
+		[1_300_000, "1.3m", "1.3 juta"],
+		[1_250_000, "1.25m", "1.25 juta"],
+	])("RM%d reads RM %s, and RM %s in Malay", (ringgit, inEnglish, inMalay) => {
+		const sen = Math.round(ringgit * 100);
+		// No-break spaces inside the amount, so only the spaces in the name can wrap.
+		expect(CHART.tiers.basic(sen)).toBe(`Basic Savings RM\u00a0${inEnglish}`);
+		expect(CHART_MS.tiers.basic(sen)).toBe(
+			`Simpanan Asas RM\u00a0${inMalay.replace(" ", "\u00a0")}`,
+		);
 	});
 });

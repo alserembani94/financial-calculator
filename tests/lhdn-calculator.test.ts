@@ -1,0 +1,107 @@
+// The app's PCB against LHDN's own calculator (calcpcb.hasil.gov.my, the 2024 version), whose results
+// are kept in docs/research/data/pcb-verification-cases.json. The golden cases come from a script that
+// shares the app's tables and reading of the rules, so only these would catch a rule misread in both.
+// LHDN's table and formula are the same in 2024, 2025 and 2026 (docs/research/pcb.md §3); once a
+// year's differ, that year needs its own results here.
+
+import { describe, expect, it } from "vitest";
+import { lhdnCalculator2024 } from "../docs/research/data/pcb-verification-cases.json";
+import { YEARS } from "../src/breakdown";
+import { pcbMonths, pcbPayable } from "../src/breakdown/rules";
+import { calculator, type MaritalStatus, rm } from "./calculator";
+
+/** LHDN's figures for one of its cases, in sen. */
+function lhdn(id: string) {
+	const found = lhdnCalculator2024.selected.find((row) => row.id === id);
+	if (!found) throw new Error(`No LHDN case ${id}`);
+	const sen = (figure: string) => rm(figure.replaceAll(",", ""));
+	return { yearlyTax: sen(found.yearlyTax), payable: sen(found.payable) };
+}
+
+const SPOUSE_WORKING = "married-spouse-working";
+const SPOUSE_NOT_WORKING = "married-spouse-not-working";
+
+/**
+ * The cases Salary can work out: a monthly salary with EPF at 11%, and nothing else that month.
+ * Left out of this file: bonus months, the cases typed into the middle of LHDN's working, and c11,
+ * whose marital status wasn't recorded.
+ */
+const CASES: [string, number, MaritalStatus, number][] = [
+	["c01", 3000, "single", 0],
+	["c12", 4000, "single", 0],
+	["t-s11-3778", 3778, "single", 0],
+	["c02", 5000, "single", 0],
+	["c03", 10_000, "single", 0],
+	["c04", 8000, SPOUSE_NOT_WORKING, 2],
+	["t-c2-4334", 4334, SPOUSE_NOT_WORKING, 0],
+	["t-c2k2-4667", 4667, SPOUSE_NOT_WORKING, 2],
+	["c05", 8000, SPOUSE_WORKING, 2],
+	["c05b", 8000, SPOUSE_WORKING, 0],
+];
+
+describe.each(YEARS)("PCB for %s, as LHDN's calculator gives it", (year) => {
+	const app = (salary: number, status: MaritalStatus, children: number) =>
+		calculator.breakdown({
+			salary: rm(salary),
+			age: 30,
+			year,
+			status,
+			children,
+		});
+
+	it.each(CASES)(
+		"%s: RM%s, %s, children: %s",
+		(id, salary, status, children) => {
+			const expected = lhdn(id);
+			const { annualTax, pcb } = app(salary, status, children);
+			expect(pcb).toBe(expected.payable);
+			// LHDN spreads the RM4,000 EPF relief over 12 months and cuts each to the sen, so its year can
+			// be a few sen of income, and a sen of tax, above the app's.
+			expect(Math.abs(annualTax - expected.yearlyTax)).toBeLessThanOrEqual(1);
+		},
+	);
+
+	it("RM3,777 single: LHDN takes nothing in January, as the month is under RM10; the app shows the year's average instead (#443)", () => {
+		const { annualTax, pcb } = app(3777, "single", 0);
+		const january = lhdn("t-s11-3777");
+		expect(january.payable).toBe(0);
+		expect(pcbMonths(annualTax)[0]).toBe(january.payable);
+		expect(pcb).toBe(pcbPayable(annualTax));
+		expect(pcb).toBe(rm(10));
+	});
+});
+
+/** Cases Salary has no field for, through the rules it and Tax relief share. All single. */
+const RULE_CASES: [
+	string,
+	{ salary: number; epf: number; zakat?: number; relief?: number },
+][] = [
+	["c07", { salary: 5000, epf: 0 }],
+	["t-s0-3444", { salary: 3444, epf: 0 }],
+	["t-s0-3445", { salary: 3445, epf: 0 }],
+	["c10", { salary: 5000, epf: 550, relief: 2500 }],
+	["c06a", { salary: 5000, epf: 550, zakat: 50 }],
+	["c06b", { salary: 5000, epf: 550, zakat: 150 }],
+	["z-110-z5033", { salary: 5000, epf: 550, zakat: 50.33 }],
+];
+
+describe.each(YEARS)(
+	"The month's PCB for %s with no EPF, reliefs through payroll or zakat, as LHDN's calculator gives it",
+	(year) => {
+		it.each(RULE_CASES)(
+			"%s: %o",
+			(id, { salary, epf, zakat = 0, relief = 0 }) => {
+				const tax = calculator.annualTax({
+					salary: rm(salary),
+					employeeEpf: rm(epf),
+					year,
+					status: "single",
+					children: 0,
+					extraRelief: rm(relief),
+				});
+				const january = pcbMonths(tax, Array(12).fill(rm(zakat)))[0];
+				expect(january).toBe(lhdn(id).payable);
+			},
+		);
+	},
+);

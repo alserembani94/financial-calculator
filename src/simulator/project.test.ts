@@ -120,10 +120,11 @@ describe("salary growth, in today's money", () => {
 		});
 		// Year 0 at RM4,900 (employer 13%); year 1 above RM5,000 (employer 12%).
 		const first = epfRates(RM(4_900), 30, LATEST_YEAR);
-		const second = epfRates(salaryIn(RM(4_900), 500, 180, 1), 31, LATEST_YEAR);
-		expect(salaryIn(RM(4_900), 500, 180, 1)).toBeGreaterThan(RM(5_000));
+		const secondSalary = salaryIn(RM(4_900), 500, 180, 1);
+		const second = epfRates(secondSalary, 31, LATEST_YEAR);
+		expect(secondSalary).toBeGreaterThan(RM(5_000));
 		expect(first.employer / RM(4_900)).toBeCloseTo(0.13, 2);
-		expect(second.employer / RM(5_000)).toBeCloseTo(0.12, 1);
+		expect(second.employer / secondSalary).toBeCloseTo(0.12, 2);
 		expect(second.employer).toBeLessThan(first.employer);
 	});
 

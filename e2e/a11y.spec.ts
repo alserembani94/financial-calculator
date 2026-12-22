@@ -51,6 +51,17 @@ const salary = (page: Page) =>
 const age = (page: Page) => page.getByRole("textbox", { name: "Age" });
 
 /**
+ * Salary's form open, wherever the card starts: closed on a phone's layout, always open beside the
+ * breakdown from 1160px. Waits for either, so a slow page can't skip opening it.
+ */
+async function openForm(page: Page) {
+	const edit = page.getByRole("button", { name: "Edit details" }).last();
+	await expect(edit.or(salary(page)).first()).toBeVisible();
+	if (await edit.isVisible()) await edit.click();
+	await expect(salary(page)).toBeVisible();
+}
+
+/**
  * Tabs through every stop and reads computed values: each must draw an outline (not `none`, not
  * 0 wide) on itself or the wrapper that draws a field's ring, and none may sit under the sticky
  * header (WCAG 2.4.11).
@@ -211,10 +222,7 @@ test.describe("keyboard and focus", () => {
 					});
 					// Open the card wherever it's collapsed (with 200% text, 1280px is a phone layout),
 					// so the form's controls are walked too.
-					const edit = page
-						.getByRole("button", { name: "Edit details" })
-						.last();
-					if (await edit.isVisible()) await edit.click();
+					await openForm(page);
 					// Forwards, then backwards: going back, the page scrolls a stop in from above,
 					// where the sticky header can cover it (QA4-4).
 					for (const key of ["Tab", "Shift+Tab"] as const) {
@@ -375,6 +383,8 @@ test.describe("the header (§3, G4)", () => {
 					sticks: getComputedStyle(header).position === "sticky",
 				};
 			});
+			// At 200% text the header scrolls away with the page.
+			expect(sticks).toBe(textSize === 100);
 			if (sticks) expect(headingTop).toBeGreaterThanOrEqual(headerBottom);
 			else expect(headingTop).toBeGreaterThanOrEqual(0);
 		});
@@ -396,9 +406,7 @@ test.describe("targets and reflow (§8)", () => {
 					children: 2,
 				}),
 			});
-			// From 1160px the card is open beside the breakdown, with no Edit details to press.
-			const edit = page.getByRole("button", { name: "Edit details" }).last();
-			if (await edit.isVisible()) await edit.click();
+			await openForm(page);
 			await page
 				.getByRole("button", { name: "2026 rules, change the year" })
 				.click();

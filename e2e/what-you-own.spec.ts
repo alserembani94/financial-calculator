@@ -891,6 +891,7 @@ for (const width of [320, 375] as const)
 			const noteButtons = page
 				.getByRole("dialog")
 				.locator("button[aria-expanded]");
+			await expect(noteButtons).not.toHaveCount(0);
 			for (const button of await noteButtons.all()) await button.click();
 			await expect(
 				page.getByRole("dialog").locator('button[aria-expanded="true"]'),
