@@ -208,3 +208,24 @@ export async function expectFallbackInUse(page: Page, { sans = false } = {}) {
 	if (sans) expect(m.sansEms, "the sans stand-in").toBeGreaterThan(4.85);
 	expect(m.past, "the wordmark runs into the gutter").toBeLessThanOrEqual(0.5);
 }
+
+/**
+ * Runs `act`, a modified or middle click on a link, and gives the address the browser then opens in
+ * a new tab, as the browser itself reports it (`Page.frameRequestedNavigation`).
+ *
+ * Not `context.waitForEvent("page")`: Playwright 1.63 sometimes never reports a tab opened this way.
+ * On CI, 55 of 900 such clicks timed out, while the browser's own messages showed each one asking
+ * for its new tab and that tab attached (#492, #155).
+ */
+export async function newTabFrom(page: Page, act: () => Promise<void>) {
+	const browser = await page.context().newCDPSession(page);
+	await browser.send("Page.enable");
+	const asked: string[] = [];
+	browser.on("Page.frameRequestedNavigation", (e) => {
+		asked.push(`${e.disposition} ${new URL(e.url).pathname}`);
+	});
+	await act();
+	await expect.poll(() => asked, "the click opens a tab").toHaveLength(1);
+	await browser.detach();
+	return asked[0];
+}

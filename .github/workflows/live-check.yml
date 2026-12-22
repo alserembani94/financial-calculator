@@ -1,0 +1,55 @@
+# Checks the live site after each merge into main (docs/deploy.md §4). Cloudflare deploys a merge by
+# itself (ADR-0006), so this waits for Cloudflare's build of the same commit, then asks the site for
+# its pages, files and redirects (live-check.ts). It deploys nothing, rolls nothing back and isn't a
+# required check: a failed run is the alert.
+name: Live site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  checks: read
+
+# A newer merge replaces this one's deploy, so only the newest is worth checking.
+concurrency:
+  group: live-check
+  cancel-in-progress: true
+
+jobs:
+  live:
+    name: Check the live site
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+      # Run by hand, there's no deploy to wait for: it checks what is live now.
+      - name: Wait for Cloudflare's deploy
+        if: ${{ github.event_name == 'push' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 60); do
+            result=$(gh api -X GET "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs" -f filter=latest \
+              --jq '[.check_runs[] | select(.app.slug == "cloudflare-workers-and-pages")][0] | .conclusion // .status // "not started"') || result="GitHub didn't answer"
+            echo "$result"
+            case "$result" in
+              success) exit 0 ;;
+              failure | cancelled | timed_out | action_required | startup_failure)
+                echo "::error::Cloudflare didn't deploy this commit. The site still serves the version before."
+                exit 1 ;;
+            esac
+            sleep 15
+          done
+          echo "::error::Cloudflare hadn't finished deploying after 15 minutes."
+          exit 1
+      # No install: the script uses only Bun's built-ins.
+      - name: Check the site
+        run: bun --no-install live-check.ts

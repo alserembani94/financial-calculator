@@ -179,9 +179,30 @@ function rightAfterHold(
 	window.addEventListener("pointercancel", late, true);
 }
 
+/** Whether time stands still until `held` moves it on (`stopClock`). */
+let stopped = false;
+/**
+ * Stops the clock, so a hold lasts exactly as long as `held` says. A real 440 ms wait took over
+ * half a second on a busy CI runner, and the tile was picked up before the test looked (#508).
+ */
+const stopClock = () => {
+	vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+	stopped = true;
+};
+/** Time runs again; the date stays the test's own. */
+const startClock = () => {
+	const now = Date.now();
+	vi.useFakeTimers({ toFake: ["Date"] });
+	vi.setSystemTime(now);
+	stopped = false;
+};
+const held = (ms: number) =>
+	act(async () => {
+		if (stopped) await vi.advanceTimersByTimeAsync(ms);
+		else await new Promise<void>((done) => setTimeout(done, ms));
+	});
 /** Holds as a person does: React Aria's long press is half a second. */
-const holdOn = () =>
-	act(() => new Promise<void>((done) => setTimeout(done, 560)));
+const holdOn = () => held(560);
 
 /** A touchmove from where the finger went down: true if the page took it from the browser. */
 function touchMoveTaken(target: EventTarget) {
@@ -213,6 +234,7 @@ export function mapDragCases(W: DragWords) {
 		vi.setSystemTime(new Date("2026-12-07T09:00:00"));
 	});
 	afterEach(() => {
+		stopped = false;
 		vi.useRealTimers();
 		vi.unstubAllGlobals();
 		clear();
@@ -1173,13 +1195,15 @@ export function mapDragCases(W: DragWords) {
 			phone();
 			await arrange();
 			boxed(tile("buffer") as Element, BUFFER_PHONE);
+			stopClock();
 			finger(card("buffer"), "pointerdown", 10, 310);
 			// Not yet, even most of the half second in: nothing said, nothing pressed, the page free
 			// to scroll. The half second is what lets a slow swipe scroll (QA426-4).
-			await act(() => new Promise<void>((done) => setTimeout(done, 440)));
+			await held(490);
 			expect(status()).toHaveTextContent("");
 			expect(touchMoveTaken(card("buffer"))).toBe(false);
 			await holdOn();
+			startClock();
 			expect(status()).toHaveTextContent(W.holding(W.titles.buffer));
 			expect(status()).not.toHaveTextContent("Escape");
 			expect(titleButton(W.titles.buffer)).toHaveAttribute(
@@ -1332,8 +1356,9 @@ export function mapDragCases(W: DragWords) {
 			await visit(2);
 			phone();
 			await arrange();
+			stopClock();
 			finger(card("buffer"), "pointerdown", 10, 310);
-			await act(() => new Promise<void>((done) => setTimeout(done, 400)));
+			await held(400);
 			const down = new PointerEvent("pointerdown", {
 				bubbles: true,
 				cancelable: true,

@@ -9,6 +9,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { savedRecord } from "./map";
 import { forbidOffsite, pick, SALARY_KEY, setTextSize, sideways } from "./page";
+import { ready } from "./settle";
 import { exactly, siteWords } from "./words";
 
 /** Saved details, once per test, so Salary shows a breakdown and Edit details shows elsewhere. */
@@ -132,6 +133,8 @@ test.describe("the phone header: one row from 360px", () => {
 				await page.setViewportSize({ width: 1159, height: 800 });
 				await page.goto(path);
 				await menuButton(page).waitFor();
+				// Measured in the fallback font, the row wrapped at 360 to 366px on CI.
+				await ready(page);
 				const { NAV } = siteWords(path);
 				const hasEdit =
 					(await header(page)

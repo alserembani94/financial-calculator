@@ -7,11 +7,13 @@ import { expect, test } from "./fixtures";
 import { blockStorage, mapRecord } from "./map";
 import {
 	forbidOffsite,
+	newTabFrom,
 	SALARY_KEY,
 	setTextSize,
 	sideways,
 	WHAT_YOU_OWN_KEY,
 } from "./page";
+import { ready } from "./settle";
 import { MAP_LABELS, salaryLabels, siteWords } from "./words";
 
 /** The key the switch saves the language under (`src/site/saved-language.ts`). */
@@ -216,16 +218,14 @@ test.describe("the switch", () => {
 
 	test("a middle click opens the other language in a new tab and saves the choice, as a click does", async ({
 		page,
-		context,
 	}) => {
 		await page.goto("/salary");
 		await mark(page);
-		const opened = context.waitForEvent("page");
-		await theSwitch(page).click({ button: "middle" });
-		const tab = await opened;
-		await tab.waitForLoadState();
-		expect(new URL(tab.url()).pathname).toBe("/ms/salary");
-		await tab.close();
+		await theSwitch(page).waitFor();
+		await ready(page);
+		expect(
+			await newTabFrom(page, () => theSwitch(page).click({ button: "middle" })),
+		).toBe("newTab /ms/salary");
 		// This tab stayed where it was, and / now follows the choice.
 		expect(new URL(page.url()).pathname).toBe("/salary");
 		expect(await marked(page)).toBe(true);

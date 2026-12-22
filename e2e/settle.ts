@@ -41,6 +41,17 @@ export async function settle(page: Page) {
 }
 
 /**
+ * Waits until the page can be measured or clicked by position: its own fonts drawn, not the
+ * fallbacks they replace, which are wider or narrower and move whatever stands beside them; then
+ * `settle`. A click on something still sliding in makes Playwright scroll the page to retry, and
+ * React Aria closes an open menu when the page scrolls.
+ */
+export async function ready(page: Page) {
+	await page.evaluate(() => document.fonts.ready);
+	await settle(page);
+}
+
+/**
  * Makes `page.keyboard.press`, `type` and `insertText` wait for `settle` first. Only before the
  * key: a test that samples an animation the key starts still sees all of it.
  */
