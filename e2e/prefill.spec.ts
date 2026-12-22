@@ -620,13 +620,15 @@ test("What you own's form hashes aren't links: #edit-epf and #edit-1 open a form
 	await page.goto("/what-you-own");
 	await seed(page);
 	for (const hash of ["#edit-epf", "#edit-1"]) {
+		// From another page: the screen reads the hash once, as it arrives, and going from this page to
+		// its own hash loads nothing. That opened the form only when the app hadn't started yet.
+		await page.goto("about:blank");
 		await page.goto(`/what-you-own${hash}`);
 		await expect(page.getByRole("dialog")).toBeVisible();
 		await expect(band(page)).toHaveCount(0);
 		expect(
 			await page.evaluate(() => sessionStorage.getItem("petawang-unsaved")),
 		).toBeNull();
-		await page.goto("about:blank");
 	}
 });
 
