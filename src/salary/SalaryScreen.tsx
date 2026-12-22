@@ -103,6 +103,14 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 	// there on load: only then is it announced and are the contour lines drawn in (§8). The
 	// breakdown stays mounted until it's cleared, so each plays once.
 	const [firstAppearance, setFirstAppearance] = useState(!s.returnVisit);
+	// Cleared in another tab (#504): the form open, as on a first visit.
+	const [emptied, setEmptied] = useState(s.emptied);
+	if (s.emptied !== emptied) {
+		setEmptied(s.emptied);
+		setOpen(true);
+		setAgeNoteOpen(false);
+		setFirstAppearance(true);
+	}
 	const headerRef = useRef<HTMLElement>(null);
 	const cardRef = useRef<HTMLDivElement>(null);
 
@@ -241,7 +249,10 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 								salaryTiming.onEdit();
 							},
 							timing: salaryTiming.timing,
-							onLeave: salaryTiming.onLeave,
+							onLeave: () => {
+								salaryTiming.onLeave();
+								s.settleNow();
+							},
 						}}
 						age={{
 							value: s.live.age,
@@ -253,6 +264,7 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 							timing: ageTiming.timing,
 							onLeave: () => {
 								ageTiming.onLeave();
+								s.settleNow();
 								// Leaving the age opened through "Edit your age" confirms it (§10.4).
 								if (confirmingAge) {
 									s.confirmAge();

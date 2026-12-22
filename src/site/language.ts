@@ -73,6 +73,10 @@ export function pageHref(lang: Lang, path: string): `/${string}` {
 	return (path === "/" && prefix ? prefix : `${prefix}${path}`) as `/${string}`;
 }
 
+/** Whether an address is under /ms: a Malay page's, or a missing one that gets the Malay not-found page. */
+export const isMalayPath = (pathname: string) =>
+	pathname === PREFIX.ms || pathname.startsWith(`${PREFIX.ms}/`);
+
 /**
  * The page language from `<html lang>`, which the page's shell writes (`ms-MY` or `en-MY`).
  * Anything else, such as the development server's page, is English.

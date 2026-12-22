@@ -2805,3 +2805,37 @@ test("closing the offer with the mouse gives focus back to Add, and it stays the
 		"commitment-add",
 	);
 });
+
+test("two tabs: what each adds is kept, and shows in the other (#351)", async ({
+	context,
+}) => {
+	const [a, b] = [await context.newPage(), await context.newPage()];
+	for (const page of [a, b]) {
+		await page.goto("/commitments");
+		await page.getByRole("heading", { level: 1 }).waitFor();
+	}
+	const addRent = async (page: Page, amount: string, name: string) => {
+		await page.getByRole("button", { name: "Add a commitment" }).click();
+		const sheet = page.getByRole("dialog");
+		await sheet.getByRole("button", { name: "Rent", exact: true }).click();
+		await sheet.getByRole("textbox").first().fill(amount);
+		await sheet.getByRole("textbox", { name: "Name (optional)" }).fill(name);
+		await sheet.getByRole("button", { name: /^Save/ }).click();
+		await expect(sheet).toHaveCount(0);
+	};
+	const payments = (page: Page) =>
+		page.getByRole("region", { name: "Other monthly payments" });
+	await addRent(b, "500", "From B");
+	await expect(payments(a)).toContainText("From B");
+	await addRent(a, "700", "From A");
+	await expect(payments(b)).toContainText("From A");
+	expect((await stored(b))?.lines).toMatchObject([
+		{ id: 1, name: "From B" },
+		{ id: 2, name: "From A" },
+	]);
+	// Cleared in one tab, as Clear saved details does: the other's next save adds only itself.
+	await b.evaluate((key) => localStorage.removeItem(key), KEY);
+	await expect(payments(a)).toHaveCount(0);
+	await addRent(a, "900", "After");
+	expect((await stored(b))?.lines.map(({ name }) => name)).toEqual(["After"]);
+});

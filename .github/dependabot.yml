@@ -1,8 +1,17 @@
 # Keeps the workflow's pinned actions current: each update arrives as a pull request with the new
-# commit and its version.
+# commit and its version. The app's own packages (bun.lock) come monthly too, in one pull request, so
+# they're reviewed and tested together (#499).
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
+  - package-ecosystem: bun
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      packages:
+        patterns: ["*"]
+        update-types: [minor, patch]

@@ -15,6 +15,7 @@ import { clearCommitments } from "#/commitments/storage";
 import { clearMapLayout } from "#/map/overview/saved-layout";
 import { SAVINGS_NOW_MAX, type Savings } from "#/projection";
 import { clearSimulator } from "#/simulator/storage";
+import { deviceStorage, isRecord } from "#/site/device-storage";
 import { clearTax } from "#/tax/storage";
 import { clearWhatYouOwn } from "#/what-you-own/storage";
 
@@ -72,11 +73,11 @@ export type Loaded =
 	| { kind: "saved"; saved: Saved };
 
 /**
- * This tab's copy of the last record the browser refused to save (storage blocked or full), kept
- * in memory: what's entered still holds between screens until the page is closed. Null once a
- * save succeeds, so nothing is held in memory while storage works. Never sent anywhere.
+ * The record in storage, and this tab's copy of one the browser refused to keep (blocked or full),
+ * so what's entered still holds between screens until the page is closed, or until the record
+ * changes in another tab (#501, #504). Never sent anywhere.
  */
-let session: Saved | null = null;
+const store = deviceStorage<Saved>(salaryStorageKey);
 
 function savingsNowFrom(value: unknown): SavingsNow | null {
 	if (value === null || typeof value !== "object" || Array.isArray(value))
@@ -107,35 +108,17 @@ function realPastDate(value: unknown): string | null {
 	return value;
 }
 
-/** Whether this browser lets the page keep anything (private browsing or storage off says no). */
-function storageWorks(): boolean {
-	try {
-		const probe = `${salaryStorageKey}-probe`;
-		localStorage.setItem(probe, "1");
-		localStorage.removeItem(probe);
-		return true;
-	} catch {
-		return false;
-	}
-}
-
 /**
  * Reads what's saved. Each value is checked on its own, and one that fails is dropped as if it
  * had never been saved: a bad salary or age comes back empty, a bad status or children count as
  * the default. So a broken value costs one field, not the rest.
  */
 export function load(): Loaded {
-	if (!storageWorks()) return { kind: "blocked", saved: session };
-	if (session) return { kind: "full", saved: session };
-	let raw: unknown;
-	try {
-		raw = JSON.parse(localStorage.getItem(salaryStorageKey) ?? "null");
-	} catch {
-		return { kind: "empty" };
-	}
-	if (raw === null || typeof raw !== "object" || Array.isArray(raw))
-		return { kind: "empty" };
-	const r = raw as Record<string, unknown>;
+	const mine = store.copy();
+	if (!store.works()) return { kind: "blocked", saved: mine };
+	if (mine) return { kind: "full", saved: mine };
+	const r = store.parsed();
+	if (!isRecord(r)) return { kind: "empty" };
 	const status = isMaritalStatus(r.status) ? r.status : "single";
 	const num = (v: unknown) => (typeof v === "number" ? v : null);
 	const errors = checkDetails({
@@ -179,18 +162,11 @@ export function load(): Loaded {
  * the page is closed.
  */
 export function save(saved: Saved): boolean {
-	try {
-		localStorage.setItem(salaryStorageKey, JSON.stringify(saved));
-		session = null;
-		return true;
-	} catch {
-		session = saved;
-		return false;
-	}
+	return store.write(saved, saved);
 }
 
 /** Whether this tab's copy is what shows: the last save was refused, so it isn't kept (CR218-2). */
-export const heldInTab = () => session !== null;
+export const heldInTab = () => store.copy() !== null;
 
 /**
  * Saves the whole record a prefilled link's Save writes (#184), but EPF retirement savings now the
@@ -252,12 +228,7 @@ export function clear() {
 	clearTax();
 	clearWhatYouOwn();
 	clearSimulator();
-	session = null;
-	try {
-		localStorage.removeItem(salaryStorageKey);
-	} catch {
-		// Nothing was kept.
-	}
+	store.remove();
 }
 
 /** Today as an ISO date, in the device's time zone. */

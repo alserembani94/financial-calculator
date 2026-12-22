@@ -674,11 +674,16 @@ export function useTileDrag({
 				?.focus({ preventScroll: true });
 		begin(s);
 	};
-	const onHeld = useEffectEvent(lift);
+	// The long press fires later than the render that started it, and isn't an effect, so it goes
+	// through a ref to the latest `lift`, not an Effect Event (#503).
+	const latestLift = useRef(lift);
+	useEffect(() => {
+		latestLift.current = lift;
+	});
 	const { longPressProps } = useLongPress({
 		pointerType: "touch",
 		threshold: HOLD,
-		onLongPress: () => onHeld(),
+		onLongPress: () => latestLift.current(),
 	});
 
 	/**
