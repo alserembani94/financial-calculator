@@ -350,17 +350,17 @@ describe("/about (#39)", () => {
 });
 
 describe("the footer's link to /about (#39)", () => {
-	it.each([
-		"/salary",
-		...SCHEMES.map((s) => `/${s}`),
-	])("is on %s, and not marked current", async (path) => {
-		await visit(path);
-		const link = within(
-			document.querySelector("footer") as HTMLElement,
-		).getByRole("link", { name: FOOTER.about });
-		expect(link.getAttribute("href")).toBe("/about");
-		expect(link.getAttribute("aria-current")).toBeNull();
-	});
+	it.each(["/salary", ...SCHEMES.map((s) => `/${s}`)])(
+		"is on %s, and not marked current",
+		async (path) => {
+			await visit(path);
+			const link = within(
+				document.querySelector("footer") as HTMLElement,
+			).getByRole("link", { name: FOOTER.about });
+			expect(link.getAttribute("href")).toBe("/about");
+			expect(link.getAttribute("aria-current")).toBeNull();
+		},
+	);
 
 	it("is marked current on /about", async () => {
 		await visit("/about");

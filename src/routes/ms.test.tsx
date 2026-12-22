@@ -233,50 +233,52 @@ const languageLinks = (container: HTMLElement) =>
 const FILES = ["/rules.json", "/llms.txt"];
 
 describe("a Malay page", () => {
-	it.each(
-		PAGES_TO_VISIT,
-	)("/ms%s is the same screen as the English page, in the Malay layout, with every link under /ms", async (path) => {
-		const ms = await visit(`/ms${path}`);
-		expect(ms.router.state.location.pathname).toBe(`/ms${path}`);
-		expect(routeId(ms.router)).toBe(`/ms${routeOf(path)}`);
-		const malayHeading = h1();
-		// The articles' words aren't marked: an article's sentences hold its links as elements, which
-		// marking would change (#166). Their h1s are the Malay ones instead.
-		if (path in MALAY_HEADINGS) expect(malayHeading).toBe(MALAY_HEADINGS[path]);
-		else expect(malayHeading.startsWith(MS_MARK)).toBe(true);
-		// The site's own words too: the header's display button.
-		expect(
-			screen.getByRole("button", {
-				name: `${MS_MARK}${siteMs.DISPLAY.button}`,
-			}),
-		).toBeInTheDocument();
-		// The tab's title, for an address the lookup knows: the Malay page's own (#113).
-		expect(document.title).toBe(malayTitle(path));
-		if (path !== "/articles/belanjawan-2027")
-			expect(document.title).toBe(
-				malayTwins().find((p) => p.path === `/ms${path}`)?.title,
-			);
-		const msLinks = siteLinks(ms.container);
-		// The header's wordmark and the footer at least.
-		expect(msLinks.length).toBeGreaterThanOrEqual(2);
-		for (const href of msLinks.filter((h) => !FILES.includes(h)))
-			expect(href).toMatch(/^\/ms(?:\/|$)/);
-		// One link leaves the language: the switch, to this page in English.
-		expect(languageLinks(ms.container)).toEqual([["en", path]]);
-		ms.unmount();
+	it.each(PAGES_TO_VISIT)(
+		"/ms%s is the same screen as the English page, in the Malay layout, with every link under /ms",
+		async (path) => {
+			const ms = await visit(`/ms${path}`);
+			expect(ms.router.state.location.pathname).toBe(`/ms${path}`);
+			expect(routeId(ms.router)).toBe(`/ms${routeOf(path)}`);
+			const malayHeading = h1();
+			// The articles' words aren't marked: an article's sentences hold its links as elements, which
+			// marking would change (#166). Their h1s are the Malay ones instead.
+			if (path in MALAY_HEADINGS)
+				expect(malayHeading).toBe(MALAY_HEADINGS[path]);
+			else expect(malayHeading.startsWith(MS_MARK)).toBe(true);
+			// The site's own words too: the header's display button.
+			expect(
+				screen.getByRole("button", {
+					name: `${MS_MARK}${siteMs.DISPLAY.button}`,
+				}),
+			).toBeInTheDocument();
+			// The tab's title, for an address the lookup knows: the Malay page's own (#113).
+			expect(document.title).toBe(malayTitle(path));
+			if (path !== "/articles/belanjawan-2027")
+				expect(document.title).toBe(
+					malayTwins().find((p) => p.path === `/ms${path}`)?.title,
+				);
+			const msLinks = siteLinks(ms.container);
+			// The header's wordmark and the footer at least.
+			expect(msLinks.length).toBeGreaterThanOrEqual(2);
+			for (const href of msLinks.filter((h) => !FILES.includes(h)))
+				expect(href).toMatch(/^\/ms(?:\/|$)/);
+			// One link leaves the language: the switch, to this page in English.
+			expect(languageLinks(ms.container)).toEqual([["en", path]]);
+			ms.unmount();
 
-		const en = await visit(path);
-		expect(routeId(en.router)).toBe(routeOf(path));
-		expect(h1()).not.toBe("");
-		expect(h1().startsWith(MS_MARK)).toBe(false);
-		expect(
-			screen.getByRole("button", { name: "Change display" }),
-		).toBeInTheDocument();
-		for (const href of siteLinks(en.container))
-			expect(href).not.toMatch(/^\/ms(?:\/|$)/);
-		expect(languageLinks(en.container)).toEqual([["ms", `/ms${path}`]]);
-		en.unmount();
-	});
+			const en = await visit(path);
+			expect(routeId(en.router)).toBe(routeOf(path));
+			expect(h1()).not.toBe("");
+			expect(h1().startsWith(MS_MARK)).toBe(false);
+			expect(
+				screen.getByRole("button", { name: "Change display" }),
+			).toBeInTheDocument();
+			for (const href of siteLinks(en.container))
+				expect(href).not.toMatch(/^\/ms(?:\/|$)/);
+			expect(languageLinks(en.container)).toEqual([["ms", `/ms${path}`]]);
+			en.unmount();
+		},
+	);
 
 	describe("with saved details, so the Salary page shows a breakdown", () => {
 		afterEach(() => localStorage.clear());
@@ -316,33 +318,31 @@ describe("a Malay page", () => {
 		});
 	});
 
-	it.each([
-		"/ms",
-		"/ms/",
-	])("%s lands on /ms/salary before anything renders", async (path) => {
-		const { router } = await visit(path);
-		expect(router.state.location.pathname).toBe("/ms/salary");
-		expect(routeId(router)).toBe("/ms/salary");
-		expect(h1()).toBe(`${MS_MARK}${salaryMs.SCREEN.heading}`);
-	});
+	it.each(["/ms", "/ms/"])(
+		"%s lands on /ms/salary before anything renders",
+		async (path) => {
+			const { router } = await visit(path);
+			expect(router.state.location.pathname).toBe("/ms/salary");
+			expect(routeId(router)).toBe("/ms/salary");
+			expect(h1()).toBe(`${MS_MARK}${salaryMs.SCREEN.heading}`);
+		},
+	);
 
-	it.each([
-		"/ms/nope",
-		"/ms/salary/more",
-		"/ms/Salary",
-		"/ms/ms/salary",
-	])("%s shows the Malay not-found page", async (path) => {
-		const { router } = await visit(path);
-		expect(router.state.location.pathname).toBe(path);
-		expect(h1()).toBe(`${MS_MARK}${siteMs.NOT_FOUND.heading}`);
-		expect(document.title).toBe(pageTitle("not-found", "ms"));
-		// Its link to the Salary page stays in Malay.
-		expect(
-			screen.getByRole("link", {
-				name: `${MS_MARK}${siteMs.NOT_FOUND.link}`,
-			}),
-		).toHaveAttribute("href", "/ms/salary");
-	});
+	it.each(["/ms/nope", "/ms/salary/more", "/ms/Salary", "/ms/ms/salary"])(
+		"%s shows the Malay not-found page",
+		async (path) => {
+			const { router } = await visit(path);
+			expect(router.state.location.pathname).toBe(path);
+			expect(h1()).toBe(`${MS_MARK}${siteMs.NOT_FOUND.heading}`);
+			expect(document.title).toBe(pageTitle("not-found", "ms"));
+			// Its link to the Salary page stays in Malay.
+			expect(
+				screen.getByRole("link", {
+					name: `${MS_MARK}${siteMs.NOT_FOUND.link}`,
+				}),
+			).toHaveAttribute("href", "/ms/salary");
+		},
+	);
 
 	it.each([
 		"/Ms/salary",

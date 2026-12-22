@@ -50,26 +50,27 @@ describe("with the Malay pages switched off", () => {
 		expect(hrefs.filter((h) => /^\/ms(?:[/?#]|$)/.test(h ?? ""))).toEqual([]);
 	});
 
-	it.each([
-		"/salary",
-		"/epf",
-		"/no-such-page",
-	])("%s: the Menu drawer has no language entry, not even its heading (#122)", async (path) => {
-		await visit(path);
-		await userEvent.setup().click(screen.getByRole("button", { name: "Menu" }));
-		const drawer = await screen.findByRole("dialog", { name: "Menu" });
-		// The drawer did render: its pages and choices.
-		// 18 since #321: How to check a firm or scheme, and Your EPF accounts under two groups; 19
-		// with the Simulator (#317).
-		expect(within(drawer).getAllByRole("link")).toHaveLength(19);
-		expect(within(drawer).getAllByRole("radiogroup")).toHaveLength(2);
-		expect(
-			within(drawer).queryByRole("heading", { name: "Language" }),
-		).toBeNull();
-		expect(drawer.querySelectorAll("a[hreflang]")).toHaveLength(0);
-		const hrefs = [...document.querySelectorAll("a[href]")].map((a) =>
-			a.getAttribute("href"),
-		);
-		expect(hrefs.filter((h) => /^\/ms(?:[/?#]|$)/.test(h ?? ""))).toEqual([]);
-	});
+	it.each(["/salary", "/epf", "/no-such-page"])(
+		"%s: the Menu drawer has no language entry, not even its heading (#122)",
+		async (path) => {
+			await visit(path);
+			await userEvent
+				.setup()
+				.click(screen.getByRole("button", { name: "Menu" }));
+			const drawer = await screen.findByRole("dialog", { name: "Menu" });
+			// The drawer did render: its pages and choices.
+			// 18 since #321: How to check a firm or scheme, and Your EPF accounts under two groups; 19
+			// with the Simulator (#317).
+			expect(within(drawer).getAllByRole("link")).toHaveLength(19);
+			expect(within(drawer).getAllByRole("radiogroup")).toHaveLength(2);
+			expect(
+				within(drawer).queryByRole("heading", { name: "Language" }),
+			).toBeNull();
+			expect(drawer.querySelectorAll("a[hreflang]")).toHaveLength(0);
+			const hrefs = [...document.querySelectorAll("a[href]")].map((a) =>
+				a.getAttribute("href"),
+			);
+			expect(hrefs.filter((h) => /^\/ms(?:[/?#]|$)/.test(h ?? ""))).toEqual([]);
+		},
+	);
 });

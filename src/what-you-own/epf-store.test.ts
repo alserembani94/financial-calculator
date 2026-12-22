@@ -481,21 +481,24 @@ describe("Your map's figure, written through to Salary's record for older builds
 				}),
 			],
 		],
-	])("an older tab's emptied field (no figure where this page wrote one): %s", (_, more, after) => {
-		salary();
-		own([bank]);
-		saveEpf({
-			kind: "epf",
-			name: "",
-			asAt: "2026-12",
-			enteredOn: "2026-12-09",
-			...(more as Pick<EpfItem, "epf">),
-		});
-		expect(salaryKept()).toMatchObject({ savingsNow: { amount: 1 } });
-		// Main's Your map empties its field in an older tab.
-		salary({ savingsNow: null });
-		expect(loadOwn().items).toEqual([bank, ...after]);
-	});
+	])(
+		"an older tab's emptied field (no figure where this page wrote one): %s",
+		(_, more, after) => {
+			salary();
+			own([bank]);
+			saveEpf({
+				kind: "epf",
+				name: "",
+				asAt: "2026-12",
+				enteredOn: "2026-12-09",
+				...(more as Pick<EpfItem, "epf">),
+			});
+			expect(salaryKept()).toMatchObject({ savingsNow: { amount: 1 } });
+			// Main's Your map empties its field in an older tab.
+			salary({ savingsNow: null });
+			expect(loadOwn().items).toEqual([bank, ...after]);
+		},
+	);
 
 	it("a crash after the item's save, before Salary's: the next read writes the new figure through, never the old one back", () => {
 		salary({ savingsNow: under55(4_500_000) });
@@ -797,18 +800,21 @@ describe("Your map's figure, written under 55 (#311)", () => {
 				invest: { value: 1, asAt: "2026-01" },
 			},
 		],
-	])("emptied while EPF holds %s: Persaraan is 0.00, since EPF is never taken off (story 34)", (_, more) => {
-		own([epf(more)]);
-		keepSharedSavings(null, 30);
-		expect(ownKept()).toEqual([
-			epf({
-				...more,
-				asAt: "2026-12",
-				epf: { ...more.epf, persaraan: 0 },
-				enteredOn: "2026-12-10",
-			}),
-		]);
-	});
+	])(
+		"emptied while EPF holds %s: Persaraan is 0.00, since EPF is never taken off (story 34)",
+		(_, more) => {
+			own([epf(more)]);
+			keepSharedSavings(null, 30);
+			expect(ownKept()).toEqual([
+				epf({
+					...more,
+					asAt: "2026-12",
+					epf: { ...more.epf, persaraan: 0 },
+					enteredOn: "2026-12-10",
+				}),
+			]);
+		},
+	);
 
 	it("emptied while EPF holds only a voluntary amount paid in (#315): Persaraan is 0.00, the amount paid in kept", () => {
 		const paidThisYear = { year: 2026, amount: 120_000 };

@@ -124,34 +124,37 @@ describe("twinHref", () => {
 });
 
 describe("the language switch", () => {
-	it.each(
-		PAGES,
-	)("%s: on the English page, it names Bahasa Melayu in Malay and opens /ms%s", async (path) => {
-		await visit(path);
-		const link = theSwitch();
-		expect(link).toHaveAttribute("href", `/ms${path}`);
-		expect(link).toHaveAttribute("hreflang", "ms");
-		expect(link).toHaveAttribute("lang", "ms");
-		expect(link).toHaveAccessibleName("BM Bahasa Melayu");
-		// Just before Change display, in the header.
-		const display = within(screen.getByRole("banner")).getByRole("button", {
-			name: "Change display",
-		});
-		expect(
-			link.compareDocumentPosition(display) & Node.DOCUMENT_POSITION_FOLLOWING,
-		).toBeTruthy();
-	});
+	it.each(PAGES)(
+		"%s: on the English page, it names Bahasa Melayu in Malay and opens /ms%s",
+		async (path) => {
+			await visit(path);
+			const link = theSwitch();
+			expect(link).toHaveAttribute("href", `/ms${path}`);
+			expect(link).toHaveAttribute("hreflang", "ms");
+			expect(link).toHaveAttribute("lang", "ms");
+			expect(link).toHaveAccessibleName("BM Bahasa Melayu");
+			// Just before Change display, in the header.
+			const display = within(screen.getByRole("banner")).getByRole("button", {
+				name: "Change display",
+			});
+			expect(
+				link.compareDocumentPosition(display) &
+					Node.DOCUMENT_POSITION_FOLLOWING,
+			).toBeTruthy();
+		},
+	);
 
-	it.each(
-		PAGES,
-	)("%s: on the Malay page, it names English in English and opens %s", async (path) => {
-		await visit(`/ms${path}`);
-		const link = theSwitch();
-		expect(link).toHaveAttribute("href", path);
-		expect(link).toHaveAttribute("hreflang", "en");
-		expect(link).toHaveAttribute("lang", "en");
-		expect(link).toHaveAccessibleName("EN English");
-	});
+	it.each(PAGES)(
+		"%s: on the Malay page, it names English in English and opens %s",
+		async (path) => {
+			await visit(`/ms${path}`);
+			const link = theSwitch();
+			expect(link).toHaveAttribute("href", path);
+			expect(link).toHaveAttribute("hreflang", "en");
+			expect(link).toHaveAttribute("lang", "en");
+			expect(link).toHaveAccessibleName("EN English");
+		},
+	);
 
 	it.each([
 		["/no-such-page", "/ms/no-such-page", "ms"],

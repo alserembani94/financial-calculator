@@ -71,132 +71,138 @@ describe("the copy (#334, tax-relief-copy.md §15)", () => {
 	it.each([
 		["en", en, taxEn, 0],
 		["ms", ms, taxMs, 1],
-	] as const)("is the copy word for word, in %s, with the year's figures in their places", (_lang, words, tax, i) => {
-		const R = words.RELIEFS;
-		const same = (built: string, id: string) =>
-			expect(asInCopy(built), id).toBe(row(id)[i].replace("{year}", "2026"));
-		expect(LATEST_YEAR).toBe(2026);
-		same(R.title, "guide.title");
-		same(R.ways.heading, "guide.ways.heading");
-		same(R.ways.relief, "guide.ways.relief");
-		same(R.ways.rebate, "guide.ways.rebate");
-		same(R.ways.donation, "guide.ways.donation");
-		same(R.example.heading, "guide.example.heading");
-		same(R.example.base, "guide.example.base");
-		same(R.example.relief, "guide.example.relief");
-		same(R.example.donation, "guide.example.donation");
-		same(R.example.rebate, "guide.example.rebate");
-		same(R.example.edge, "guide.example.edge");
-		// One year's tax, step by step (#371): every string and each step's sums, as the copy has them.
-		const W = R.walk;
-		same(W.heading, "guide.walk.heading");
-		same(W.intro, "guide.walk.intro");
-		same(W.back, "guide.walk.back");
-		same(W.next, "guide.walk.next");
-		same(W.again, "guide.walk.again");
-		same(W.textVersion, "guide.walk.textVersion");
-		same(W.note, "guide.walk.note");
-		same(W.petawang, "guide.walk.petawang");
-		const filled = (id: string, n: string, total: string, heading = "") =>
-			row(id)
-				[i].replace("{n}", n)
-				.replace("{total}", total)
-				.replace("{heading}", heading);
-		expect(W.counter(3, 12)).toBe(filled("guide.walk.counter", "3", "12"));
-		expect(W.announce(3, 12, "X")).toBe(
-			filled("guide.walk.announce", "3", "12", "X"),
-		);
-		const sums = (lines: (typeof W.steps)[number]["sums"]) =>
-			lines
-				.map((l) => `${l.label}: ${l.value}${l.total ? " (total)" : ""}`)
-				.join(" · ");
-		expect(W.steps.map((s) => s.id)).toEqual([
-			"income",
-			"donations",
-			"reliefs",
-			"bands",
-			"slice-1",
-			"slice-2",
-			"slice-3",
-			"slice-4",
-			"slice-5",
-			"added",
-			"rebates",
-			"pcb",
-		]);
-		for (const step of W.steps) {
-			same(step.heading, `guide.walk.${step.id}.heading`);
-			same(step.sentence, `guide.walk.${step.id}.sentence`);
-			same(sums(step.sums), `guide.walk.${step.id}.sums`);
-			if (step.small) same(step.small, `guide.walk.${step.id}.small`);
-			else expect(guide.has(`guide.walk.${step.id}.small`)).toBe(false);
-		}
-		// The drawing's labels (#372).
-		for (const key of [
-			"key",
-			"income",
-			"afterDonations",
-			"chargeable",
-			"donation",
-			"reliefs",
-			"zakat",
-			"taxSoFar",
-			"atRates",
-			"year",
-			"notYet",
-			"pcb",
-			"refund",
-		] as const)
-			same(W.drawing[key], `guide.walk.drawing.${key}`);
-		const shared = (id: string) =>
-			row(id)[i].replace("{pct}", "4.0%").replace("{income}", "RM78,000");
-		expect(asInCopy(W.drawing.share("4.0%", "RM\u00a078,000"))).toBe(
-			shared("guide.walk.drawing.share"),
-		);
-		expect(asInCopy(W.drawing.shareBefore("4.0%", "RM\u00a078,000"))).toBe(
-			shared("guide.walk.drawing.shareBefore"),
-		);
-		// The old list is gone from the copy, as from the page.
-		expect(
-			[...guide.keys()].filter((id) => id.startsWith("guide.order")),
-		).toEqual([]);
-		same(R.pcb.heading, "guide.pcb.heading");
-		same(R.pcb.counts, "guide.pcb.counts");
-		same(R.pcb.tp1, "guide.pcb.tp1");
-		same(R.pcb.same, "guide.pcb.same");
-		same(R.when.heading, "guide.when.heading");
-		same(R.when.filing, "guide.when.filing");
-		same(R.when.dates, "guide.when.dates");
-		same(R.when.finalTax, "guide.when.finalTax");
-		same(R.receipts.heading, "guide.receipts.heading");
-		same(R.receipts.text, "guide.receipts.text");
-		same(R.petawang.heading, "guide.petawang.heading");
-		// The Tax relief page's own line (§2), the one string both pages share.
-		expect(row("guide.petawang.text")[i]).toBe("(as §2 `page.onlyWorking`)");
-		expect(R.petawang.text).toBe(tax.PAGE.onlyWorking);
-		expect(asInCopy(R.petawang.text)).toBe(
-			taxCopyRow(taxCopyRows("## 2. Tax relief page: top"), "page.onlyWorking")[
-				i
-			],
-		);
-		same(R.toTool, "guide.toTool");
-		// The licence line is the guides' own (copy §14's).
-		expect(row("guide.licence")[i]).toContain(
-			words.GUIDE_TEXT.licence.join(""),
-		);
-		// Each source's publisher and title, as the copy's Sources line names them.
-		const sources = row("guide.sources")[i];
-		for (const source of GUIDE_SOURCES.reliefs)
-			expect(sources).toContain(`${source.publisher}, ${source.title[_lang]}`);
-		expect(sources).toContain(
-			i === 0
-				? "Each checked 12 December 2026."
-				: "Setiap satu disemak 12 Disember 2026.",
-		);
-		expect(sources).toContain(
-			i === 0 ? "checked 13 December 2026." : "disemak 13 Disember 2026.",
-		);
-	});
+	] as const)(
+		"is the copy word for word, in %s, with the year's figures in their places",
+		(_lang, words, tax, i) => {
+			const R = words.RELIEFS;
+			const same = (built: string, id: string) =>
+				expect(asInCopy(built), id).toBe(row(id)[i].replace("{year}", "2026"));
+			expect(LATEST_YEAR).toBe(2026);
+			same(R.title, "guide.title");
+			same(R.ways.heading, "guide.ways.heading");
+			same(R.ways.relief, "guide.ways.relief");
+			same(R.ways.rebate, "guide.ways.rebate");
+			same(R.ways.donation, "guide.ways.donation");
+			same(R.example.heading, "guide.example.heading");
+			same(R.example.base, "guide.example.base");
+			same(R.example.relief, "guide.example.relief");
+			same(R.example.donation, "guide.example.donation");
+			same(R.example.rebate, "guide.example.rebate");
+			same(R.example.edge, "guide.example.edge");
+			// One year's tax, step by step (#371): every string and each step's sums, as the copy has them.
+			const W = R.walk;
+			same(W.heading, "guide.walk.heading");
+			same(W.intro, "guide.walk.intro");
+			same(W.back, "guide.walk.back");
+			same(W.next, "guide.walk.next");
+			same(W.again, "guide.walk.again");
+			same(W.textVersion, "guide.walk.textVersion");
+			same(W.note, "guide.walk.note");
+			same(W.petawang, "guide.walk.petawang");
+			const filled = (id: string, n: string, total: string, heading = "") =>
+				row(id)
+					[i].replace("{n}", n)
+					.replace("{total}", total)
+					.replace("{heading}", heading);
+			expect(W.counter(3, 12)).toBe(filled("guide.walk.counter", "3", "12"));
+			expect(W.announce(3, 12, "X")).toBe(
+				filled("guide.walk.announce", "3", "12", "X"),
+			);
+			const sums = (lines: (typeof W.steps)[number]["sums"]) =>
+				lines
+					.map((l) => `${l.label}: ${l.value}${l.total ? " (total)" : ""}`)
+					.join(" · ");
+			expect(W.steps.map((s) => s.id)).toEqual([
+				"income",
+				"donations",
+				"reliefs",
+				"bands",
+				"slice-1",
+				"slice-2",
+				"slice-3",
+				"slice-4",
+				"slice-5",
+				"added",
+				"rebates",
+				"pcb",
+			]);
+			for (const step of W.steps) {
+				same(step.heading, `guide.walk.${step.id}.heading`);
+				same(step.sentence, `guide.walk.${step.id}.sentence`);
+				same(sums(step.sums), `guide.walk.${step.id}.sums`);
+				if (step.small) same(step.small, `guide.walk.${step.id}.small`);
+				else expect(guide.has(`guide.walk.${step.id}.small`)).toBe(false);
+			}
+			// The drawing's labels (#372).
+			for (const key of [
+				"key",
+				"income",
+				"afterDonations",
+				"chargeable",
+				"donation",
+				"reliefs",
+				"zakat",
+				"taxSoFar",
+				"atRates",
+				"year",
+				"notYet",
+				"pcb",
+				"refund",
+			] as const)
+				same(W.drawing[key], `guide.walk.drawing.${key}`);
+			const shared = (id: string) =>
+				row(id)[i].replace("{pct}", "4.0%").replace("{income}", "RM78,000");
+			expect(asInCopy(W.drawing.share("4.0%", "RM\u00a078,000"))).toBe(
+				shared("guide.walk.drawing.share"),
+			);
+			expect(asInCopy(W.drawing.shareBefore("4.0%", "RM\u00a078,000"))).toBe(
+				shared("guide.walk.drawing.shareBefore"),
+			);
+			// The old list is gone from the copy, as from the page.
+			expect(
+				[...guide.keys()].filter((id) => id.startsWith("guide.order")),
+			).toEqual([]);
+			same(R.pcb.heading, "guide.pcb.heading");
+			same(R.pcb.counts, "guide.pcb.counts");
+			same(R.pcb.tp1, "guide.pcb.tp1");
+			same(R.pcb.same, "guide.pcb.same");
+			same(R.when.heading, "guide.when.heading");
+			same(R.when.filing, "guide.when.filing");
+			same(R.when.dates, "guide.when.dates");
+			same(R.when.finalTax, "guide.when.finalTax");
+			same(R.receipts.heading, "guide.receipts.heading");
+			same(R.receipts.text, "guide.receipts.text");
+			same(R.petawang.heading, "guide.petawang.heading");
+			// The Tax relief page's own line (§2), the one string both pages share.
+			expect(row("guide.petawang.text")[i]).toBe("(as §2 `page.onlyWorking`)");
+			expect(R.petawang.text).toBe(tax.PAGE.onlyWorking);
+			expect(asInCopy(R.petawang.text)).toBe(
+				taxCopyRow(
+					taxCopyRows("## 2. Tax relief page: top"),
+					"page.onlyWorking",
+				)[i],
+			);
+			same(R.toTool, "guide.toTool");
+			// The licence line is the guides' own (copy §14's).
+			expect(row("guide.licence")[i]).toContain(
+				words.GUIDE_TEXT.licence.join(""),
+			);
+			// Each source's publisher and title, as the copy's Sources line names them.
+			const sources = row("guide.sources")[i];
+			for (const source of GUIDE_SOURCES.reliefs)
+				expect(sources).toContain(
+					`${source.publisher}, ${source.title[_lang]}`,
+				);
+			expect(sources).toContain(
+				i === 0
+					? "Each checked 12 December 2026."
+					: "Setiap satu disemak 12 Disember 2026.",
+			);
+			expect(sources).toContain(
+				i === 0 ? "checked 13 December 2026." : "disemak 13 Disember 2026.",
+			);
+		},
+	);
 
 	it("says the year's figures, worked out, never typed: RM 59,000, RM 2,490, RM 110, RM 660 and RM 200 for 2026", () => {
 		const f = reliefsGuideFigures(LATEST_YEAR);
@@ -227,28 +233,31 @@ describe("the copy (#334, tax-relief-copy.md §15)", () => {
 	it.each([
 		["en", en, siteEn, 0],
 		["ms", ms, siteMs, 1],
-	] as const)("names the page alike everywhere, in %s", (lang, words, site, i) => {
-		// The h1, More's and the drawer's link, the Article's headline and the share card's title.
-		expect(
-			new Set([
-				words.RELIEFS.title,
-				site.NAV.reliefs,
-				guideHeadline("reliefs", lang),
-				ogTitle("reliefs", lang),
-			]),
-		).toEqual(new Set([words.RELIEFS.title]));
-		const nav = taxCopyRows("## 1. Header, menus and footer");
-		expect(site.NAV.reliefs).toBe(taxCopyRow(nav, "more.guide.reliefs")[i]);
-		expect(site.NAV.lines.reliefs).toBe(
-			taxCopyRow(nav, "drawer.line.reliefs")[i],
-		);
-		// The footer names it by its subject, last in the Deductions line (draft).
-		expect(
-			site.FOOTER.deductions(Object.values(site.FOOTER.links)).join(""),
-		).toBe(taxCopyRow(nav, "footer.deductions")[i]);
-		// Not the Tools card's name (decision 2).
-		expect(site.NAV.reliefs).not.toBe(site.NAV["tax-relief"]);
-	});
+	] as const)(
+		"names the page alike everywhere, in %s",
+		(lang, words, site, i) => {
+			// The h1, More's and the drawer's link, the Article's headline and the share card's title.
+			expect(
+				new Set([
+					words.RELIEFS.title,
+					site.NAV.reliefs,
+					guideHeadline("reliefs", lang),
+					ogTitle("reliefs", lang),
+				]),
+			).toEqual(new Set([words.RELIEFS.title]));
+			const nav = taxCopyRows("## 1. Header, menus and footer");
+			expect(site.NAV.reliefs).toBe(taxCopyRow(nav, "more.guide.reliefs")[i]);
+			expect(site.NAV.lines.reliefs).toBe(
+				taxCopyRow(nav, "drawer.line.reliefs")[i],
+			);
+			// The footer names it by its subject, last in the Deductions line (draft).
+			expect(
+				site.FOOTER.deductions(Object.values(site.FOOTER.links)).join(""),
+			).toBe(taxCopyRow(nav, "footer.deductions")[i]);
+			// Not the Tools card's name (decision 2).
+			expect(site.NAV.reliefs).not.toBe(site.NAV["tax-relief"]);
+		},
+	);
 
 	it("gives no advice and names no product, in either language", () => {
 		for (const words of [en, ms]) {

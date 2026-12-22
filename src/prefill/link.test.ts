@@ -283,16 +283,14 @@ describe("readLink (#130)", () => {
 			expect(read.notes).toEqual({ unusable: false, askedYear: 2027 });
 			expect(values("year=2019").notes.askedYear).toBe(2019);
 		});
-		it.each([
-			"next",
-			"0999",
-			"20250",
-			"2025.0",
-		])("counts year=%s as unusable", (year) => {
-			const read = values(`gross=8000&year=${year}`);
-			expect(read.values.year).toBeNull();
-			expect(read.notes).toEqual({ unusable: true, askedYear: null });
-		});
+		it.each(["next", "0999", "20250", "2025.0"])(
+			"counts year=%s as unusable",
+			(year) => {
+				const read = values(`gross=8000&year=${year}`);
+				expect(read.values.year).toBeNull();
+				expect(read.notes).toEqual({ unusable: true, askedYear: null });
+			},
+		);
 	});
 
 	it("reads garbage as no link, or as unusable with nothing taken", () => {

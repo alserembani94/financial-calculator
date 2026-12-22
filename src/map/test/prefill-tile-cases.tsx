@@ -266,18 +266,21 @@ export function mapPrefillTileCases(W: PrefillTileWords) {
 			// A card owing RM 3,000.00 and nothing owned: a net worth below zero, as What you own shows.
 			["commitments only", LINES, ["buffer", "owe", "networth"]],
 			["What you own only", OWN, ["networth"]],
-		])("a link of %s: the tiles it fills show its figures; the others ask for theirs as they do with nothing saved", async (_, link, filled) => {
-			await visit(`${path}#${link}`);
-			expect(band()).not.toBeNull();
-			const shown = figures();
-			const withFigure = new Set(
-				FIGURES.filter(
-					([tile, figure, attribute]) =>
-						shown[`${tile}.${figure}.${attribute}`] !== null,
-				).map(([tile]) => tile),
-			);
-			expect([...withFigure].sort()).toEqual([...filled].sort());
-		});
+		])(
+			"a link of %s: the tiles it fills show its figures; the others ask for theirs as they do with nothing saved",
+			async (_, link, filled) => {
+				await visit(`${path}#${link}`);
+				expect(band()).not.toBeNull();
+				const shown = figures();
+				const withFigure = new Set(
+					FIGURES.filter(
+						([tile, figure, attribute]) =>
+							shown[`${tile}.${figure}.${attribute}`] !== null,
+					).map(([tile]) => tile),
+				);
+				expect([...withFigure].sort()).toEqual([...filled].sort());
+			},
+		);
 
 		it("a link without EPF over EPF saved on What you own: the EPF tile projects from the saved EPF, as Net worth counts it and as Save then shows it (CR423-1)", async () => {
 			await visit(`${path}#gross=8000&age=40&epf=200000`);

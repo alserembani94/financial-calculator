@@ -24,24 +24,27 @@ describe("Where to learn more says what the copy says (#227)", () => {
 	it.each([
 		["en", en.LEARN_MORE, 0, "11 December 2026"],
 		["ms", ms.LEARN_MORE, 1, "11 Disember 2026"],
-	] as const)("%s: the title, each body's line and the checked line", (_, WORDS, col, day) => {
-		expect(WORDS.title).toBe(at("Card title", col));
-		expect(WORDS.lines).toEqual({
-			akpk: at("AKPK", col),
-			eccris: at("eCCRIS", col),
-			// PIDM's Malay page lists English articles, so its Malay line says so (draft, #227).
-			pidm:
-				col === 0
-					? at("PIDM", 0)
-					: at("PIDM, Malay page in English (draft, #227)", 1),
-			bnmlink: at("BNM LINK", col),
-			// The OFS row's name, updated to FMOS (draft, #227).
-			ombudsman: at("FMOS (draft, #227)", col),
-		});
-		expect(WORDS.checked(LEARN_MORE.checkedOn)).toBe(
-			at("Checked", col).replace(/\{(date|tarikh)\}/u, day),
-		);
-	});
+	] as const)(
+		"%s: the title, each body's line and the checked line",
+		(_, WORDS, col, day) => {
+			expect(WORDS.title).toBe(at("Card title", col));
+			expect(WORDS.lines).toEqual({
+				akpk: at("AKPK", col),
+				eccris: at("eCCRIS", col),
+				// PIDM's Malay page lists English articles, so its Malay line says so (draft, #227).
+				pidm:
+					col === 0
+						? at("PIDM", 0)
+						: at("PIDM, Malay page in English (draft, #227)", 1),
+				bnmlink: at("BNM LINK", col),
+				// The OFS row's name, updated to FMOS (draft, #227).
+				ombudsman: at("FMOS (draft, #227)", col),
+			});
+			expect(WORDS.checked(LEARN_MORE.checkedOn)).toBe(
+				at("Checked", col).replace(/\{(date|tarikh)\}/u, day),
+			);
+		},
+	);
 
 	it("the Malay PIDM line marks its pages as English right after naming them; English reads it as approved", () => {
 		expect(ms.LEARN_MORE.lines.pidm).toBe(

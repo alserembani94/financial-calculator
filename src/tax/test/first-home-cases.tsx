@@ -461,38 +461,40 @@ export function firstHomeCases(W: FirstHomeWords) {
 			[42_000_000, 12, "RM 2,000.00", "RM 24,000.00", "RM 420,000.00"],
 			// Exactly paid off: no interest left to work out, so no estimate either.
 			[2_400_000, 12, "RM 2,000.00", "RM 24,000.00", "RM 24,000.00"],
-		])("owed %j over %j months left: no estimate, and the row says why in one line (#437)", async (owed, monthsLeft, monthly, total, owedText) => {
-			savedSalary();
-			saveCommitments([{ ...HOUSE, owed, monthsLeft }]);
-			savedTax({
-				lines: [
-					{
-						line: 1,
-						kind: "house",
-						countsAs: "firstHomeLoanInterest",
-						price: "low",
-					},
-				],
-			});
-			const { container } = await visit();
-			const why = row()?.querySelector('[data-note="house-no-estimate"]');
-			const [line, link] = [...(why?.querySelectorAll("p") ?? [])].map((p) =>
-				nbsp(norm(p.textContent ?? "")),
-			);
-			expect(line).toBe(
-				nbsp(W.noEstimate(monthly, monthsLeft, total, owedText)),
-			);
-			expect(link).toBe(W.checkLink);
-			// Not the line asking for details already given.
-			expect(row()?.querySelector('[data-note="house-needed"]')).toBeNull();
-			expect(row()?.querySelector('[data-note="house-estimate"]')).toBeNull();
-			expect(inRow().getByRole("link", { name: W.checkLink })).toHaveAttribute(
-				"href",
-				W.commitmentsPath,
-			);
-			expect(row()?.querySelector('[data-figure="line-year"]')).toBeNull();
-			expect(await axe(container)).toHaveNoViolations();
-		});
+		])(
+			"owed %j over %j months left: no estimate, and the row says why in one line (#437)",
+			async (owed, monthsLeft, monthly, total, owedText) => {
+				savedSalary();
+				saveCommitments([{ ...HOUSE, owed, monthsLeft }]);
+				savedTax({
+					lines: [
+						{
+							line: 1,
+							kind: "house",
+							countsAs: "firstHomeLoanInterest",
+							price: "low",
+						},
+					],
+				});
+				const { container } = await visit();
+				const why = row()?.querySelector('[data-note="house-no-estimate"]');
+				const [line, link] = [...(why?.querySelectorAll("p") ?? [])].map((p) =>
+					nbsp(norm(p.textContent ?? "")),
+				);
+				expect(line).toBe(
+					nbsp(W.noEstimate(monthly, monthsLeft, total, owedText)),
+				);
+				expect(link).toBe(W.checkLink);
+				// Not the line asking for details already given.
+				expect(row()?.querySelector('[data-note="house-needed"]')).toBeNull();
+				expect(row()?.querySelector('[data-note="house-estimate"]')).toBeNull();
+				expect(
+					inRow().getByRole("link", { name: W.checkLink }),
+				).toHaveAttribute("href", W.commitmentsPath);
+				expect(row()?.querySelector('[data-figure="line-year"]')).toBeNull();
+				expect(await axe(container)).toHaveNoViolations();
+			},
+		);
 
 		it("one sen more paid than owed gives an estimate, and no reason line (#437)", async () => {
 			savedSalary();

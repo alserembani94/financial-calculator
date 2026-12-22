@@ -54,11 +54,12 @@ describe("the page registry", () => {
 		expect(wordingProblems(entry)).toEqual([]);
 	});
 
-	it.each(
-		each,
-	)("%s gives its card both a line and an alt, or neither", (_, entry) => {
-		expect(entry.og.line === undefined).toBe(entry.og.alt === undefined);
-	});
+	it.each(each)(
+		"%s gives its card both a line and an alt, or neither",
+		(_, entry) => {
+			expect(entry.og.line === undefined).toBe(entry.og.alt === undefined);
+		},
+	);
 
 	it.each(each)("%s has a safe path and file", (_, entry) => {
 		// A path joins the origin, and a file is written under dist/ (#30).
@@ -68,20 +69,22 @@ describe("the page registry", () => {
 		expect(entry.file).not.toBe("index.html");
 	});
 
-	it.each(
-		each,
-	)("%s dates its last change as a real day, if at all", (_, entry) => {
-		// It becomes the sitemap's lastmod (#32): W3C date format, a real calendar day.
-		if (entry.dateModified === undefined) return;
-		expect(isRealDay(entry.dateModified)).toBe(true);
-	});
+	it.each(each)(
+		"%s dates its last change as a real day, if at all",
+		(_, entry) => {
+			// It becomes the sitemap's lastmod (#32): W3C date format, a real calendar day.
+			if (entry.dateModified === undefined) return;
+			expect(isRealDay(entry.dateModified)).toBe(true);
+		},
+	);
 
-	it.each(
-		each,
-	)("%s ends its title with the site name, and no year", (_, entry) => {
-		expect(entry.title).toMatch(/ · Petawang$/);
-		expect(entry.title).not.toMatch(/\b20\d\d\b/);
-	});
+	it.each(each)(
+		"%s ends its title with the site name, and no year",
+		(_, entry) => {
+			expect(entry.title).toMatch(/ · Petawang$/);
+			expect(entry.title).not.toMatch(/\b20\d\d\b/);
+		},
+	);
 
 	it("gives every page a unique id, file and path", () => {
 		const unique = (values: unknown[]) =>
@@ -674,25 +677,26 @@ describe("the publisher (#39)", () => {
 		).toEqual(publisherNode(null));
 	});
 
-	it.each(
-		withJsonLd.map((e) => [e.id, e] as const),
-	)("%s: every node's publisher is the one publisher node in its graph", (_, entry) => {
-		const nodes = graph(entry);
-		const publishers = nodes.filter(
-			(n) => n["@id"] === `${ORIGIN}/about#publisher`,
-		);
-		expect(publishers).toEqual([publisherNode()]);
-		// The WebSite always; each Article and the AboutPage too.
-		expect(pointers(entry).map(([type]) => type)).toEqual(
-			nodes
-				.filter((n) =>
-					["WebSite", "Article", "AboutPage"].includes(n["@type"] as string),
-				)
-				.map((n) => n["@type"]),
-		);
-		for (const [, pointer] of pointers(entry))
-			expect(pointer).toEqual({ "@id": `${ORIGIN}/about#publisher` });
-	});
+	it.each(withJsonLd.map((e) => [e.id, e] as const))(
+		"%s: every node's publisher is the one publisher node in its graph",
+		(_, entry) => {
+			const nodes = graph(entry);
+			const publishers = nodes.filter(
+				(n) => n["@id"] === `${ORIGIN}/about#publisher`,
+			);
+			expect(publishers).toEqual([publisherNode()]);
+			// The WebSite always; each Article and the AboutPage too.
+			expect(pointers(entry).map(([type]) => type)).toEqual(
+				nodes
+					.filter((n) =>
+						["WebSite", "Article", "AboutPage"].includes(n["@type"] as string),
+					)
+					.map((n) => n["@type"]),
+			);
+			for (const [, pointer] of pointers(entry))
+				expect(pointer).toEqual({ "@id": `${ORIGIN}/about#publisher` });
+		},
+	);
 
 	it("follows the owner's choice on every page, with only a name and /about", () => {
 		const person = pagesFor(LATEST_YEAR, {

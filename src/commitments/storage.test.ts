@@ -72,14 +72,17 @@ describe("saved commitments", () => {
 		["not JSON", "{lines"],
 		["an array", "[]"],
 		["lines not a list", '{"lines":{"0":{}}}'],
-	])("read as empty, and as not read cleanly, when the record is %s (CR330-2)", (_, raw) => {
-		localStorage.setItem(commitmentsStorageKey, raw);
-		expect(loadCommitments()).toEqual({
-			lines: [],
-			blocked: false,
-			unreadable: true,
-		});
-	});
+	])(
+		"read as empty, and as not read cleanly, when the record is %s (CR330-2)",
+		(_, raw) => {
+			localStorage.setItem(commitmentsStorageKey, raw);
+			expect(loadCommitments()).toEqual({
+				lines: [],
+				blocked: false,
+				unreadable: true,
+			});
+		},
+	);
 
 	it("drop each line that fails its check, keeping the rest", () => {
 		const good = line();
@@ -319,11 +322,14 @@ describe("saved details (#221)", () => {
 		["a later month", "2027-01"],
 		["no year", "11"],
 		["a number", 202611],
-	])("drop a card's statement month that's %s, and keep the card", (_, statement) => {
-		expect(read({ kind: "card", statement })).toEqual([
-			{ id: 1, kind: "card", amount: 70_670, name: "", enteredIn: "2026-11" },
-		]);
-	});
+	])(
+		"drop a card's statement month that's %s, and keep the card",
+		(_, statement) => {
+			expect(read({ kind: "card", statement })).toEqual([
+				{ id: 1, kind: "card", amount: 70_670, name: "", enteredIn: "2026-11" },
+			]);
+		},
+	);
 
 	it("keep this month's statement", () => {
 		expect(read({ kind: "card", statement: "2026-12" })[0].statement).toBe(
@@ -331,17 +337,14 @@ describe("saved details (#221)", () => {
 		);
 	});
 
-	it.each([
-		0,
-		61,
-		2.5,
-		"4",
-		-1,
-	])("drop payments left of %j, and keep the plan", (paymentsLeft) => {
-		expect(read({ kind: "bnpl", paymentsLeft })[0]).not.toHaveProperty(
-			"paymentsLeft",
-		);
-	});
+	it.each([0, 61, 2.5, "4", -1])(
+		"drop payments left of %j, and keep the plan",
+		(paymentsLeft) => {
+			expect(read({ kind: "bnpl", paymentsLeft })[0]).not.toHaveProperty(
+				"paymentsLeft",
+			);
+		},
+	);
 
 	it("keep payments left from 1 to 60", () => {
 		expect(read({ kind: "bnpl", paymentsLeft: 1 })[0].paymentsLeft).toBe(1);
@@ -355,22 +358,24 @@ describe("saved details (#221)", () => {
 		["rent", "yearly"],
 		["card", "fortnightly"],
 		["insurance", 12],
-	])("drop a %s line paid %j: read as monthly it would count the wrong amount", (kind, often) => {
-		expect(read({ kind, often })).toEqual([]);
-	});
+	])(
+		"drop a %s line paid %j: read as monthly it would count the wrong amount",
+		(kind, often) => {
+			expect(read({ kind, often })).toEqual([]);
+		},
+	);
 
-	it.each([
-		"bnpl",
-		"insurance",
-		"otherPayment",
-	])("read a %s line with a null or missing frequency as monthly, not drop it (QA221-3)", (kind) => {
-		for (const saved of [{ kind, often: null }, { kind }]) {
-			const [kept] = read({ ...saved, amount: 120_000 });
-			expect(kept).toMatchObject({ kind, amount: 120_000 });
-			expect(kept).not.toHaveProperty("often");
-			expect(monthlyAmount(kept)).toBe(120_000);
-		}
-	});
+	it.each(["bnpl", "insurance", "otherPayment"])(
+		"read a %s line with a null or missing frequency as monthly, not drop it (QA221-3)",
+		(kind) => {
+			for (const saved of [{ kind, often: null }, { kind }]) {
+				const [kept] = read({ ...saved, amount: 120_000 });
+				expect(kept).toMatchObject({ kind, amount: 120_000 });
+				expect(kept).not.toHaveProperty("often");
+				expect(monthlyAmount(kept)).toBe(120_000);
+			}
+		},
+	);
 
 	it("keep a frequency only on the kinds that ask, and monthly anywhere", () => {
 		expect(read({ kind: "rent", often: "monthly" })[0]).not.toHaveProperty(
@@ -462,9 +467,12 @@ describe("saved interest and loan details (#222)", () => {
 		["Flat", "a choice that isn't one"],
 		[null, "null"],
 		[1, "a number"],
-	])("drop an interest method of %j (%s), and keep the loan", (interest, _why) => {
-		expect(read({ kind: "car", interest })).toEqual([bare("car")]);
-	});
+	])(
+		"drop an interest method of %j (%s), and keep the loan",
+		(interest, _why) => {
+			expect(read({ kind: "car", interest })).toEqual([bare("car")]);
+		},
+	);
 
 	it("keep a flat rate and its months only with a flat rate, each within its bounds", () => {
 		expect(
@@ -579,20 +587,20 @@ describe("the guarantor answer (#226)", () => {
 		expect("guarantor" in loaded).toBe(false);
 	});
 
-	it.each([
-		"yes",
-		"no",
-	] as const)("%s is kept beside the lines, and read back", (answer) => {
-		expect(saveCommitments([line()], answer)).toBe(true);
-		// The record holds the lines and the answer, and nothing else.
-		expect(kept()).toEqual({ lines: [line()], guarantor: answer });
-		expect(Object.keys(kept()).sort()).toEqual(["guarantor", "lines"]);
-		expect(loadCommitments()).toEqual({
-			lines: [line()],
-			blocked: false,
-			guarantor: answer,
-		});
-	});
+	it.each(["yes", "no"] as const)(
+		"%s is kept beside the lines, and read back",
+		(answer) => {
+			expect(saveCommitments([line()], answer)).toBe(true);
+			// The record holds the lines and the answer, and nothing else.
+			expect(kept()).toEqual({ lines: [line()], guarantor: answer });
+			expect(Object.keys(kept()).sort()).toEqual(["guarantor", "lines"]);
+			expect(loadCommitments()).toEqual({
+				lines: [line()],
+				blocked: false,
+				guarantor: answer,
+			});
+		},
+	);
 
 	it("isn't written at all until it's answered", () => {
 		saveCommitments([line()]);
@@ -615,12 +623,15 @@ describe("the guarantor answer (#226)", () => {
 		["an object", { answer: "yes", amount: 5_000_000 }],
 		["a list", ["yes"]],
 		["empty", ""],
-	])("reads as unanswered when it's %s, and the lines still read", (_, value) => {
-		put({ lines: [line()], guarantor: value });
-		const loaded = loadCommitments();
-		expect(loaded).toEqual({ lines: [line()], blocked: false });
-		expect("guarantor" in loaded).toBe(false);
-	});
+	])(
+		"reads as unanswered when it's %s, and the lines still read",
+		(_, value) => {
+			put({ lines: [line()], guarantor: value });
+			const loaded = loadCommitments();
+			expect(loaded).toEqual({ lines: [line()], blocked: false });
+			expect("guarantor" in loaded).toBe(false);
+		},
+	);
 
 	it("is read on its own, even when the lines aren't", () => {
 		put({ lines: "nonsense", guarantor: "yes" });

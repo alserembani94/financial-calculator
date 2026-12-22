@@ -516,19 +516,22 @@ describe("Getting there and back (W8)", () => {
 		[59, true],
 		[60, false],
 		[75, false],
-	])("at %i, the card shows: %s (Your map projects only before 60)", async (age, shows) => {
-		saved({ age });
-		await visit("/salary");
-		const breakdown = screen.getByRole("region", { name: "Your breakdown" });
-		expect(
-			within(breakdown).queryAllByRole("heading", {
-				name: "What this adds up to by 60",
-			}),
-		).toHaveLength(shows ? 1 : 0);
-		expect(
-			screen.queryAllByRole("link", { name: "See Your map" }),
-		).toHaveLength(shows ? 1 : 0);
-	});
+	])(
+		"at %i, the card shows: %s (Your map projects only before 60)",
+		async (age, shows) => {
+			saved({ age });
+			await visit("/salary");
+			const breakdown = screen.getByRole("region", { name: "Your breakdown" });
+			expect(
+				within(breakdown).queryAllByRole("heading", {
+					name: "What this adds up to by 60",
+				}),
+			).toHaveLength(shows ? 1 : 0);
+			expect(
+				screen.queryAllByRole("link", { name: "See Your map" }),
+			).toHaveLength(shows ? 1 : 0);
+		},
+	);
 
 	it("follows the breakdown's EPF: RM 2,300.00 on RM 10,000 at 40", async () => {
 		saved({ salary: 1000000, age: 40 });

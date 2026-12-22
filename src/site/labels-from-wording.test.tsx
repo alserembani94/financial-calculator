@@ -201,19 +201,17 @@ describe("the design system's words come from the site's wording", () => {
 		expectNoEnglishDefaults();
 	});
 
-	it.each([
-		"/epf",
-		"/socso",
-		"/eis",
-		"/pcb",
-	])("%s: the source line and the licence link", async (path) => {
-		await visit(path);
-		expectSourceLines(1);
-		expect(
-			screen.getByRole("link", { name: /^CC BY 4\.0 ‹CONTROLS\.newTab›$/ }),
-		).toBeInTheDocument();
-		expectNoEnglishDefaults();
-	});
+	it.each(["/epf", "/socso", "/eis", "/pcb"])(
+		"%s: the source line and the licence link",
+		async (path) => {
+			await visit(path);
+			expectSourceLines(1);
+			expect(
+				screen.getByRole("link", { name: /^CC BY 4\.0 ‹CONTROLS\.newTab›$/ }),
+			).toBeInTheDocument();
+			expectNoEnglishDefaults();
+		},
+	);
 
 	it("/about: the source lines and the licence link", async () => {
 		await visit("/about");

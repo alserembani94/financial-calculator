@@ -159,48 +159,46 @@ const CASES: Record<
 };
 
 describe.each(["en", "ms"] as const)("in %s", (lang) => {
-	it.each(
-		Object.entries(CASES),
-	)("%s: the same figures and signals on Commitments, Salary and Your map", async (_, {
-		salary,
-		lines,
-	}) => {
-		save(salary, lines);
-		const { shown, onSalary, onMap } = await pages(lang);
+	it.each(Object.entries(CASES))(
+		"%s: the same figures and signals on Commitments, Salary and Your map",
+		async (_, { salary, lines }) => {
+			save(salary, lines);
+			const { shown, onSalary, onMap } = await pages(lang);
 
-		// Salary's card: each group's total and what's left, or by how much it's over, as Commitments'.
-		expect(onSalary["loans-total"]).toBe(shown.figures["loans-total"]);
-		expect(onSalary["payments-total"]).toBe(shown.figures["payments-total"]);
-		if (shown.figures.over !== undefined) {
-			expect(onSalary.over).toBe(shown.figures.over);
-			expect(onSalary["left-after"]).toBeUndefined();
-		} else {
-			expect(onSalary["left-after"]).toBe(shown.figures["left-after"]);
-			expect(onSalary.over).toBeUndefined();
-		}
-		// Your map's tile: what's left (or by how much it's over) and take-home, as Commitments' hero.
-		expect(onMap.figures["left-after"]).toBe(shown.figures["left-after"]);
-		expect(onMap.figures["take-home"]).toBe(shown.figures["take-home"]);
-		expect(onMap.figures.over).toBe(shown.figures.over);
-		if (shown.figures.dsr === undefined) {
-			// No loans and credit: Commitments' DSR card asks for one; Your map counts them as RM 0, a
-			// DSR of 0% and NDI of all of take-home (#419, story 42).
-			expect(onMap.figures.dsr).toBe(0);
-			expect(onMap.figures.ndi).toBe(shown.figures["take-home"]);
-		} else {
-			// DSR's basis points, NDI's sen, and Commitments' signal words.
-			expect(onMap.figures.dsr).toBe(shown.figures.dsr);
-			expect(onMap.figures.ndi).toBe(shown.figures.ndi);
-			for (const signal of SIGNALS[lang].dsr)
-				expect(onMap.text.includes(signal), signal).toBe(
-					(shown.dsr ?? "").includes(signal),
+			// Salary's card: each group's total and what's left, or by how much it's over, as Commitments'.
+			expect(onSalary["loans-total"]).toBe(shown.figures["loans-total"]);
+			expect(onSalary["payments-total"]).toBe(shown.figures["payments-total"]);
+			if (shown.figures.over !== undefined) {
+				expect(onSalary.over).toBe(shown.figures.over);
+				expect(onSalary["left-after"]).toBeUndefined();
+			} else {
+				expect(onSalary["left-after"]).toBe(shown.figures["left-after"]);
+				expect(onSalary.over).toBeUndefined();
+			}
+			// Your map's tile: what's left (or by how much it's over) and take-home, as Commitments' hero.
+			expect(onMap.figures["left-after"]).toBe(shown.figures["left-after"]);
+			expect(onMap.figures["take-home"]).toBe(shown.figures["take-home"]);
+			expect(onMap.figures.over).toBe(shown.figures.over);
+			if (shown.figures.dsr === undefined) {
+				// No loans and credit: Commitments' DSR card asks for one; Your map counts them as RM 0, a
+				// DSR of 0% and NDI of all of take-home (#419, story 42).
+				expect(onMap.figures.dsr).toBe(0);
+				expect(onMap.figures.ndi).toBe(shown.figures["take-home"]);
+			} else {
+				// DSR's basis points, NDI's sen, and Commitments' signal words.
+				expect(onMap.figures.dsr).toBe(shown.figures.dsr);
+				expect(onMap.figures.ndi).toBe(shown.figures.ndi);
+				for (const signal of SIGNALS[lang].dsr)
+					expect(onMap.text.includes(signal), signal).toBe(
+						(shown.dsr ?? "").includes(signal),
+					);
+				// BNM's pair note only where Commitments' NDI card gives it.
+				expect(onMap.text.includes(SIGNALS[lang].pair)).toBe(
+					(shown.ndi ?? "").includes(SIGNALS[lang].pair),
 				);
-			// BNM's pair note only where Commitments' NDI card gives it.
-			expect(onMap.text.includes(SIGNALS[lang].pair)).toBe(
-				(shown.ndi ?? "").includes(SIGNALS[lang].pair),
-			);
-		}
-	});
+			}
+		},
+	);
 });
 
 describe("the figures compared", () => {
@@ -251,20 +249,23 @@ describe("with a prefilled link in the tab (#229)", () => {
 			"gross=3000&age=25",
 	};
 	describe.each(["en", "ms"] as const)("in %s", (lang) => {
-		it.each(
-			Object.entries(LINKS),
-		)("%s: the same figures on Commitments, Salary and Your map", async (_, link) => {
-			save({}, [{ kind: "personal", amount: 70_000 }]);
-			arrive(`#${link}`, load());
-			const { shown, onSalary, onMap } = await pages(lang);
-			expect(shown.figures["left-after"]).toBeDefined();
-			expect(onSalary["loans-total"]).toBe(shown.figures["loans-total"]);
-			expect(onSalary["payments-total"]).toBe(shown.figures["payments-total"]);
-			expect(onSalary["left-after"]).toBe(shown.figures["left-after"]);
-			expect(onMap.figures["left-after"]).toBe(shown.figures["left-after"]);
-			expect(onMap.figures.dsr).toBe(shown.figures.dsr);
-			expect(onMap.figures.ndi).toBe(shown.figures.ndi);
-		});
+		it.each(Object.entries(LINKS))(
+			"%s: the same figures on Commitments, Salary and Your map",
+			async (_, link) => {
+				save({}, [{ kind: "personal", amount: 70_000 }]);
+				arrive(`#${link}`, load());
+				const { shown, onSalary, onMap } = await pages(lang);
+				expect(shown.figures["left-after"]).toBeDefined();
+				expect(onSalary["loans-total"]).toBe(shown.figures["loans-total"]);
+				expect(onSalary["payments-total"]).toBe(
+					shown.figures["payments-total"],
+				);
+				expect(onSalary["left-after"]).toBe(shown.figures["left-after"]);
+				expect(onMap.figures["left-after"]).toBe(shown.figures["left-after"]);
+				expect(onMap.figures.dsr).toBe(shown.figures.dsr);
+				expect(onMap.figures.ndi).toBe(shown.figures.ndi);
+			},
+		);
 	});
 
 	it("are the link's: its lines, and its take-home when it has one", async () => {

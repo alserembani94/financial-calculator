@@ -405,40 +405,43 @@ describe("the Kinds of savings and investments page (#308)", () => {
 	it.each([
 		["en", en, `/${GUIDE}`],
 		["ms", ms, `/ms/${GUIDE}`],
-	] as const)('links each access group from "On this page", after the intro, in %s', async (_, words, path) => {
-		const { container } = await visit(path);
-		const S = words.SAVINGS;
-		const nav = screen.getByRole("navigation", { name: S.contents });
-		// After the intro, before the first group.
-		const main = container.querySelector("main") as HTMLElement;
-		const intro = within(main).getByText(S.intro[1]);
-		const first = screen.getByRole("region", {
-			name: S.groups[GROUP_ORDER[0]].heading,
-		});
-		expect(
-			intro.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING,
-		).toBeTruthy();
-		expect(
-			nav.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING,
-		).toBeTruthy();
-		const links = within(nav).getAllByRole("link");
-		expect(links.map((a) => a.textContent)).toEqual(
-			GROUP_ORDER.map((group) => S.groups[group].heading),
-		);
-		// Each link goes to its group's heading on this page, by an id the page has once.
-		for (const [i, group] of GROUP_ORDER.entries()) {
-			const region = screen.getByRole("region", {
-				name: S.groups[group].heading,
+	] as const)(
+		'links each access group from "On this page", after the intro, in %s',
+		async (_, words, path) => {
+			const { container } = await visit(path);
+			const S = words.SAVINGS;
+			const nav = screen.getByRole("navigation", { name: S.contents });
+			// After the intro, before the first group.
+			const main = container.querySelector("main") as HTMLElement;
+			const intro = within(main).getByText(S.intro[1]);
+			const first = screen.getByRole("region", {
+				name: S.groups[GROUP_ORDER[0]].heading,
 			});
-			const heading = within(region).getByRole("heading", { level: 2 });
-			expect(heading.id).toMatch(/^group-/);
-			expect(links[i]).toHaveAttribute("href", `#${heading.id}`);
-			expect(links[i]).not.toHaveAttribute("target");
-			expect(container.querySelectorAll(`[id="${heading.id}"]`)).toHaveLength(
-				1,
+			expect(
+				intro.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING,
+			).toBeTruthy();
+			expect(
+				nav.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING,
+			).toBeTruthy();
+			const links = within(nav).getAllByRole("link");
+			expect(links.map((a) => a.textContent)).toEqual(
+				GROUP_ORDER.map((group) => S.groups[group].heading),
 			);
-		}
-	});
+			// Each link goes to its group's heading on this page, by an id the page has once.
+			for (const [i, group] of GROUP_ORDER.entries()) {
+				const region = screen.getByRole("region", {
+					name: S.groups[group].heading,
+				});
+				const heading = within(region).getByRole("heading", { level: 2 });
+				expect(heading.id).toMatch(/^group-/);
+				expect(links[i]).toHaveAttribute("href", `#${heading.id}`);
+				expect(links[i]).not.toHaveAttribute("target");
+				expect(container.querySelectorAll(`[id="${heading.id}"]`)).toHaveLength(
+					1,
+				);
+			}
+		},
+	);
 
 	it('follows "On this page" within the page: no route change, the same title, the h1 not focused', async () => {
 		const { router } = await visit(`/${GUIDE}`);
@@ -605,109 +608,115 @@ describe("what the page never shows (#308, the owner's rules on #301)", () => {
 		),
 	];
 
-	it.each([
-		"en",
-		"ms",
-	] as const)("no firm, no rate and no ranking, in %s", async (lang) => {
-		const main = await pageText(lang);
-		expect(main.length).toBeGreaterThan(5000);
-		expect(namesAFirm(main)).toBe(false);
-		expect(ratesIn(main)).toEqual([]);
-		expect(main).not.toMatch(RANKS);
-		// Every allowed percentage is the page's: PRS's rules and the survey's figure, no more.
-		const { rest, used } = withoutAllowedPercent(main);
-		expect(used.size).toBe(5);
-		expect(rest).not.toMatch(/%/);
-		// No figure but the allowed ones (QA308-1), and every one of them used, so none can linger.
-		const figures = figuresIn(main, datesOn(lang));
-		expect(figures.unknown).toEqual([]);
-		expect([...figures.used].sort()).toEqual([...ALLOWED_FIGURES].sort());
-		// No name but the public bodies', the schemes', the Acts' and the sources' own (QA308-4).
-		// The link to How to check a firm or scheme is a title, its first word capitalised after a
-		// check line's colon: its words are taken out, not allowed as names (CR321-10). So are the
-		// words of the link to Your EPF accounts, after EPF's taking money out.
-		const title = (lang === "en" ? en : ms).CHECK_FIRM.title;
-		const accounts = (lang === "en" ? siteEn : siteMs).NAV["epf-accounts"];
-		const lines = (await pageLines(lang))
-			.replaceAll(` ${title}`, "")
-			.replaceAll(` ${accounts}`, "");
-		expect([...capitalisedIn(lines)].sort()).toEqual(
-			[...SAVINGS_PROPER_NAMES[lang]].sort(),
-		);
-	});
-
-	it.each([
-		"en",
-		"ms",
-	] as const)("never states the reader's own record, or tells them what to do, in %s", async (lang) => {
-		const main = await pageText(lang);
-		expect(recordState(main)).toEqual([]);
-		// ASNB's own ruling says "harus" (permissible): that word, once, and only it, is taken out.
-		const { rest, taken } = withoutAsnbHarus(main);
-		expect(taken).toBe(1);
-		expect(rest).not.toMatch(TELLS_THE_PERSON);
-		// The check reads "harus" in either language, so the word is taken out on purpose.
-		expect(main).toMatch(TELLS_THE_PERSON);
-	});
-
-	it.each([
-		["en", en],
-		["ms", ms],
-	] as const)("labels nothing Shariah itself, and never ASNB, in %s", async (lang, words) => {
-		const kinds = words.SAVINGS.kinds;
-		// ASNB's status is ASNB's word, "harus", linked to ASNB's ruling (CR308-8).
-		expect(fact(kinds.asnb.shariah)).toMatch(/\bharus\b/);
-		expect(KIND_SOURCES.asnb.shariah?.publisher).toBe("ASNB");
-		// The whole page, intros and notes and facts and sources (CR308-5): a label stands only in
-		// the SC's own phrases for its list, and each of them is used.
-		const main = await pageText(lang);
-		expect(main).toContain(fact(kinds.asnb.shariah));
-		const { labels, used } = shariahLabelsIn(main);
-		expect(labels).toEqual([]);
-		// English: the list's title (its link and its source), and the SC's two sentences. Malay: the
-		// same in Malay, and the list's English title in the Sources.
-		expect(used.size).toBe(lang === "en" ? 3 : 4);
-	});
-
-	it.each([
-		["en", en],
-		["ms", ms],
-	] as const)("links How to check a firm or scheme after each register, the register's own link first (#321), in %s", async (lang, words) => {
-		const prefix = lang === "en" ? "" : "/ms";
-		const { container } = await visit(`${prefix}/${GUIDE}`);
-		const checked = SAVINGS_KINDS.filter((kind) => KIND_SOURCES[kind].check);
-		expect(checked).toHaveLength(6);
-		for (const kind of checked) {
-			const section = container.querySelector(
-				`[data-kind="${kind}"]`,
-			) as HTMLElement;
-			const row = within(section)
-				.getByText(words.SAVINGS.labels.check)
-				.closest("div") as HTMLElement;
-			const links = within(row).getAllByRole("link");
-			expect(
-				links.map((a) => a.getAttribute("href")),
-				kind,
-			).toEqual([
-				KIND_SOURCES[kind].check?.href[lang],
-				`${prefix}/check-a-firm`,
-			]);
-			expect(links[1]).toHaveTextContent(words.CHECK_FIRM.title);
-			expect(text(row)).toContain(
-				norm(`${words.SAVINGS.checkGuide} ${words.CHECK_FIRM.title}`),
+	it.each(["en", "ms"] as const)(
+		"no firm, no rate and no ranking, in %s",
+		async (lang) => {
+			const main = await pageText(lang);
+			expect(main.length).toBeGreaterThan(5000);
+			expect(namesAFirm(main)).toBe(false);
+			expect(ratesIn(main)).toEqual([]);
+			expect(main).not.toMatch(RANKS);
+			// Every allowed percentage is the page's: PRS's rules and the survey's figure, no more.
+			const { rest, used } = withoutAllowedPercent(main);
+			expect(used.size).toBe(5);
+			expect(rest).not.toMatch(/%/);
+			// No figure but the allowed ones (QA308-1), and every one of them used, so none can linger.
+			const figures = figuresIn(main, datesOn(lang));
+			expect(figures.unknown).toEqual([]);
+			expect([...figures.used].sort()).toEqual([...ALLOWED_FIGURES].sort());
+			// No name but the public bodies', the schemes', the Acts' and the sources' own (QA308-4).
+			// The link to How to check a firm or scheme is a title, its first word capitalised after a
+			// check line's colon: its words are taken out, not allowed as names (CR321-10). So are the
+			// words of the link to Your EPF accounts, after EPF's taking money out.
+			const title = (lang === "en" ? en : ms).CHECK_FIRM.title;
+			const accounts = (lang === "en" ? siteEn : siteMs).NAV["epf-accounts"];
+			const lines = (await pageLines(lang))
+				.replaceAll(` ${title}`, "")
+				.replaceAll(` ${accounts}`, "");
+			expect([...capitalisedIn(lines)].sort()).toEqual(
+				[...SAVINGS_PROPER_NAMES[lang]].sort(),
 			);
-		}
-		// Only there and in the footer's Savings and investments line: no checker of Petawang's own.
-		const hrefs = [...container.querySelectorAll("a")].map(
-			(a) => a.getAttribute("href") ?? "",
-		);
-		expect(hrefs.filter((href) => /check-a-firm/.test(href))).toHaveLength(
-			checked.length + 1,
-		);
-		expect(text(container)).not.toMatch(
-			/check a firm on Petawang|semak syarikat di Petawang/i,
-		);
-	});
+		},
+	);
+
+	it.each(["en", "ms"] as const)(
+		"never states the reader's own record, or tells them what to do, in %s",
+		async (lang) => {
+			const main = await pageText(lang);
+			expect(recordState(main)).toEqual([]);
+			// ASNB's own ruling says "harus" (permissible): that word, once, and only it, is taken out.
+			const { rest, taken } = withoutAsnbHarus(main);
+			expect(taken).toBe(1);
+			expect(rest).not.toMatch(TELLS_THE_PERSON);
+			// The check reads "harus" in either language, so the word is taken out on purpose.
+			expect(main).toMatch(TELLS_THE_PERSON);
+		},
+	);
+
+	it.each([
+		["en", en],
+		["ms", ms],
+	] as const)(
+		"labels nothing Shariah itself, and never ASNB, in %s",
+		async (lang, words) => {
+			const kinds = words.SAVINGS.kinds;
+			// ASNB's status is ASNB's word, "harus", linked to ASNB's ruling (CR308-8).
+			expect(fact(kinds.asnb.shariah)).toMatch(/\bharus\b/);
+			expect(KIND_SOURCES.asnb.shariah?.publisher).toBe("ASNB");
+			// The whole page, intros and notes and facts and sources (CR308-5): a label stands only in
+			// the SC's own phrases for its list, and each of them is used.
+			const main = await pageText(lang);
+			expect(main).toContain(fact(kinds.asnb.shariah));
+			const { labels, used } = shariahLabelsIn(main);
+			expect(labels).toEqual([]);
+			// English: the list's title (its link and its source), and the SC's two sentences. Malay: the
+			// same in Malay, and the list's English title in the Sources.
+			expect(used.size).toBe(lang === "en" ? 3 : 4);
+		},
+	);
+
+	it.each([
+		["en", en],
+		["ms", ms],
+	] as const)(
+		"links How to check a firm or scheme after each register, the register's own link first (#321), in %s",
+		async (lang, words) => {
+			const prefix = lang === "en" ? "" : "/ms";
+			const { container } = await visit(`${prefix}/${GUIDE}`);
+			const checked = SAVINGS_KINDS.filter((kind) => KIND_SOURCES[kind].check);
+			expect(checked).toHaveLength(6);
+			for (const kind of checked) {
+				const section = container.querySelector(
+					`[data-kind="${kind}"]`,
+				) as HTMLElement;
+				const row = within(section)
+					.getByText(words.SAVINGS.labels.check)
+					.closest("div") as HTMLElement;
+				const links = within(row).getAllByRole("link");
+				expect(
+					links.map((a) => a.getAttribute("href")),
+					kind,
+				).toEqual([
+					KIND_SOURCES[kind].check?.href[lang],
+					`${prefix}/check-a-firm`,
+				]);
+				expect(links[1]).toHaveTextContent(words.CHECK_FIRM.title);
+				expect(text(row)).toContain(
+					norm(`${words.SAVINGS.checkGuide} ${words.CHECK_FIRM.title}`),
+				);
+			}
+			// Only there and in the footer's Savings and investments line: no checker of Petawang's own.
+			const hrefs = [...container.querySelectorAll("a")].map(
+				(a) => a.getAttribute("href") ?? "",
+			);
+			expect(hrefs.filter((href) => /check-a-firm/.test(href))).toHaveLength(
+				checked.length + 1,
+			);
+			expect(text(container)).not.toMatch(
+				/check a firm on Petawang|semak syarikat di Petawang/i,
+			);
+		},
+	);
 
 	it("catches what it looks for (positive controls)", () => {
 		// Firms, in any case, but the ordinary words only as the name is written.

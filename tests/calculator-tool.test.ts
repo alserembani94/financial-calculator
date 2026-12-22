@@ -105,104 +105,104 @@ const post = (body: string, headers: Record<string, string> = {}) =>
 
 const BASIC = { gross: 8000, age: 30, status: "single" } as const;
 
-describe.each<Era>([
-	"modern",
-	"legacy",
-])("the calculator tool (%s client)", (era) => {
-	it("lists salary_breakdown, read-only, with its title, description and schemas", async () => {
-		const client = await connect(era);
-		const { tools } = await client.listTools();
-		expect(tools.map((tool) => tool.name)).toEqual(["salary_breakdown"]);
-		const [tool] = tools;
-		expect(tool.title).toBe("Salary breakdown (Malaysia)");
-		expect(tool.description).toMatch(
-			/It doesn't give advice or recommend products\.$/,
-		);
-		expect(tool.annotations).toEqual({
-			readOnlyHint: true,
-			destructiveHint: false,
-			idempotentHint: true,
-			openWorldHint: false,
+describe.each<Era>(["modern", "legacy"])(
+	"the calculator tool (%s client)",
+	(era) => {
+		it("lists salary_breakdown, read-only, with its title, description and schemas", async () => {
+			const client = await connect(era);
+			const { tools } = await client.listTools();
+			expect(tools.map((tool) => tool.name)).toEqual(["salary_breakdown"]);
+			const [tool] = tools;
+			expect(tool.title).toBe("Salary breakdown (Malaysia)");
+			expect(tool.description).toMatch(
+				/It doesn't give advice or recommend products\.$/,
+			);
+			expect(tool.annotations).toEqual({
+				readOnlyHint: true,
+				destructiveHint: false,
+				idempotentHint: true,
+				openWorldHint: false,
+			});
+			expect(tool.inputSchema.required).toEqual(["gross", "age", "status"]);
+			expect(Object.keys(tool.inputSchema.properties ?? {})).toEqual([
+				"gross",
+				"age",
+				"status",
+				"spouse",
+				"kids",
+				"year",
+				"skbbk",
+				"zakat",
+				"wife",
+				"language",
+			]);
+			expect(tool.outputSchema).toBeDefined();
+			await client.close();
 		});
-		expect(tool.inputSchema.required).toEqual(["gross", "age", "status"]);
-		expect(Object.keys(tool.inputSchema.properties ?? {})).toEqual([
-			"gross",
-			"age",
-			"status",
-			"spouse",
-			"kids",
-			"year",
-			"skbbk",
-			"zakat",
-			"wife",
-			"language",
-		]);
-		expect(tool.outputSchema).toBeDefined();
-		await client.close();
-	});
 
-	it("answers the breakdown in whole sen and RM text, as structured content", async () => {
-		const client = await connect(era);
-		const result = await client.callTool({
-			name: "salary_breakdown",
-			arguments: BASIC,
+		it("answers the breakdown in whole sen and RM text, as structured content", async () => {
+			const client = await connect(era);
+			const result = await client.callTool({
+				name: "salary_breakdown",
+				arguments: BASIC,
+			});
+			expect(result.isError).toBeFalsy();
+			const out = result.structuredContent as Record<
+				string,
+				{ sen: number; text: string }
+			>;
+			const amounts = [
+				"grossSalary",
+				"epf",
+				"socso",
+				"eis",
+				"pcb",
+				"totalDeductions",
+				"takeHome",
+				"employerCost",
+			].map((key) => out[key]);
+			const expected = breakdown(
+				{ salary: 800000, age: 30, status: "single", children: 0 },
+				DEFAULT_OPTIONS,
+			).takeHome;
+			expect(out.takeHome).toEqual({
+				sen: expected,
+				text: formatRinggit(expected),
+			});
+			for (const value of amounts) {
+				expect(Number.isInteger(value.sen)).toBe(true);
+				expect(value.text).toBe(formatRinggit(value.sen));
+			}
+			expect(
+				JSON.parse((result.content as { text: string }[])[0].text),
+			).toEqual(out);
+			await client.close();
 		});
-		expect(result.isError).toBeFalsy();
-		const out = result.structuredContent as Record<
-			string,
-			{ sen: number; text: string }
-		>;
-		const amounts = [
-			"grossSalary",
-			"epf",
-			"socso",
-			"eis",
-			"pcb",
-			"totalDeductions",
-			"takeHome",
-			"employerCost",
-		].map((key) => out[key]);
-		const expected = breakdown(
-			{ salary: 800000, age: 30, status: "single", children: 0 },
-			DEFAULT_OPTIONS,
-		).takeHome;
-		expect(out.takeHome).toEqual({
-			sen: expected,
-			text: formatRinggit(expected),
-		});
-		for (const value of amounts) {
-			expect(Number.isInteger(value.sen)).toBe(true);
-			expect(value.text).toBe(formatRinggit(value.sen));
-		}
-		expect(JSON.parse((result.content as { text: string }[])[0].text)).toEqual(
-			out,
-		);
-		await client.close();
-	});
 
-	it("never puts a figure in an address or a header", async () => {
-		const client = await connect(era);
-		await client.callTool({
-			name: "salary_breakdown",
-			arguments: {
-				gross: 8123.45,
-				age: 47,
-				status: "married",
-				spouse: "working",
-				kids: 3,
-			},
+		it("never puts a figure in an address or a header", async () => {
+			const client = await connect(era);
+			await client.callTool({
+				name: "salary_breakdown",
+				arguments: {
+					gross: 8123.45,
+					age: 47,
+					status: "married",
+					spouse: "working",
+					kids: 3,
+				},
+			});
+			await client.close();
+			expect(sent.length).toBeGreaterThan(0);
+			// A 2025-era client may also try GET for a stream; it gets 405 and carries nothing.
+			for (const request of sent) {
+				expect(["POST", "GET"]).toContain(request.method);
+				expect(request.url).toBe(URL_MCP);
+				const headers = [...request.headers].flat().join(" ");
+				expect(headers).not.toMatch(/8123|47/);
+			}
 		});
-		await client.close();
-		expect(sent.length).toBeGreaterThan(0);
-		// A 2025-era client may also try GET for a stream; it gets 405 and carries nothing.
-		for (const request of sent) {
-			expect(["POST", "GET"]).toContain(request.method);
-			expect(request.url).toBe(URL_MCP);
-			const headers = [...request.headers].flat().join(" ");
-			expect(headers).not.toMatch(/8123|47/);
-		}
-	});
-});
+	},
+);
 
 describe("the calculator tool's results", () => {
 	// The research script's cases for the latest year, with the page's defaults (SKBBK on), within
@@ -337,35 +337,36 @@ describe("the calculator tool's errors", () => {
 		[{ ...BASIC, language: "tlh" }, "language"],
 	] as const;
 
-	it.each(
-		wrong,
-	)("name the field and its limits, never the value: %j", async (args, field) => {
-		const client = await connect("modern");
-		const result = await client
-			.callTool({ name: "salary_breakdown", arguments: args })
-			.catch((error: Error) => ({ isError: true, thrown: error.message }));
-		await client.close();
-		expect(result.isError).toBe(true);
-		const text = JSON.stringify(result);
-		expect(text).toContain(`${field}:`);
-		// The limit named is the tool's own, not the Salary page's RM100,000.
-		if (field === "gross") expect(text).toContain("from 1 to 10000000");
-		for (const value of Object.values(args))
-			if (typeof value === "number" && value > 3)
-				expect(text).not.toContain(String(value));
-		for (const value of [
-			"0.99",
-			"complicated",
-			"sometimes",
-			"RM 7777",
-			"2026.5",
-			"10000000.01",
-			"1e+21",
-			"yes",
-			"tlh",
-		])
-			expect(text).not.toContain(value);
-	});
+	it.each(wrong)(
+		"name the field and its limits, never the value: %j",
+		async (args, field) => {
+			const client = await connect("modern");
+			const result = await client
+				.callTool({ name: "salary_breakdown", arguments: args })
+				.catch((error: Error) => ({ isError: true, thrown: error.message }));
+			await client.close();
+			expect(result.isError).toBe(true);
+			const text = JSON.stringify(result);
+			expect(text).toContain(`${field}:`);
+			// The limit named is the tool's own, not the Salary page's RM100,000.
+			if (field === "gross") expect(text).toContain("from 1 to 10000000");
+			for (const value of Object.values(args))
+				if (typeof value === "number" && value > 3)
+					expect(text).not.toContain(String(value));
+			for (const value of [
+				"0.99",
+				"complicated",
+				"sometimes",
+				"RM 7777",
+				"2026.5",
+				"10000000.01",
+				"1e+21",
+				"yes",
+				"tlh",
+			])
+				expect(text).not.toContain(value);
+		},
+	);
 });
 
 describe("the calculator tool's other refusals", () => {
@@ -1455,23 +1456,26 @@ describe("a spouse sent with a status other than married (warn or reject, ADR-00
 	it.each([
 		["single", "working"],
 		["divorced-or-widowed", "working"],
-	] as const)("%s with spouse %s: left out, with a warning, the same figures and link", async (status, spouse) => {
-		const args = {
-			gross: 8000,
-			age: 30,
-			status,
-			...(status !== "single" && { kids: 2 }),
-		};
-		const without = await call(args);
-		const out = await call({ ...args, spouse });
-		expect(figuresOf(out)).toEqual(figuresOf(without));
-		expect(out.notes).toEqual(without.notes);
-		expect(out.warnings).toEqual([
-			{ id: "spouse-ignored", text: toolEn.WARNINGS.spouseIgnored },
-		]);
-		expect(out.link).toBe(without.link);
-		expect(out.link).not.toContain("spouse");
-	});
+	] as const)(
+		"%s with spouse %s: left out, with a warning, the same figures and link",
+		async (status, spouse) => {
+			const args = {
+				gross: 8000,
+				age: 30,
+				status,
+				...(status !== "single" && { kids: 2 }),
+			};
+			const without = await call(args);
+			const out = await call({ ...args, spouse });
+			expect(figuresOf(out)).toEqual(figuresOf(without));
+			expect(out.notes).toEqual(without.notes);
+			expect(out.warnings).toEqual([
+				{ id: "spouse-ignored", text: toolEn.WARNINGS.spouseIgnored },
+			]);
+			expect(out.link).toBe(without.link);
+			expect(out.link).not.toContain("spouse");
+		},
+	);
 
 	it("gives the warning in Malay", async () => {
 		const out = await call({ ...BASIC, spouse: "working", language: "ms" });
@@ -1482,29 +1486,29 @@ describe("a spouse sent with a status other than married (warn or reject, ADR-00
 		expect(out.link).not.toContain("spouse");
 	});
 
-	it.each([
-		"single",
-		"divorced-or-widowed",
-	] as const)("%s with spouse not-working: refused at spouse, without echoing a value", async (status) => {
-		const client = await connect("modern");
-		const result = await client.callTool({
-			name: "salary_breakdown",
-			arguments: {
-				gross: 8123.45,
-				age: 30,
-				status,
-				spouse: "not-working",
-			},
-		});
-		await client.close();
-		expect(result.isError).toBe(true);
-		expect(result.structuredContent).toBeUndefined();
-		const text = JSON.stringify(result);
-		expect(text).toContain(
-			"spouse: working or not-working, required when status is married, and not-working only when status is married",
-		);
-		for (const value of ["8123", status]) expect(text).not.toContain(value);
-	});
+	it.each(["single", "divorced-or-widowed"] as const)(
+		"%s with spouse not-working: refused at spouse, without echoing a value",
+		async (status) => {
+			const client = await connect("modern");
+			const result = await client.callTool({
+				name: "salary_breakdown",
+				arguments: {
+					gross: 8123.45,
+					age: 30,
+					status,
+					spouse: "not-working",
+				},
+			});
+			await client.close();
+			expect(result.isError).toBe(true);
+			expect(result.structuredContent).toBeUndefined();
+			const text = JSON.stringify(result);
+			expect(text).toContain(
+				"spouse: working or not-working, required when status is married, and not-working only when status is married",
+			);
+			for (const value of ["8123", status]) expect(text).not.toContain(value);
+		},
+	);
 
 	it("refuses not-working because a married reading would change the tax", async () => {
 		// RM8,000 in 2026: single (Category 1) against married with a spouse who doesn't work

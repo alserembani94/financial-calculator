@@ -112,16 +112,17 @@ describe("the card tokens", () => {
 		),
 	};
 
-	it.each(
-		Object.entries(blocks),
-	)("match the dark theme's roles in src/styles.css (%s)", (_, block) => {
-		// Both blocks found (the dark mapping is screen-only since #427), each holding the roles.
-		expect(block.length).toBeGreaterThan(0);
-		const fromCss = Object.fromEntries(
-			Object.keys(TOKENS).map((role) => [role, resolve(block, role)]),
-		);
-		expect(fromCss).toEqual(TOKENS);
-	});
+	it.each(Object.entries(blocks))(
+		"match the dark theme's roles in src/styles.css (%s)",
+		(_, block) => {
+			// Both blocks found (the dark mapping is screen-only since #427), each holding the roles.
+			expect(block.length).toBeGreaterThan(0);
+			const fromCss = Object.fromEntries(
+				Object.keys(TOKENS).map((role) => [role, resolve(block, role)]),
+			);
+			expect(fromCss).toEqual(TOKENS);
+		},
+	);
 
 	it("are what spec #27 §5.1 names", () => {
 		expect(TOKENS).toMatchObject({
@@ -201,15 +202,16 @@ describe("the headline", () => {
 		expect(DEFAULT_CARD.name).toBeUndefined();
 	});
 
-	it.each(
-		AT_LIMITS,
-	)("fits its box at the registry's limits (%s), set smaller if it must be", async (_, card) => {
-		const nodes = await layout(card);
-		for (const [key, box] of Object.entries(BOX_FOR))
-			expect(inside(nodes.get(key) as SatoriNode, box), key).toBe(true);
-		expect(card.line).toHaveLength(60);
-		expect(card.name).toHaveLength(24);
-	});
+	it.each(AT_LIMITS)(
+		"fits its box at the registry's limits (%s), set smaller if it must be",
+		async (_, card) => {
+			const nodes = await layout(card);
+			for (const [key, box] of Object.entries(BOX_FOR))
+				expect(inside(nodes.get(key) as SatoriNode, box), key).toBe(true);
+			expect(card.line).toHaveLength(60);
+			expect(card.name).toHaveLength(24);
+		},
+	);
 
 	it("fails the build rather than let text leave its box", async () => {
 		// The check above would catch this card: it overflows at every size.

@@ -310,16 +310,19 @@ export function mapRetireCases(W: MapRetireWords) {
 				"y2031",
 				2030,
 			],
-		] as const)("Basic Savings follows the calendar year: %s", async (_, today, line, year) => {
-			vi.setSystemTime(new Date(`${today}T09:00:00`));
-			salary({ savedOn: today });
-			own(PERSARAAN, { asAt: today.slice(0, 7), enteredOn: today });
-			await visit(path);
-			const basic = tile()?.querySelector('[data-figure="basic"]');
-			expect(read(basic)).toBe(W.basic[line]);
-			expect(basic?.getAttribute("data-year")).toBe(String(year));
-			expect(read(tile())).toContain(W.source(year));
-		});
+		] as const)(
+			"Basic Savings follows the calendar year: %s",
+			async (_, today, line, year) => {
+				vi.setSystemTime(new Date(`${today}T09:00:00`));
+				salary({ savedOn: today });
+				own(PERSARAAN, { asAt: today.slice(0, 7), enteredOn: today });
+				await visit(path);
+				const basic = tile()?.querySelector('[data-figure="basic"]');
+				expect(read(basic)).toBe(W.basic[line]);
+				expect(basic?.getAttribute("data-year")).toBe(String(year));
+				expect(read(tile())).toContain(W.source(year));
+			},
+		);
 
 		it("Syariah savings, chosen on What you own's EPF form and kept with Salary's details, give the Syariah range (#90)", async () => {
 			salary({ savingsType: "syariah" });

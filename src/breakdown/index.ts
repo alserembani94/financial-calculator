@@ -30,16 +30,6 @@ import {
 } from "./rules";
 
 export {
-	isMaritalStatus,
-	isYear,
-	LATEST_YEAR,
-	PCB_MINIMUM,
-	pcbMonths,
-	pcbPayable,
-	YEARS,
-	type Year,
-};
-export {
 	AGE_MAX,
 	AGE_MIN,
 	CHILDREN_MAX,
@@ -60,6 +50,16 @@ export {
 	sources,
 } from "./sources";
 export type { MaritalStatus, Sen };
+export {
+	isMaritalStatus,
+	isYear,
+	LATEST_YEAR,
+	PCB_MINIMUM,
+	pcbMonths,
+	pcbPayable,
+	YEARS,
+	type Year,
+};
 
 export type EpfReason = "wage-floor" | "above-20000" | "age-60" | "age-75";
 export type SocsoReason = "ceiling" | "age-60";
