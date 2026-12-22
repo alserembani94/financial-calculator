@@ -1363,15 +1363,17 @@ const heroAtFoot = async (page: Page, name: string) => {
 	// Crossing lg moves the card to the other column (#418), so for a moment after a resize there
 	// is none: wait for it rather than read its box mid-move.
 	await region.waitFor();
-	const box = await region.boundingBox();
-	if (!box) throw new Error("no net worth card");
-	return {
-		top: box.y,
-		bottom: box.y + box.height,
-		position: await region.evaluate(
-			(el) => getComputedStyle(el.parentElement as HTMLElement).position,
-		),
-	};
+	// One read, so the card can't move between its box and its position. If it moved just before,
+	// there is no position, and the poll round this asks again.
+	return region.evaluate((el) => {
+		const { top, bottom } = el.getBoundingClientRect();
+		const column = el.isConnected ? el.parentElement : null;
+		return {
+			top,
+			bottom,
+			position: column ? getComputedStyle(column).position : "",
+		};
+	});
 };
 
 for (const lang of LANGS)
