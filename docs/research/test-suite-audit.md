@@ -6,7 +6,7 @@ Every unit and end-to-end (e2e) test, read and measured on 2026-12-22 (Malaysia 
 
 - About 510 unit tests are the same behaviour run again in Malay, and roughly 350 e2e tests repeat something a unit test already proves.
 - Since 19 December, 13 of the 18 failed e2e runs failed only because of known flaky tests.
-- 14 tests will fail on every branch from 1 January 2027, with no code change.
+- 14 tests would have failed on every branch from 1 January 2027, with no code change. Fixed after the audit, in the same pull request.
 
 ## The five questions
 
@@ -89,7 +89,7 @@ For comparison, Google reports a flaky rate of about 0.15% and says tests start 
 
 ### 1. 14 tests fail from 1 January 2027
 
-I ran the whole unit suite with the clock at 2 January 2027. Exactly 14 tests fail, all in `tests/calculator-tool.test.ts`. The tool rightly adds a "2027 rules aren't in yet" warning, and the tests don't expect it. Every branch goes red until this is fixed. The app is right; the tests read today's date.
+I ran the whole unit suite with the clock at 2 January 2027. Exactly 14 tests fail, all in `tests/calculator-tool.test.ts`. The tool rightly adds a "2027 rules aren't in yet" warning, and the tests don't expect it. Every branch goes red until this is fixed. The app is right; the tests read today's date. **Fixed after the audit:** the file now runs with the date set inside the latest rules' year.
 
 I also ran 493 e2e tests with the browser at that date, and all passed. Pages that a test opens in a second window kept the real date, so those weren't covered.
 
@@ -192,7 +192,7 @@ This is unit coverage only. It shows which code ran, not whether a test would no
 
 Nothing here has been started.
 
-1. **Before 1 January:** fix the clock in `tests/calculator-tool.test.ts`.
+1. **Done:** fix the clock in `tests/calculator-tool.test.ts`.
 2. **Keep evidence of CI failures** (a trace and the report), then fix the known flakes. The Simulator's cause and part of the language switch's are known.
 3. **Repair the tests that can't fail**, and reset page state after every test.
 4. **Add LHDN's results** as a small table test.
