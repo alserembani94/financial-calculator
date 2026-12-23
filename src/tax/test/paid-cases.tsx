@@ -13,6 +13,7 @@ import { axe } from "vitest-axe";
 import { recordState, TELLS_THE_PERSON } from "#/guides/test/names";
 import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
+import { inEnglish } from "#/site/test/in-english";
 import { clearTax, taxStorageKey } from "../storage";
 
 /** The words a language's run expects, typed from the copy. */
@@ -113,6 +114,7 @@ const figure = (name: string) =>
 	document.querySelector(`[data-figure="${name}"]`);
 
 export function paidCases(W: PaidWords) {
+	const behaviour = inEnglish(W.path);
 	beforeEach(() => {
 		vi.useFakeTimers({ toFake: ["Date"] });
 		vi.setSystemTime(new Date("2026-12-10T09:00:00"));
@@ -409,85 +411,102 @@ export function paidCases(W: PaidWords) {
 			expect(figure("tax-after")).toHaveAttribute("data-sen", "223150");
 		});
 
-		it("each year apart: 2025's entries aren't 2026's, and both are kept", async () => {
-			savedSalary();
-			await visit();
-			const user = userEvent.setup();
-			await add(user, W.sports, "300");
-			const yearGroup = screen.getByRole("radiogroup", { name: W.year });
-			await user.click(within(yearGroup).getByRole("radio", { name: "2025" }));
-			expect(rows(2025)).toEqual([]);
-			expect(read(paidList(2025))).toContain(W.empty(2025));
-			expect(read(limitsCard())).toContain(W.limitsEmpty);
-			await add(user, W.life, "1000", undefined, 2025);
-			expect(rows(2025)).toEqual([`${W.life} RM 1,000.00`]);
-			await user.click(within(yearGroup).getByRole("radio", { name: "2026" }));
-			expect(rows(2026)).toEqual([`${W.sports} RM 300.00`]);
-			expect(kept().years).toEqual({
-				2025: {
-					entries: [
-						{ id: 1, relief: "lifeInsurance", amount: 100_000, name: "" },
-					],
-				},
-				2026: {
-					entries: [{ id: 1, relief: "sports", amount: 30_000, name: "" }],
-				},
-			});
-		});
-
-		it("a return visit reads the saved entries; Clear saved details clears them", async () => {
-			savedSalary();
-			localStorage.setItem(
-				taxStorageKey,
-				JSON.stringify({
-					version: 1,
-					years: {
-						2026: {
-							entries: [
-								{ id: 3, relief: "lifestyle", amount: 120_000, name: "" },
-							],
-						},
+		behaviour(
+			"each year apart: 2025's entries aren't 2026's, and both are kept",
+			async () => {
+				savedSalary();
+				await visit();
+				const user = userEvent.setup();
+				await add(user, W.sports, "300");
+				const yearGroup = screen.getByRole("radiogroup", { name: W.year });
+				await user.click(
+					within(yearGroup).getByRole("radio", { name: "2025" }),
+				);
+				expect(rows(2025)).toEqual([]);
+				expect(read(paidList(2025))).toContain(W.empty(2025));
+				expect(read(limitsCard())).toContain(W.limitsEmpty);
+				await add(user, W.life, "1000", undefined, 2025);
+				expect(rows(2025)).toEqual([`${W.life} RM 1,000.00`]);
+				await user.click(
+					within(yearGroup).getByRole("radio", { name: "2026" }),
+				);
+				expect(rows(2026)).toEqual([`${W.sports} RM 300.00`]);
+				expect(kept().years).toEqual({
+					2025: {
+						entries: [
+							{ id: 1, relief: "lifeInsurance", amount: 100_000, name: "" },
+						],
 					},
-				}),
-			);
-			const { unmount } = await visit();
-			expect(rows()).toEqual([`${W.tiles[3][0]} RM 1,200.00`]);
-			unmount();
-			clear();
-			await visit();
-			expect(rows()).toEqual([]);
-		});
-
-		it("two tabs: Clear saved details in tab B, then an add in tab A brings nothing back (#351)", async () => {
-			savedSalary();
-			localStorage.setItem(
-				taxStorageKey,
-				JSON.stringify({
-					version: 1,
-					years: {
-						2025: {
-							entries: [{ id: 1, relief: "sports", amount: 20_000, name: "" }],
-						},
-						2026: {
-							entries: [{ id: 1, relief: "sports", amount: 30_000, name: "" }],
-						},
+					2026: {
+						entries: [{ id: 1, relief: "sports", amount: 30_000, name: "" }],
 					},
-				}),
-			);
-			await visit();
-			// Tab B, with its own copy of the page's modules, clears what's stored.
-			localStorage.removeItem(taxStorageKey);
-			localStorage.removeItem(salaryStorageKey);
-			const user = userEvent.setup();
-			await add(user, W.life, "1000");
-			expect(kept().years).toEqual({
-				2026: {
-					entries: [
-						{ id: 1, relief: "lifeInsurance", amount: 100_000, name: "" },
-					],
-				},
-			});
-		});
+				});
+			},
+		);
+
+		behaviour(
+			"a return visit reads the saved entries; Clear saved details clears them",
+			async () => {
+				savedSalary();
+				localStorage.setItem(
+					taxStorageKey,
+					JSON.stringify({
+						version: 1,
+						years: {
+							2026: {
+								entries: [
+									{ id: 3, relief: "lifestyle", amount: 120_000, name: "" },
+								],
+							},
+						},
+					}),
+				);
+				const { unmount } = await visit();
+				expect(rows()).toEqual([`${W.tiles[3][0]} RM 1,200.00`]);
+				unmount();
+				clear();
+				await visit();
+				expect(rows()).toEqual([]);
+			},
+		);
+
+		behaviour(
+			"two tabs: Clear saved details in tab B, then an add in tab A brings nothing back (#351)",
+			async () => {
+				savedSalary();
+				localStorage.setItem(
+					taxStorageKey,
+					JSON.stringify({
+						version: 1,
+						years: {
+							2025: {
+								entries: [
+									{ id: 1, relief: "sports", amount: 20_000, name: "" },
+								],
+							},
+							2026: {
+								entries: [
+									{ id: 1, relief: "sports", amount: 30_000, name: "" },
+								],
+							},
+						},
+					}),
+				);
+				await visit();
+				// Tab B, with its own copy of the page's modules, clears what's stored.
+				localStorage.removeItem(taxStorageKey);
+				localStorage.removeItem(salaryStorageKey);
+				const user = userEvent.setup();
+				await add(user, W.life, "1000");
+				expect(kept().years).toEqual({
+					2026: {
+						entries: [
+							{ id: 1, relief: "lifeInsurance", amount: 100_000, name: "" },
+						],
+					},
+				});
+			},
+		);
 
 		/** Another tab changed the saved record, and the browser says so. */
 		const elsewhere = (key: string, value: unknown) =>
@@ -509,78 +528,97 @@ export function paidCases(W: PaidWords) {
 			years: { 2026: { entries } },
 		});
 
-		it("two tabs: shows what another tab added, and adding here keeps both (#351)", async () => {
-			await visit();
-			await elsewhere(taxStorageKey, in2026([sports(1, 30_000)]));
-			expect(rows()).toHaveLength(1);
-			const user = userEvent.setup();
-			await add(user, W.life, "1000");
-			expect(rows()).toHaveLength(2);
-			expect(kept().years[2026].entries).toEqual([
-				sports(1, 30_000),
-				{ id: 2, relief: "lifeInsurance", amount: 100_000, name: "" },
-			]);
-		});
+		behaviour(
+			"two tabs: shows what another tab added, and adding here keeps both (#351)",
+			async () => {
+				await visit();
+				await elsewhere(taxStorageKey, in2026([sports(1, 30_000)]));
+				expect(rows()).toHaveLength(1);
+				const user = userEvent.setup();
+				await add(user, W.life, "1000");
+				expect(rows()).toHaveLength(2);
+				expect(kept().years[2026].entries).toEqual([
+					sports(1, 30_000),
+					{ id: 2, relief: "lifeInsurance", amount: 100_000, name: "" },
+				]);
+			},
+		);
 
-		it("two tabs: an entry's form closes when another tab removed the entry, with focus on Add (#351)", async () => {
-			localStorage.setItem(
-				taxStorageKey,
-				JSON.stringify(in2026([sports(1, 30_000)])),
-			);
-			const user = userEvent.setup();
-			await visit();
-			await user.click(screen.getByRole("button", { name: W.edit(W.sports) }));
-			expect(sheet()).toBeInTheDocument();
-			await elsewhere(taxStorageKey, in2026([]));
-			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-			await waitFor(() => expect(addButton()).toHaveFocus());
-			expect(rows()).toEqual([]);
-		});
+		behaviour(
+			"two tabs: an entry's form closes when another tab removed the entry, with focus on Add (#351)",
+			async () => {
+				localStorage.setItem(
+					taxStorageKey,
+					JSON.stringify(in2026([sports(1, 30_000)])),
+				);
+				const user = userEvent.setup();
+				await visit();
+				await user.click(
+					screen.getByRole("button", { name: W.edit(W.sports) }),
+				);
+				expect(sheet()).toBeInTheDocument();
+				await elsewhere(taxStorageKey, in2026([]));
+				await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+				await waitFor(() => expect(addButton()).toHaveFocus());
+				expect(rows()).toEqual([]);
+			},
+		);
 
-		it("keeps an entry this build can't read through a save, and doesn't give its id again (#351)", async () => {
-			const later = { id: 2, relief: "a-later-relief", amount: 5, more: true };
-			localStorage.setItem(
-				taxStorageKey,
-				JSON.stringify(in2026([sports(1, 30_000), later])),
-			);
-			const user = userEvent.setup();
-			await visit();
-			expect(rows()).toHaveLength(1);
-			await add(user, W.life, "1000");
-			expect(kept().years[2026].entries).toEqual([
-				sports(1, 30_000),
-				{ id: 3, relief: "lifeInsurance", amount: 100_000, name: "" },
-				later,
-			]);
-		});
+		behaviour(
+			"keeps an entry this build can't read through a save, and doesn't give its id again (#351)",
+			async () => {
+				const later = {
+					id: 2,
+					relief: "a-later-relief",
+					amount: 5,
+					more: true,
+				};
+				localStorage.setItem(
+					taxStorageKey,
+					JSON.stringify(in2026([sports(1, 30_000), later])),
+				);
+				const user = userEvent.setup();
+				await visit();
+				expect(rows()).toHaveLength(1);
+				await add(user, W.life, "1000");
+				expect(kept().years[2026].entries).toEqual([
+					sports(1, 30_000),
+					{ id: 3, relief: "lifeInsurance", amount: 100_000, name: "" },
+					later,
+				]);
+			},
+		);
 
-		it("full, then cleared in another tab: the list empties, and an add brings nothing back (#351)", async () => {
-			localStorage.setItem(
-				taxStorageKey,
-				JSON.stringify(in2026([sports(1, 30_000)])),
-			);
-			const real = localStorage;
-			vi.stubGlobal("localStorage", {
-				getItem: (key: string) => real.getItem(key),
-				setItem: (key: string, value: string) => {
-					if (key === taxStorageKey)
-						throw new DOMException("Full", "QuotaExceededError");
-					real.setItem(key, value);
-				},
-				removeItem: (key: string) => real.removeItem(key),
-			});
-			const user = userEvent.setup();
-			await visit();
-			await add(user, W.life, "1000");
-			expect(rows()).toHaveLength(2);
-			vi.unstubAllGlobals();
-			await elsewhere(taxStorageKey, null);
-			expect(rows()).toEqual([]);
-			await add(user, W.life, "500");
-			expect(kept().years[2026].entries).toEqual([
-				{ id: 1, relief: "lifeInsurance", amount: 50_000, name: "" },
-			]);
-		});
+		behaviour(
+			"full, then cleared in another tab: the list empties, and an add brings nothing back (#351)",
+			async () => {
+				localStorage.setItem(
+					taxStorageKey,
+					JSON.stringify(in2026([sports(1, 30_000)])),
+				);
+				const real = localStorage;
+				vi.stubGlobal("localStorage", {
+					getItem: (key: string) => real.getItem(key),
+					setItem: (key: string, value: string) => {
+						if (key === taxStorageKey)
+							throw new DOMException("Full", "QuotaExceededError");
+						real.setItem(key, value);
+					},
+					removeItem: (key: string) => real.removeItem(key),
+				});
+				const user = userEvent.setup();
+				await visit();
+				await add(user, W.life, "1000");
+				expect(rows()).toHaveLength(2);
+				vi.unstubAllGlobals();
+				await elsewhere(taxStorageKey, null);
+				expect(rows()).toEqual([]);
+				await add(user, W.life, "500");
+				expect(kept().years[2026].entries).toEqual([
+					{ id: 1, relief: "lifeInsurance", amount: 50_000, name: "" },
+				]);
+			},
+		);
 
 		it("without a salary, the list and Limits used still work, with no figure from Salary", async () => {
 			await visit();
