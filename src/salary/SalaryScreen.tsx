@@ -7,8 +7,8 @@ import {
 	Card,
 	isMotionReduced,
 	MapSketch,
-	TwoColumnResult,
-	twoColumnPage,
+	PageRows,
+	PageSide,
 	VisuallyHidden,
 	Wordmark,
 } from "#/design-system";
@@ -77,9 +77,8 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 	const href = usePageHref();
 	const s = useSalary();
 	// Wide screens (`lg`): the card sits on the left, always open, with no summary or button (§3).
-	// The layout itself is CSS: the two-column page (#417), with the take-home on the right.
+	// The layout itself is CSS: the page's rows (#522), with the breakdown beside the card.
 	const wide = useMediaQuery(LG_QUERY);
-	const columns = twoColumnPage();
 	const salaryTiming = useErrorTiming();
 	const ageTiming = useErrorTiming();
 	// From another page's Edit details (`/salary#edit`, #121): the form open, with focus in its
@@ -218,19 +217,22 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 				onDiscard={() => setOpen(!s.discardLinkDetails())}
 			/>
 
-			<main
-				className={columns.root({
-					className: "mx-auto w-full page-width px-(--gutter-page) py-6",
-				})}
+			<PageRows
+				as="main"
+				className="mx-auto w-full page-width px-(--gutter-page) py-6"
 			>
 				<VisuallyHidden>
 					<h1>{SCREEN.heading}</h1>
 				</VisuallyHidden>
-				<div data-column="inputs" className={columns.inputs()}>
+				{/* In view while the breakdown beside it scrolls, so a change shows its effect (#433). */}
+				<PageSide span={5} sticky>
 					<DetailsCard
 						wide={wide}
 						open={open}
 						onToggle={() => (open ? done() : setOpen(true))}
+						// On a return visit the form shows only while the window is wide. Once a field is in
+						// use it stays open, so zooming in while typing doesn't take it away (#522).
+						onUse={() => setOpen(true)}
 						summary={
 							hasBreakdown && s.shown
 								? summary(
@@ -324,10 +326,10 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 						cardRef={cardRef}
 						formKey={formKey}
 					/>
-				</div>
+				</PageSide>
 
 				{/* From xl the column is wider than the reading measure: its paragraphs keep to it (#416).
-				    From lg it's no box of its own: its result and the rest are the page's columns (#417). */}
+				    From lg it's no box of its own: what it holds are the page's rows (#522). */}
 				<div className="flex min-w-0 flex-1 flex-col gap-6 lg:contents xl:reading-paragraphs">
 					{s.result && s.shown ? (
 						<BreakdownView
@@ -350,31 +352,25 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 							}
 						/>
 					) : (
-						<>
-							<TwoColumnResult>
-								<Card>
-									<MapSketch drawIn={false} className="w-40 max-w-full" />
-									<h2 className="text-title-sm">{EMPTY.title}</h2>
-									<p className="text-body text-content-secondary">
-										{EMPTY.line}
-									</p>
-									<p className="text-body text-content-secondary">
-										{EMPTY.explanation(LATEST_YEAR).join(" ")}
-									</p>
-									{/* With no salary too (#333): the year the card's rules are. */}
-									<ToolLinkLine
-										page="tax-relief"
-										sentence={TO_TAX_RELIEF(LATEST_YEAR)}
-									/>
-								</Card>
-							</TwoColumnResult>
-							<div data-column="more" className={columns.more()}>
-								<SourcesSection year={LATEST_YEAR} zakat={false} />
-							</div>
-						</>
+						<PageSide span={7}>
+							<Card>
+								<MapSketch drawIn={false} className="w-40 max-w-full" />
+								<h2 className="text-title-sm">{EMPTY.title}</h2>
+								<p className="text-body text-content-secondary">{EMPTY.line}</p>
+								<p className="text-body text-content-secondary">
+									{EMPTY.explanation(LATEST_YEAR).join(" ")}
+								</p>
+								{/* With no salary too (#333): the year the card's rules are. */}
+								<ToolLinkLine
+									page="tax-relief"
+									sentence={TO_TAX_RELIEF(LATEST_YEAR)}
+								/>
+							</Card>
+							<SourcesSection year={LATEST_YEAR} zakat={false} />
+						</PageSide>
 					)}
 				</div>
-			</main>
+			</PageRows>
 
 			<SiteFooter />
 		</div>

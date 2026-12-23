@@ -64,6 +64,8 @@ export interface DetailsCardProps {
 	/** Wide screens: always open, with no summary or button (§3). */
 	wide: boolean;
 	open: boolean;
+	/** A field of the form took focus. */
+	onUse: () => void;
 	/** The card's button: Done when open, Edit details when collapsed. */
 	onToggle: () => void;
 	/** The collapsed card's line, once there's a breakdown. */
@@ -93,6 +95,7 @@ export interface DetailsCardProps {
 /** The "Your details" card: the form, its summary when collapsed, and the device note. */
 export function DetailsCard({
 	wide,
+	onUse,
 	open,
 	onToggle,
 	summary,
@@ -169,6 +172,9 @@ export function DetailsCard({
 		<section
 			ref={cardRef}
 			aria-labelledby={headingId}
+			onFocus={(e) => {
+				if (document.getElementById(formId)?.contains(e.target)) onUse();
+			}}
 			onBlur={(e) => {
 				if (e.currentTarget.contains(e.relatedTarget)) return;
 				if (!pressed.current) {

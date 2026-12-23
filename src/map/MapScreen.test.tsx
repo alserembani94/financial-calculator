@@ -487,12 +487,12 @@ describe("Getting there and back (W8)", () => {
 		return { stops, stop: () => document.removeEventListener("focusin", on) };
 	}
 
-	it("the breakdown's last card, before the sources, says what goes into EPF and links to Your map", async () => {
+	it("the breakdown's card before the method and the sources says what goes into EPF and links to Your map", async () => {
 		saved();
 		await visit("/salary");
 		const breakdown = screen.getByRole("region", { name: "Your breakdown" });
 		const heading = within(breakdown).getByRole("heading", {
-			level: 2,
+			level: 3,
 			name: "What this adds up to by 60",
 		});
 		const card = heading.parentElement as HTMLElement;
@@ -502,12 +502,13 @@ describe("Getting there and back (W8)", () => {
 		expect(
 			within(card).getByRole("link", { name: "See Your map" }),
 		).toHaveAttribute("href", "/map");
-		// The last card: the sources follow it, and nothing else does.
+		// The last card of the person's own figures: only the method and the sources follow (#522).
 		const headings = within(breakdown)
-			.getAllByRole("heading", { level: 2 })
+			.getAllByRole("heading")
 			.map((h) => h.textContent);
-		expect(headings.slice(-2)).toEqual([
+		expect(headings.slice(-3)).toEqual([
 			"What this adds up to by 60",
+			"How this is worked out",
 			"Sources",
 		]);
 	});

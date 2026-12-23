@@ -298,6 +298,8 @@ export const BREAKDOWN: Words<typeof en.BREAKDOWN> = {
 		totalCost: (cost) =>
 			`Jumlah kos majikan anda: ${formatRinggit(cost)} sebulan.`,
 	},
+	// Draf (#522).
+	elsewhere: "Di halaman lain",
 	working: {
 		heading: "Cara ini dikira",
 		rules: (year) =>

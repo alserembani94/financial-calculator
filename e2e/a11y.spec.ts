@@ -278,23 +278,22 @@ test.describe("keyboard and focus", () => {
 		await context.close();
 	});
 
-	// Since #417 the take-home sticks, on the right, and the card scrolls with the cards under it
-	// (the two-column page; e2e/salary-columns.spec.ts has the rest).
-	test("from 1160px the take-home sticks while it fits, and the card scrolls with the page", async ({
+	// Since #522 the card sticks while the breakdown beside it scrolls (e2e/salary-columns.spec.ts
+	// has the rest).
+	test("from 1160px the card sticks while it fits, and the take-home scrolls with the page", async ({
 		page,
 	}) => {
-		await open(page, { width: 1160, height: 800, details: savedRecord() });
-		// Halfway down: past the card's own place, but before the end of the page's main column,
-		// where a sticky element is let go.
-		await page.mouse.wheel(0, 900);
+		await open(page, { width: 1160, height: 900, details: savedRecord() });
+		// Past the take-home, but before the end of the row, where a sticky block is let go.
+		await page.mouse.wheel(0, 350);
 		await expect
 			.poll(() => page.evaluate(() => window.scrollY))
-			.toBeGreaterThan(500);
-		await expect(
-			page.getByRole("heading", { name: "Your details" }),
-		).not.toBeInViewport();
+			.toBeGreaterThan(300);
 		await expect(
 			page.getByRole("region", { name: "Take-home a month" }),
+		).not.toBeInViewport();
+		await expect(
+			page.getByRole("heading", { name: "Your details" }),
 		).toBeInViewport({ ratio: 1 });
 	});
 
@@ -312,7 +311,9 @@ test.describe("keyboard and focus", () => {
 		const position = await page
 			.getByRole("heading", { name: "Your details" })
 			.evaluate(
-				(h) => getComputedStyle(h.closest("main > div") as Element).position,
+				(h) =>
+					getComputedStyle(h.closest("[data-slot='page-side-held']") as Element)
+						.position,
 			);
 		expect(position).not.toBe("sticky");
 		const children = page.getByRole("textbox", { name: "Children under 18" });
@@ -320,6 +321,35 @@ test.describe("keyboard and focus", () => {
 		await expect(children).toBeInViewport();
 	});
 });
+
+for (const path of ["/salary", "/ms/salary"])
+	test(`${path} in rows at 1440px, with a breakdown: axe finds nothing, in light and dark (#522)`, async ({
+		browser,
+	}) => {
+		for (const theme of ["light", "dark"] as const) {
+			const context = await browser.newContext({ bypassCSP: true });
+			const page = await context.newPage();
+			await page.setViewportSize({ width: 1440, height: 900 });
+			await page.addInitScript(
+				(items) => {
+					for (const [key, value] of items) localStorage.setItem(key, value);
+				},
+				[
+					[THEME_KEY, theme],
+					[
+						SALARY_KEY,
+						savedRecord({ children: 2, status: "married-spouse-working" }),
+					],
+				] as [string, string][],
+			);
+			await page.goto(path);
+			await page.locator('[data-figure="zakat-monthly"]').waitFor();
+			await page.addScriptTag({ content: AXE });
+			await atRest(page);
+			expect(await axeViolations(page), theme).toEqual([]);
+			await context.close();
+		}
+	});
 
 test.describe("the header (§3, G4)", () => {
 	const position = (page: Page) =>
