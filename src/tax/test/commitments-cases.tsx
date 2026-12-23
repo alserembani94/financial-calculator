@@ -514,10 +514,8 @@ export function commitmentsCases(W: CommitmentsWords) {
 					expect(input.selectionStart).toBe(0);
 					expect(input.selectionEnd).toBe(input.value.length);
 				});
-				await user.keyboard("2100");
-				await user.click(
-					within(row(5) as HTMLElement).getByRole("button", { name: W.save }),
-				);
+				// Enter saves, as the Save button does in the test above.
+				await user.keyboard("2100{Enter}");
 				expect(kept().years["2026"].overrides[0].amount).toBe(210_000);
 				await waitFor(() => expect(document.activeElement).toBe(change()));
 				// Cancel.
