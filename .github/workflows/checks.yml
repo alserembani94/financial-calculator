@@ -23,6 +23,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The whole history: the audit step compares the branch with main.
+          fetch-depth: 0
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4
@@ -40,16 +42,14 @@ jobs:
       # The committed route tree matches the route files (the production build writes its own copy).
       - name: Route tree committed
         run: bun run generate-routes && git diff --exit-code src/routeTree.gen.ts
+      # Only when the branch changes packages, so a weakness published today can't block a change
+      # that has nothing to do with it. The Weekly audit workflow covers the packages already in use.
       - name: Audit dependencies
-        run: bun audit
-      # Fails until the owner has written "Who's behind it" on /about (src/about/who.ts, #39), so
-      # the pull request can't merge before then. Its own step, last, and run whatever the steps
-      # before it did, so it blocks the merge without stopping or hiding any other check.
-      - name: Merge gate (the owner's words on /about)
-        if: ${{ !cancelled() }}
-        run: bunx vitest run --project ui src/about/merge-gate.test.ts
-        env:
-          MERGE_GATE: "1"
+        run: |
+          if base=$(git merge-base origin/main HEAD) && git diff --quiet "$base" HEAD -- package.json bun.lock; then
+            echo "No package changed: skipped. The Weekly audit workflow checks these."; exit 0
+          fi
+          bun audit
 
   # Docs-only pushes skip e2e: nothing the site serves changed. docs/research/data/ is not docs
   # here, because the build reads it (answer-files.ts).

@@ -63,7 +63,7 @@ export function WhoSection({ who = WHO }: { who?: Who | null }) {
 	const lang = useLang();
 	const paragraphs = who?.paragraphs[lang] ?? [];
 	const profile = who?.profile;
-	// The merge gate's test (./who.ts): a blank paragraph or link isn't written.
+	// As ./who.test.ts checks: a blank paragraph or link isn't written.
 	const written =
 		paragraphs.length > 0 &&
 		paragraphs.every(isWritten) &&
