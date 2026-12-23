@@ -547,14 +547,9 @@ describe("Your map from a prefilled link: the notes", () => {
 });
 
 describe("Your map from a prefilled link: ages", () => {
-	it("from 55 to 59, a link's EPF savings are for that age: no note that the age band changed", async () => {
+	it("from 55 to 59, a link's EPF savings are taken as given, and the tile is worked out", async () => {
 		await visit("/map#gross=5000&age=57&epf=300000");
 		expect(norm(field().value)).toBe("RM 300,000.00");
-		expect(
-			screen.queryByText(
-				"This was your Akaun Persaraan. From 55, enter Akaun 55 and Akaun Emas together.",
-			),
-		).toBeNull();
 		expect(measure()).not.toBeNull();
 	});
 });

@@ -266,7 +266,8 @@ export function prefillCases(W: PrefillWords) {
 			expect(rowsIn("checked")).toEqual([2]);
 			expect(rowsIn("to-check")).toEqual([3]);
 			expect(read(countsAs(2))).toContain(W.medicalAnswer);
-			expect(sen("tax-after")).not.toBeNull();
+			// RM55,650.00 taxable: RM59,000.00 less RM350 of SOCSO and EIS and RM3,000 of insurance.
+			expect(sen("tax-after")).toBe("212150");
 			expect(sessionStorage.getItem(unsavedStorageKey)).toBeNull();
 			expect(await axe(container)).toHaveNoViolations();
 		});
@@ -310,7 +311,8 @@ export function prefillCases(W: PrefillWords) {
 			expect(
 				within(band()).getByRole("link", { name: W.seeCommitments }),
 			).toHaveAttribute("href", W.commitmentsPath);
-			expect(sen("refund")).not.toBeNull();
+			// RM350 of SOCSO and EIS at the saved RM5,000's 6%: the car loan adds nothing.
+			expect(sen("refund")).toBe("2100");
 		});
 
 		it("opens on the link's year when the page offers it, never saved; Discard goes back to the default (CR332-2)", async () => {

@@ -225,7 +225,8 @@ export function commitmentsCases(W: CommitmentsWords) {
 			expect(
 				within(group()).getByRole("link", { name: W.emptyLink }),
 			).toHaveAttribute("href", W.commitmentsPath);
-			expect(sen("refund")).not.toBeNull();
+			// RM350 of SOCSO and EIS at 11%: no commitment adds to it.
+			expect(sen("refund")).toBe("3850");
 			expect(await axe(container)).toHaveNoViolations();
 		});
 

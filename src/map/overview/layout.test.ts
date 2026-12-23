@@ -161,7 +161,7 @@ const ids = (items: readonly Item[]) => items.map((i) => i.id);
 const COUNTS = [1, 2, 3, 4] as const;
 
 describe("no holes, whatever the arrangement", () => {
-	// Every order of a few tiles in every allowed size: first-fit never leaves a hole a later 1x1
+	// Two tiles in either order and every allowed size, then a 1x1: first-fit never leaves a hole a later 1x1
 	// could fill above the last row. (A wide tile can leave a gap at a row's end only when nothing
 	// after it fits there.)
 	it("a 1x1 after any arrangement goes in the first free cell", () => {
@@ -169,19 +169,21 @@ describe("no holes, whatever the arrangement", () => {
 			const kind = kindAt(cols);
 			for (const leftSize of ALLOWED_SIZES[kind].left)
 				for (const takeSize of ALLOWED_SIZES[kind].takehome) {
-					const items: Item[] = [
-						{ id: "takehome", ...takeSize },
-						{ id: "left", ...leftSize },
-						{ id: "buffer", w: 1, h: 1 },
-					];
-					const placed = place(items, cols);
-					const grid = drawn(placed, cols);
-					const buffer = placed.find((p) => p.id === "buffer") as Placed;
-					const firstFree = grid.join(" ").split(" ").indexOf(".");
-					if (firstFree >= 0 && firstFree < buffer.row * cols + buffer.col)
-						throw new Error(
-							`hole before buffer at ${cols}: ${grid.join(" / ")}`,
-						);
+					const left: Item = { id: "left", ...leftSize };
+					const takehome: Item = { id: "takehome", ...takeSize };
+					for (const pair of [
+						[takehome, left],
+						[left, takehome],
+					]) {
+						const placed = place([...pair, { id: "buffer", w: 1, h: 1 }], cols);
+						const grid = drawn(placed, cols);
+						const buffer = placed.find((p) => p.id === "buffer") as Placed;
+						const firstFree = grid.join(" ").split(" ").indexOf(".");
+						if (firstFree >= 0 && firstFree < buffer.row * cols + buffer.col)
+							throw new Error(
+								`hole before buffer at ${cols}: ${grid.join(" / ")}`,
+							);
+					}
 				}
 		}
 	});

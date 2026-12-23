@@ -107,11 +107,14 @@ describe("SOCSO: worked figures", () => {
 		});
 	});
 
-	it("matches the research's per-wage figures (pcb-verification-cases.json, socsoEis)", () => {
+	// Those figures were read from the same tables as the app's, so this checks that the calculator
+	// picks each wage's row, not that the table is right.
+	it("picks each wage's row (pcb-verification-cases.json, socsoEis)", () => {
 		const byWage = pcbCases.socsoEis.byWage as Record<
 			string,
 			{ socso: string; nei: string }
 		>;
+		expect(Object.keys(byWage).length).toBeGreaterThan(0);
 		for (const [wage, v] of Object.entries(byWage)) {
 			expect(socso(Number(wage), 2025).employee).toBe(rm(v.socso));
 			expect(socso(Number(wage), 2026).employee).toBe(rm(v.socso) + rm(v.nei));

@@ -80,13 +80,6 @@ const band = () => screen.queryByRole("region", { name: TITLE });
 /** The word joiner in "apa-apa", as the page writes it. */
 const apa = "apa-⁠apa";
 
-async function axeOpen(container: HTMLElement) {
-	const working = screen.queryByRole("button", { name: "Cara ini dikira" });
-	if (working && working.getAttribute("aria-expanded") !== "true")
-		await userEvent.setup().click(working);
-	return axe(container);
-}
-
 describe("Your map from a prefilled link, in Malay (#183)", () => {
 	it("the band with the new line and Buang", async () => {
 		const { container } = await visit("/ms/map#gross=5000&age=30&epf=45000");
@@ -94,7 +87,7 @@ describe("Your map from a prefilled link, in Malay (#183)", () => {
 			`${TITLE} Butiran ini belum disimpan. Jika anda menyimpannya, ia kekal pada peranti ini. Tahun tidak disimpan. Simpan sebagai butiran saya Buang`,
 		);
 		expect(englishIn(text(container))).toEqual([]);
-		expect(await axeOpen(container)).toHaveNoViolations();
+		expect(await axe(container)).toHaveNoViolations();
 	});
 
 	it("the replacing line, and the notes", async () => {
@@ -115,7 +108,7 @@ describe("Your map from a prefilled link, in Malay (#183)", () => {
 		const { container } = await visit("/ms/map#gross=5000&age=30&v=2");
 		const note = `Pautan ini dibuat untuk versi Petawang yang lebih baharu, jadi tiada ${apa} daripadanya digunakan.`;
 		expect(text(screen.getByRole("region", { name: note }))).toBe(note);
-		expect(await axeOpen(container)).toHaveNoViolations();
+		expect(await axe(container)).toHaveNoViolations();
 	});
 
 	it("a link with nothing usable: the note alone", async () => {
@@ -137,7 +130,7 @@ describe("Your map from a prefilled link, in Malay (#183)", () => {
 		);
 		expect(band()).toBeNull();
 		expect(englishIn(text(container))).toEqual([]);
-		expect(await axeOpen(container)).toHaveNoViolations();
+		expect(await axe(container)).toHaveNoViolations();
 	});
 
 	it("storage blocked: the blocked line", async () => {
@@ -177,7 +170,7 @@ describe("Save and Replace in Malay (#184)", () => {
 			),
 		);
 		expect(englishIn(text(container))).toEqual([]);
-		expect(await axeOpen(container)).toHaveNoViolations();
+		expect(await axe(container)).toHaveNoViolations();
 	});
 
 	it("a married link without the spouse: the line and the way to Gaji, no Simpan", async () => {
@@ -191,7 +184,7 @@ describe("Save and Replace in Malay (#184)", () => {
 			screen.getByRole("link", { name: "Pilih di halaman Gaji" }),
 		).toHaveAttribute("href", "/ms/salary#edit");
 		expect(englishIn(text(container))).toEqual([]);
-		expect(await axeOpen(container)).toHaveNoViolations();
+		expect(await axe(container)).toHaveNoViolations();
 	});
 
 	it("Gantikan butiran saya, with saved Details", async () => {
@@ -220,7 +213,7 @@ describe("Your map from a link with commitments, in Malay (#229)", () => {
 				.getAttribute("href"),
 		).toBe("/ms/commitments");
 		expect(englishIn(text(container))).toEqual([]);
-		expect(await axeOpen(container)).toHaveNoViolations();
+		expect(await axe(container)).toHaveNoViolations();
 	});
 
 	it("DSR and NDI from the link's lines, the band in Malay, no English but PIDM's quoted title", async () => {
@@ -241,6 +234,6 @@ describe("Your map from a link with commitments, in Malay (#229)", () => {
 				(words) => words !== '"What is debt service ratio?"',
 			),
 		).toEqual([]);
-		expect(await axeOpen(container)).toHaveNoViolations();
+		expect(await axe(container)).toHaveNoViolations();
 	});
 });

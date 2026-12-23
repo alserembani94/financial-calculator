@@ -526,16 +526,16 @@ for (const width of [314, 320, 375] as const)
 			const years = page
 				.getByRole("radiogroup", { name: "Tahun" })
 				.getByRole("radio");
-			const count = [
+			const noYears = [
 				"/ms/about",
 				"/ms/ccris",
 				"/ms/interest",
 				"/ms/reliefs",
 				"/ms/savings-and-investments",
 				"/ms/check-a-firm",
-			].includes(path)
-				? 0
-				: await years.count();
+			].includes(path);
+			if (!noYears) await expect(years).not.toHaveCount(0);
+			const count = noYears ? 0 : await years.count();
 			for (let i = 0; i <= count; i++) {
 				if (i > 0) await years.nth(i - 1).check({ force: true });
 				const at = i > 0 ? `${path} (year ${i})` : path;

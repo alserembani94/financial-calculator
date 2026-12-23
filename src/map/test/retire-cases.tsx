@@ -389,10 +389,13 @@ export function mapRetireCases(W: MapRetireWords) {
 			own({ akaun55: 15_000_000, emas: 5_000_000 });
 			const wyo = await onWhatYouOwn();
 			await visit(path);
-			// What you own's EPF line gives the same figures, to the sen.
-			expect(figure()).not.toBeNull();
-			expect(allAccounts()).toBeNull();
+			// What you own's EPF line gives the same low and high.
+			expect({
+				low: Number(figures().low),
+				high: Number(figures().high),
+			}).toEqual(wyo);
 			expect(wyo.low).toBeGreaterThan(0);
+			expect(allAccounts()).toBeNull();
 		});
 
 		it("says What you own's is higher when it counts more: the other accounts, from 55 too (Akaun 55 and Akaun Emas, retiring at 65)", async () => {

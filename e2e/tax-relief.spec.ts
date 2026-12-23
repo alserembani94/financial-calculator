@@ -152,7 +152,7 @@ for (const path of PATHS)
 		await expect(card).toContainText(W.rules(2026));
 		const year = page.getByRole("radiogroup", { name: W.year });
 		// One column: the result comes before the year option.
-		expect((await card.boundingBox())?.y ?? 0).toBeLessThan(
+		expect((await card.boundingBox())?.y).toBeLessThan(
 			(await year.boundingBox())?.y ?? 0,
 		);
 		await expect(year.getByRole("radio", { name: "2026" })).toBeChecked();
@@ -1617,10 +1617,10 @@ for (const path of PATHS)
 
 		await page.goto(`${path}#${LINK_332}`);
 		await expect(page).toHaveURL(new RegExp(`${path}$`));
-		// The link's salary, not the saved RM6,000: the saved one's PCB is RM2,490 for the year.
-		await expect(page.locator('[data-figure="pcb-year"]')).not.toHaveAttribute(
+		// The link's RM5,000, whose PCB is RM1,320 for the year, not the saved RM6,000's RM2,490.
+		await expect(page.locator('[data-figure="pcb-year"]')).toHaveAttribute(
 			"data-sen",
-			"249000",
+			"132000",
 		);
 		await answerLinkLine();
 		// Only in the tab: the device keeps the saved answer alone.

@@ -22,7 +22,9 @@ describe("EPF: the formula behind the Third Schedule", () => {
 	});
 
 	it("Part E (age 60 to 74): employee pays nothing; employer pays the band top x 4%, rounded up", () => {
-		for (const r of EPF_PART_E.filter((x) => x.employer > 0)) {
+		const rows = EPF_PART_E.filter((x) => x.employer > 0);
+		expect(rows).toHaveLength(400);
+		for (const r of rows) {
 			expect(r.employee).toBe(0);
 			expect(r.employer).toBe(ceilToRinggit(r.to, 400));
 		}
