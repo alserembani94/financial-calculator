@@ -195,7 +195,7 @@ This is unit coverage only. It shows which code ran, not whether a test would no
 3. **Done:** repair the tests that can't fail, and reset page state after every test (`src/design-system/test/setup.ts`).
 4. **Done:** add LHDN's results as a small table test (`tests/lhdn-calculator.test.ts`).
 5. **Done:** trim the five e2e blocks, and rebalance the shards.
-6. **Done:** write a one-page testing standard ([docs/testing.md](../testing.md)): which level owns what, how Malay is checked, naming, and fixed dates. **Next:** apply it one area at a time to the Malay reruns, the overlap, the big files and the copied helpers.
+6. **Done:** write a one-page testing standard ([docs/testing.md](../testing.md)): which level owns what, how Malay is checked, naming, and fixed dates. **Done:** apply it to the Malay reruns: 271 of 518 only repeated behaviour and now run once, in English (`src/site/test/in-english.ts`). **Next:** the overlap, the big files and the copied helpers, one area at a time.
 7. **Add a small Safari (WebKit) run** for touch, layout and focus.
 
 On retries: a retry would hide the flakes unless CI also reports them. Playwright marks a test that passes on retry as "flaky" and can still fail the run for it [P2]. I'd keep retries off until step 2 is done.
