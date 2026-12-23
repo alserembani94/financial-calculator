@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { getRouter } from "#/router";
 import { clear } from "#/salary/storage";
+import { inEnglish } from "#/site/test/in-english";
 import { clearTax, keepMatching, loadTax, taxStorageKey } from "#/tax/storage";
 import { clearWhatYouOwn, whatYouOwnStorageKey } from "#/what-you-own/storage";
 import type { Kind, Line } from "../index";
@@ -102,6 +103,7 @@ const taxAnswer = () =>
 	);
 
 export function checksCases(W: ChecksWords) {
+	const behaviour = inEnglish(W.path);
 	beforeEach(() => {
 		vi.useFakeTimers({ toFake: ["Date"] });
 		vi.setSystemTime(new Date("2026-12-10T09:00:00"));
@@ -299,7 +301,7 @@ export function checksCases(W: ChecksWords) {
 			});
 		});
 
-		it.each([
+		behaviour.each([
 			["0", "months left of 0"],
 			["421", "months left above 420"],
 		])(
@@ -326,22 +328,25 @@ export function checksCases(W: ChecksWords) {
 			},
 		);
 
-		it("an amount that can't be saved: no note, as there's no monthly amount to compare (CR437-1)", async () => {
-			await visit();
-			const user = userEvent.setup();
-			await pick(user, "house");
-			await user.type(amountIn(), "0");
-			await user.click(
-				within(sheet()).getByRole("button", { name: W.details }),
-			);
-			await user.type(field(W.monthsLeft), "12");
-			await user.type(field(W.owed), "420000");
-			expect(owedNote()).toBe("");
-			// Once the amount can be saved, the note shows.
-			await user.clear(amountIn());
-			await user.type(amountIn(), "2000");
-			expect(owedNote()).not.toBe("");
-		});
+		behaviour(
+			"an amount that can't be saved: no note, as there's no monthly amount to compare (CR437-1)",
+			async () => {
+				await visit();
+				const user = userEvent.setup();
+				await pick(user, "house");
+				await user.type(amountIn(), "0");
+				await user.click(
+					within(sheet()).getByRole("button", { name: W.details }),
+				);
+				await user.type(field(W.monthsLeft), "12");
+				await user.type(field(W.owed), "420000");
+				expect(owedNote()).toBe("");
+				// Once the amount can be saved, the note shows.
+				await user.clear(amountIn());
+				await user.type(amountIn(), "2000");
+				expect(owedNote()).not.toBe("");
+			},
+		);
 
 		it("an amount owed above its limit: no note, only the amount owed's error (CR437-1)", async () => {
 			await visit();
@@ -428,30 +433,35 @@ export function checksCases(W: ChecksWords) {
 			},
 		);
 
-		it("a line with neither: the question alone, described by nothing", async () => {
-			savedLines([{ name: "Rumah Bangi" }]);
-			// An answer about another line, and an item linked to nothing, aren't this line's.
-			localStorage.setItem(
-				taxStorageKey,
-				JSON.stringify({
-					version: 1,
-					years: {},
-					lines: [{ line: 2, kind: "house", countsAs: "none" }],
-				}),
-			);
-			own([property(1, "Teres Bangi")]);
-			await visit();
-			const user = userEvent.setup();
-			await user.click(
-				screen.getByRole("button", { name: W.edit("Rumah Bangi") }),
-			);
-			await user.click(within(sheet()).getByRole("button", { name: W.remove }));
-			const question = within(sheet()).getByRole("group", {
-				name: W.removeConfirm("Rumah Bangi"),
-			});
-			expect(question).not.toHaveAttribute("aria-describedby");
-			expect(question.querySelector('[data-note="remove-notes"]')).toBeNull();
-		});
+		behaviour(
+			"a line with neither: the question alone, described by nothing",
+			async () => {
+				savedLines([{ name: "Rumah Bangi" }]);
+				// An answer about another line, and an item linked to nothing, aren't this line's.
+				localStorage.setItem(
+					taxStorageKey,
+					JSON.stringify({
+						version: 1,
+						years: {},
+						lines: [{ line: 2, kind: "house", countsAs: "none" }],
+					}),
+				);
+				own([property(1, "Teres Bangi")]);
+				await visit();
+				const user = userEvent.setup();
+				await user.click(
+					screen.getByRole("button", { name: W.edit("Rumah Bangi") }),
+				);
+				await user.click(
+					within(sheet()).getByRole("button", { name: W.remove }),
+				);
+				const question = within(sheet()).getByRole("group", {
+					name: W.removeConfirm("Rumah Bangi"),
+				});
+				expect(question).not.toHaveAttribute("aria-describedby");
+				expect(question.querySelector('[data-note="remove-notes"]')).toBeNull();
+			},
+		);
 
 		it("an ended line's Remove says the same", async () => {
 			savedLines([

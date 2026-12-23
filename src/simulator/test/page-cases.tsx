@@ -22,6 +22,7 @@ import { PROJECTION_MAX } from "#/projection/item";
 import { getRouter } from "#/router";
 import { shownDetails } from "#/salary/shown";
 import { clear, salaryStorageKey } from "#/salary/storage";
+import { describeInEnglish, inEnglish } from "#/site/test/in-english";
 import type { Item } from "#/what-you-own/index";
 import { savedSettings, withEpfAge } from "#/what-you-own/projections";
 import { clearWhatYouOwn, whatYouOwnStorageKey } from "#/what-you-own/storage";
@@ -264,6 +265,8 @@ function expected(
 const f = (sen: Sen) => formatRinggit(shownAmount(sen), { whole: true });
 
 export function pageCases(W: PageWords) {
+	const behaviour = inEnglish(W.path);
+	const behaviours = describeInEnglish(W.path);
 	beforeEach(() => {
 		vi.useFakeTimers({ toFake: ["Date"] });
 		vi.setSystemTime(new Date("2026-12-10T09:00:00"));
@@ -464,27 +467,30 @@ export function pageCases(W: PageWords) {
 			expect(await axe(container)).toHaveNoViolations();
 		});
 
-		it("with only the high estimate at RM 1 trillion: the middle figure, no range, ringgit of the year (#438)", async () => {
-			// 18, retiring at 100, no inflation: ASB's highest rate passes the cap, its median doesn't.
-			saveSalary(18);
-			own(
-				Array.from({ length: 50 }, (_, i) => ({ ...BIG, id: i + 1 }) as Item),
-			);
-			keepSettings({ version: 1, retire: 100, inflation: 0 });
-			await visit();
-			const r = expected({ retire: 100, inflation: 0 });
-			expect(r.at.high).toBe(PROJECTION_MAX);
-			expect(r.at.median).toBeLessThan(PROJECTION_MAX);
-			const figure = screen.getByRole("region", { name: W.at(100) });
-			expect(read(figure.querySelector('[data-figure="total"]'))).toBe(
-				norm(f(r.at.median)),
-			);
-			expect(read(figure)).not.toContain(norm(W.moreThan));
-			expect(figure.querySelector('[data-figure="range"]')).toBeNull();
-			expect(read(figure)).toContain(
-				norm(W.nominal(f(r.ringgitOfTheYear.median), 2026 + 82)),
-			);
-		});
+		behaviour(
+			"with only the high estimate at RM 1 trillion: the middle figure, no range, ringgit of the year (#438)",
+			async () => {
+				// 18, retiring at 100, no inflation: ASB's highest rate passes the cap, its median doesn't.
+				saveSalary(18);
+				own(
+					Array.from({ length: 50 }, (_, i) => ({ ...BIG, id: i + 1 }) as Item),
+				);
+				keepSettings({ version: 1, retire: 100, inflation: 0 });
+				await visit();
+				const r = expected({ retire: 100, inflation: 0 });
+				expect(r.at.high).toBe(PROJECTION_MAX);
+				expect(r.at.median).toBeLessThan(PROJECTION_MAX);
+				const figure = screen.getByRole("region", { name: W.at(100) });
+				expect(read(figure.querySelector('[data-figure="total"]'))).toBe(
+					norm(f(r.at.median)),
+				);
+				expect(read(figure)).not.toContain(norm(W.moreThan));
+				expect(figure.querySelector('[data-figure="range"]')).toBeNull();
+				expect(read(figure)).toContain(
+					norm(W.nominal(f(r.ringgitOfTheYear.median), 2026 + 82)),
+				);
+			},
+		);
 
 		it("past RM 1 trillion only in ringgit of the year: today's figure and range, and 'more than' in ringgit of the year (#438)", async () => {
 			saveSalary();
@@ -574,15 +580,18 @@ export function pageCases(W: PageWords) {
 			clearSimulator();
 		});
 
-		it("a saved retirement age the person has reached: the message, never a silent change", async () => {
-			saveSalary(62);
-			own([BANK]);
-			keepSettings({ version: 1, retire: 60 });
-			await visit();
-			expect(page()).toContain(norm(W.notAbove));
-			expect(field(W.retire)).toHaveValue("60");
-			expect(kept()).toMatchObject({ retire: 60 });
-		});
+		behaviour(
+			"a saved retirement age the person has reached: the message, never a silent change",
+			async () => {
+				saveSalary(62);
+				own([BANK]);
+				keepSettings({ version: 1, retire: 60 });
+				await visit();
+				expect(page()).toContain(norm(W.notAbove));
+				expect(field(W.retire)).toHaveValue("60");
+				expect(kept()).toMatchObject({ retire: 60 });
+			},
+		);
 
 		it("a retirement age past 100 shows its error and isn't saved", async () => {
 			saveSalary();
@@ -600,21 +609,24 @@ export function pageCases(W: PageWords) {
 			expect(kept()).toBeNull();
 		});
 
-		it("a minus typed stays as typed: a retirement age of -60 shows its error and isn't saved (#436)", async () => {
-			saveSalary();
-			own([EPF]);
-			await visit();
-			const user = userEvent.setup();
-			await user.clear(field(W.retire));
-			await user.type(field(W.retire), "-60");
-			await user.tab();
-			await waitFor(() =>
-				expect(field(W.retire)).toHaveAttribute("aria-invalid", "true"),
-			);
-			expect(field(W.retire)).toHaveValue("-60");
-			expect(page()).toContain(norm(W.retireError));
-			expect(kept()).toBeNull();
-		});
+		behaviour(
+			"a minus typed stays as typed: a retirement age of -60 shows its error and isn't saved (#436)",
+			async () => {
+				saveSalary();
+				own([EPF]);
+				await visit();
+				const user = userEvent.setup();
+				await user.clear(field(W.retire));
+				await user.type(field(W.retire), "-60");
+				await user.tab();
+				await waitFor(() =>
+					expect(field(W.retire)).toHaveAttribute("aria-invalid", "true"),
+				);
+				expect(field(W.retire)).toHaveValue("-60");
+				expect(page()).toContain(norm(W.retireError));
+				expect(kept()).toBeNull();
+			},
+		);
 
 		it("without a salary: the prompt, no salary increase, and what doesn't depend on salary still projects", async () => {
 			own([{ ...EPF, age: 40 } as Item, BANK]);
@@ -684,21 +696,24 @@ export function pageCases(W: PageWords) {
 			expect(kept()).toMatchObject({ version: 3, retire: 58 });
 		});
 
-		it("the note on buying power shows only while the rise is below inflation (RE317-3)", async () => {
-			saveSalary();
-			own([EPF]);
-			keepSettings({ version: 1, raise: 250, inflation: 250 });
-			const { unmount } = await visit();
-			const settings = screen.getByRole("region", { name: W.settings });
-			expect(read(settings)).not.toContain(norm(W.raiseNote));
-			unmount();
-			keepSettings({ version: 1, raise: 0 });
-			await visit();
-			const below = screen.getByRole("region", { name: W.settings });
-			expect(read(below)).toContain(norm(W.raiseNote));
-		});
+		behaviour(
+			"the note on buying power shows only while the rise is below inflation (RE317-3)",
+			async () => {
+				saveSalary();
+				own([EPF]);
+				keepSettings({ version: 1, raise: 250, inflation: 250 });
+				const { unmount } = await visit();
+				const settings = screen.getByRole("region", { name: W.settings });
+				expect(read(settings)).not.toContain(norm(W.raiseNote));
+				unmount();
+				keepSettings({ version: 1, raise: 0 });
+				await visit();
+				const below = screen.getByRole("region", { name: W.settings });
+				expect(read(below)).toContain(norm(W.raiseNote));
+			},
+		);
 
-		it("follows Clear saved details in another tab", async () => {
+		behaviour("follows Clear saved details in another tab", async () => {
 			saveSalary();
 			own([EPF]);
 			keepSettings({ version: 1, retire: 58 });
@@ -1102,20 +1117,23 @@ export function pageCases(W: PageWords) {
 			expect(document.querySelector('[data-line="compare"]')).toBeNull();
 		});
 
-		it("an amount to compare with of -50,000 keeps its minus, shows its error and isn't saved (#436)", async () => {
-			saveSalary();
-			own([EPF, BANK]);
-			await visit();
-			const user = userEvent.setup();
-			await user.type(field(W.compare), "-50000");
-			await user.tab();
-			await waitFor(() =>
-				expect(field(W.compare)).toHaveAttribute("aria-invalid", "true"),
-			);
-			expect(field(W.compare)).toHaveValue(formatRinggit(-5_000_000));
-			expect(page()).toContain(norm(W.compareError));
-			expect(kept()).toBeNull();
-		});
+		behaviour(
+			"an amount to compare with of -50,000 keeps its minus, shows its error and isn't saved (#436)",
+			async () => {
+				saveSalary();
+				own([EPF, BANK]);
+				await visit();
+				const user = userEvent.setup();
+				await user.type(field(W.compare), "-50000");
+				await user.tab();
+				await waitFor(() =>
+					expect(field(W.compare)).toHaveAttribute("aria-invalid", "true"),
+				);
+				expect(field(W.compare)).toHaveValue(formatRinggit(-5_000_000));
+				expect(page()).toContain(norm(W.compareError));
+				expect(kept()).toBeNull();
+			},
+		);
 
 		it("an amount already reached now, and staying there: said so, not 'reached at 30' (CR318-1)", async () => {
 			saveSalary();
@@ -1198,7 +1216,7 @@ export function pageCases(W: PageWords) {
 		});
 	});
 
-	describe(`${W.path}: EPF's i-Simpan and its yearly limit (#445)`, () => {
+	behaviours(`${W.path}: EPF's i-Simpan and its yearly limit (#445)`, () => {
 		const row = (key: string) =>
 			screen
 				.getByRole("region", { name: W.parts.heading })
@@ -1312,7 +1330,7 @@ export function pageCases(W: PageWords) {
 		});
 	});
 
-	describe(`${W.path}: while a prefilled link's list shows (#320)`, () => {
+	behaviours(`${W.path}: while a prefilled link's list shows (#320)`, () => {
 		afterEach(() => {
 			dropUnsaved();
 			sessionStorage.clear();
