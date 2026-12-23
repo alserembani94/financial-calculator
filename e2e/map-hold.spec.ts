@@ -13,6 +13,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { CDPSession, Locator, Page } from "@playwright/test";
+import { escapeRegExp } from "../src/escape-reg-exp";
 import { expect, test } from "./fixtures";
 import { savedRecord } from "./map";
 import { SALARY_KEY, setTextSize } from "./page";
@@ -74,8 +75,6 @@ const WORDS = {
 } as const;
 
 const PHONE = { hasTouch: true, isMobile: true };
-
-const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 async function seed(page: Page, layout?: object) {
 	await page.addInitScript(
@@ -477,7 +476,7 @@ test.describe("a phone (390px), in English", () => {
 		// the layout may change first: either way it's back, and it's said why.
 		await expect(status(page)).toHaveText(
 			new RegExp(
-				`^(${literal(W.dragStopped(W.owe))}|${literal(W.cancelled(W.owe))})$`,
+				`^(${escapeRegExp(W.dragStopped(W.owe))}|${escapeRegExp(W.cancelled(W.owe))})$`,
 			),
 		);
 		await expect(spot(page)).toHaveCount(0);

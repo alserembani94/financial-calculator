@@ -3,6 +3,7 @@
 // screen's module imports the design system, which Node can't load, so the few Salary words the
 // suite uses are here; src/site/malay-wording.test.ts checks they match that module.
 
+import { escapeRegExp } from "../src/escape-reg-exp";
 import * as en from "../src/site/wording";
 import * as ms from "../src/site/wording.ms";
 
@@ -76,6 +77,4 @@ export const pageWords = (page: { url(): string }) => siteWords(pathOf(page));
 
 /** A pattern matching exactly one of `words`, each taken literally. */
 export const exactly = (...words: string[]) =>
-	new RegExp(
-		`^(?:${words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})$`,
-	);
+	new RegExp(`^(?:${words.map(escapeRegExp).join("|")})$`);

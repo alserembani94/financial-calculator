@@ -13,6 +13,7 @@ import type { Plugin } from "vite";
 import { ICON_FILES, writeIcons } from "./icons.ts";
 import { withoutEnglishOnlyRules, withoutMalayRules } from "./launch-switch.ts";
 import { cardPng, HEIGHT, WIDTH } from "./og-cards.ts";
+import { escapeRegExp } from "./src/escape-reg-exp.ts";
 import {
 	absolute,
 	canonical,
@@ -364,9 +365,7 @@ export function routePattern(route: string): RegExp {
 	const segments = route
 		.split("/")
 		.map((segment) =>
-			segment.startsWith("$")
-				? "[^/]+"
-				: segment.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+			segment.startsWith("$") ? "[^/]+" : escapeRegExp(segment),
 		);
 	return new RegExp(`^${segments.join("/")}$`);
 }

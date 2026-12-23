@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { getRouter } from "#/router";
 import { clear } from "#/salary/storage";
+import { escapeRegExp } from "../../escape-reg-exp";
 import { clearWhatYouOwn, whatYouOwnStorageKey } from "../storage";
 
 /** The words a language's run expects, typed from the copy. */
@@ -87,8 +88,7 @@ const named = (text: string) => (name: string) => norm(name) === norm(text);
  */
 const description = (text: string) =>
 	new RegExp(
-		`^${norm(text)
-			.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+		`^${escapeRegExp(norm(text))
 			.replaceAll(" ", "\\s")
 			.replaceAll(",", ",\\s?")}$`,
 	);

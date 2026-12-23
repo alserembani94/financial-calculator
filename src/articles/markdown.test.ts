@@ -104,6 +104,14 @@ describe("the article Markdown subset (#141)", () => {
 		);
 	});
 
+	it("refuses a [ followed by many ** at once: the link pattern tried every way to split them (#499)", () => {
+		const started = performance.now();
+		expect(() => parseMarkdown(`[${"**".repeat(40)}`)).toThrow(
+			"a [ that doesn't start a [text](address) link",
+		);
+		expect(performance.now() - started).toBeLessThan(1000);
+	});
+
 	it("keeps < and & that aren't markup as text", () => {
 		expect(parseMarkdown("Under < RM50 million, R&D 2 > 1")).toEqual([
 			{ type: "paragraph", children: ["Under < RM50 million, R&D 2 > 1"] },

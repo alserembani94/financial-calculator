@@ -25,7 +25,6 @@ vi.mock("#/devtools", () => ({ default: () => null }));
 
 supplyReactAriaStrings("ms", siteMs.REACT_ARIA);
 
-const nbsp = / /g;
 const norm = (value: string) => value.replace(/\s+/g, " ").trim();
 /** A node's text as it reads, each block apart from the next. */
 const text = (node: Element | null) => {
@@ -51,7 +50,7 @@ const ENGLISH = pairs.flatMap(([, en, ms]) =>
 			([path, words]) =>
 				ms.get(path) !== words && /\p{L}+\s+\p{L}+/u.test(words),
 		)
-		.map(([, words]) => norm(words.replace(nbsp, " "))),
+		.map(([, words]) => norm(words)),
 );
 
 describe("Apa itu CCRIS? (#224)", () => {

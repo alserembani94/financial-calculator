@@ -21,6 +21,7 @@ import { titleFor } from "#/seo/titles";
 import { avoidedWords, unlawfulYear } from "#/seo/wording-check";
 import { FOOTER, READING } from "#/site/wording";
 import eisData from "../../docs/research/data/eis-2025.json";
+import { escapeRegExp } from "../escape-reg-exp";
 import { employerStep, exampleBands, exampleRows } from "./examples";
 import { bandLabel, PAGE_TEXT, percent, rowLabel, WHAT_IT_IS } from "./wording";
 
@@ -86,7 +87,7 @@ describe.each(SCHEMES)("the %s page (#38)", (scheme) => {
 		const what = screen.getByRole("region", { name: PAGE_TEXT.whatItIs });
 		// Starts from the Salary screen's term hint (spec #13 §10.1), and is two or three sentences.
 		expect(text(what.querySelector("p"))).toMatch(
-			new RegExp(`^${TERMS[scheme].text.replace(/[.()?]/g, "\\$&")}`),
+			new RegExp(`^${escapeRegExp(TERMS[scheme].text)}`),
 		);
 		const sentences = text(what.querySelector("p")).split(/(?<=\.) /);
 		expect(sentences.length).toBeGreaterThanOrEqual(2);

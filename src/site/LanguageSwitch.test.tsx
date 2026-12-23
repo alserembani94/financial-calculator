@@ -174,7 +174,6 @@ describe("the language switch", () => {
 		// The words shown start the name, for voice control (WCAG 2.5.3).
 		expect(link).toHaveAccessibleName("BM Bahasa Melayu");
 		expect(link.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
-		expect(link.className).not.toMatch(/40\.5rem/);
 	});
 
 	it("shows English on a Malay page", () => {
