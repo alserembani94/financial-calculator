@@ -195,10 +195,7 @@ export function mapArrangeCases(W: ArrangeWords) {
 			expect(within(grid()).queryAllByRole("link")).toEqual([]);
 			const net = titleButton(W.titles.networth);
 			expect(net).toHaveAccessibleName(
-				W.where(W.titles.networth, 3, 3, W.sizes.small.toLowerCase()).replace(
-					/\.$/,
-					".",
-				),
+				W.where(W.titles.networth, 3, 3, W.sizes.small.toLowerCase()),
 			);
 			expect(net).toHaveAccessibleDescription(W.help);
 			expect(net).toHaveAttribute("aria-pressed", "false");

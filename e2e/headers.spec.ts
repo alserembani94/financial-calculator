@@ -16,6 +16,7 @@ import { readHeaders } from "../headers";
 import { withoutEnglishOnlyRules } from "../launch-switch";
 import { homePage, homeScript } from "../seo-shells";
 import { YEARS } from "../src/breakdown/years";
+import { escapeRegExp } from "../src/escape-reg-exp";
 import {
 	cardFor,
 	DEFAULT_CARDS,
@@ -809,7 +810,7 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		// The card's tags, its properties directly under og:image, and no second image (#33).
 		const image = meta("og:image");
 		expect(image).toMatch(
-			new RegExp(`^${ORIGIN}/og/salary\\.[0-9a-f]{8}\\.png$`),
+			new RegExp(`^${escapeRegExp(ORIGIN)}/og/salary\\.[0-9a-f]{8}\\.png$`),
 		);
 		expect(html).toContain(
 			[
@@ -853,7 +854,7 @@ test.describe("served by the Worker (wrangler dev)", () => {
 			expect(meta("og:url")).toBe(`${ORIGIN}/${id}`);
 			expect(meta("og:title")).toBe(page.og.title);
 			expect(meta("og:image")).toMatch(
-				new RegExp(`^${ORIGIN}/og/${id}\\.[0-9a-f]{8}\\.png$`),
+				new RegExp(`^${escapeRegExp(ORIGIN)}/og/${id}\\.[0-9a-f]{8}\\.png$`),
 			);
 			expect(meta("og:image:alt")).toBe(page.og.alt);
 			expect(html).not.toContain('name="robots"');
@@ -893,7 +894,7 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		expect(meta("og:url")).toBe(`${ORIGIN}/about`);
 		expect(meta("og:title")).toBe(page.og.title);
 		expect(meta("og:image")).toMatch(
-			new RegExp(`^${ORIGIN}/og/about\\.[0-9a-f]{8}\\.png$`),
+			new RegExp(`^${escapeRegExp(ORIGIN)}/og/about\\.[0-9a-f]{8}\\.png$`),
 		);
 		expect(meta("og:image:alt")).toBe(page.og.alt);
 		expect(html).not.toContain('name="robots"');
@@ -933,7 +934,7 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		expect(meta("description")).toBe(page.description);
 		expect(one(/<link rel="canonical" href="([^"]*)"/)).toBe(`${ORIGIN}/map`);
 		expect(meta("og:image")).toMatch(
-			new RegExp(`^${ORIGIN}/og/map\\.[0-9a-f]{8}\\.png$`),
+			new RegExp(`^${escapeRegExp(ORIGIN)}/og/map\\.[0-9a-f]{8}\\.png$`),
 		);
 		expect(meta("og:image:alt")).toBe(page.og.alt);
 		// Indexed (#68).

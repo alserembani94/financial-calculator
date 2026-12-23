@@ -82,7 +82,7 @@ export function parseInline(text: string, line = 1): Inline[] {
 		} else if (rest.startsWith("*")) {
 			fail(line, "only bold (**…**) is allowed, not *emphasis*");
 		} else if (rest.startsWith("[")) {
-			const link = /^\[((?:[^\]]|\*\*)+?)\]\(([^)\s]*)\)/.exec(rest);
+			const link = /^\[([^\]]+)\]\(([^)\s]*)\)/.exec(rest);
 			if (!link) fail(line, "a [ that doesn't start a [text](address) link");
 			const [whole, label, href] = link;
 			if (!HREF.test(href))

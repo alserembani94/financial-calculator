@@ -9,6 +9,7 @@ import * as aboutMs from "#/about/wording.ms";
 import { LATEST_YEAR } from "#/breakdown";
 import * as educationMs from "#/education/wording.ms";
 import { SITE_WORDS } from "#/site/words";
+import { escapeRegExp } from "../escape-reg-exp";
 import {
 	builtPages,
 	cardFor,
@@ -189,7 +190,9 @@ describe("the Malay JSON-LD (#113)", () => {
 				),
 			) as JsonLd;
 			expect(own.url).toBe(`${ORIGIN}${entry.path}`);
-			expect(own["@id"]).toMatch(new RegExp(`^${ORIGIN}${entry.path}#`));
+			expect(own["@id"]).toMatch(
+				new RegExp(`^${escapeRegExp(ORIGIN)}${entry.path}#`),
+			);
 			expect(own.description ?? entry.description).toBe(entry.description);
 			const english = PAGES.find((p) => `ms-${p.id}` === entry.id) as PageEntry;
 			expect(JSON.stringify(own)).not.toBe(

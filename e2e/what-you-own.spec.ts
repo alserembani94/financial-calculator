@@ -19,6 +19,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
+import { escapeRegExp } from "../src/escape-reg-exp";
 import { expect, test } from "./fixtures";
 import {
 	clippedIn,
@@ -173,8 +174,7 @@ const LANGS = Object.keys(WORDS) as Lang[];
  * A picker tile, by its kind's name: its name for screen readers is the kind's name, then its
  * line (QA307-4).
  */
-const tileName = (kind: string) =>
-	new RegExp(`^${kind.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} `);
+const tileName = (kind: string) => new RegExp(`^${escapeRegExp(kind)} `);
 
 /** The browser's clock, fixed: "as at" starts on this month. */
 const fixClock = (page: Page) =>
