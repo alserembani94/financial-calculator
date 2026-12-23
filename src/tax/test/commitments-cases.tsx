@@ -20,6 +20,7 @@ import {
 import { recordState, TELLS_THE_PERSON } from "#/guides/test/names";
 import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
+import { inEnglish } from "#/site/test/in-english";
 import { clearTax, taxStorageKey } from "../storage";
 
 /** The words a language's run expects, typed from the copy. */
@@ -170,6 +171,7 @@ const sen = (name: string) =>
 	document.querySelector(`[data-figure="${name}"]`)?.getAttribute("data-sen");
 
 export function commitmentsCases(W: CommitmentsWords) {
+	const behaviour = inEnglish(W.path);
 	beforeEach(() => {
 		vi.useFakeTimers({ toFake: ["Date"] });
 		vi.setSystemTime(new Date("2026-12-10T09:00:00"));
@@ -394,37 +396,40 @@ export function commitmentsCases(W: CommitmentsWords) {
 			).toBe(W.today(2025));
 		});
 
-		it("drops an answer whose line was removed, or whose id came back as another kind, and asks again", async () => {
-			savedSalary();
-			// Line 3 was life insurance; it's been removed and a family payment added, which took id 3.
-			saveCommitments([
-				line({
-					id: 3,
-					kind: "otherPayment",
-					purpose: "family",
-					name: "Mak",
-					amount: 50_000,
-				}),
-			]);
-			savedTax({
-				lines: [
-					{ line: 3, kind: "insurance", countsAs: "lifeInsurance" },
-					{ line: 9, kind: "insurance", countsAs: "none" },
-				],
-				years: {
-					2026: {
-						entries: [],
-						overrides: [{ line: 3, kind: "insurance", amount: 280_000 }],
+		behaviour(
+			"drops an answer whose line was removed, or whose id came back as another kind, and asks again",
+			async () => {
+				savedSalary();
+				// Line 3 was life insurance; it's been removed and a family payment added, which took id 3.
+				saveCommitments([
+					line({
+						id: 3,
+						kind: "otherPayment",
+						purpose: "family",
+						name: "Mak",
+						amount: 50_000,
+					}),
+				]);
+				savedTax({
+					lines: [
+						{ line: 3, kind: "insurance", countsAs: "lifeInsurance" },
+						{ line: 9, kind: "insurance", countsAs: "none" },
+					],
+					years: {
+						2026: {
+							entries: [],
+							overrides: [{ line: 3, kind: "insurance", amount: 280_000 }],
+						},
 					},
-				},
-			});
-			await visit();
-			expect(rowsIn("to-check")).toEqual([3]);
-			expect(nbsp(read(row(3)))).toContain(W.yearFigure("RM 6,000.00", 2026));
-			// Dropped from what's kept as the page opens.
-			expect(kept().lines).toEqual([]);
-			expect(kept().years["2026"].overrides).toEqual([]);
-		});
+				});
+				await visit();
+				expect(rowsIn("to-check")).toEqual([3]);
+				expect(nbsp(read(row(3)))).toContain(W.yearFigure("RM 6,000.00", 2026));
+				// Dropped from what's kept as the page opens.
+				expect(kept().lines).toEqual([]);
+				expect(kept().years["2026"].overrides).toEqual([]);
+			},
+		);
 
 		it("the add sheet says a Commitments line already counts under the relief picked", async () => {
 			savedSalary();
@@ -443,120 +448,129 @@ export function commitmentsCases(W: CommitmentsWords) {
 			).toBe(W.sheetNote("Life policy"));
 		});
 
-		it("keeps every answer when Commitments couldn't be read whole: nothing is dropped (CR330-2)", async () => {
-			savedSalary();
-			const stored = {
-				lines: ANSWERS,
-				years: {
-					2026: {
-						entries: [],
-						overrides: [{ line: 3, kind: "insurance", amount: 280_000 }],
+		behaviour(
+			"keeps every answer when Commitments couldn't be read whole: nothing is dropped (CR330-2)",
+			async () => {
+				savedSalary();
+				const stored = {
+					lines: ANSWERS,
+					years: {
+						2026: {
+							entries: [],
+							overrides: [{ line: 3, kind: "insurance", amount: 280_000 }],
+						},
 					},
-				},
-			};
-			// Lines 3 and 4 kept, plus one of a kind this build doesn't know.
-			localStorage.setItem(
-				commitmentsStorageKey,
-				JSON.stringify({
-					lines: [
-						LINES[2],
-						LINES[3],
-						{ id: 5, kind: "goldScheme", amount: 10_000 },
-					],
-				}),
-			);
-			savedTax(stored);
-			const first = await visit();
-			// The lines read still show their answers.
-			expect(rowsIn("checked")).toEqual([3, 4]);
-			expect(kept().lines).toEqual(ANSWERS);
-			expect(kept().years["2026"].overrides).toEqual(
-				stored.years[2026].overrides,
-			);
-			// Not JSON at all: the empty state, and still nothing dropped.
-			first.unmount();
-			clearTax();
-			localStorage.setItem(commitmentsStorageKey, "{lines");
-			savedTax(stored);
-			await visit();
-			expect(kept().lines).toEqual(ANSWERS);
-		});
-
-		it("focus comes back to Change the figure after Save, Cancel, Escape and Use the Commitments figure; the figure is selected (CR330-3, QA330-3)", async () => {
-			savedSalary();
-			saveCommitments(LINES);
-			savedTax({ lines: ANSWERS });
-			await visit();
-			const user = userEvent.setup();
-			const change = () =>
-				within(row(5) as HTMLElement).getByRole("button", {
-					name: W.change(2026),
-				});
-			const field = () =>
-				within(row(5) as HTMLElement).getByRole("textbox", {
-					name: W.changeField(2026),
-				});
-			await user.click(change());
-			await waitFor(() => expect(document.activeElement).toBe(field()));
-			// Typing replaces the figure: it opens selected.
-			await waitFor(() => {
-				const input = field() as HTMLInputElement;
-				expect(input.selectionStart).toBe(0);
-				expect(input.selectionEnd).toBe(input.value.length);
-			});
-			await user.keyboard("2100");
-			await user.click(
-				within(row(5) as HTMLElement).getByRole("button", { name: W.save }),
-			);
-			expect(kept().years["2026"].overrides[0].amount).toBe(210_000);
-			await waitFor(() => expect(document.activeElement).toBe(change()));
-			// Cancel.
-			await user.click(change());
-			await waitFor(() => expect(document.activeElement).toBe(field()));
-			await user.click(
-				within(row(5) as HTMLElement).getByRole("button", {
-					name: W.cancel,
-				}),
-			);
-			await waitFor(() => expect(document.activeElement).toBe(change()));
-			// Escape.
-			await user.click(change());
-			await waitFor(() => expect(document.activeElement).toBe(field()));
-			await user.keyboard("{Escape}");
-			await waitFor(() => expect(document.activeElement).toBe(change()));
-			// Use the Commitments figure, which goes once used.
-			await user.click(
-				within(row(5) as HTMLElement).getByRole("button", { name: W.reset }),
-			);
-			await waitFor(() => expect(document.activeElement).toBe(change()));
-			expect(kept().years["2026"].overrides).toEqual([]);
-		});
-
-		it("a line that doesn't count shows Commitments' figure, not a change kept for when it counts (PM330-1)", async () => {
-			savedSalary();
-			saveCommitments(LINES);
-			savedTax({
-				lines: ANSWERS,
-				years: {
-					2026: {
-						entries: [],
-						overrides: [
-							{ line: 4, kind: "insurance", amount: 50_000 },
-							{ line: 3, kind: "insurance", amount: 280_000 },
+				};
+				// Lines 3 and 4 kept, plus one of a kind this build doesn't know.
+				localStorage.setItem(
+					commitmentsStorageKey,
+					JSON.stringify({
+						lines: [
+							LINES[2],
+							LINES[3],
+							{ id: 5, kind: "goldScheme", amount: 10_000 },
 						],
+					}),
+				);
+				savedTax(stored);
+				const first = await visit();
+				// The lines read still show their answers.
+				expect(rowsIn("checked")).toEqual([3, 4]);
+				expect(kept().lines).toEqual(ANSWERS);
+				expect(kept().years["2026"].overrides).toEqual(
+					stored.years[2026].overrides,
+				);
+				// Not JSON at all: the empty state, and still nothing dropped.
+				first.unmount();
+				clearTax();
+				localStorage.setItem(commitmentsStorageKey, "{lines");
+				savedTax(stored);
+				await visit();
+				expect(kept().lines).toEqual(ANSWERS);
+			},
+		);
+
+		behaviour(
+			"focus comes back to Change the figure after Save, Cancel, Escape and Use the Commitments figure; the figure is selected (CR330-3, QA330-3)",
+			async () => {
+				savedSalary();
+				saveCommitments(LINES);
+				savedTax({ lines: ANSWERS });
+				await visit();
+				const user = userEvent.setup();
+				const change = () =>
+					within(row(5) as HTMLElement).getByRole("button", {
+						name: W.change(2026),
+					});
+				const field = () =>
+					within(row(5) as HTMLElement).getByRole("textbox", {
+						name: W.changeField(2026),
+					});
+				await user.click(change());
+				await waitFor(() => expect(document.activeElement).toBe(field()));
+				// Typing replaces the figure: it opens selected.
+				await waitFor(() => {
+					const input = field() as HTMLInputElement;
+					expect(input.selectionStart).toBe(0);
+					expect(input.selectionEnd).toBe(input.value.length);
+				});
+				await user.keyboard("2100");
+				await user.click(
+					within(row(5) as HTMLElement).getByRole("button", { name: W.save }),
+				);
+				expect(kept().years["2026"].overrides[0].amount).toBe(210_000);
+				await waitFor(() => expect(document.activeElement).toBe(change()));
+				// Cancel.
+				await user.click(change());
+				await waitFor(() => expect(document.activeElement).toBe(field()));
+				await user.click(
+					within(row(5) as HTMLElement).getByRole("button", {
+						name: W.cancel,
+					}),
+				);
+				await waitFor(() => expect(document.activeElement).toBe(change()));
+				// Escape.
+				await user.click(change());
+				await waitFor(() => expect(document.activeElement).toBe(field()));
+				await user.keyboard("{Escape}");
+				await waitFor(() => expect(document.activeElement).toBe(change()));
+				// Use the Commitments figure, which goes once used.
+				await user.click(
+					within(row(5) as HTMLElement).getByRole("button", { name: W.reset }),
+				);
+				await waitFor(() => expect(document.activeElement).toBe(change()));
+				expect(kept().years["2026"].overrides).toEqual([]);
+			},
+		);
+
+		behaviour(
+			"a line that doesn't count shows Commitments' figure, not a change kept for when it counts (PM330-1)",
+			async () => {
+				savedSalary();
+				saveCommitments(LINES);
+				savedTax({
+					lines: ANSWERS,
+					years: {
+						2026: {
+							entries: [],
+							overrides: [
+								{ line: 4, kind: "insurance", amount: 50_000 },
+								{ line: 3, kind: "insurance", amount: 280_000 },
+							],
+						},
 					},
-				},
-			});
-			await visit();
-			// Line 4 doesn't count: its yearly figure from Commitments, and no "Changed here".
-			expect(nbsp(read(row(4)))).toContain(W.yearFigure("RM 1,200.00", 2026));
-			expect(nbsp(read(row(4)))).not.toContain(
-				W.changeDone("RM 1,200.00").split(".")[0],
-			);
-			// Line 3 counts: its change shows.
-			expect(nbsp(read(row(3)))).toContain(W.yearFigure("RM 2,800.00", 2026));
-			expect(nbsp(read(row(3)))).toContain(W.changeDone("RM 250.00"));
-		});
+				});
+				await visit();
+				// Line 4 doesn't count: its yearly figure from Commitments, and no "Changed here".
+				expect(nbsp(read(row(4)))).toContain(W.yearFigure("RM 1,200.00", 2026));
+				expect(nbsp(read(row(4)))).not.toContain(
+					W.changeDone("RM 1,200.00").split(".")[0],
+				);
+				// Line 3 counts: its change shows.
+				expect(nbsp(read(row(3)))).toContain(W.yearFigure("RM 2,800.00", 2026));
+				expect(nbsp(read(row(3)))).toContain(W.changeDone("RM 250.00"));
+			},
+		);
 
 		it("the medical rider's note shows once, with the insurance lines (owner Q3)", async () => {
 			savedSalary();
@@ -609,17 +623,25 @@ export function commitmentsCases(W: CommitmentsWords) {
 			expect(read(note())).toBe(W.sheetNote("Masjid"));
 		});
 
-		it("with no salary saved, zakat lines don't point to the zakat card, which isn't shown (PM330-2)", async () => {
-			saveCommitments([
-				line({ id: 1, kind: "otherPayment", purpose: "zakat", amount: 10_000 }),
-				line({ id: 2, kind: "car", amount: 10_000 }),
-			]);
-			await visit();
-			expect(
-				document.querySelector('[data-note="commitments-zakat"]'),
-			).toBeNull();
-			expect(read(group())).toContain(W.noRelief);
-		});
+		behaviour(
+			"with no salary saved, zakat lines don't point to the zakat card, which isn't shown (PM330-2)",
+			async () => {
+				saveCommitments([
+					line({
+						id: 1,
+						kind: "otherPayment",
+						purpose: "zakat",
+						amount: 10_000,
+					}),
+					line({ id: 2, kind: "car", amount: 10_000 }),
+				]);
+				await visit();
+				expect(
+					document.querySelector('[data-note="commitments-zakat"]'),
+				).toBeNull();
+				expect(read(group())).toContain(W.noRelief);
+			},
+		);
 
 		it("zakat lines aren't asked: they point to the zakat card", async () => {
 			savedSalary();

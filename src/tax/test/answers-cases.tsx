@@ -15,6 +15,7 @@ import { saveCommitments } from "#/commitments/storage";
 import { recordState, TELLS_THE_PERSON } from "#/guides/test/names";
 import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
+import { inEnglish } from "#/site/test/in-english";
 import { clearTax, taxStorageKey } from "../storage";
 
 /** The words a language's run expects, typed from the copy. */
@@ -146,6 +147,7 @@ const description = (field: HTMLElement) =>
 	).replaceAll("⁠", "");
 
 export function answersCases(W: AnswersWords) {
+	const behaviour = inEnglish(W.path);
 	beforeEach(() => {
 		vi.useFakeTimers({ toFake: ["Date"] });
 		vi.setSystemTime(new Date("2026-12-10T09:00:00"));
@@ -451,22 +453,25 @@ export function answersCases(W: AnswersWords) {
 			if (W.englishIn) expect(W.englishIn(read(container))).toEqual([]);
 		});
 
-		it("TP1 Yes with nothing to file for: the TP1 line, not 'No refund'", async () => {
-			savedSalary();
-			savedTax({
-				2026: {
-					tp1: "yes",
-					entries: [
-						{ id: 1, relief: "lifeInsurance", amount: 300_000, name: "" },
-					],
-				},
-			});
-			await visit();
-			// PCB's round-up to 5 sen evens out over the year (CR443-2): nothing back.
-			expect(sen("refund")).toBe("0");
-			expect(pageText()).toContain(W.resultTp1Yes);
-			expect(pageText()).not.toContain(W.resultNone);
-		});
+		behaviour(
+			"TP1 Yes with nothing to file for: the TP1 line, not 'No refund'",
+			async () => {
+				savedSalary();
+				savedTax({
+					2026: {
+						tp1: "yes",
+						entries: [
+							{ id: 1, relief: "lifeInsurance", amount: 300_000, name: "" },
+						],
+					},
+				});
+				await visit();
+				// PCB's round-up to 5 sen evens out over the year (CR443-2): nothing back.
+				expect(sen("refund")).toBe("0");
+				expect(pageText()).toContain(W.resultTp1Yes);
+				expect(pageText()).not.toContain(W.resultNone);
+			},
+		);
 
 		it("zakat from Salary: shown once, asked how it's paid; unanswered counts nothing, payroll adds nothing, paid myself comes back", async () => {
 			savedSalary({ zakat: true });
@@ -520,62 +525,68 @@ export function answersCases(W: AnswersWords) {
 			if (W.englishIn) expect(W.englishIn(page)).toEqual([]);
 		});
 
-		it("zakat counted once: a Commitments zakat line is counted, not Salary's as well", async () => {
-			savedSalary({ zakat: true });
-			saveCommitments([
-				{
-					id: 1,
-					kind: "otherPayment",
-					amount: 12_000,
-					name: "",
-					enteredIn: "2026-01",
-					purpose: "zakat",
-				},
-			]);
-			savedTax({ 2026: { entries: [], zakat: "self" } });
-			await visit();
-			expect(
-				screen.getAllByRole("radiogroup", { name: W.zakatQuestion }),
-			).toHaveLength(1);
-			expect(sen("zakat")).toBe("144000");
-			// The line's month × 12, not Salary's (#452).
-			expect(read(cardOf(zakatGroup() as HTMLElement))).toContain(
-				W.zakatWorking("RM 120.00", 12),
-			);
-			expect(sen("tax-after")).toBe(String(245_150 - 144_000));
-		});
+		behaviour(
+			"zakat counted once: a Commitments zakat line is counted, not Salary's as well",
+			async () => {
+				savedSalary({ zakat: true });
+				saveCommitments([
+					{
+						id: 1,
+						kind: "otherPayment",
+						amount: 12_000,
+						name: "",
+						enteredIn: "2026-01",
+						purpose: "zakat",
+					},
+				]);
+				savedTax({ 2026: { entries: [], zakat: "self" } });
+				await visit();
+				expect(
+					screen.getAllByRole("radiogroup", { name: W.zakatQuestion }),
+				).toHaveLength(1);
+				expect(sen("zakat")).toBe("144000");
+				// The line's month × 12, not Salary's (#452).
+				expect(read(cardOf(zakatGroup() as HTMLElement))).toContain(
+					W.zakatWorking("RM 120.00", 12),
+				);
+				expect(sen("tax-after")).toBe(String(245_150 - 144_000));
+			},
+		);
 
-		it("zakat put on Form TP1: the employer's answer, so with TP1 Yes it adds nothing to the refund (CR329-1)", async () => {
-			savedSalary();
-			// Paid straight to the zakat body, RM108.50 a month, and declared on Form TP1.
-			saveCommitments([
-				{
-					id: 1,
-					kind: "otherPayment",
-					amount: 10_850,
-					name: "",
-					enteredIn: "2026-01",
-					purpose: "zakat",
-				},
-			]);
-			savedTax({ 2026: { entries: [], tp1: "yes" } });
-			await visit();
-			const before = sen("refund");
-			const group = zakatGroup();
-			if (!group) throw new Error("no zakat question");
-			const user = userEvent.setup();
-			await user.click(
-				within(group).getByRole("radio", { name: W.zakatPayroll }),
-			);
-			expect(sen("refund")).toBe(before);
-			expect(kept().years[2026]).toEqual({
-				entries: [],
-				tp1: "yes",
-				zakat: "payroll",
-			});
-		});
+		behaviour(
+			"zakat put on Form TP1: the employer's answer, so with TP1 Yes it adds nothing to the refund (CR329-1)",
+			async () => {
+				savedSalary();
+				// Paid straight to the zakat body, RM108.50 a month, and declared on Form TP1.
+				saveCommitments([
+					{
+						id: 1,
+						kind: "otherPayment",
+						amount: 10_850,
+						name: "",
+						enteredIn: "2026-01",
+						purpose: "zakat",
+					},
+				]);
+				savedTax({ 2026: { entries: [], tp1: "yes" } });
+				await visit();
+				const before = sen("refund");
+				const group = zakatGroup();
+				if (!group) throw new Error("no zakat question");
+				const user = userEvent.setup();
+				await user.click(
+					within(group).getByRole("radio", { name: W.zakatPayroll }),
+				);
+				expect(sen("refund")).toBe(before);
+				expect(kept().years[2026]).toEqual({
+					entries: [],
+					tp1: "yes",
+					zakat: "payroll",
+				});
+			},
+		);
 
-		it("no zakat, no question, and no PPZ source", async () => {
+		behaviour("no zakat, no question, and no PPZ source", async () => {
 			savedSalary();
 			await visit();
 			expect(zakatGroup()).toBeNull();

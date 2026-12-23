@@ -13,6 +13,7 @@ import { axe } from "vitest-axe";
 import { TELLS_THE_PERSON } from "#/guides/test/names";
 import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
+import { inEnglish } from "#/site/test/in-english";
 import { clearTax, taxStorageKey } from "../storage";
 
 /** The words a language's run expects, typed from the copy. */
@@ -107,6 +108,7 @@ const figure = (name: string) =>
 	document.querySelector(`[data-figure="${name}"]`);
 
 export function otherCases(W: OtherWords) {
+	const behaviour = inEnglish(W.path);
 	beforeEach(() => {
 		vi.useFakeTimers({ toFake: ["Date"] });
 		vi.setSystemTime(new Date("2026-12-10T09:00:00"));
@@ -258,27 +260,30 @@ export function otherCases(W: OtherWords) {
 			expect(page).not.toMatch(W.advice);
 		});
 
-		it("medical relief of -100: the minus stays, the error shows and nothing is saved (#436)", async () => {
-			savedSalary();
-			await visit();
-			const user = userEvent.setup();
-			await user.click(addButton());
-			await user.click(
-				within(sheet()).getByRole("button", { name: W.medical }),
-			);
-			const form = sheet();
-			await user.click(within(form).getByRole("radio", { name: W.dental }));
-			const amount = within(form).getByRole("textbox", {
-				name: W.amount(2026),
-			});
-			await user.type(amount, "-100");
-			await user.click(within(form).getByRole("button", { name: W.save }));
-			expect(amount).toHaveValue("-RM\u00a0100.00");
-			expect(amount).toHaveAttribute("aria-invalid", "true");
-			expect(read(form)).toContain(norm(W.errorZero));
-			expect(screen.getByRole("dialog")).toBeTruthy();
-			expect(kept()?.years?.[2026]?.entries ?? []).toEqual([]);
-		});
+		behaviour(
+			"medical relief of -100: the minus stays, the error shows and nothing is saved (#436)",
+			async () => {
+				savedSalary();
+				await visit();
+				const user = userEvent.setup();
+				await user.click(addButton());
+				await user.click(
+					within(sheet()).getByRole("button", { name: W.medical }),
+				);
+				const form = sheet();
+				await user.click(within(form).getByRole("radio", { name: W.dental }));
+				const amount = within(form).getByRole("textbox", {
+					name: W.amount(2026),
+				});
+				await user.type(amount, "-100");
+				await user.click(within(form).getByRole("button", { name: W.save }));
+				expect(amount).toHaveValue("-RM\u00a0100.00");
+				expect(amount).toHaveAttribute("aria-invalid", "true");
+				expect(read(form)).toContain(norm(W.errorZero));
+				expect(screen.getByRole("dialog")).toBeTruthy();
+				expect(kept()?.years?.[2026]?.entries ?? []).toEqual([]);
+			},
+		);
 
 		it("registered disabled (OKU): a yes, RM 7,000.00, in PCB as payroll counts it; picking it again opens it", async () => {
 			savedSalary();
@@ -317,25 +322,28 @@ export function otherCases(W: OtherWords) {
 			expect(await axe(container)).toHaveNoViolations();
 		});
 
-		it("OKU with TP1 Yes: still in PCB only as payroll counts it, so the note shows (CR328-2)", async () => {
-			savedSalary();
-			localStorage.setItem(
-				taxStorageKey,
-				JSON.stringify({
-					version: 1,
-					years: {
-						2026: {
-							entries: [
-								{ id: 1, relief: "disabledSelf", amount: 700_000, name: "" },
-							],
-							tp1: "yes",
+		behaviour(
+			"OKU with TP1 Yes: still in PCB only as payroll counts it, so the note shows (CR328-2)",
+			async () => {
+				savedSalary();
+				localStorage.setItem(
+					taxStorageKey,
+					JSON.stringify({
+						version: 1,
+						years: {
+							2026: {
+								entries: [
+									{ id: 1, relief: "disabledSelf", amount: 700_000, name: "" },
+								],
+								tp1: "yes",
+							},
 						},
-					},
-				}),
-			);
-			const { container } = await visit();
-			expect(read(container)).toContain(W.disabledInPcb);
-		});
+					}),
+				);
+				const { container } = await visit();
+				expect(read(container)).toContain(W.disabledInPcb);
+			},
+		);
 
 		it("a disabled spouse answered yes where Salary's status has no spouse relief: the form says so, and the list and Limits used both count RM 0.00 (CR328-1)", async () => {
 			savedSalary();
