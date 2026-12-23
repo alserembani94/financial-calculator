@@ -250,6 +250,10 @@ export function projectionCases(W: ProjectionWords) {
 				expect(row(kind), kind).not.toContain(f.lowYear);
 				expect(row(kind), kind).not.toContain("2056");
 			}
+			// One figure typed by hand, not worked out with the page's own code.
+			expect(row("bank")).toContain(
+				norm(W.atOne(60, "RM 6,000", W.basis.bank)),
+			);
 			expect(list().querySelector('[data-line="nominal"]')).toBeNull();
 			// EPF on its dividend record, with the salary's contributions.
 			const epf = figures({ ...ITEMS[7] });
