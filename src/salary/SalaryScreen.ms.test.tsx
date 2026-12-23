@@ -317,11 +317,11 @@ describe("Salary screen in Malay: the commitments card (#228, copy §12)", () =>
 			}),
 		);
 	const card = () =>
-		screen.getByRole("heading", { name: "Komitmen anda", level: 2 })
+		screen.getByRole("heading", { name: "Komitmen anda", level: 3 })
 			.parentElement as HTMLElement;
 	const read = (node: Element) => {
 		const copy = node.cloneNode(true) as Element;
-		for (const block of copy.querySelectorAll("p, h2, div, a"))
+		for (const block of copy.querySelectorAll("p, h3, div, a"))
 			block.append(" ");
 		return text(copy).replace(/\s+/g, " ").trim();
 	};

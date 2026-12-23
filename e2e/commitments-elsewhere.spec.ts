@@ -108,7 +108,7 @@ const norm = (text: string) => text.replace(/\s+/g, " ").trim();
 const salaryCard = (page: Page, title: string) =>
 	page
 		.locator("div", {
-			has: page.getByRole("heading", { name: title, level: 2, exact: true }),
+			has: page.getByRole("heading", { name: title, level: 3, exact: true }),
 		})
 		.last();
 /** Every amount and share on the page, by its key. */
@@ -151,9 +151,10 @@ for (const lang of ["en", "ms"] as const)
 					card.locator(`[data-figure="${key}"]`),
 					key,
 				).toHaveAttribute("data-sen", shown[key] as string);
-			// Just before "What this adds up to by 60", and nothing else on Salary moves.
-			const next = card.locator("xpath=following-sibling::*[1]");
-			await expect(next.getByRole("heading", { level: 2 })).toHaveText(
+			// Just before "What this adds up to by 60", in the row of links to other pages (#522).
+			await expect(
+				card.locator("xpath=following::*[self::h2 or self::h3][1]"),
+			).toHaveText(
 				lang === "en"
 					? "What this adds up to by 60"
 					: "Simpanan anda pada umur 60",

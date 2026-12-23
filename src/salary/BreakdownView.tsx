@@ -17,13 +17,13 @@ import {
 	ContourLines,
 	InlineAlert,
 	Link,
+	PageRow,
+	PageSide,
 	Radio,
 	RadioGroup,
 	ResultFigure,
 	Switch,
 	TermHint,
-	TwoColumnResult,
-	twoColumnPage,
 } from "#/design-system";
 import { usePageHref, useWords } from "#/site/page-language";
 import { ToolLinkLine } from "#/site/ToolLinkLine";
@@ -52,8 +52,8 @@ export interface BreakdownViewProps {
 	/** The age the breakdown is for. Your map projects only before 60, so its card shows only then. */
 	age: number;
 	/**
-	 * Commitments' card (#228), near "What this adds up to by 60", just before it, as the header puts
-	 * Commitments before Your map; null for none.
+	 * Commitments' card (#228), beside "What this adds up to by 60" and before it in reading order, as
+	 * the header puts Commitments before Your map; null for none.
 	 */
 	commitments?: ReactNode;
 }
@@ -109,7 +109,9 @@ export function BreakdownView({
 	const button = yearButton(year);
 	const list = notes(b, options, calendarYear);
 	const z = b.zakat;
-	// Dimmed under the out-of-date line (§4.1): the take-home and what follows it, in both columns.
+	// Dimmed under the out-of-date line (§4.1): the take-home and what follows it, in every row.
+	// The sources and the line itself aren't, so the row that holds one dims its other side alone.
+	const dimmed = outOfDate ? "opacity-60" : undefined;
 	const figures = outOfDate
 		? "flex flex-col gap-6 opacity-60"
 		: "flex flex-col gap-6";
@@ -118,11 +120,11 @@ export function BreakdownView({
 			id={BREAKDOWN_ID}
 			aria-label={BREAKDOWN.name}
 			tabIndex={-1}
-			// From lg it's no box of its own: the take-home with its notes is the page's result column
-			// and everything after it is `more` (#417). It stays one region at every width.
+			// From lg it's no box of its own: it starts on the right of the page's first row, beside
+			// the Details, and its other rows follow (#522). It stays one region at every width.
 			className="flex scroll-mt-4 flex-col gap-6 outline-none lg:contents"
 		>
-			<TwoColumnResult>
+			<PageSide span={7}>
 				{outOfDate ? <InlineAlert tone="warning" title={outOfDate} /> : null}
 				<div data-slot="breakdown-figures" className={figures}>
 					<div className="relative isolate flex flex-col overflow-hidden rounded-card bg-surface-accent">
@@ -180,11 +182,7 @@ export function BreakdownView({
 							{note.sentence}
 						</InlineAlert>
 					))}
-				</div>
-			</TwoColumnResult>
 
-			<div data-column="more" className={twoColumnPage().more()}>
-				<div data-slot="breakdown-figures" className={figures}>
 					<Card>
 						<h2 className="text-title-sm">{BREAKDOWN.where}</h2>
 						<BreakdownBar
@@ -286,7 +284,13 @@ export function BreakdownView({
 						{/* Under the tax result (#333): the way to Tax relief, for the year shown. */}
 						<ToolLinkLine page="tax-relief" sentence={TO_TAX_RELIEF(year)} />
 					</Card>
+				</div>
+			</PageSide>
 
+			<PageRow
+				split="6/6"
+				className={dimmed}
+				start={
 					<Card>
 						<h2 className="text-title-sm">{BREAKDOWN.zakat.heading}</h2>
 						<div className="flex flex-col items-start gap-1">
@@ -374,7 +378,8 @@ export function BreakdownView({
 							</>
 						) : null}
 					</Card>
-
+				}
+				end={
 					<Card>
 						<h2 className="text-title-sm">{BREAKDOWN.employer.heading}</h2>
 						<p className="text-body">
@@ -417,26 +422,19 @@ export function BreakdownView({
 							{BREAKDOWN.employer.totalCost(b.employerCost)}
 						</p>
 					</Card>
+				}
+			/>
 
-					<Card>
-						<h2 className="text-title-sm">{BREAKDOWN.working.heading}</h2>
-						<ul className="flex max-w-reading list-disc flex-col gap-1 ps-5 text-body">
-							<li>{ASSUMPTIONS.sameSalary}</li>
-							<li>{ASSUMPTIONS.noExtras}</li>
-							<li>{BREAKDOWN.working.rules(year)}</li>
-							<li>{ASSUMPTIONS.oneEmployer}</li>
-							<li>{BREAKDOWN.working.reliefs}</li>
-							{b.grossSalary > facts.epfRoundsUpAbove ? (
-								<li>{BREAKDOWN.working.epfRounding(EPF_ROUNDING_GAP)}</li>
-							) : null}
-						</ul>
-					</Card>
-
-					{commitments}
-					{/* The way to Your map (#88, W8 on #64): the last card before the sources. */}
-					{age < AGE_60 ? (
+			<PageRow
+				split="6/6"
+				heading={BREAKDOWN.elsewhere}
+				className={dimmed}
+				start={commitments}
+				end={
+					// The way to Your map (#88, W8 on #64).
+					age < AGE_60 ? (
 						<Card>
-							<h2 className="text-title-sm">{SALARY_CARD.title}</h2>
+							<h3 className="text-title-sm">{SALARY_CARD.title}</h3>
 							<p className="text-body">{SALARY_CARD.body(b.intoEpf)}</p>
 							<div>
 								<Link href={href("/map")} className="min-h-11 items-center">
@@ -444,11 +442,31 @@ export function BreakdownView({
 								</Link>
 							</div>
 						</Card>
-					) : null}
-				</div>
+					) : null
+				}
+			/>
 
-				<SourcesSection year={year} zakat={z !== undefined} />
-			</div>
+			<PageRow
+				split="5/7"
+				start={
+					<div data-slot="breakdown-figures" className={figures}>
+						<Card>
+							<h2 className="text-title-sm">{BREAKDOWN.working.heading}</h2>
+							<ul className="flex max-w-reading list-disc flex-col gap-1 ps-5 text-body">
+								<li>{ASSUMPTIONS.sameSalary}</li>
+								<li>{ASSUMPTIONS.noExtras}</li>
+								<li>{BREAKDOWN.working.rules(year)}</li>
+								<li>{ASSUMPTIONS.oneEmployer}</li>
+								<li>{BREAKDOWN.working.reliefs}</li>
+								{b.grossSalary > facts.epfRoundsUpAbove ? (
+									<li>{BREAKDOWN.working.epfRounding(EPF_ROUNDING_GAP)}</li>
+								) : null}
+							</ul>
+						</Card>
+					</div>
+				}
+				end={<SourcesSection year={year} zakat={z !== undefined} />}
+			/>
 		</section>
 	);
 }

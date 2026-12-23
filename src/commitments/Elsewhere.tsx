@@ -67,7 +67,8 @@ export function CommitmentsOnSalary({
 		// A figure wider than the card (millions, at 200% text on a phone) breaks inside itself, as on
 		// Commitments, rather than run past the card (QA228-1).
 		<Card className="wrap-anywhere">
-			<h2 className="text-title-sm">{ON_SALARY.title}</h2>
+			{/* Under Salary's "On your other pages" (#522). */}
+			<h3 className="text-title-sm">{ON_SALARY.title}</h3>
 			{!any ? (
 				<p className="text-body">{ON_SALARY.none}</p>
 			) : (
