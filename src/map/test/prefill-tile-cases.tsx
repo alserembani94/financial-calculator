@@ -15,6 +15,7 @@ import { mapLayoutStorageKey } from "#/map/overview/saved-layout";
 import { dropUnsaved } from "#/prefill/unsaved";
 import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
+import { describeInEnglish, inEnglish } from "#/site/test/in-english";
 import { taxStorageKey } from "#/tax/storage";
 import { whatYouOwnStorageKey } from "#/what-you-own/storage";
 
@@ -167,6 +168,8 @@ const LAYOUT = JSON.stringify({
 });
 
 export function mapPrefillTileCases(W: PrefillTileWords) {
+	const behaviour = inEnglish(`${W.prefix}/map`);
+	const behaviours = describeInEnglish(`${W.prefix}/map`);
 	const path = `${W.prefix}/map`;
 	const band = () => screen.queryByRole("region", { name: W.band });
 	const button = (name: string) => screen.getByRole("button", { name });
@@ -232,36 +235,42 @@ export function mapPrefillTileCases(W: PrefillTileWords) {
 			expect(await axe(container)).toHaveNoViolations();
 		});
 
-		it("Save: every tile shows the same figures from what's saved now, with no band, on this visit and the next", async () => {
-			await visit(`${path}#${EVERY}`);
-			const fromLink = figures();
-			await userEvent.setup().click(button(W.save));
-			expect(band()).toBeNull();
-			expect(figures()).toEqual(fromLink);
-			cleanup();
-			await visit(path);
-			expect(band()).toBeNull();
-			expect(figures()).toEqual(fromLink);
-		});
+		behaviour(
+			"Save: every tile shows the same figures from what's saved now, with no band, on this visit and the next",
+			async () => {
+				await visit(`${path}#${EVERY}`);
+				const fromLink = figures();
+				await userEvent.setup().click(button(W.save));
+				expect(band()).toBeNull();
+				expect(figures()).toEqual(fromLink);
+				cleanup();
+				await visit(path);
+				expect(band()).toBeNull();
+				expect(figures()).toEqual(fromLink);
+			},
+		);
 
-		it("over saved figures: the link's on every tile, then Discard shows what's saved again, as a visit without the link does", async () => {
-			saveOther();
-			await visit(path);
-			const fromSaved = figures();
-			cleanup();
-			await visit(`${path}#${EVERY}`);
-			const fromLink = figures();
-			for (const [key, value] of Object.entries(fromLink))
-				if (value !== null && !key.endsWith("data-rules-year"))
-					expect([key, value]).not.toEqual([key, fromSaved[key]]);
-			expect(screen.getByRole("button", { name: W.replace })).not.toBeNull();
-			await userEvent.setup().click(button(W.discard));
-			for (const sentence of W.discarded)
-				expect(document.activeElement?.textContent).toContain(sentence);
-			expect(figures()).toEqual(fromSaved);
-		});
+		behaviour(
+			"over saved figures: the link's on every tile, then Discard shows what's saved again, as a visit without the link does",
+			async () => {
+				saveOther();
+				await visit(path);
+				const fromSaved = figures();
+				cleanup();
+				await visit(`${path}#${EVERY}`);
+				const fromLink = figures();
+				for (const [key, value] of Object.entries(fromLink))
+					if (value !== null && !key.endsWith("data-rules-year"))
+						expect([key, value]).not.toEqual([key, fromSaved[key]]);
+				expect(screen.getByRole("button", { name: W.replace })).not.toBeNull();
+				await userEvent.setup().click(button(W.discard));
+				for (const sentence of W.discarded)
+					expect(document.activeElement?.textContent).toContain(sentence);
+				expect(figures()).toEqual(fromSaved);
+			},
+		);
 
-		it.each([
+		behaviour.each([
 			["salary only", SALARY, ["left", "takehome", "tax"]],
 			// A card owing RM 3,000.00 and nothing owned: a net worth below zero, as What you own shows.
 			["commitments only", LINES, ["buffer", "owe", "networth"]],
@@ -282,32 +291,40 @@ export function mapPrefillTileCases(W: PrefillTileWords) {
 			},
 		);
 
-		it("a link without EPF over EPF saved on What you own: the EPF tile projects from the saved EPF, as Net worth counts it and as Save then shows it (CR423-1)", async () => {
-			await visit(`${path}#gross=8000&age=40&epf=200000`);
-			await userEvent.setup().click(button(W.save));
-			cleanup();
-			await visit(`${path}#${SALARY}`);
-			expect(band()).not.toBeNull();
-			const fromLink = figures();
-			expect(variants().retire).toBe("plain");
-			expect(fromLink["retire.retire.data-now"]).toBe("20000000");
-			await userEvent.setup().click(button(W.replace));
-			expect(figures()).toEqual(fromLink);
-		});
+		behaviour(
+			"a link without EPF over EPF saved on What you own: the EPF tile projects from the saved EPF, as Net worth counts it and as Save then shows it (CR423-1)",
+			async () => {
+				await visit(`${path}#gross=8000&age=40&epf=200000`);
+				await userEvent.setup().click(button(W.save));
+				cleanup();
+				await visit(`${path}#${SALARY}`);
+				expect(band()).not.toBeNull();
+				const fromLink = figures();
+				expect(variants().retire).toBe("plain");
+				expect(fromLink["retire.retire.data-now"]).toBe("20000000");
+				await userEvent.setup().click(button(W.replace));
+				expect(figures()).toEqual(fromLink);
+			},
+		);
 
-		it("a link whose age is past 55, over EPF saved under 55: the EPF tile shows What you own's EPF at the link's age, as Save then keeps it (CR423-1, RE423-1)", async () => {
-			// Saved at 40: Akaun Persaraan RM 200,000, Sejahtera RM 30,000, Fleksibel RM 10,000.
-			await visit(`${path}#gross=8000&age=40&epf=200000&epfs=30000&epff=10000`);
-			await userEvent.setup().click(button(W.save));
-			cleanup();
-			await visit(`${path}#gross=5000&age=57&status=single`);
-			expect(band()).not.toBeNull();
-			const fromLink = figures();
-			// From 55 the three accounts are Akaun 55 and Akaun Emas together, as What you own shows them.
-			expect(fromLink["retire.retire.data-now"]).toBe("24000000");
-			await userEvent.setup().click(button(W.replace));
-			expect(figures()["retire.retire.data-now"]).toBe("24000000");
-		});
+		behaviour(
+			"a link whose age is past 55, over EPF saved under 55: the EPF tile shows What you own's EPF at the link's age, as Save then keeps it (CR423-1, RE423-1)",
+			async () => {
+				// Saved at 40: Akaun Persaraan RM 200,000, Sejahtera RM 30,000, Fleksibel RM 10,000.
+				await visit(
+					`${path}#gross=8000&age=40&epf=200000&epfs=30000&epff=10000`,
+				);
+				await userEvent.setup().click(button(W.save));
+				cleanup();
+				await visit(`${path}#gross=5000&age=57&status=single`);
+				expect(band()).not.toBeNull();
+				const fromLink = figures();
+				// From 55 the three accounts are Akaun 55 and Akaun Emas together, as What you own shows them.
+				expect(fromLink["retire.retire.data-now"]).toBe("24000000");
+				await userEvent.setup().click(button(W.replace));
+				expect(figures()["retire.retire.data-now"]).toBe("24000000");
+			},
+		);
 
 		it("a link of EPF's other accounts only, with no Akaun Persaraan kept: the EPF tile asks for Akaun Persaraan, not a projection from RM 0, and so after Save (CR423-5)", async () => {
 			const persaraan = () =>
@@ -331,190 +348,199 @@ export function mapPrefillTileCases(W: PrefillTileWords) {
 			expect(persaraan()).toBe(true);
 		});
 
-		it("a link of EPF's other accounts only, over Akaun Persaraan kept on What you own: the EPF tile projects from the kept Akaun Persaraan (CR423-5)", async () => {
-			await visit(`${path}#gross=8000&age=40&epf=200000`);
-			await userEvent.setup().click(button(W.save));
-			cleanup();
-			await visit(`${path}#gross=8000&age=40&epfs=3000`);
-			expect(band()).not.toBeNull();
-			expect(variants().retire).toBe("plain");
-			expect(figures()["retire.retire.data-now"]).toBe("20000000");
-		});
+		behaviour(
+			"a link of EPF's other accounts only, over Akaun Persaraan kept on What you own: the EPF tile projects from the kept Akaun Persaraan (CR423-5)",
+			async () => {
+				await visit(`${path}#gross=8000&age=40&epf=200000`);
+				await userEvent.setup().click(button(W.save));
+				cleanup();
+				await visit(`${path}#gross=8000&age=40&epfs=3000`);
+				expect(band()).not.toBeNull();
+				expect(variants().retire).toBe("plain");
+				expect(figures()["retire.retire.data-now"]).toBe("20000000");
+			},
+		);
 	});
 
-	describe("Your map's link keys (#423, story 46): each one llms.txt gives feeds the tile it did on the old page", () => {
-		const BASE = "gross=5000&age=30";
-		const read = async (link: string) => {
-			await visit(`${path}#${link}`);
-			const shown = figures();
-			cleanup();
-			dropUnsaved();
-			sessionStorage.clear();
-			return shown;
-		};
+	behaviours(
+		"Your map's link keys (#423, story 46): each one llms.txt gives feeds the tile it did on the old page",
+		() => {
+			const BASE = "gross=5000&age=30";
+			const read = async (link: string) => {
+				await visit(`${path}#${link}`);
+				const shown = figures();
+				cleanup();
+				dropUnsaved();
+				sessionStorage.clear();
+				return shown;
+			};
 
-		// Each case named by its key and the tile it reads, since a key can feed more than one (CR423-6).
-		it.each(
-			(
-				[
-					["age", BASE, "gross=5000", "takehome.take-home.data-sen"],
-					["gross", "gross=6000&age=30", BASE, "takehome.take-home.data-sen"],
+			// Each case named by its key and the tile it reads, since a key can feed more than one (CR423-6).
+			it.each(
+				(
 					[
-						"status and spouse",
-						`${BASE}&status=married&spouse=not-working`,
-						BASE,
-						"takehome.take-home.data-sen",
-					],
-					[
-						"kids",
-						`${BASE}&status=married&spouse=working&kids=3`,
-						`${BASE}&status=married&spouse=working`,
-						"takehome.take-home.data-sen",
-					],
-					["skbbk", `${BASE}&skbbk=0`, BASE, "takehome.take-home.data-sen"],
-					[
-						"zakat",
-						`${BASE}&zakat=1&loan=car:500`,
-						`${BASE}&loan=car:500`,
-						"left.left-after.data-sen",
-					],
-					[
-						"wife",
-						`${BASE}&status=married&spouse=working&zakat=1&wife=1&loan=car:500`,
-						`${BASE}&status=married&spouse=working&zakat=1&loan=car:500`,
-						"left.left-after.data-sen",
-					],
-					["epf", `${BASE}&epf=45000`, BASE, "retire.retire.data-now"],
-					[
-						"epftype",
-						`${BASE}&epf=45000&epftype=syariah`,
-						`${BASE}&epf=45000`,
-						"retire.retire.data-sen",
-					],
-					[
-						"year",
-						`${BASE}&epf=45000&year=2025`,
-						`${BASE}&epf=45000`,
-						"retire.retire.data-rules-year",
-					],
-					[
-						"loan",
-						`${BASE}&loan=house:1000`,
-						BASE,
-						"left.dsr.data-basis-points",
-					],
-					["card", `${BASE}&card=3000`, BASE, "owe.owe.data-sen"],
-					[
-						"bnpl",
-						`${BASE}&bnpl=120&loan=car:500`,
-						`${BASE}&loan=car:500`,
-						"left.left-after.data-sen",
-					],
-					[
-						"pay",
-						`${BASE}&pay=rent:900&loan=car:500`,
-						`${BASE}&loan=car:500`,
-						"left.left-after.data-sen",
-					],
-					[
-						"own",
-						`${BASE}&own=bank:5000&loan=car:500`,
-						`${BASE}&loan=car:500`,
-						"buffer.months.data-tenths",
-					],
-					[
-						"epfs",
-						`own=bank:5000&epf=45000&epfs=9000`,
-						`own=bank:5000&epf=45000`,
-						"networth.net-worth.data-sen",
-					],
-					[
-						"epff",
-						`own=bank:5000&epf=45000&epff=3000`,
-						`own=bank:5000&epf=45000`,
-						"networth.net-worth.data-sen",
-					],
-					// Akaun Fleksibel is available now, and zakat through salary a commitment, as llms.txt's
-					// Safety buffer row says (CR423-2).
-					[
-						"epff",
-						`${BASE}&loan=car:500&epff=3000`,
-						`${BASE}&loan=car:500`,
-						"buffer.available.data-sen",
-					],
-					[
-						"zakat",
-						`${BASE}&loan=car:500&own=bank:5000&zakat=1`,
-						`${BASE}&loan=car:500&own=bank:5000`,
-						"buffer.available.data-commitments",
-					],
-				] as const
-			).map(
-				([key, withKey, without, figure]) =>
-					[
-						`${key} (${TILE_NAME[figure.split(".")[0]]})`,
-						withKey,
-						without,
-						figure,
-					] as const,
-			),
-		)("%s", async (_, withKey, without, figure) => {
-			const a = (await read(withKey))[figure];
-			const b = (await read(without))[figure];
-			expect(a).not.toBeNull();
-			expect(a).not.toBe(b);
-		});
-
-		it("v=1 is this version: the same figures as without it", async () => {
-			expect(await read(`${EVERY}&v=1`)).toEqual(await read(EVERY));
-		});
-
-		it("the old page's example link (llms.txt): every tile it can fill shows the link's figures", async () => {
-			await visit(
-				`${path}#gross=8000&age=30&status=married&spouse=working&kids=2&epf=85000&epftype=syariah`,
-			);
-			expect(band()).not.toBeNull();
-			expect(figures()).toMatchObject({
-				"retire.retire.data-now": "8500000",
-				"networth.net-worth.data-sen": "8500000",
+						["age", BASE, "gross=5000", "takehome.take-home.data-sen"],
+						["gross", "gross=6000&age=30", BASE, "takehome.take-home.data-sen"],
+						[
+							"status and spouse",
+							`${BASE}&status=married&spouse=not-working`,
+							BASE,
+							"takehome.take-home.data-sen",
+						],
+						[
+							"kids",
+							`${BASE}&status=married&spouse=working&kids=3`,
+							`${BASE}&status=married&spouse=working`,
+							"takehome.take-home.data-sen",
+						],
+						["skbbk", `${BASE}&skbbk=0`, BASE, "takehome.take-home.data-sen"],
+						[
+							"zakat",
+							`${BASE}&zakat=1&loan=car:500`,
+							`${BASE}&loan=car:500`,
+							"left.left-after.data-sen",
+						],
+						[
+							"wife",
+							`${BASE}&status=married&spouse=working&zakat=1&wife=1&loan=car:500`,
+							`${BASE}&status=married&spouse=working&zakat=1&loan=car:500`,
+							"left.left-after.data-sen",
+						],
+						["epf", `${BASE}&epf=45000`, BASE, "retire.retire.data-now"],
+						[
+							"epftype",
+							`${BASE}&epf=45000&epftype=syariah`,
+							`${BASE}&epf=45000`,
+							"retire.retire.data-sen",
+						],
+						[
+							"year",
+							`${BASE}&epf=45000&year=2025`,
+							`${BASE}&epf=45000`,
+							"retire.retire.data-rules-year",
+						],
+						[
+							"loan",
+							`${BASE}&loan=house:1000`,
+							BASE,
+							"left.dsr.data-basis-points",
+						],
+						["card", `${BASE}&card=3000`, BASE, "owe.owe.data-sen"],
+						[
+							"bnpl",
+							`${BASE}&bnpl=120&loan=car:500`,
+							`${BASE}&loan=car:500`,
+							"left.left-after.data-sen",
+						],
+						[
+							"pay",
+							`${BASE}&pay=rent:900&loan=car:500`,
+							`${BASE}&loan=car:500`,
+							"left.left-after.data-sen",
+						],
+						[
+							"own",
+							`${BASE}&own=bank:5000&loan=car:500`,
+							`${BASE}&loan=car:500`,
+							"buffer.months.data-tenths",
+						],
+						[
+							"epfs",
+							`own=bank:5000&epf=45000&epfs=9000`,
+							`own=bank:5000&epf=45000`,
+							"networth.net-worth.data-sen",
+						],
+						[
+							"epff",
+							`own=bank:5000&epf=45000&epff=3000`,
+							`own=bank:5000&epf=45000`,
+							"networth.net-worth.data-sen",
+						],
+						// Akaun Fleksibel is available now, and zakat through salary a commitment, as llms.txt's
+						// Safety buffer row says (CR423-2).
+						[
+							"epff",
+							`${BASE}&loan=car:500&epff=3000`,
+							`${BASE}&loan=car:500`,
+							"buffer.available.data-sen",
+						],
+						[
+							"zakat",
+							`${BASE}&loan=car:500&own=bank:5000&zakat=1`,
+							`${BASE}&loan=car:500&own=bank:5000`,
+							"buffer.available.data-commitments",
+						],
+					] as const
+				).map(
+					([key, withKey, without, figure]) =>
+						[
+							`${key} (${TILE_NAME[figure.split(".")[0]]})`,
+							withKey,
+							without,
+							figure,
+						] as const,
+				),
+			)("%s", async (_, withKey, without, figure) => {
+				const a = (await read(withKey))[figure];
+				const b = (await read(without))[figure];
+				expect(a).not.toBeNull();
+				expect(a).not.toBe(b);
 			});
-			for (const id of ["left", "takehome", "retire", "networth", "tax"])
-				expect([id, variants()[id]]).not.toEqual([id, "prompt"]);
-		});
-	});
 
-	describe("A link never reads or changes the tile arrangement (#423, story 47)", () => {
-		it("a link with layout-like keys draws the kept layout as it is, and Save and Discard leave it kept as it was", async () => {
-			saveOther();
-			localStorage.setItem(mapLayoutStorageKey, LAYOUT);
-			await visit(path);
-			const kept = order();
-			expect(kept).not.toContain("tax");
-			expect(kept[0]).toBe("networth");
-			cleanup();
-			// Keys no Petawang link has: ignored whole, never read as a layout.
-			await visit(
-				`${path}#${SALARY}&layout=default&hidden=&order=tax,left&tiles=tax&reset=1`,
-			);
-			expect(band()).not.toBeNull();
-			expect(order()).toEqual(kept);
-			await userEvent.setup().click(button(W.replace));
-			expect(order()).toEqual(kept);
-			expect(localStorage.getItem(mapLayoutStorageKey)).toBe(LAYOUT);
-			cleanup();
-			await visit(`${path}#gross=9000&age=50`);
-			await userEvent.setup().click(button(W.discard));
-			expect(order()).toEqual(kept);
-			expect(localStorage.getItem(mapLayoutStorageKey)).toBe(LAYOUT);
-		});
+			it("v=1 is this version: the same figures as without it", async () => {
+				expect(await read(`${EVERY}&v=1`)).toEqual(await read(EVERY));
+			});
 
-		it("a link of layout-like keys alone is no link: no band, and the usual order", async () => {
-			saveOther();
-			await visit(`${path}#layout=1&order=tax&hidden=left`);
-			expect(band()).toBeNull();
-			expect(order()[0]).toBe("left");
-			expect(order()).toContain("tax");
-			expect(localStorage.getItem(mapLayoutStorageKey)).toBeNull();
-		});
-	});
+			it("the old page's example link (llms.txt): every tile it can fill shows the link's figures", async () => {
+				await visit(
+					`${path}#gross=8000&age=30&status=married&spouse=working&kids=2&epf=85000&epftype=syariah`,
+				);
+				expect(band()).not.toBeNull();
+				expect(figures()).toMatchObject({
+					"retire.retire.data-now": "8500000",
+					"networth.net-worth.data-sen": "8500000",
+				});
+				for (const id of ["left", "takehome", "retire", "networth", "tax"])
+					expect([id, variants()[id]]).not.toEqual([id, "prompt"]);
+			});
+		},
+	);
+
+	behaviours(
+		"A link never reads or changes the tile arrangement (#423, story 47)",
+		() => {
+			it("a link with layout-like keys draws the kept layout as it is, and Save and Discard leave it kept as it was", async () => {
+				saveOther();
+				localStorage.setItem(mapLayoutStorageKey, LAYOUT);
+				await visit(path);
+				const kept = order();
+				expect(kept).not.toContain("tax");
+				expect(kept[0]).toBe("networth");
+				cleanup();
+				// Keys no Petawang link has: ignored whole, never read as a layout.
+				await visit(
+					`${path}#${SALARY}&layout=default&hidden=&order=tax,left&tiles=tax&reset=1`,
+				);
+				expect(band()).not.toBeNull();
+				expect(order()).toEqual(kept);
+				await userEvent.setup().click(button(W.replace));
+				expect(order()).toEqual(kept);
+				expect(localStorage.getItem(mapLayoutStorageKey)).toBe(LAYOUT);
+				cleanup();
+				await visit(`${path}#gross=9000&age=50`);
+				await userEvent.setup().click(button(W.discard));
+				expect(order()).toEqual(kept);
+				expect(localStorage.getItem(mapLayoutStorageKey)).toBe(LAYOUT);
+			});
+
+			it("a link of layout-like keys alone is no link: no band, and the usual order", async () => {
+				saveOther();
+				await visit(`${path}#layout=1&order=tax&hidden=left`);
+				expect(band()).toBeNull();
+				expect(order()[0]).toBe("left");
+				expect(order()).toContain("tax");
+				expect(localStorage.getItem(mapLayoutStorageKey)).toBeNull();
+			});
+		},
+	);
 }

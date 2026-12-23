@@ -14,6 +14,7 @@ import { dropUnsaved } from "#/prefill/unsaved";
 import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
 import { simulatorStorageKey } from "#/simulator/storage";
+import { describeInEnglish, inEnglish } from "#/site/test/in-english";
 import { whatYouOwnStorageKey } from "#/what-you-own/storage";
 import { ownEpf } from "#/what-you-own/test/epf-figure";
 
@@ -116,6 +117,8 @@ const simulator = (settings: Record<string, unknown>) =>
 const PERSARAAN = { persaraan: 4_500_000, sejahtera: 0, fleksibel: 0 };
 
 export function mapRetireCases(W: MapRetireWords) {
+	const behaviour = inEnglish(`${W.prefix}/map`);
+	const behaviours = describeInEnglish(`${W.prefix}/map`);
 	const path = `${W.prefix}/map`;
 	const tile = () =>
 		document.querySelector<HTMLElement>('[data-tile="retire"]');
@@ -242,16 +245,19 @@ export function mapRetireCases(W: MapRetireWords) {
 			expect(await axe(container)).toHaveNoViolations();
 		});
 
-		it("gives the Simulator's figure under EPF's benchmarks, for the same saved details (AC)", async () => {
-			salary();
-			own(PERSARAAN);
-			// The Simulator's own settings change neither: its line is Your map's projection.
-			simulator({ retire: 60, raise: 500, inflation: 300 });
-			const expected = await onSimulator();
-			expect(expected).toEqual(["69100000", "95200000"]);
-			await visit(path);
-			expect([figures().low, figures().high]).toEqual(expected);
-		});
+		behaviour(
+			"gives the Simulator's figure under EPF's benchmarks, for the same saved details (AC)",
+			async () => {
+				salary();
+				own(PERSARAAN);
+				// The Simulator's own settings change neither: its line is Your map's projection.
+				simulator({ retire: 60, raise: 500, inflation: 300 });
+				const expected = await onSimulator();
+				expect(expected).toEqual(["69100000", "95200000"]);
+				await visit(path);
+				expect([figures().low, figures().high]).toEqual(expected);
+			},
+		);
 
 		it.each([
 			[
@@ -346,57 +352,69 @@ export function mapRetireCases(W: MapRetireWords) {
 			);
 		});
 
-		it("is the same whatever else What you own and the Simulator hold: Akaun Persaraan on EPF's own assumptions only", async () => {
-			salary();
-			own(PERSARAAN);
-			await visit(path);
-			const alone = figures();
-			cleanup();
-			// The other two accounts, a voluntary amount a month, the person's own rate, another
-			// entry, and the Simulator's retirement age, raise and inflation far from its defaults.
-			own(
-				{ persaraan: 4_500_000, sejahtera: 900_000, fleksibel: 600_000 },
-				{ monthly: 50_000, route: "topup", ownRate: 800 },
-				[{ kind: "bank", value: 1_250_050 }],
-			);
-			simulator({ retire: 50, raise: 1_000, inflation: 500 });
-			await visit(path);
-			expect(figures()).toEqual(alone);
-		});
+		behaviour(
+			"is the same whatever else What you own and the Simulator hold: Akaun Persaraan on EPF's own assumptions only",
+			async () => {
+				salary();
+				own(PERSARAAN);
+				await visit(path);
+				const alone = figures();
+				cleanup();
+				// The other two accounts, a voluntary amount a month, the person's own rate, another
+				// entry, and the Simulator's retirement age, raise and inflation far from its defaults.
+				own(
+					{ persaraan: 4_500_000, sejahtera: 900_000, fleksibel: 600_000 },
+					{ monthly: 50_000, route: "topup", ownRate: 800 },
+					[{ kind: "bank", value: 1_250_050 }],
+				);
+				simulator({ retire: 50, raise: 1_000, inflation: 500 });
+				await visit(path);
+				expect(figures()).toEqual(alone);
+			},
+		);
 
-		it("follows What you own's EPF from another tab, as Your map's field did (#311)", async () => {
-			salary();
-			own(PERSARAAN);
-			await visit(path);
-			expect(figures().median).toBe("78700000");
-			await ownEpf({ persaraan: 0, sejahtera: 0, fleksibel: 0 });
-			// RM 0.00 is a balance: the projection from contributions alone (golden: RM638,476.37).
-			expect(figures().median).toBe("63800000");
-		});
+		behaviour(
+			"follows What you own's EPF from another tab, as Your map's field did (#311)",
+			async () => {
+				salary();
+				own(PERSARAAN);
+				await visit(path);
+				expect(figures().median).toBe("78700000");
+				await ownEpf({ persaraan: 0, sejahtera: 0, fleksibel: 0 });
+				// RM 0.00 is a balance: the projection from contributions alone (golden: RM638,476.37).
+				expect(figures().median).toBe("63800000");
+			},
+		);
 
-		it("starts from the savings as entered, to the sen; only the projected amounts are rounded", async () => {
-			salary();
-			own({ persaraan: 4_567_850, sejahtera: 0, fleksibel: 0 });
-			await visit(path);
-			expect(figure()?.getAttribute("data-now")).toBe("4567850");
-			expect(Number(figures().median) % 100_000).toBe(0);
-		});
+		behaviour(
+			"starts from the savings as entered, to the sen; only the projected amounts are rounded",
+			async () => {
+				salary();
+				own({ persaraan: 4_567_850, sejahtera: 0, fleksibel: 0 });
+				await visit(path);
+				expect(figure()?.getAttribute("data-now")).toBe("4567850");
+				expect(Number(figures().median) % 100_000).toBe(0);
+			},
+		);
 	});
 
 	describe("Your map: the EPF retirement savings tile's line on What you own's figure (owner, Q18)", () => {
-		it("isn't there when What you own's figure is the same: from 55 at retirement age 60, both count Akaun 55 and Akaun Emas, all of it", async () => {
-			salary({ age: 57 });
-			own({ akaun55: 15_000_000, emas: 5_000_000 });
-			const wyo = await onWhatYouOwn();
-			await visit(path);
-			// What you own's EPF line gives the same low and high.
-			expect({
-				low: Number(figures().low),
-				high: Number(figures().high),
-			}).toEqual(wyo);
-			expect(wyo.low).toBeGreaterThan(0);
-			expect(allAccounts()).toBeNull();
-		});
+		behaviour(
+			"isn't there when What you own's figure is the same: from 55 at retirement age 60, both count Akaun 55 and Akaun Emas, all of it",
+			async () => {
+				salary({ age: 57 });
+				own({ akaun55: 15_000_000, emas: 5_000_000 });
+				const wyo = await onWhatYouOwn();
+				await visit(path);
+				// What you own's EPF line gives the same low and high.
+				expect({
+					low: Number(figures().low),
+					high: Number(figures().high),
+				}).toEqual(wyo);
+				expect(wyo.low).toBeGreaterThan(0);
+				expect(allAccounts()).toBeNull();
+			},
+		);
 
 		it("says What you own's is higher when it counts more: the other accounts, from 55 too (Akaun 55 and Akaun Emas, retiring at 65)", async () => {
 			salary({ age: 57 });
@@ -406,115 +424,132 @@ export function mapRetireCases(W: MapRetireWords) {
 			expect(read(allAccounts())).toBe(W.allAccounts);
 		});
 
-		it("says only that it differs when What you own's is lower: retiring at 56, before 60", async () => {
-			salary({ age: 55 });
-			own({ akaun55: 15_000_000, emas: 5_000_000 });
-			simulator({ retire: 56 });
-			const wyo = await onWhatYouOwn();
-			await visit(path);
-			expect(wyo.high).toBeLessThan(
-				Number(figure()?.getAttribute("data-high")),
-			);
-			expect(read(allAccounts())).toBe(W.allAccounts);
-			// From 55 exactly, Akaun 55 and Akaun Emas.
-			expect(read(tile())).toContain(W.about.from55);
-		});
-
-		it("says only that it differs when What you own's figure falls inside the tile's range: Akaun Persaraan only, the person's own rate of 5.00% (CR421)", async () => {
-			salary();
-			own(PERSARAAN, { ownRate: 500 });
-			const wyo = await onWhatYouOwn();
-			await visit(path);
-			// One rate: What you own's low and high are the same, above the tile's low, below its high.
-			expect(wyo.low).toBe(wyo.high);
-			expect(wyo.low).toBeGreaterThan(Number(figures().low));
-			expect(wyo.high).toBeLessThan(Number(figures().high));
-			// Neither higher nor lower: the line gives no direction and no single cause (CR421-1).
-			expect(read(allAccounts())).toBe(W.allAccounts);
-		});
-
-		it("follows the Simulator's retirement age from another tab", async () => {
-			salary({ age: 57 });
-			own({ akaun55: 15_000_000, emas: 5_000_000 });
-			await visit(path);
-			expect(allAccounts()).toBeNull();
-			simulator({ retire: 65 });
-			await act(async () => {
-				window.dispatchEvent(
-					new StorageEvent("storage", { key: simulatorStorageKey }),
+		behaviour(
+			"says only that it differs when What you own's is lower: retiring at 56, before 60",
+			async () => {
+				salary({ age: 55 });
+				own({ akaun55: 15_000_000, emas: 5_000_000 });
+				simulator({ retire: 56 });
+				const wyo = await onWhatYouOwn();
+				await visit(path);
+				expect(wyo.high).toBeLessThan(
+					Number(figure()?.getAttribute("data-high")),
 				);
+				expect(read(allAccounts())).toBe(W.allAccounts);
+				// From 55 exactly, Akaun 55 and Akaun Emas.
+				expect(read(tile())).toContain(W.about.from55);
+			},
+		);
+
+		behaviour(
+			"says only that it differs when What you own's figure falls inside the tile's range: Akaun Persaraan only, the person's own rate of 5.00% (CR421)",
+			async () => {
+				salary();
+				own(PERSARAAN, { ownRate: 500 });
+				const wyo = await onWhatYouOwn();
+				await visit(path);
+				// One rate: What you own's low and high are the same, above the tile's low, below its high.
+				expect(wyo.low).toBe(wyo.high);
+				expect(wyo.low).toBeGreaterThan(Number(figures().low));
+				expect(wyo.high).toBeLessThan(Number(figures().high));
+				// Neither higher nor lower: the line gives no direction and no single cause (CR421-1).
+				expect(read(allAccounts())).toBe(W.allAccounts);
+			},
+		);
+
+		behaviour(
+			"follows the Simulator's retirement age from another tab",
+			async () => {
+				salary({ age: 57 });
+				own({ akaun55: 15_000_000, emas: 5_000_000 });
+				await visit(path);
+				expect(allAccounts()).toBeNull();
+				simulator({ retire: 65 });
+				await act(async () => {
+					window.dispatchEvent(
+						new StorageEvent("storage", { key: simulatorStorageKey }),
+					);
+				});
+				expect(read(allAccounts())).toBe(W.allAccounts);
+			},
+		);
+
+		behaviour(
+			"names no single cause when the person's own rate makes it lower, though What you own counts more accounts (CR421-1, probe P1)",
+			async () => {
+				salary();
+				own(
+					{ persaraan: 4_500_000, sejahtera: 900_000, fleksibel: 600_000 },
+					{ ownRate: 100 },
+				);
+				const wyo = await onWhatYouOwn();
+				await visit(path);
+				expect(wyo.high).toBeLessThan(Number(figures().low));
+				expect(read(allAccounts())).toBe(W.allAccounts);
+			},
+		);
+	});
+
+	behaviours(
+		"Your map: the EPF retirement savings tile's detail by its width (QA421-1)",
+		() => {
+			it("below 28rem, only the figure, the line under it and the estimate's first sentence; the rest, the signal with its source together, from tile-lg (RE421-2)", async () => {
+				salary();
+				own(PERSARAAN);
+				await visit(path);
+				const shown = (node: Element | null | undefined) => {
+					// Hidden at some width by its own class or an ancestor's, inside the tile.
+					for (let at = node; at && at !== tile(); at = at.parentElement)
+						if (at.classList.contains("hidden")) return false;
+					return true;
+				};
+				// Hidden below tile-lg by its own class or an ancestor's (the curve's own is tile-sm's).
+				const fromLg = (node: Element | null | undefined) => {
+					for (let at = node; at && at !== tile(); at = at.parentElement)
+						if (
+							at.classList.contains("hidden") &&
+							at.classList.contains("@tile-lg/tile:block")
+						)
+							return true;
+					return false;
+				};
+				expect(shown(figure())).toBe(true);
+				expect(
+					shown(tile()?.querySelector('[data-figure="retire-high"]')),
+				).toBe(true);
+				expect(shown(tile()?.querySelector('[data-note="about"]'))).toBe(true);
+				// brand.md's line next to a projection at every size (RE421-1): below 28rem its first
+				// sentence, which claims no assumptions shown; from 28rem the whole line, after them.
+				const short = tile()?.querySelector('[data-note="estimate-short"]');
+				expect(shown(short)).toBe(true);
+				expect(read(short)).toBe(W.estimateShort);
+				expect(short?.classList.contains("@tile-lg/tile:hidden")).toBe(true);
+				expect(W.estimate.startsWith(`${W.estimateShort} `)).toBe(true);
+				const full = tile()?.querySelector('[data-note="estimate"]');
+				expect(read(full)).toBe(W.estimate);
+				expect(fromLg(full)).toBe(true);
+				for (const part of [
+					'[data-note="all-accounts"]',
+					"[data-signal]",
+					'[data-picture="curve"]',
+					'[data-figure="basic"]',
+					'[data-note="source"]',
+					'[data-note="assumptions"]',
+				])
+					expect(fromLg(tile()?.querySelector(part)), part).toBe(true);
+				// The signal and Basic Savings' source share the one wrapper that hides: never one alone.
+				const detail = tile()?.querySelector('[data-detail="retire"]');
+				expect(detail?.contains(signal())).toBe(true);
+				expect(
+					detail?.contains(
+						tile()?.querySelector('[data-note="source"]') ?? null,
+					),
+				).toBe(true);
+				expect(detail?.className).toContain("hidden");
+				expect(detail?.className).toContain("@tile-lg/tile:block");
 			});
-			expect(read(allAccounts())).toBe(W.allAccounts);
-		});
-
-		it("names no single cause when the person's own rate makes it lower, though What you own counts more accounts (CR421-1, probe P1)", async () => {
-			salary();
-			own(
-				{ persaraan: 4_500_000, sejahtera: 900_000, fleksibel: 600_000 },
-				{ ownRate: 100 },
-			);
-			const wyo = await onWhatYouOwn();
-			await visit(path);
-			expect(wyo.high).toBeLessThan(Number(figures().low));
-			expect(read(allAccounts())).toBe(W.allAccounts);
-		});
-	});
-
-	describe("Your map: the EPF retirement savings tile's detail by its width (QA421-1)", () => {
-		it("below 28rem, only the figure, the line under it and the estimate's first sentence; the rest, the signal with its source together, from tile-lg (RE421-2)", async () => {
-			salary();
-			own(PERSARAAN);
-			await visit(path);
-			const shown = (node: Element | null | undefined) => {
-				// Hidden at some width by its own class or an ancestor's, inside the tile.
-				for (let at = node; at && at !== tile(); at = at.parentElement)
-					if (at.classList.contains("hidden")) return false;
-				return true;
-			};
-			// Hidden below tile-lg by its own class or an ancestor's (the curve's own is tile-sm's).
-			const fromLg = (node: Element | null | undefined) => {
-				for (let at = node; at && at !== tile(); at = at.parentElement)
-					if (
-						at.classList.contains("hidden") &&
-						at.classList.contains("@tile-lg/tile:block")
-					)
-						return true;
-				return false;
-			};
-			expect(shown(figure())).toBe(true);
-			expect(shown(tile()?.querySelector('[data-figure="retire-high"]'))).toBe(
-				true,
-			);
-			expect(shown(tile()?.querySelector('[data-note="about"]'))).toBe(true);
-			// brand.md's line next to a projection at every size (RE421-1): below 28rem its first
-			// sentence, which claims no assumptions shown; from 28rem the whole line, after them.
-			const short = tile()?.querySelector('[data-note="estimate-short"]');
-			expect(shown(short)).toBe(true);
-			expect(read(short)).toBe(W.estimateShort);
-			expect(short?.classList.contains("@tile-lg/tile:hidden")).toBe(true);
-			expect(W.estimate.startsWith(`${W.estimateShort} `)).toBe(true);
-			const full = tile()?.querySelector('[data-note="estimate"]');
-			expect(read(full)).toBe(W.estimate);
-			expect(fromLg(full)).toBe(true);
-			for (const part of [
-				'[data-note="all-accounts"]',
-				"[data-signal]",
-				'[data-picture="curve"]',
-				'[data-figure="basic"]',
-				'[data-note="source"]',
-				'[data-note="assumptions"]',
-			])
-				expect(fromLg(tile()?.querySelector(part)), part).toBe(true);
-			// The signal and Basic Savings' source share the one wrapper that hides: never one alone.
-			const detail = tile()?.querySelector('[data-detail="retire"]');
-			expect(detail?.contains(signal())).toBe(true);
-			expect(
-				detail?.contains(tile()?.querySelector('[data-note="source"]') ?? null),
-			).toBe(true);
-			expect(detail?.className).toContain("hidden");
-			expect(detail?.className).toContain("@tile-lg/tile:block");
-		});
-	});
+		},
+	);
 
 	describe("Your map: the EPF retirement savings tile's other states (#421)", () => {
 		it("with no EPF on What you own: a prompt to add it on What you own's EPF form", async () => {
@@ -554,22 +589,27 @@ export function mapRetireCases(W: MapRetireWords) {
 			expect(link()).toHaveAttribute("href", `${W.prefix}/simulator`);
 		});
 
-		it("Your map's EPF field, its choice of dividends and the projection chart are gone (#421): EPF is entered on What you own", async () => {
-			salary();
-			own(PERSARAAN);
-			await visit(path);
-			expect(screen.queryByRole("textbox", { name: W.field })).toBeNull();
-			expect(
-				screen.queryByRole("radiogroup", { name: W.dividends }),
-			).toBeNull();
-			expect(document.querySelector('[data-chart="projection"]')).toBeNull();
-			// Nothing under the grid but the privacy note.
-			const grid = document
-				.querySelector('[data-tile="retire"]')
-				?.closest("ul") as HTMLElement;
-			expect(
-				grid.parentElement?.nextElementSibling?.querySelector("section, form"),
-			).toBeFalsy();
-		});
+		behaviour(
+			"Your map's EPF field, its choice of dividends and the projection chart are gone (#421): EPF is entered on What you own",
+			async () => {
+				salary();
+				own(PERSARAAN);
+				await visit(path);
+				expect(screen.queryByRole("textbox", { name: W.field })).toBeNull();
+				expect(
+					screen.queryByRole("radiogroup", { name: W.dividends }),
+				).toBeNull();
+				expect(document.querySelector('[data-chart="projection"]')).toBeNull();
+				// Nothing under the grid but the privacy note.
+				const grid = document
+					.querySelector('[data-tile="retire"]')
+					?.closest("ul") as HTMLElement;
+				expect(
+					grid.parentElement?.nextElementSibling?.querySelector(
+						"section, form",
+					),
+				).toBeFalsy();
+			},
+		);
 	});
 }
