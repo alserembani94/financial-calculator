@@ -20,6 +20,7 @@ import { arrive, dropUnsaved, readUnsaved } from "#/prefill/unsaved";
 import { getRouter } from "#/router";
 import { shownDetails } from "#/salary/shown";
 import { clear, salaryStorageKey } from "#/salary/storage";
+import { inEnglish } from "#/site/test/in-english";
 import { tenths } from "../measures";
 import { clearWhatYouOwn, whatYouOwnStorageKey } from "../storage";
 
@@ -160,6 +161,7 @@ const SIGNAL =
 	/\b(?:bg|text|border|fill|stroke)-(?:\S*(?:red|green|amber|blue|error|success|danger|warning|signal|concern|clear)\S*)/;
 
 export function measuresCases(W: MeasuresWords) {
+	const behaviour = inEnglish(W.path);
 	beforeEach(() => {
 		vi.useFakeTimers({ toFake: ["Date"] });
 		vi.setSystemTime(new Date("2026-12-10T09:00:00"));
@@ -315,23 +317,28 @@ export function measuresCases(W: MeasuresWords) {
 			expect(read(hero())).toContain(norm(`${W.heroLeft} -RM 491.80`));
 		});
 
-		it("shows 0.0 months with nothing available now, and hides the ratios with nothing owed", async () => {
-			saveSalary();
-			own([
-				{ ...EPF, epf: { persaraan: 100_000, sejahtera: 0, fleksibel: 0 } },
-			]);
-			commitments([{ kind: "rent", amount: 150_000 }]);
-			await visit();
-			expect(read(figure("months"))).toBe(norm(W.months("0.0")));
-			expect(read(card())).toContain(
-				norm(W.monthsWorking("RM 0.00", "RM 1,500.00")),
-			);
-			expect(
-				within(card()).queryByText(W.householdsHeading),
-			).not.toBeInTheDocument();
-			expect(figure("financial-ratio")).toBeNull();
-			expect(card().querySelector('[data-note="ratios-not-shown"]')).toBeNull();
-		});
+		behaviour(
+			"shows 0.0 months with nothing available now, and hides the ratios with nothing owed",
+			async () => {
+				saveSalary();
+				own([
+					{ ...EPF, epf: { persaraan: 100_000, sejahtera: 0, fleksibel: 0 } },
+				]);
+				commitments([{ kind: "rent", amount: 150_000 }]);
+				await visit();
+				expect(read(figure("months"))).toBe(norm(W.months("0.0")));
+				expect(read(card())).toContain(
+					norm(W.monthsWorking("RM 0.00", "RM 1,500.00")),
+				);
+				expect(
+					within(card()).queryByText(W.householdsHeading),
+				).not.toBeInTheDocument();
+				expect(figure("financial-ratio")).toBeNull();
+				expect(
+					card().querySelector('[data-note="ratios-not-shown"]'),
+				).toBeNull();
+			},
+		);
 
 		it("says there are no commitments instead of a number, and still shows the month", async () => {
 			saveSalary();
@@ -360,7 +367,7 @@ export function measuresCases(W: MeasuresWords) {
 			expect(await axe(container)).toHaveNoViolations();
 		});
 
-		it("follows a salary saved in another tab", async () => {
+		behaviour("follows a salary saved in another tab", async () => {
 			own(ITEMS);
 			commitments(LINES);
 			await visit();
@@ -381,7 +388,7 @@ export function measuresCases(W: MeasuresWords) {
 		const commitmentsShown = () =>
 			Number(figure("commitments")?.getAttribute("data-sen"));
 
-		it("counts Salary's zakat as Commitments does, once", async () => {
+		behaviour("counts Salary's zakat as Commitments does, once", async () => {
 			saveSalary({ zakat: true });
 			own(ITEMS);
 			commitments(LINES);
@@ -403,61 +410,70 @@ export function measuresCases(W: MeasuresWords) {
 			expect(figure("left")?.getAttribute("data-sen")).toBe("2195");
 		});
 
-		it("counts zakat once when a line is already zakat paid directly", async () => {
-			saveSalary({ zakat: true });
-			own(ITEMS);
-			commitments([
-				...LINES,
-				{ kind: "otherPayment", amount: 10_000, purpose: "zakat" },
-			]);
-			await visit();
-			// The person's own RM 100.00 zakat line, and not Salary's RM 86.25 too.
-			const total = commitmentsTotal();
-			expect(total).toBe(366_000 + 10_000);
-			expect(commitmentsShown()).toBe(total);
-			expect(figure("months")?.getAttribute("data-tenths")).toBe(
-				String(tenths(2_150_050, total)),
-			);
-		});
+		behaviour(
+			"counts zakat once when a line is already zakat paid directly",
+			async () => {
+				saveSalary({ zakat: true });
+				own(ITEMS);
+				commitments([
+					...LINES,
+					{ kind: "otherPayment", amount: 10_000, purpose: "zakat" },
+				]);
+				await visit();
+				// The person's own RM 100.00 zakat line, and not Salary's RM 86.25 too.
+				const total = commitmentsTotal();
+				expect(total).toBe(366_000 + 10_000);
+				expect(commitmentsShown()).toBe(total);
+				expect(figure("months")?.getAttribute("data-tenths")).toBe(
+					String(tenths(2_150_050, total)),
+				);
+			},
+		);
 
-		it("leaves out a line that has ended, as Commitments does", async () => {
-			saveSalary();
-			own(ITEMS);
-			// Two months left from June 2026: its last month is July, so it counts nothing in December.
-			commitments([
-				...LINES,
-				{
-					kind: "personal",
-					amount: 80_000,
-					owed: 160_000,
-					monthsLeft: 2,
-					enteredIn: "2026-06",
-				},
-			]);
-			await visit();
-			expect(commitmentsTotal()).toBe(366_000);
-			expect(commitmentsShown()).toBe(366_000);
-			expect(figure("months")?.getAttribute("data-tenths")).toBe("59");
-			expect(figure("left")?.getAttribute("data-sen")).toBe("10820");
-		});
+		behaviour(
+			"leaves out a line that has ended, as Commitments does",
+			async () => {
+				saveSalary();
+				own(ITEMS);
+				// Two months left from June 2026: its last month is July, so it counts nothing in December.
+				commitments([
+					...LINES,
+					{
+						kind: "personal",
+						amount: 80_000,
+						owed: 160_000,
+						monthsLeft: 2,
+						enteredIn: "2026-06",
+					},
+				]);
+				await visit();
+				expect(commitmentsTotal()).toBe(366_000);
+				expect(commitmentsShown()).toBe(366_000);
+				expect(figure("months")?.getAttribute("data-tenths")).toBe("59");
+				expect(figure("left")?.getAttribute("data-sen")).toBe("10820");
+			},
+		);
 
-		it("says there are no commitments this month when every listed line has ended", async () => {
-			saveSalary();
-			own(ITEMS);
-			commitments([
-				{
-					kind: "personal",
-					amount: 80_000,
-					owed: 160_000,
-					monthsLeft: 2,
-					enteredIn: "2026-06",
-				},
-			]);
-			await visit();
-			expect(figure("months")).toBeNull();
-			expect(within(card()).getByText(W.noCommitments)).toBeInTheDocument();
-			expect(read(figure("commitments"))).toBe(norm("RM 0.00"));
-		});
+		behaviour(
+			"says there are no commitments this month when every listed line has ended",
+			async () => {
+				saveSalary();
+				own(ITEMS);
+				commitments([
+					{
+						kind: "personal",
+						amount: 80_000,
+						owed: 160_000,
+						monthsLeft: 2,
+						enteredIn: "2026-06",
+					},
+				]);
+				await visit();
+				expect(figure("months")).toBeNull();
+				expect(within(card()).getByText(W.noCommitments)).toBeInTheDocument();
+				expect(read(figure("commitments"))).toBe(norm("RM 0.00"));
+			},
+		);
 
 		it("works from a link's salary and zakat, as Commitments does, while the link's details show", async () => {
 			const user = userEvent.setup({
@@ -508,29 +524,32 @@ export function measuresCases(W: MeasuresWords) {
 			expect(lines).not.toContain(norm(W.workingLines[11]));
 		});
 
-		it("opens How it's worked out by keyboard, with every line", async () => {
-			const user = userEvent.setup({
-				advanceTimers: vi.advanceTimersByTime,
-			});
-			own(ITEMS);
-			const { container } = await visit();
-			const toggle = screen.getByRole("button", { name: W.working });
-			expect(toggle).toHaveAttribute("aria-expanded", "false");
-			expect(
-				screen.getByRole("heading", { level: 2, name: W.working }),
-			).toBeInTheDocument();
-			toggle.focus();
-			await user.keyboard("{Enter}");
-			expect(toggle).toHaveAttribute("aria-expanded", "true");
-			const panel = document.getElementById(
-				toggle.getAttribute("aria-controls") ?? "",
-			);
-			expect(
-				[...(panel?.querySelectorAll("li") ?? [])].map((li) => read(li)),
-			).toEqual(W.workingLines.map(norm));
-			expect(await axe(container)).toHaveNoViolations();
-			await user.keyboard(" ");
-			expect(toggle).toHaveAttribute("aria-expanded", "false");
-		});
+		behaviour(
+			"opens How it's worked out by keyboard, with every line",
+			async () => {
+				const user = userEvent.setup({
+					advanceTimers: vi.advanceTimersByTime,
+				});
+				own(ITEMS);
+				const { container } = await visit();
+				const toggle = screen.getByRole("button", { name: W.working });
+				expect(toggle).toHaveAttribute("aria-expanded", "false");
+				expect(
+					screen.getByRole("heading", { level: 2, name: W.working }),
+				).toBeInTheDocument();
+				toggle.focus();
+				await user.keyboard("{Enter}");
+				expect(toggle).toHaveAttribute("aria-expanded", "true");
+				const panel = document.getElementById(
+					toggle.getAttribute("aria-controls") ?? "",
+				);
+				expect(
+					[...(panel?.querySelectorAll("li") ?? [])].map((li) => read(li)),
+				).toEqual(W.workingLines.map(norm));
+				expect(await axe(container)).toHaveNoViolations();
+				await user.keyboard(" ");
+				expect(toggle).toHaveAttribute("aria-expanded", "false");
+			},
+		);
 	});
 }

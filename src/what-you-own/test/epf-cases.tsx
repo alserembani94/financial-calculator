@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
+import { inEnglish } from "#/site/test/in-english";
 import { clearWhatYouOwn, whatYouOwnStorageKey } from "../storage";
 import { focusStops } from "./page-cases";
 
@@ -172,6 +173,7 @@ const EPF_ITEM = {
 };
 
 export function epfCases(W: EpfWords) {
+	const behaviour = inEnglish(W.path);
 	beforeEach(() => {
 		vi.useFakeTimers({ toFake: ["Date"] });
 		vi.setSystemTime(new Date("2026-12-10T09:00:00"));
@@ -476,26 +478,29 @@ export function epfCases(W: EpfWords) {
 			expect(kept()).toBeNull();
 		});
 
-		it("takes a click and typing in a new item's account: it starts empty, not RM 0.00 (#436)", async () => {
-			salary();
-			const user = userEvent.setup();
-			await visit();
-			await user.click(editEpf());
-			// A click leaves the caret at the end of what's there.
-			await user.click(box(W.persaraan));
-			await user.keyboard("{End}68000");
-			expect(shown(W.persaraan)).toBe("68000");
-			await user.tab();
-			expect(shown(W.persaraan)).toBe("RM 68,000.00");
-			expect(total()).toBe(norm(`${W.total} RM 68,000.00`));
-			await save();
-			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-			expect(keptEpf()?.epf).toEqual({
-				persaraan: 6_800_000,
-				sejahtera: 0,
-				fleksibel: 0,
-			});
-		});
+		behaviour(
+			"takes a click and typing in a new item's account: it starts empty, not RM 0.00 (#436)",
+			async () => {
+				salary();
+				const user = userEvent.setup();
+				await visit();
+				await user.click(editEpf());
+				// A click leaves the caret at the end of what's there.
+				await user.click(box(W.persaraan));
+				await user.keyboard("{End}68000");
+				expect(shown(W.persaraan)).toBe("68000");
+				await user.tab();
+				expect(shown(W.persaraan)).toBe("RM 68,000.00");
+				expect(total()).toBe(norm(`${W.total} RM 68,000.00`));
+				await save();
+				await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+				expect(keptEpf()?.epf).toEqual({
+					persaraan: 6_800_000,
+					sejahtera: 0,
+					fleksibel: 0,
+				});
+			},
+		);
 
 		it("keeps a minus sign as typed and says so in each field, saving nothing (#436)", async () => {
 			salary();
@@ -529,56 +534,62 @@ export function epfCases(W: EpfWords) {
 			expect(kept()).toBeNull();
 		});
 
-		it("reopens a saved item's 0.00 accounts empty, so typing there lands; saved unchanged, they stay 0 and keep the day entered (PM436-2)", async () => {
-			salary();
-			own([
-				{
-					...EPF_ITEM,
+		behaviour(
+			"reopens a saved item's 0.00 accounts empty, so typing there lands; saved unchanged, they stay 0 and keep the day entered (PM436-2)",
+			async () => {
+				salary();
+				own([
+					{
+						...EPF_ITEM,
+						epf: { persaraan: 4_500_000, sejahtera: 0, fleksibel: 0 },
+					},
+				]);
+				const user = userEvent.setup();
+				await visit();
+				await user.click(editEpf());
+				expect(shown(W.persaraan)).toBe("RM 45,000.00");
+				expect(shown(W.sejahtera)).toBe("");
+				expect(shown(W.fleksibel)).toBe("");
+				expect(total()).toBe(norm(`${W.total} RM 45,000.00`));
+				// Saved as it opened: still 0, and not typed again, so the day entered stays.
+				await save();
+				await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+				expect(keptEpf()).toMatchObject({
 					epf: { persaraan: 4_500_000, sejahtera: 0, fleksibel: 0 },
-				},
-			]);
-			const user = userEvent.setup();
-			await visit();
-			await user.click(editEpf());
-			expect(shown(W.persaraan)).toBe("RM 45,000.00");
-			expect(shown(W.sejahtera)).toBe("");
-			expect(shown(W.fleksibel)).toBe("");
-			expect(total()).toBe(norm(`${W.total} RM 45,000.00`));
-			// Saved as it opened: still 0, and not typed again, so the day entered stays.
-			await save();
-			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-			expect(keptEpf()).toMatchObject({
-				epf: { persaraan: 4_500_000, sejahtera: 0, fleksibel: 0 },
-				enteredOn: "2026-11-20",
-			});
-			// A click and typing in an empty account lands, and is saved.
-			await user.click(editEpf());
-			await user.click(box(W.sejahtera));
-			await user.keyboard("{End}94000");
-			await user.tab();
-			expect(shown(W.sejahtera)).toBe("RM 94,000.00");
-			await save();
-			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-			expect(keptEpf()).toMatchObject({
-				epf: { persaraan: 4_500_000, sejahtera: 9_400_000, fleksibel: 0 },
-				enteredOn: "2026-12-10",
-			});
-		});
+					enteredOn: "2026-11-20",
+				});
+				// A click and typing in an empty account lands, and is saved.
+				await user.click(editEpf());
+				await user.click(box(W.sejahtera));
+				await user.keyboard("{End}94000");
+				await user.tab();
+				expect(shown(W.sejahtera)).toBe("RM 94,000.00");
+				await save();
+				await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+				expect(keptEpf()).toMatchObject({
+					epf: { persaraan: 4_500_000, sejahtera: 9_400_000, fleksibel: 0 },
+					enteredOn: "2026-12-10",
+				});
+			},
+		);
 
-		it("leaves an account below 0.00 out of the total while it shows its error (QA436-4)", async () => {
-			salary();
-			const user = userEvent.setup();
-			await visit();
-			await user.click(editEpf());
-			await type(W.persaraan, "68000");
-			await type(W.sejahtera, "-500");
-			await type(W.fleksibel, "1");
-			await user.tab();
-			expect(total()).toBe(norm(`${W.total} RM 68,001.00`));
-			await type(W.sejahtera, "500");
-			await user.tab();
-			expect(total()).toBe(norm(`${W.total} RM 68,501.00`));
-		});
+		behaviour(
+			"leaves an account below 0.00 out of the total while it shows its error (QA436-4)",
+			async () => {
+				salary();
+				const user = userEvent.setup();
+				await visit();
+				await user.click(editEpf());
+				await type(W.persaraan, "68000");
+				await type(W.sejahtera, "-500");
+				await type(W.fleksibel, "1");
+				await user.tab();
+				expect(total()).toBe(norm(`${W.total} RM 68,001.00`));
+				await type(W.sejahtera, "500");
+				await user.tab();
+				expect(total()).toBe(norm(`${W.total} RM 68,501.00`));
+			},
+		);
 
 		it("keeps an age typed with a fraction and says it isn't whole, rather than reading 27.5 as 275 (#436)", async () => {
 			const user = userEvent.setup();
@@ -682,30 +693,33 @@ export function epfCases(W: EpfWords) {
 			expect(read(epfRow())).not.toContain(norm(W.combined));
 		});
 
-		it("is one figure with Your map: Akaun Persaraan saved here is what Your map's EPF retirement savings tile projects from, and the other accounts aren't (#421)", async () => {
-			salary();
-			const user = userEvent.setup();
-			const { router } = await visit();
-			await user.click(editEpf());
-			await type(W.persaraan, "45000");
-			await save();
-			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-			const tileFigure = () =>
-				document.querySelector('[data-tile="retire"] [data-figure="retire"]');
-			await go(router, W.mapPath);
-			expect(tileFigure()?.getAttribute("data-now")).toBe("4500000");
-			// tests/fixtures/projection-golden.json: 30 on RM5,000 with RM45,000, the median to RM1,000.
-			expect(tileFigure()?.getAttribute("data-sen")).toBe("78700000");
-			await go(router, W.path);
-			await user.click(editEpf());
-			await type(W.persaraan, "50000");
-			await type(W.fleksibel, "1000");
-			await save();
-			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-			await go(router, W.mapPath);
-			// Fleksibel isn't Your map's: it stays on What you own.
-			expect(tileFigure()?.getAttribute("data-now")).toBe("5000000");
-		});
+		behaviour(
+			"is one figure with Your map: Akaun Persaraan saved here is what Your map's EPF retirement savings tile projects from, and the other accounts aren't (#421)",
+			async () => {
+				salary();
+				const user = userEvent.setup();
+				const { router } = await visit();
+				await user.click(editEpf());
+				await type(W.persaraan, "45000");
+				await save();
+				await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+				const tileFigure = () =>
+					document.querySelector('[data-tile="retire"] [data-figure="retire"]');
+				await go(router, W.mapPath);
+				expect(tileFigure()?.getAttribute("data-now")).toBe("4500000");
+				// tests/fixtures/projection-golden.json: 30 on RM5,000 with RM45,000, the median to RM1,000.
+				expect(tileFigure()?.getAttribute("data-sen")).toBe("78700000");
+				await go(router, W.path);
+				await user.click(editEpf());
+				await type(W.persaraan, "50000");
+				await type(W.fleksibel, "1000");
+				await save();
+				await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+				await go(router, W.mapPath);
+				// Fleksibel isn't Your map's: it stays on What you own.
+				expect(tileFigure()?.getAttribute("data-now")).toBe("5000000");
+			},
+		);
 
 		it("asks which dividends EPF's projections use, kept with Salary's details: Your map, the Simulator and this page follow it (#90, #421)", async () => {
 			salary();
@@ -763,188 +777,216 @@ export function epfCases(W: EpfWords) {
 			).toBe("75100000");
 		});
 
-		it("doesn't ask which dividends without Salary's details to keep the choice with", async () => {
-			own([EPF_ITEM]);
-			const user = userEvent.setup();
-			await visit();
-			await user.click(editEpf());
-			expect(
-				within(sheet()).queryByRole("radiogroup", { name: W.dividends }),
-			).toBeNull();
-		});
-
-		it("doesn't ask which dividends while a link's EPF shows: the choice is the link's", async () => {
-			salary();
-			const user = userEvent.setup();
-			await visit(`${W.path}#own=bank:1&epf=85000`);
-			try {
+		behaviour(
+			"doesn't ask which dividends without Salary's details to keep the choice with",
+			async () => {
+				own([EPF_ITEM]);
+				const user = userEvent.setup();
+				await visit();
 				await user.click(editEpf());
 				expect(
 					within(sheet()).queryByRole("radiogroup", { name: W.dividends }),
 				).toBeNull();
-			} finally {
-				// The link's unsaved details stay in this tab: not for the tests after.
-				sessionStorage.clear();
-			}
-		});
+			},
+		);
 
-		it('moves the day the accounts were entered only when one changes: Your map\'s "Entered" (#89)', async () => {
-			salary();
-			own([EPF_ITEM]);
-			const user = userEvent.setup();
-			await visit();
-			// The voluntary amount alone: the accounts' day stays.
-			await user.click(editEpf());
-			await user.type(box(W.monthly), "100");
-			await user.click(within(sheet()).getByRole("radio", { name: W.topup }));
-			await save();
-			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-			expect(keptEpf()?.enteredOn).toBe("2026-11-20");
-			// An account: today.
-			await user.click(editEpf());
-			await type(W.fleksibel, "6500");
-			await save();
-			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-			expect(keptEpf()?.enteredOn).toBe("2026-12-10");
-		});
+		behaviour(
+			"doesn't ask which dividends while a link's EPF shows: the choice is the link's",
+			async () => {
+				salary();
+				const user = userEvent.setup();
+				await visit(`${W.path}#own=bank:1&epf=85000`);
+				try {
+					await user.click(editEpf());
+					expect(
+						within(sheet()).queryByRole("radiogroup", { name: W.dividends }),
+					).toBeNull();
+				} finally {
+					// The link's unsaved details stay in this tab: not for the tests after.
+					sessionStorage.clear();
+				}
+			},
+		);
 
-		it("moves focus only where it's asked: Edit, the form's first account, the account that's wrong, Save, then Edit again", async () => {
-			salary();
-			const user = userEvent.setup();
-			await visit();
-			const { stops, stop } = focusStops();
-			await user.click(editEpf());
-			await waitFor(() => expect(box(W.persaraan)).toHaveFocus());
-			await type(W.fleksibel, "5000000.01");
-			await save();
-			await waitFor(() => expect(box(W.fleksibel)).toHaveFocus());
-			await type(W.fleksibel, "1000");
-			await save();
-			await waitFor(() => expect(editEpf()).toHaveFocus());
-			stop();
-			const edited = norm(W.editLabel("RM 1,000.00"));
-			expect(stops).toEqual([
-				`button: ${norm(W.editNotEntered)}`,
-				`dialog: ${W.epfName}`,
-				"input: #epf-persaraan",
-				"input: #epf-fleksibel",
-				`button: ${W.save}`,
-				"input: #epf-fleksibel",
-				`button: ${W.save}`,
-				`button: ${edited}`,
-			]);
-		});
+		behaviour(
+			'moves the day the accounts were entered only when one changes: Your map\'s "Entered" (#89)',
+			async () => {
+				salary();
+				own([EPF_ITEM]);
+				const user = userEvent.setup();
+				await visit();
+				// The voluntary amount alone: the accounts' day stays.
+				await user.click(editEpf());
+				await user.type(box(W.monthly), "100");
+				await user.click(within(sheet()).getByRole("radio", { name: W.topup }));
+				await save();
+				await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+				expect(keptEpf()?.enteredOn).toBe("2026-11-20");
+				// An account: today.
+				await user.click(editEpf());
+				await type(W.fleksibel, "6500");
+				await save();
+				await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+				expect(keptEpf()?.enteredOn).toBe("2026-12-10");
+			},
+		);
 
-		it("shows i-Invest on its own line with no voluntary amount, and takes 0.00 as none (QA311-3)", async () => {
-			salary();
-			own([{ ...EPF_ITEM, invest: { value: 200_000, asAt: "2026-11" } }]);
-			const user = userEvent.setup();
-			await visit();
-			expect(epfRow().querySelector('[data-line="voluntary"]')).toBeNull();
-			expect(read(epfRow().querySelector('[data-line="invest"]'))).toBe(
-				norm(W.investLine("RM 2,000.00", W.monthYear(11, 2026))),
-			);
-			await user.click(editEpf());
-			await user.clear(box(W.invest));
-			await user.type(box(W.invest), "0");
-			// 0.00 isn't an entry: no month of its own, nothing to check, and saved as none.
-			expect(
-				within(sheet()).queryByRole("group", { name: W.investAsAt }),
-			).toBeNull();
-			await save();
-			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-			expect(keptEpf()).not.toHaveProperty("invest");
-			expect(epfRow().querySelector('[data-line="invest"]')).toBeNull();
-		});
+		behaviour(
+			"moves focus only where it's asked: Edit, the form's first account, the account that's wrong, Save, then Edit again",
+			async () => {
+				salary();
+				const user = userEvent.setup();
+				await visit();
+				const { stops, stop } = focusStops();
+				await user.click(editEpf());
+				await waitFor(() => expect(box(W.persaraan)).toHaveFocus());
+				await type(W.fleksibel, "5000000.01");
+				await save();
+				await waitFor(() => expect(box(W.fleksibel)).toHaveFocus());
+				await type(W.fleksibel, "1000");
+				await save();
+				await waitFor(() => expect(editEpf()).toHaveFocus());
+				stop();
+				const edited = norm(W.editLabel("RM 1,000.00"));
+				expect(stops).toEqual([
+					`button: ${norm(W.editNotEntered)}`,
+					`dialog: ${W.epfName}`,
+					"input: #epf-persaraan",
+					"input: #epf-fleksibel",
+					`button: ${W.save}`,
+					"input: #epf-fleksibel",
+					`button: ${W.save}`,
+					`button: ${edited}`,
+				]);
+			},
+		);
 
-		it("keeps an Akaun 55 the page moved past RM 5,000,000.00 as it is; only a figure typed is held to the most (PM311-3)", async () => {
-			salary({ age: 56 });
-			own([
-				{
-					...EPF_ITEM,
-					epf: { persaraan: 500_000_000, sejahtera: 13_000_000, fleksibel: 55 },
-				},
-			]);
-			const user = userEvent.setup();
-			await visit();
-			await user.click(editEpf());
-			expect(shown(W.akaun55)).toBe("RM 5,130,000.55");
-			await save();
-			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-			expect(keptEpf()).toMatchObject({
-				epf: { akaun55: 513_000_055, emas: 0 },
-			});
-			// Read back, and still shown as it is.
-			expect(read(epfRow())).toContain(
-				norm(W.accounts55Line("RM 5,130,000.55", "RM 0.00")),
-			);
-			// Typed, the most an account takes applies.
-			await user.click(editEpf());
-			await type(W.akaun55, "5200000");
-			await save();
-			expect(
-				within(sheet()).getByText(message(W.errAccount("RM 5,200,000.00"))),
-			).toBeInTheDocument();
-			await waitFor(() => expect(box(W.akaun55)).toHaveFocus());
-			// Put back as it was: kept again.
-			await type(W.akaun55, "5130000.55");
-			await save();
-			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-		});
+		behaviour(
+			"shows i-Invest on its own line with no voluntary amount, and takes 0.00 as none (QA311-3)",
+			async () => {
+				salary();
+				own([{ ...EPF_ITEM, invest: { value: 200_000, asAt: "2026-11" } }]);
+				const user = userEvent.setup();
+				await visit();
+				expect(epfRow().querySelector('[data-line="voluntary"]')).toBeNull();
+				expect(read(epfRow().querySelector('[data-line="invest"]'))).toBe(
+					norm(W.investLine("RM 2,000.00", W.monthYear(11, 2026))),
+				);
+				await user.click(editEpf());
+				await user.clear(box(W.invest));
+				await user.type(box(W.invest), "0");
+				// 0.00 isn't an entry: no month of its own, nothing to check, and saved as none.
+				expect(
+					within(sheet()).queryByRole("group", { name: W.investAsAt }),
+				).toBeNull();
+				await save();
+				await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+				expect(keptEpf()).not.toHaveProperty("invest");
+				expect(epfRow().querySelector('[data-line="invest"]')).toBeNull();
+			},
+		);
 
-		it("doesn't count EPF among the 50 items: with 49 others, one more can still be added", async () => {
-			own([
-				EPF_ITEM,
-				...Array.from({ length: 49 }, (_, i) => ({
-					id: 10 + i,
-					kind: "bank",
-					name: "",
-					asAt: "2026-12",
-					value: 100,
-				})),
-			]);
-			await visit();
-			expect(screen.getByRole("button", { name: W.add })).toBeInTheDocument();
-		});
-
-		it("follows another tab: Your map's figure, and Salary's age, show here at once", async () => {
-			salary();
-			own([EPF_ITEM]);
-			await visit();
-			// That tab's build keeps what Salary's record was last given (`salaryCopy`), as this one does.
-			const next = JSON.stringify({
-				version: 2,
-				items: [
+		behaviour(
+			"keeps an Akaun 55 the page moved past RM 5,000,000.00 as it is; only a figure typed is held to the most (PM311-3)",
+			async () => {
+				salary({ age: 56 });
+				own([
 					{
-						...keptEpf(),
-						epf: { ...EPF_ITEM.epf, persaraan: 5_000_000 },
+						...EPF_ITEM,
+						epf: {
+							persaraan: 500_000_000,
+							sejahtera: 13_000_000,
+							fleksibel: 55,
+						},
 					},
-				],
-			});
-			localStorage.setItem(whatYouOwnStorageKey, next);
-			await act(async () => {
-				window.dispatchEvent(
-					new StorageEvent("storage", {
-						key: whatYouOwnStorageKey,
-						newValue: next,
-					}),
+				]);
+				const user = userEvent.setup();
+				await visit();
+				await user.click(editEpf());
+				expect(shown(W.akaun55)).toBe("RM 5,130,000.55");
+				await save();
+				await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+				expect(keptEpf()).toMatchObject({
+					epf: { akaun55: 513_000_055, emas: 0 },
+				});
+				// Read back, and still shown as it is.
+				expect(read(epfRow())).toContain(
+					norm(W.accounts55Line("RM 5,130,000.55", "RM 0.00")),
 				);
-			});
-			expect(read(epfRow())).toContain(
-				norm(W.accountsLine("RM 50,000.00", "RM 9,000.00", "RM 6,000.00")),
-			);
-			// Salary saves the new age, keeping Your map's figure as it was (saveSalaryParts).
-			const { savingsNow } = JSON.parse(
-				localStorage.getItem(salaryStorageKey) ?? "{}",
-			);
-			salary({ age: 55, savingsNow });
-			await act(async () => {
-				window.dispatchEvent(
-					new StorageEvent("storage", { key: salaryStorageKey }),
+				// Typed, the most an account takes applies.
+				await user.click(editEpf());
+				await type(W.akaun55, "5200000");
+				await save();
+				expect(
+					within(sheet()).getByText(message(W.errAccount("RM 5,200,000.00"))),
+				).toBeInTheDocument();
+				await waitFor(() => expect(box(W.akaun55)).toHaveFocus());
+				// Put back as it was: kept again.
+				await type(W.akaun55, "5130000.55");
+				await save();
+				await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			},
+		);
+
+		behaviour(
+			"doesn't count EPF among the 50 items: with 49 others, one more can still be added",
+			async () => {
+				own([
+					EPF_ITEM,
+					...Array.from({ length: 49 }, (_, i) => ({
+						id: 10 + i,
+						kind: "bank",
+						name: "",
+						asAt: "2026-12",
+						value: 100,
+					})),
+				]);
+				await visit();
+				expect(screen.getByRole("button", { name: W.add })).toBeInTheDocument();
+			},
+		);
+
+		behaviour(
+			"follows another tab: Your map's figure, and Salary's age, show here at once",
+			async () => {
+				salary();
+				own([EPF_ITEM]);
+				await visit();
+				// That tab's build keeps what Salary's record was last given (`salaryCopy`), as this one does.
+				const next = JSON.stringify({
+					version: 2,
+					items: [
+						{
+							...keptEpf(),
+							epf: { ...EPF_ITEM.epf, persaraan: 5_000_000 },
+						},
+					],
+				});
+				localStorage.setItem(whatYouOwnStorageKey, next);
+				await act(async () => {
+					window.dispatchEvent(
+						new StorageEvent("storage", {
+							key: whatYouOwnStorageKey,
+							newValue: next,
+						}),
+					);
+				});
+				expect(read(epfRow())).toContain(
+					norm(W.accountsLine("RM 50,000.00", "RM 9,000.00", "RM 6,000.00")),
 				);
-			});
-			expect(read(epfRow())).toContain(norm(W.moved));
-		});
+				// Salary saves the new age, keeping Your map's figure as it was (saveSalaryParts).
+				const { savingsNow } = JSON.parse(
+					localStorage.getItem(salaryStorageKey) ?? "{}",
+				);
+				salary({ age: 55, savingsNow });
+				await act(async () => {
+					window.dispatchEvent(
+						new StorageEvent("storage", { key: salaryStorageKey }),
+					);
+				});
+				expect(read(epfRow())).toContain(norm(W.moved));
+			},
+		);
 
 		it("opens EPF's form from Your map's link (#edit-epf), and gives focus to EPF's Edit when it closes", async () => {
 			salary({ age: 57 });

@@ -14,6 +14,7 @@ import { dropUnsaved, readUnsaved, unsavedStorageKey } from "#/prefill/unsaved";
 import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
 import { simulatorStorageKey } from "#/simulator/storage";
+import { inEnglish } from "#/site/test/in-english";
 import { clearWhatYouOwn, whatYouOwnStorageKey } from "../storage";
 
 export interface PrefillWords {
@@ -99,6 +100,7 @@ const kept = () =>
 	} | null;
 
 export function prefillCases(w: PrefillWords) {
+	const behaviour = inEnglish(w.path);
 	beforeEach(() => {
 		vi.useFakeTimers({ toFake: ["Date"] });
 		vi.setSystemTime(new Date("2026-12-14T09:00:00"));
@@ -162,19 +164,22 @@ export function prefillCases(w: PrefillWords) {
 			expect(net()).toBe(1_350_000);
 		});
 
-		it("a bank account at RM 0 from a link is listed, counted as 0, and kept by Save (#450)", async () => {
-			await visit(`${w.path}#own=bank:0&own=gold:8500`);
-			expect(button(w.editLabel(w.bank, "RM 0.00"))).toBeInTheDocument();
-			expect(net()).toBe(850_000);
-			await userEvent.setup().click(button(w.save) as HTMLElement);
-			await waitFor(() =>
-				expect(norm(document.activeElement?.textContent ?? "")).toBe(w.saved),
-			);
-			expect(kept()?.items).toEqual([
-				bank(1, 0),
-				{ id: 2, kind: "gold", name: "", asAt: "2026-12", value: 850_000 },
-			]);
-		});
+		behaviour(
+			"a bank account at RM 0 from a link is listed, counted as 0, and kept by Save (#450)",
+			async () => {
+				await visit(`${w.path}#own=bank:0&own=gold:8500`);
+				expect(button(w.editLabel(w.bank, "RM 0.00"))).toBeInTheDocument();
+				expect(net()).toBe(850_000);
+				await userEvent.setup().click(button(w.save) as HTMLElement);
+				await waitFor(() =>
+					expect(norm(document.activeElement?.textContent ?? "")).toBe(w.saved),
+				);
+				expect(kept()?.items).toEqual([
+					bank(1, 0),
+					{ id: 2, kind: "gold", name: "", asAt: "2026-12", value: 850_000 },
+				]);
+			},
+		);
 
 		it("Replace swaps the whole saved list, and takes the Simulator's include boxes back on", async () => {
 			savedOwn([bank(1, 100, "Old"), bank(3, 200)]);
@@ -214,42 +219,48 @@ export function prefillCases(w: PrefillWords) {
 			expect(band()).toBeNull();
 		});
 
-		it("edits stay unsaved: a link's entry removed is gone from the page, not from what's saved", async () => {
-			savedOwn([bank(1, 100)]);
-			await visit(`${w.path}#own=bank:5000&own=asnb:20`);
-			const user = userEvent.setup();
-			await user.click(
-				button(w.editLabel(w.bank, "RM 5,000.00")) as HTMLElement,
-			);
-			const dialog = await screen.findByRole("dialog");
-			await user.click(
-				within(dialog).getByRole("button", {
-					name: (accessible) =>
-						norm(accessible) === w.removeLabel(w.bank, "RM 5,000.00"),
-				}),
-			);
-			await user.click(
-				within(dialog)
-					.getAllByRole("button", { name: w.remove })
-					.at(-1) as HTMLElement,
-			);
-			await waitFor(() => expect(net()).toBe(2_000));
-			expect(kept()?.items).toEqual([bank(1, 100)]);
-			expect(band()).not.toBeNull();
-		});
+		behaviour(
+			"edits stay unsaved: a link's entry removed is gone from the page, not from what's saved",
+			async () => {
+				savedOwn([bank(1, 100)]);
+				await visit(`${w.path}#own=bank:5000&own=asnb:20`);
+				const user = userEvent.setup();
+				await user.click(
+					button(w.editLabel(w.bank, "RM 5,000.00")) as HTMLElement,
+				);
+				const dialog = await screen.findByRole("dialog");
+				await user.click(
+					within(dialog).getByRole("button", {
+						name: (accessible) =>
+							norm(accessible) === w.removeLabel(w.bank, "RM 5,000.00"),
+					}),
+				);
+				await user.click(
+					within(dialog)
+						.getAllByRole("button", { name: w.remove })
+						.at(-1) as HTMLElement,
+				);
+				await waitFor(() => expect(net()).toBe(2_000));
+				expect(kept()?.items).toEqual([bank(1, 100)]);
+				expect(band()).not.toBeNull();
+			},
+		);
 
-		it("gold from a link is one value: its form keeps the value, not units and a price", async () => {
-			await visit(`${w.path}#own=gold:8500`);
-			const user = userEvent.setup();
-			await user.click(
-				button(w.editLabel(w.gold, "RM 8,500.00")) as HTMLElement,
-			);
-			const dialog = await screen.findByRole("dialog");
-			const field = within(dialog).getByRole("textbox", {
-				name: (accessible) => norm(accessible).startsWith(w.value),
-			});
-			expect(RM((field as HTMLInputElement).value)).toBe("RM 8,500.00");
-		});
+		behaviour(
+			"gold from a link is one value: its form keeps the value, not units and a price",
+			async () => {
+				await visit(`${w.path}#own=gold:8500`);
+				const user = userEvent.setup();
+				await user.click(
+					button(w.editLabel(w.gold, "RM 8,500.00")) as HTMLElement,
+				);
+				const dialog = await screen.findByRole("dialog");
+				const field = within(dialog).getByRole("textbox", {
+					name: (accessible) => norm(accessible).startsWith(w.value),
+				});
+				expect(RM((field as HTMLInputElement).value)).toBe("RM 8,500.00");
+			},
+		);
 
 		it("values it can't use are left out with the usual note", async () => {
 			await visit(`${w.path}#own=crypto:500&own=bank:5000`);
@@ -263,7 +274,7 @@ export function prefillCases(w: PrefillWords) {
 			expect(net()).toBe(500_000);
 		});
 
-		it.each(["#edit-epf", "#edit-1"])(
+		behaviour.each(["#edit-epf", "#edit-1"])(
 			"%s opens a form, and is never read or cleared as a link",
 			async (hash) => {
 				savedOwn([bank(1, 100)]);
@@ -291,18 +302,21 @@ export function prefillCases(w: PrefillWords) {
 			).toMatchObject({ amount: 4_500_000 });
 		});
 
-		it("Your map's Net worth tile counts the link's list, and its band doesn't link away", async () => {
-			savedOwn([bank(1, 100)]);
-			await visit(`${w.mapPath}#own=bank:5000&own=gold:1`);
-			expect(net()).toBe(500_100);
-			expect(bandLines()).toEqual([
-				w.title,
-				w.lineOwn,
-				w.replaceOwnButEpf,
-				w.replace,
-				w.discard,
-			]);
-		});
+		behaviour(
+			"Your map's Net worth tile counts the link's list, and its band doesn't link away",
+			async () => {
+				savedOwn([bank(1, 100)]);
+				await visit(`${w.mapPath}#own=bank:5000&own=gold:1`);
+				expect(net()).toBe(500_100);
+				expect(bandLines()).toEqual([
+					w.title,
+					w.lineOwn,
+					w.replaceOwnButEpf,
+					w.replace,
+					w.discard,
+				]);
+			},
+		);
 
 		it("the Simulator uses the link's list while it's unsaved, and says so", async () => {
 			const view = await visit(`${w.path}#own=bank:5000`);
@@ -363,47 +377,53 @@ export function prefillCases(w: PrefillWords) {
 			]);
 		});
 
-		it("an entry edited while unsaved stays one entry, apart from the link's new EPF (QA320-1)", async () => {
-			await visit(`${w.path}#own=asnb:12000&epf=85000`);
-			const user = userEvent.setup();
-			await user.click(
-				button(w.editLabel(w.asnb, "RM 12,000.00")) as HTMLElement,
-			);
-			const dialog = await screen.findByRole("dialog");
-			const field = within(dialog).getByRole("textbox", {
-				name: (accessible) => norm(accessible).startsWith(w.value),
-			});
-			await user.clear(field);
-			await user.type(field, "15000");
-			await user.click(
-				within(dialog).getByRole("button", {
-					name: (accessible) => norm(accessible) === w.formSave,
-				}),
-			);
-			await waitFor(() => expect(net()).toBe(1_500_000 + 8_500_000));
-			const own = readUnsaved()?.own;
-			expect(own?.items).toEqual([
-				{ id: 1, kind: "asnb", name: "", asAt: "2026-12", value: 1_500_000 },
-			]);
-			expect(own?.epf).toMatchObject({ id: 2, kind: "epf" });
-			expect(kept()).toBeNull();
-		});
+		behaviour(
+			"an entry edited while unsaved stays one entry, apart from the link's new EPF (QA320-1)",
+			async () => {
+				await visit(`${w.path}#own=asnb:12000&epf=85000`);
+				const user = userEvent.setup();
+				await user.click(
+					button(w.editLabel(w.asnb, "RM 12,000.00")) as HTMLElement,
+				);
+				const dialog = await screen.findByRole("dialog");
+				const field = within(dialog).getByRole("textbox", {
+					name: (accessible) => norm(accessible).startsWith(w.value),
+				});
+				await user.clear(field);
+				await user.type(field, "15000");
+				await user.click(
+					within(dialog).getByRole("button", {
+						name: (accessible) => norm(accessible) === w.formSave,
+					}),
+				);
+				await waitFor(() => expect(net()).toBe(1_500_000 + 8_500_000));
+				const own = readUnsaved()?.own;
+				expect(own?.items).toEqual([
+					{ id: 1, kind: "asnb", name: "", asAt: "2026-12", value: 1_500_000 },
+				]);
+				expect(own?.epf).toMatchObject({ id: 2, kind: "epf" });
+				expect(kept()).toBeNull();
+			},
+		);
 
-		it("a link of Salary's keys with epf and an age says nothing of What you own on Salary (CR320-4)", async () => {
-			localStorage.removeItem(salaryStorageKey);
-			savedOwn([
-				{
-					id: 1,
-					kind: "epf",
-					name: "",
-					asAt: "2026-11",
-					epf: { persaraan: 100, sejahtera: 0, fleksibel: 0 },
-					enteredOn: "2026-11-02",
-				},
-			]);
-			await visit(`${w.salaryPath}#gross=8000&age=30&epf=85000`);
-			// As before #320: no link to What you own, and Save, with no saved details to replace.
-			expect(bandLines()).toEqual([w.title, w.lineNew, w.save, w.discard]);
-		});
+		behaviour(
+			"a link of Salary's keys with epf and an age says nothing of What you own on Salary (CR320-4)",
+			async () => {
+				localStorage.removeItem(salaryStorageKey);
+				savedOwn([
+					{
+						id: 1,
+						kind: "epf",
+						name: "",
+						asAt: "2026-11",
+						epf: { persaraan: 100, sejahtera: 0, fleksibel: 0 },
+						enteredOn: "2026-11-02",
+					},
+				]);
+				await visit(`${w.salaryPath}#gross=8000&age=30&epf=85000`);
+				// As before #320: no link to What you own, and Save, with no saved details to replace.
+				expect(bandLines()).toEqual([w.title, w.lineNew, w.save, w.discard]);
+			},
+		);
 	});
 }
