@@ -22,6 +22,7 @@ import { yearFacts } from "../src/breakdown/index.ts";
 import { sources } from "../src/breakdown/sources.ts";
 import { LATEST_YEAR, YEARS } from "../src/breakdown/years.ts";
 import { LINES_MAX } from "../src/commitments/index.ts";
+import { escapeRegExp } from "../src/escape-reg-exp.ts";
 import { TITLE as OVERVIEW_TITLE } from "../src/map/overview/wording.ts";
 import { OWN_MAX, readLink } from "../src/prefill/link.ts";
 import { TERMS } from "../src/salary/wording.ts";
@@ -723,7 +724,7 @@ describe("/llms.txt", () => {
 		const oneLine = brandQuote("**One line**");
 		expect(ONE_LINE).toBe(oneLine);
 		expect(files["llms.txt"]).toMatch(
-			new RegExp(`^# Petawang\n\n> ${oneLine.replace(/[.]/g, "\\.")}\n\n`),
+			new RegExp(`^# Petawang\n\n> ${escapeRegExp(oneLine)}\n\n`),
 		);
 	});
 

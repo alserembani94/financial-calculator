@@ -12,6 +12,7 @@ import { stubResizableWidth } from "#/design-system/test/width";
 import { recordState, TELLS_THE_PERSON } from "#/guides/test/names";
 import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
+import { escapeRegExp } from "../escape-reg-exp";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
@@ -574,7 +575,9 @@ describe("Tax relief crossing lg (#418 review)", () => {
 		savedSalary();
 		await visit();
 		const source = () =>
-			screen.getByRole("link", { name: new RegExp(`^${SOURCES[4][0]}`) });
+			screen.getByRole("link", {
+				name: new RegExp(`^${escapeRegExp(SOURCES[4][0])}`),
+			});
 		act(() => source().focus());
 		width.resize(false);
 		expect(source()).toHaveFocus();

@@ -205,7 +205,9 @@ for (const lang of LANGS)
 		await page.emulateMedia({ reducedMotion: "reduce" });
 		// 900px and 1080px tall (QA318-1): the settings stick (#284, 6), and when they're taller than
 		// the window with 2rem above and below, they scroll inside themselves, and take focus then.
-		for (const height of [900, 1080])
+		// At 700px they always are, so the scrolling is always checked; at 900px it depends on the
+		// language.
+		for (const height of [700, 900, 1080])
 			for (const width of [1160, 1440]) {
 				const at = `${width}x${height}`;
 				await page.setViewportSize({ width, height });
@@ -234,6 +236,8 @@ for (const lang of LANGS)
 				});
 				expect(box.top, at).toBeGreaterThanOrEqual(0);
 				expect(box.bottom, at).toBeLessThanOrEqual(box.window);
+				console.log("SCROLLS", at, box.scrolls);
+				if (height === 700) expect(box.scrolls, at).toBe(true);
 				if (box.scrolls) {
 					// A keyboard reaches it and scrolls it; a field focused in it is in view.
 					expect(box.tabIndex, at).toBe("0");

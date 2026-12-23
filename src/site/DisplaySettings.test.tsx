@@ -150,13 +150,15 @@ describe("on every page (#22)", () => {
 			await act(() => router.load());
 			render(<RouterProvider router={router} />);
 			await screen.findByRole("heading", { level: 1 });
-			const header = screen.getByRole("banner");
-			expect(
-				within(header).getByRole("button", { name: DISPLAY.button }),
-			).toBeInTheDocument();
-			// The radio groups exist only inside the closed panel, so none is on the page.
-			expect(
-				screen.queryAllByRole("radiogroup", { name: /Appearance|Motion/ }),
-			).toEqual([]);
+			const choices = () =>
+				screen.queryAllByRole("radiogroup", { name: /Appearance|Motion/ });
+			// The choices exist only inside the panel: none on the page until it opens, then its two.
+			expect(choices()).toEqual([]);
+			await userEvent.setup().click(
+				within(screen.getByRole("banner")).getByRole("button", {
+					name: DISPLAY.button,
+				}),
+			);
+			expect(choices()).toHaveLength(2);
 		});
 });

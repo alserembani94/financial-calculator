@@ -1,6 +1,8 @@
 // The brand's wording rules a machine can check (spec #27 §6.1), for the tests of the registry
 // and of the files the build writes from it (#37).
 
+import { escapeRegExp } from "../escape-reg-exp.ts";
+
 /**
  * The words `docs/brand.md` lists under "Avoid" that a machine can check (spec #27 §6.1), as
  * whole words with their common endings ("goals", "recommended", "exactly", "shouldn't"),
@@ -255,7 +257,6 @@ const MALAY_FORMS: Record<string, string> = {
 	disarankan: "(?:menyaran|disaran|saran)(?:kan|an)?",
 };
 const MALAY_ENDINGS = "(?:nya|lah|kan)?";
-const literally = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
  * The avoided Malay words (from `documentedMalayAvoids`) that `text` uses, as whole words with
@@ -272,7 +273,7 @@ export function avoidedMalayWords(
 		text,
 	);
 	return avoided.filter((word) => {
-		const pattern = literally(word).replace(/ /g, "[\\s-]+");
+		const pattern = escapeRegExp(word).replace(/ /g, "[\\s-]+");
 		const forms = MALAY_FORMS[word] ? `|${MALAY_FORMS[word]}` : "";
 		return new RegExp(
 			`(?<![\\p{L}\\p{N}])(?:${pattern}${MALAY_ENDINGS}${forms})(?![\\p{L}\\p{N}])`,

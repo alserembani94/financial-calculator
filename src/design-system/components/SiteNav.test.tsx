@@ -93,6 +93,8 @@ describe("SiteNav and NavItem", () => {
 		expect(within(nav).getByRole("list")).not.toHaveClass("hidden");
 	});
 
+	// The type check (tsc) is what fails here: `@ts-expect-error` is itself an error once an
+	// outside address is accepted.
 	it("takes only paths within the site as addresses", () => {
 		const offSite: NavMenuEntry = {
 			id: "x",

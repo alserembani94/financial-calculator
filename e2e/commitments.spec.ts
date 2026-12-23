@@ -460,7 +460,7 @@ for (const path of ["/commitments", "/ms/commitments"] as const)
 		const loans = page.locator("section", {
 			has: page.locator('[data-figure="loans-total"]'),
 		});
-		expect((await hero.boundingBox())?.y ?? 0).toBeLessThan(
+		expect((await hero.boundingBox())?.y).toBeLessThan(
 			(await loans.boundingBox())?.y ?? 0,
 		);
 		await page.locator("#commitment-add").click();
@@ -1141,6 +1141,9 @@ for (const width of [314, 320, 375])
 			};
 			await check("lists");
 			// No line of a fact starts with its "·".
+			await expect(
+				page.locator("[data-fact]").filter({ hasText: "·" }),
+			).not.toHaveCount(0);
 			orphans.push(
 				...(await page.locator("[data-fact]").evaluateAll((els) =>
 					els.flatMap((el) => {
@@ -1972,6 +1975,9 @@ for (const width of [314, 320, 375] as const)
 			};
 			await check("lists");
 			// No line of a fact starts with its "·", the joined facts' included.
+			await expect(
+				page.locator("[data-fact]").filter({ hasText: "·" }),
+			).not.toHaveCount(0);
 			orphans.push(
 				...(await page.locator("[data-fact]").evaluateAll((els) =>
 					els.flatMap((el) => {
@@ -2126,6 +2132,8 @@ const LINES_226 = [
 	line(6, "rent", 90_000),
 	line(7, "insurance", 10_000),
 ];
+/** How many of those lines have a "may be on CCRIS" explanation to open. */
+const TAGS_226 = 5;
 const focusedIn = (page: Page, selector: string) =>
 	page.evaluate(
 		(selector) =>
@@ -2312,7 +2320,8 @@ for (const lang of ["en", "ms"] as const) {
 					wide.push(`${at}: ${tag} runs past`);
 			};
 			const tags = page.getByRole("button", { name: W.tags });
-			for (let i = 0; i < (await tags.count()); i++) await tags.nth(i).click();
+			await expect(tags).toHaveCount(TAGS_226);
+			for (let i = 0; i < TAGS_226; i++) await tags.nth(i).click();
 			await page.getByRole("radio", { name: W.yes }).check({ force: true });
 			await check("tags open");
 			await page
@@ -2344,8 +2353,8 @@ for (const lang of ["en", "ms"] as const) {
 				await page.getByRole("heading", { level: 1 }).waitFor();
 				await page.addScriptTag({ content: AXE });
 				const tags = page.getByRole("button", { name: W.tags });
-				for (let i = 0; i < (await tags.count()); i++)
-					await tags.nth(i).click();
+				await expect(tags).toHaveCount(TAGS_226);
+				for (let i = 0; i < TAGS_226; i++) await tags.nth(i).click();
 				await page.getByRole("radio", { name: W.yes }).check({ force: true });
 				await atRest(page);
 				expect(await axeViolations(page), `${theme} ${width} tags`).toEqual([]);

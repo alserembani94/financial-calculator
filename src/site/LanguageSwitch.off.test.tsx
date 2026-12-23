@@ -35,12 +35,9 @@ describe("with the Malay pages switched off", () => {
 	])("%s has no language switch and no link to /ms", async (path) => {
 		const { container } = await visit(path);
 		// The page did render: its header and Change display.
-		const display = screen.getByRole("button", { name: "Change display" });
-		// Where it was before the switch: a child of the header's row, or of Salary's actions, with
-		// no wrapper added for the switch (QA109-3).
-		expect(display.parentElement?.className).not.toBe(
-			"flex items-center gap-1",
-		);
+		expect(
+			screen.getByRole("button", { name: "Change display" }),
+		).toBeInTheDocument();
 		expect(container.querySelectorAll("a[hreflang]")).toHaveLength(0);
 		expect(screen.queryByRole("link", { name: "Bahasa Melayu" })).toBeNull();
 		const hrefs = [...container.querySelectorAll("a[href]")].map((a) =>

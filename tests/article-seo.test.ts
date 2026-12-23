@@ -49,6 +49,7 @@ import {
 	type ArticleText,
 	inLang,
 } from "../src/articles/article.ts";
+import { escapeRegExp } from "../src/escape-reg-exp.ts";
 import {
 	builtPages,
 	cardFor,
@@ -535,7 +536,7 @@ describe("the built shells of the article and list pages", () => {
 			if (isArticlePage(page)) {
 				// Its own card, named in its head and in its JSON-LD.
 				expect(image).toMatch(
-					new RegExp(`^${ORIGIN}/og/${id}\\.[0-9a-f]{8}\\.png$`),
+					new RegExp(`^${escapeRegExp(ORIGIN)}/og/${id}\\.[0-9a-f]{8}\\.png$`),
 				);
 				expect(alt).toBe(page.og.alt);
 				expect(nodeOf(ld, "Article")[0].image).toEqual([
@@ -549,7 +550,7 @@ describe("the built shells of the article and list pages", () => {
 				// The list pages keep their language's default card.
 				expect(image).toMatch(
 					new RegExp(
-						`^${ORIGIN}/og/${page.lang === "ms" ? "ms-" : ""}default\\.[0-9a-f]{8}\\.png$`,
+						`^${escapeRegExp(ORIGIN)}/og/${page.lang === "ms" ? "ms-" : ""}default\\.[0-9a-f]{8}\\.png$`,
 					),
 				);
 				expect(ld).toEqual(page.jsonLd);
