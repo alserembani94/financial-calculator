@@ -38,7 +38,7 @@ const saved = (more: Record<string, unknown> = {}) =>
 
 const salaryBox = () => screen.getByRole("textbox", { name: "Gaji bulanan" });
 const ageBox = () => screen.getByRole("textbox", { name: "Umur" });
-const nbsp = / /g;
+const nbsp = /\u00a0/g;
 const text = (el: Element) => (el.textContent ?? "").replace(nbsp, " ");
 
 /** The line to Tax relief (#333), whole, with its link to /ms/tax-relief. */

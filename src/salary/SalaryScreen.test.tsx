@@ -13,6 +13,7 @@ import {
 import { renderInApp } from "#/design-system/test/render";
 import { stubResizableWidth } from "#/design-system/test/width";
 import { rulesFile } from "#/seo/rules-file";
+import { escapeRegExp } from "../escape-reg-exp";
 import { SalaryScreen } from "./SalaryScreen";
 import { clearSaved } from "./shared/test/clear-saved";
 import { clear, salaryStorageKey } from "./storage";
@@ -551,9 +552,7 @@ describe("Salary screen: the same sources as /rules.json (#37, QA10-4)", () => {
 			for (const scheme of ["epf", "socso", "eis", "pcb"] as const) {
 				const { publisher, source, checkedOn } = rules.years[year][scheme];
 				const link = within(region).getByRole("link", {
-					name: new RegExp(
-						`^${publisher}, ${source.title.replace(/[()]/g, "\\$&")}`,
-					),
+					name: new RegExp(`^${escapeRegExp(`${publisher}, ${source.title}`)}`),
 				});
 				expect(link, `${year} ${scheme}`).toHaveAttribute("href", source.url);
 				expect(link.closest("p")?.textContent, `${year} ${scheme}`).toContain(
