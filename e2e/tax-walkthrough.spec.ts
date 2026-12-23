@@ -153,14 +153,19 @@ for (const [path, W] of Object.entries(PAGES)) {
 			}
 		});
 
-		test("fits every label at every width and text size, with room for CI's wider text (#373)", async ({
+		test("fits every label at the tightest widths and both text sizes, with room for CI's wider text (#373)", async ({
 			browser,
 		}) => {
-			// 7 widths × 2 text sizes × 2 bar sizes × 12 steps.
-			test.setTimeout(240_000);
-			// 660 and 1400 sit just either side of where the stage crosses 35rem at 100% and 200% text.
-			for (const width of [320, 400, 600, 660, 800, 1280, 1400])
-				for (const size of [100, 200]) {
+			// 6 sizes × 2 bar sizes × 12 steps.
+			test.setTimeout(150_000);
+			// Below 35rem the stage has the key under it, above it the labels on it. So for each text
+			// size: the narrowest screen, then just below and just above where it crosses 35rem, where
+			// the labels have the least room. Any wider only gives them more.
+			for (const [size, widths] of [
+				[100, [320, 600, 660]],
+				[200, [320, 1280, 1400]],
+			] as const)
+				for (const width of widths) {
 					const where = `${width}px, ${size}% text`;
 					// Each step's end is what's measured: under less motion it shows at once (#374).
 					const context = await browser.newContext({

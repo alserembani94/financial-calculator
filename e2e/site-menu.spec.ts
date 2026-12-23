@@ -124,15 +124,25 @@ const atRest = (page: Page) =>
 		document.getAnimations().every((a) => a.playState !== "running"),
 	);
 
+/**
+ * Every page has the one header, which differs only on Salary, by language and by saved details.
+ * So each kind is measured at every width, and the other pages at the widths where it's tightest.
+ */
+const HEADER_KINDS = ["/salary", "/about", "/ms/salary", "/ms/about"];
+const TIGHT_WIDTHS = [320, ONE_ROW_FROM, 1159];
+const EVERY_WIDTH = Array.from({ length: 1159 - 320 + 1 }, (_, i) => 320 + i);
+
 test.describe("the phone header: one row from 360px", () => {
-	// Every width from 320 to 1159px, with and without saved details: the header shows only the
+	// From 320 to 1159px, with and without saved details: the header shows only the
 	// wordmark, Edit details or Add details when there is one, and Menu, nothing scrolls sideways,
 	// and from `ONE_ROW_FROM` they're centred on one row. Narrower, they may wrap.
-	for (const path of PATHS)
-		test(`${path}: every width from 320 to 1159px, with and without saved details`, async ({
+	for (const path of PATHS) {
+		const everyWidth = HEADER_KINDS.includes(path);
+		const widths = everyWidth ? EVERY_WIDTH : TIGHT_WIDTHS;
+		test(`${path}: ${everyWidth ? "every width from 320 to 1159px" : `${widths.join(", ")}px`}, with and without saved details`, async ({
 			page,
 		}) => {
-			test.setTimeout(180_000);
+			if (everyWidth) test.setTimeout(180_000);
 			const problems: string[] = [];
 			for (const saved of [true, false]) {
 				await page.evaluate(() => localStorage.clear()).catch(() => {});
@@ -157,7 +167,7 @@ test.describe("the phone header: one row from 360px", () => {
 				// details and Add details without (#121).
 				const isSalary = /\/salary$/.test(path);
 				expect(hasEdit, `${path} saved=${saved}`).toBe(saved || !isSalary);
-				for (let width = 320; width <= 1159; width++) {
+				for (const width of widths) {
 					await page.setViewportSize({ width, height: 800 });
 					const seen = await page.evaluate(() => {
 						const row = document.querySelector("header > div") as Element;
@@ -188,6 +198,7 @@ test.describe("the phone header: one row from 360px", () => {
 			}
 			expect(problems).toEqual([]);
 		});
+	}
 
 	test("Salary with no breakdown has no Edit details: one row at 320px", async ({
 		page,

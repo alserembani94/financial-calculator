@@ -194,7 +194,7 @@ This is unit coverage only. It shows which code ran, not whether a test would no
 2. **Keep evidence of CI failures** (a trace and the report), then fix the known flakes. The Simulator's cause and part of the language switch's are known.
 3. **Done:** repair the tests that can't fail, and reset page state after every test (`src/design-system/test/setup.ts`).
 4. **Done:** add LHDN's results as a small table test (`tests/lhdn-calculator.test.ts`).
-5. **Trim the five e2e blocks**, and rebalance the shards.
+5. **Done:** trim the five e2e blocks, and rebalance the shards.
 6. **Write a one-page testing standard:** which level owns what, how Malay is checked, naming, and fixed dates. Then apply it one area at a time to the Malay reruns, the overlap, the big files and the copied helpers.
 7. **Add a small Safari (WebKit) run** for touch, layout and focus.
 

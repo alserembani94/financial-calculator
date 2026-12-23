@@ -64,7 +64,8 @@ async function openForm(page: Page) {
 /**
  * Tabs through every stop and reads computed values: each must draw an outline (not `none`, not
  * 0 wide) on itself or the wrapper that draws a field's ring, and none may sit under the sticky
- * header (WCAG 2.4.11).
+ * header (WCAG 2.4.11). Each stop's colour fade is finished at once, so the ring is read at its
+ * end colour, and the next key doesn't wait the fade out (settle.ts), which took most of the time.
  */
 async function walk(page: Page, key: "Tab" | "Shift+Tab" = "Tab") {
 	await page.evaluate(() => {
@@ -83,6 +84,9 @@ async function walk(page: Page, key: "Tab" | "Shift+Tab" = "Tab") {
 				.visited;
 			if (visited.has(e)) return { again: true } as const;
 			visited.add(e);
+			for (const fade of document.getAnimations())
+				if (fade.effect?.getTiming().iterations !== Number.POSITIVE_INFINITY)
+					fade.finish();
 			// An outline counts when it's drawn in a colour on an element that's on screen.
 			const drawn = (n: Element) => {
 				const s = getComputedStyle(n);
