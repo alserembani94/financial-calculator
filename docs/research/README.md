@@ -159,6 +159,10 @@ Replaced by [owner-questions.md](owner-questions.md). They stay here only becaus
 
 [bento-grid.md](bento-grid.md): how to build Your map's bento (#413, 2026-12-20): gridstack, react-grid-layout, dnd-kit (both lines) and Pragmatic drag and drop against our CSP, the React Compiler, the app's motion setting and the EN+MS strings, and the recommendation to build it on React Aria's hooks. Its last section notes where the build (#419-#426) departed from it. **Research only.**
 
+## Page layouts at the wider width (2026-12-23)
+
+[wide-layout-audit.md](wide-layout-audit.md): how Salary, Commitments, Tax relief, What you own and the Simulator use the 80rem page, measured with full data, against published layout guidance; a proposed layout for each, and five questions for Atif. **Research only.**
+
 ## Code audit (2026-12-22)
 
 [code-audit.md](code-audit.md): the app and Worker code checked against frontend, React and security practice, and for readability, complexity and reuse, with what to fix first and what turning on Strict Mode found. Tests are out of scope.
