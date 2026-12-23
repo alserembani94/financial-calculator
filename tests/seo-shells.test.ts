@@ -1483,7 +1483,9 @@ describe("the page at / (#109, #82 R2)", () => {
 	it("is a page in English whose only scripts are same-origin files, home.js before the stylesheet", () => {
 		const html = homePage(TEMPLATE);
 		expect(html.startsWith('<!doctype html>\n<html lang="en-MY">')).toBe(true);
-		const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)];
+		const scripts = [
+			...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script[^>]*>/gi),
+		];
 		// No inline script: the policy's script-src 'self' runs only files (public/_headers).
 		expect(scripts.map((m) => m[0])).toEqual([
 			'<script src="/preferences.js"></script>',

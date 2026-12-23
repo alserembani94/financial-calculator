@@ -140,10 +140,14 @@ async function check(rules: HeaderRule[]): Promise<string[]> {
 		redirect: "manual",
 		signal: AbortSignal.timeout(15_000),
 	});
-	if (plain.status !== 301 || !plain.headers.get("location")?.startsWith(SITE))
-		found.push(
-			`http://: ${plain.status} to ${plain.headers.get("location")}, not a 301 to https`,
-		);
+	const secure = plain.headers.get("location");
+	// The whole origin, as above: the site's address can also start another one's (#499).
+	if (
+		plain.status !== 301 ||
+		!secure ||
+		new URL(secure, plain.url).origin !== SITE
+	)
+		found.push(`http://: ${plain.status} to ${secure}, not a 301 to https`);
 	return found;
 }
 

@@ -57,7 +57,10 @@ function wordingProblems(
 			),
 		]
 			.filter(
-				([, names]) => !/^\{(?:\s*type\s+\w+\s*,?)+\}$/.test(names.trim()),
+				([, names]) =>
+					!/^\{\s*type\s+\w+\s*(?:,\s*type\s+\w+\s*)*,?\s*\}$/.test(
+						names.trim(),
+					),
 			)
 			.map(([, , from]) => `${file} imports words from ${from}`),
 		...text

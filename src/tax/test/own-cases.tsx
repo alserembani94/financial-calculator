@@ -54,7 +54,6 @@ export interface OwnWords {
 
 const norm = (value: string) =>
 	value.replace(/\s+/g, " ").replaceAll("⁠", "").trim();
-const nbsp = (text: string) => text.replaceAll(" ", " ");
 
 const savedSalary = (record: Record<string, unknown> = {}) =>
 	localStorage.setItem(
@@ -190,12 +189,12 @@ export function ownCases(W: OwnWords) {
 			).toEqual(["sspn", "prs", "epfVoluntary"]);
 			expect(norm(row("sspn").textContent ?? "")).toContain(
 				norm(
-					`${W.names.sspn}${nbsp(W.yearFigure("RM 2,500.00", 2026))}${nbsp(W.sspnNet("RM 3,000.00", "RM 500.00"))}`,
+					`${W.names.sspn}${W.yearFigure("RM 2,500.00", 2026)}${W.sspnNet("RM 3,000.00", "RM 500.00")}`,
 				),
 			);
 			expect(row("prs").textContent).toContain(W.names.prs);
 			expect(norm(row("prs").textContent ?? "")).toContain(
-				norm(nbsp(W.yearFigure("RM 2,000.00", 2026))),
+				norm(W.yearFigure("RM 2,000.00", 2026)),
 			);
 			expect(row("epfVoluntary").textContent).toContain(W.names.epfVoluntary);
 			// Each link names its scheme for screen readers, and shows the same words (QA439-2).
@@ -223,8 +222,8 @@ export function ownCases(W: OwnWords) {
 			expect(row("prs").textContent).not.toContain(W.unanswered);
 			// Limits used: PRS and voluntary EPF from What you own, not SSPN yet.
 			expect(ownSources()).toEqual([
-				norm(nbsp(W.limitsOwn(W.names.prs, "RM 2,000.00"))),
-				norm(nbsp(W.limitsOwn(W.names.epfVoluntary, "RM 1,000.00"))),
+				norm(W.limitsOwn(W.names.prs, "RM 2,000.00")),
+				norm(W.limitsOwn(W.names.epfVoluntary, "RM 1,000.00")),
 			]);
 			expect(await axe(container)).toHaveNoViolations();
 		});
@@ -242,7 +241,7 @@ export function ownCases(W: OwnWords) {
 			expect(kept().sspnOwnChild).toBe("yes");
 			expect(row("sspn").textContent).not.toContain(W.unanswered);
 			expect(ownSources()).toEqual([
-				norm(nbsp(W.limitsOwn(W.names.sspn, "RM 2,500.00"))),
+				norm(W.limitsOwn(W.names.sspn, "RM 2,500.00")),
 			]);
 			// Listed with its own amount, not counted: never both.
 			expect(entryRow("sspn").textContent).toContain(W.setAside);
@@ -360,7 +359,7 @@ export function ownCases(W: OwnWords) {
 				),
 			).toBeNull();
 			expect(ownSources()).toEqual([
-				norm(nbsp(W.limitsOwn(W.names.prs, "RM 1,200.00"))),
+				norm(W.limitsOwn(W.names.prs, "RM 1,200.00")),
 			]);
 		});
 
@@ -372,7 +371,7 @@ export function ownCases(W: OwnWords) {
 			expect(limitUsed("voluntaryEpf")).toBe("400000");
 			expect(limitUsed("lifeInsurance")).toBe("100000");
 			expect(norm(limit("lifeInsurance")?.textContent ?? "")).toContain(
-				norm(nbsp(W.spilled("RM 1,000.00"))),
+				norm(W.spilled("RM 1,000.00")),
 			);
 		});
 
@@ -411,7 +410,7 @@ export function ownCases(W: OwnWords) {
 			await visit();
 			await user.click(within(row("sspn")).getByRole("radio", { name: W.yes }));
 			expect(ownSources()).toEqual([
-				norm(nbsp(W.limitsOwn(W.names.sspn, "RM 2,500.00"))),
+				norm(W.limitsOwn(W.names.sspn, "RM 2,500.00")),
 			]);
 			expect(kept()?.sspnOwnChild).toBeUndefined();
 			expect(held().ownChild).toBe("yes");
@@ -419,7 +418,7 @@ export function ownCases(W: OwnWords) {
 			expect(await screen.findByText(W.saved)).toBeTruthy();
 			expect(kept().sspnOwnChild).toBe("yes");
 			expect(ownSources()).toEqual([
-				norm(nbsp(W.limitsOwn(W.names.sspn, "RM 2,500.00"))),
+				norm(W.limitsOwn(W.names.sspn, "RM 2,500.00")),
 			]);
 		});
 
