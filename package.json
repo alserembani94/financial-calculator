@@ -61,7 +61,7 @@
     "oxc-transform-react": "^0.163.0",
     "satori": "^0.67.1",
     "tailwindcss": "^4.3.5",
-    "typescript": "^6.0.2",
+    "typescript": "^7.1.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2",
     "vitest-axe": "^0.1.0",
