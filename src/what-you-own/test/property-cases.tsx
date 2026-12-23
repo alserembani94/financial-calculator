@@ -277,6 +277,13 @@ export function propertyCases(W: PropertyWords) {
 					name: named(W.loanOption("Rumah Kajang", "RM 382,000.00")),
 				}),
 			).toBeChecked();
+			// No loan takes the link off; the loan stays on Commitments.
+			await user.click(within(sheet()).getByRole("radio", { name: W.noLoan }));
+			await user.click(within(sheet()).getByRole("button", { name: W.save }));
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			expect(row("property")?.querySelector("[data-after-loan]")).toBeNull();
+			expect(keptLines()).toHaveLength(4);
+			expect(keptLines().filter((line) => "assetId" in line)).toEqual([]);
 		});
 
 		it("says what's wrong with a share, and focuses it on Save", async () => {
@@ -314,6 +321,20 @@ export function propertyCases(W: PropertyWords) {
 			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 			form = await openKind(user, W.property);
 			expect(within(form).getByText(W.noLoans.property)).toBeInTheDocument();
+			await user.keyboard("{Escape}");
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			// Of a house loan, a car loan and a personal loan, only the car's.
+			commitments(LOANS);
+			await fromOtherTab(
+				commitmentsStorageKey,
+				localStorage.getItem(commitmentsStorageKey) ?? "",
+			);
+			form = await openKind(user, W.vehicle);
+			expect(
+				within(form)
+					.getAllByRole("radio")
+					.map((radio) => norm(radio.closest("label")?.textContent ?? "")),
+			).toEqual([W.loanOption("Myvi", "RM 27,400.00"), W.noLoan].map(norm));
 		});
 
 		it("says a linked loan with no amount owed has nothing to take off", async () => {
