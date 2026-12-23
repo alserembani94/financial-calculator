@@ -161,7 +161,7 @@ Replaced by [owner-questions.md](owner-questions.md). They stay here only becaus
 
 ## Page layouts at the wider width (2026-12-23)
 
-[wide-layout-audit.md](wide-layout-audit.md): how Salary, Commitments, Tax relief, What you own and the Simulator use the 80rem page, measured with full data, against published layout guidance; a proposed layout for each, and five questions for Atif. **Research only.**
+[wide-layout-audit.md](wide-layout-audit.md): how Salary, Commitments, Tax relief, What you own and the Simulator use the 80rem page, measured with full data, against published layout guidance; a layout for each, and Atif's five decisions. **Research only.**
 
 ## Code audit (2026-12-22)
 

@@ -164,7 +164,7 @@ Rows 3 and 4 move "How this is worked out" after the two link cards, on phones t
 
 Not part of the ask, and it uses the width best. One thing to look at: rows share a height, so at 1440px Net worth and Tax relief this year are 546px tall with about half of that blank, because the EPF tile beside them holds long assumptions. Shortening that tile's text would fix all three.
 
-## Decisions this would change
+## Earlier decisions this changes
 
 These were settled on 2026-12-20 and 21, before the pages could be seen with full data:
 
@@ -172,17 +172,19 @@ These were settled on 2026-12-20 and 21, before the pages could be seen with ful
 - The right column on Salary and Commitments holds the result only.
 - Inputs come before the result from `lg` on every page. What you own would go back to result first.
 
-Not changed: the 80rem width, the 1160px and 1360px steps, one sticky column at most, and phone layouts, apart from the order changes in question 2.
+Not changed: the 80rem width, the 1160px and 1360px steps, one sticky column at most, and phone layouts, apart from the order changes in decision 2.
 
-## Questions for Atif
+## Decided (Atif, 2026-12-23)
 
-1. **Replace the 50/50 frame with a layout for each page?** Recommended: yes.
-2. **Change the order on phones too?** Salary's method goes to the end, and Tax relief's entries come before the Form TP1 and zakat questions. Recommended: yes, so every width has one reading order.
-3. **Show What you own and the Simulator's list as tables from `lg`?** Recommended: yes.
-4. **Fold "How this is worked out" on DSR and NDI?** Recommended: yes, with the signal and source still in view.
-5. **Move two of the refund card's notes to Good to know?** Recommended: yes, keeping the estimate and "could still owe" lines on the card.
+All five suggestions were taken:
 
-## If it goes ahead
+1. A layout for each page replaces the 50/50 frame. This replaces the 1:1 columns of #408.
+2. The order changes on phones too, so every width has one reading order: Salary's method goes to the end, and Tax relief's entries come before the Form TP1 and zakat questions.
+3. What you own and the Simulator's list are tables from `lg`.
+4. "How this is worked out" folds on DSR and NDI. The signal and source stay in view.
+5. Two of the refund card's notes move to Good to know. The estimate and "could still owe" lines stay on the card.
+
+## Notes for the spec
 
 Suggested order, each its own ticket:
 
@@ -192,4 +194,4 @@ Suggested order, each its own ticket:
 4. The table pattern, on What you own, then the Simulator (with #480).
 5. Tax relief, which moves the most.
 
-New headings ("What counts for 2026", "How your tax was paid", "On your other pages") and the table headings need Malay written alongside. `e2e/two-column-pages.spec.ts` and `e2e/salary-columns.spec.ts` check today's columns and would change. Each page still needs checking at 320px, at 200% text and in Malay.
+New headings ("What counts for 2026", "How your tax was paid", "On your other pages") and the table headings need Malay written alongside. `e2e/two-column-pages.spec.ts` and `e2e/salary-columns.spec.ts` check today's columns and would change. So would the "Two columns" rule in `docs/brand.md`. `AmountTable` holds amounts in sen only, so the two lists need a table that also takes text, links, boxes and an amount range. Each page still needs checking at 320px, at 200% text and in Malay.
