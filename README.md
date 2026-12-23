@@ -39,5 +39,6 @@ GitHub runs all of these on every push. Merging to `main` deploys the site ([doc
 - [CONTEXT.md](CONTEXT.md): the words the project uses, in English and Malay
 - [docs/adr/](docs/adr/): decisions, and why
 - [docs/brand.md](docs/brand.md): voice, wording and standard text
+- [docs/testing.md](docs/testing.md): how tests are written
 - [CLAUDE.md](CLAUDE.md): the product rules
 - [SECURITY.md](SECURITY.md): how to report a weakness
