@@ -23,6 +23,7 @@ import { commitmentsStorageKey } from "#/commitments/storage";
 import { getRouter } from "#/router";
 import { clearSaved } from "#/salary/shared/test/clear-saved";
 import { clear, salaryStorageKey } from "#/salary/storage";
+import { inEnglish } from "#/site/test/in-english";
 import { whatYouOwnStorageKey } from "#/what-you-own/storage";
 
 /** The words a language's run expects, typed from the copy. */
@@ -159,6 +160,7 @@ const LINES: Partial<Line>[] = [
 	},
 ];
 export function mapNetWorthCases(W: MapNetWorthWords) {
+	const behaviour = inEnglish(`${W.prefix}/map`);
 	const path = `${W.prefix}/map`;
 	/** The Net worth tile, while it shows figures: null while it's a prompt, or with no grid. */
 	const card = () => {
@@ -302,64 +304,75 @@ export function mapNetWorthCases(W: MapNetWorthWords) {
 			);
 		});
 
-		it("Without EPF below zero: the minus stays with RM in the line (RE419-2)", async () => {
-			salary();
-			own([EPF]);
-			commitments([{ kind: "house", amount: 185_000, owed: 10_000_000 }]);
-			const expected = await hero();
-			await visit(path);
-			expect(expected).toEqual({ net: "-4000000", withoutEpf: "-10000000" });
-			expect(figure("without-epf")?.getAttribute("data-sen")).toBe(
-				expected.withoutEpf,
-			);
-			expect(read(card())).toBe(
-				tileText({
-					net: "-RM 40,000.00",
-					withoutEpf: "-RM 100,000.00",
-					own: "RM 60,000.00",
-					owe: "RM 100,000.00",
-				}),
-			);
-			// A word joiner after the minus.
-			expect(figure("without-epf")?.textContent).toContain("-\u2060RM");
-		});
-
-		it("one sen below zero is below zero: What you own's sentence shows (QA420-2)", async () => {
-			salary();
-			own([{ id: 2, kind: "bank", name: "", asAt: "2026-12", value: 10_000 }]);
-			commitments([{ kind: "house", amount: 185_000, owed: 10_001 }]);
-			const expected = await hero();
-			await visit(path);
-			expect(expected.net).toBe("-1");
-			expect(figure("net-worth")?.getAttribute("data-sen")).toBe("-1");
-			expect(read(card())).toBe(
-				tileText({ net: "-RM 0.01", own: "RM 100.00", owe: "RM 100.01" }),
-			);
-			expect(read(card())).toContain(W.negative);
-		});
-
-		it("loans owed with nothing on What you own: the net worth below zero, as What you own shows it, not a prompt (PM420-2)", async () => {
-			for (const withSalary of [true, false]) {
-				if (withSalary) salary();
-				commitments(LINES);
+		behaviour(
+			"Without EPF below zero: the minus stays with RM in the line (RE419-2)",
+			async () => {
+				salary();
+				own([EPF]);
+				commitments([{ kind: "house", amount: 185_000, owed: 10_000_000 }]);
 				const expected = await hero();
-				expect(expected.net).toBe("-10620000");
 				await visit(path);
-				expect(prompt()).toBeNull();
-				expect(figure("net-worth")?.getAttribute("data-sen")).toBe(
-					expected.net,
+				expect(expected).toEqual({ net: "-4000000", withoutEpf: "-10000000" });
+				expect(figure("without-epf")?.getAttribute("data-sen")).toBe(
+					expected.withoutEpf,
 				);
 				expect(read(card())).toBe(
 					tileText({
-						net: "-RM 106,200.00",
-						own: "RM 0.00",
-						owe: "RM 106,200.00",
+						net: "-RM 40,000.00",
+						withoutEpf: "-RM 100,000.00",
+						own: "RM 60,000.00",
+						owe: "RM 100,000.00",
 					}),
 				);
-				cleanup();
-				localStorage.clear();
-			}
-		});
+				// A word joiner after the minus.
+				expect(figure("without-epf")?.textContent).toContain("-\u2060RM");
+			},
+		);
+
+		behaviour(
+			"one sen below zero is below zero: What you own's sentence shows (QA420-2)",
+			async () => {
+				salary();
+				own([
+					{ id: 2, kind: "bank", name: "", asAt: "2026-12", value: 10_000 },
+				]);
+				commitments([{ kind: "house", amount: 185_000, owed: 10_001 }]);
+				const expected = await hero();
+				await visit(path);
+				expect(expected.net).toBe("-1");
+				expect(figure("net-worth")?.getAttribute("data-sen")).toBe("-1");
+				expect(read(card())).toBe(
+					tileText({ net: "-RM 0.01", own: "RM 100.00", owe: "RM 100.01" }),
+				);
+				expect(read(card())).toContain(W.negative);
+			},
+		);
+
+		behaviour(
+			"loans owed with nothing on What you own: the net worth below zero, as What you own shows it, not a prompt (PM420-2)",
+			async () => {
+				for (const withSalary of [true, false]) {
+					if (withSalary) salary();
+					commitments(LINES);
+					const expected = await hero();
+					expect(expected.net).toBe("-10620000");
+					await visit(path);
+					expect(prompt()).toBeNull();
+					expect(figure("net-worth")?.getAttribute("data-sen")).toBe(
+						expected.net,
+					);
+					expect(read(card())).toBe(
+						tileText({
+							net: "-RM 106,200.00",
+							own: "RM 0.00",
+							owe: "RM 106,200.00",
+						}),
+					);
+					cleanup();
+					localStorage.clear();
+				}
+			},
+		);
 
 		it("a prompt when nothing is entered on What you own and nothing is owed: a salary, or Commitments with nothing owed, or both", async () => {
 			const nothingOwed: Partial<Line>[] = [
@@ -393,16 +406,19 @@ export function mapNetWorthCases(W: MapNetWorthWords) {
 			expect(document.querySelector('[data-tile="networth"]')).toBeNull();
 		});
 
-		it("EPF entered at 0.00 in every account is something entered: the card shows RM 0.00", async () => {
-			salary();
-			own([{ ...EPF, epf: { persaraan: 0, sejahtera: 0, fleksibel: 0 } }]);
-			await visit(path);
-			// Without EPF would repeat RM 0.00, so it isn't shown (PM420-6).
-			expect(read(card())).toBe(
-				tileText({ net: "RM 0.00", own: "RM 0.00", owe: "RM 0.00" }),
-			);
-			expect(picture(card())).toBe(W.ownOwe("RM 0.00", "RM 0.00"));
-		});
+		behaviour(
+			"EPF entered at 0.00 in every account is something entered: the card shows RM 0.00",
+			async () => {
+				salary();
+				own([{ ...EPF, epf: { persaraan: 0, sejahtera: 0, fleksibel: 0 } }]);
+				await visit(path);
+				// Without EPF would repeat RM 0.00, so it isn't shown (PM420-6).
+				expect(read(card())).toBe(
+					tileText({ net: "RM 0.00", own: "RM 0.00", owe: "RM 0.00" }),
+				);
+				expect(picture(card())).toBe(W.ownOwe("RM 0.00", "RM 0.00"));
+			},
+		);
 
 		it("without a salary too: net worth doesn't need one (#276, 4)", async () => {
 			own(ITEMS);
@@ -429,76 +445,87 @@ export function mapNetWorthCases(W: MapNetWorthWords) {
 			expect(retireLink()).toHaveAccessibleDescription(W.simulator);
 		});
 
-		it("appears once EPF is saved on What you own, Akaun Persaraan alone, and follows it", async () => {
-			salary();
-			const { unmount } = await visit(path);
-			expect(card()).toBeNull();
-			await fromOtherTab(
-				whatYouOwnStorageKey,
-				JSON.stringify({
-					version: 5,
-					items: [
-						{
-							...EPF,
-							epf: { persaraan: 4_500_000, sejahtera: 0, fleksibel: 0 },
-						},
-					],
-				}),
-			);
-			await waitFor(() =>
-				expect(figure("net-worth")?.getAttribute("data-sen")).toBe("4500000"),
-			);
-			expect(figure("without-epf")?.getAttribute("data-sen")).toBe("0");
-			expect(intro()).toBe(W.intro);
-			unmount();
-			expect(await hero()).toEqual({ net: "4500000", withoutEpf: "0" });
-		});
+		behaviour(
+			"appears once EPF is saved on What you own, Akaun Persaraan alone, and follows it",
+			async () => {
+				salary();
+				const { unmount } = await visit(path);
+				expect(card()).toBeNull();
+				await fromOtherTab(
+					whatYouOwnStorageKey,
+					JSON.stringify({
+						version: 5,
+						items: [
+							{
+								...EPF,
+								epf: { persaraan: 4_500_000, sejahtera: 0, fleksibel: 0 },
+							},
+						],
+					}),
+				);
+				await waitFor(() =>
+					expect(figure("net-worth")?.getAttribute("data-sen")).toBe("4500000"),
+				);
+				expect(figure("without-epf")?.getAttribute("data-sen")).toBe("0");
+				expect(intro()).toBe(W.intro);
+				unmount();
+				expect(await hero()).toEqual({ net: "4500000", withoutEpf: "0" });
+			},
+		);
 
-		it("follows What you own and Commitments changed in another tab", async () => {
-			salary();
-			own(ITEMS);
-			await visit(path);
-			expect(figure("net-worth")?.getAttribute("data-sen")).toBe("30250051");
-			await fromOtherTab(commitmentsStorageKey, owing(LINES));
-			expect(figure("net-worth")?.getAttribute("data-sen")).toBe("19630051");
-			await fromOtherTab(
-				whatYouOwnStorageKey,
-				JSON.stringify({ version: 5, items: [EPF] }),
-			);
-			expect(figure("net-worth")?.getAttribute("data-sen")).toBe("-4620000");
-			expect(figure("without-epf")?.getAttribute("data-sen")).toBe("-10620000");
-			// What you own emptied: the loans still owed give a net worth below zero (PM420-2) ...
-			await fromOtherTab(whatYouOwnStorageKey, null);
-			expect(figure("net-worth")?.getAttribute("data-sen")).toBe("-10620000");
-			// ... and with Commitments gone too, the prompt.
-			await fromOtherTab(commitmentsStorageKey, null);
-			expect(card()).toBeNull();
-			expect(prompt()).not.toBeNull();
-			expect(intro()).toBe(W.intro);
-		});
+		behaviour(
+			"follows What you own and Commitments changed in another tab",
+			async () => {
+				salary();
+				own(ITEMS);
+				await visit(path);
+				expect(figure("net-worth")?.getAttribute("data-sen")).toBe("30250051");
+				await fromOtherTab(commitmentsStorageKey, owing(LINES));
+				expect(figure("net-worth")?.getAttribute("data-sen")).toBe("19630051");
+				await fromOtherTab(
+					whatYouOwnStorageKey,
+					JSON.stringify({ version: 5, items: [EPF] }),
+				);
+				expect(figure("net-worth")?.getAttribute("data-sen")).toBe("-4620000");
+				expect(figure("without-epf")?.getAttribute("data-sen")).toBe(
+					"-10620000",
+				);
+				// What you own emptied: the loans still owed give a net worth below zero (PM420-2) ...
+				await fromOtherTab(whatYouOwnStorageKey, null);
+				expect(figure("net-worth")?.getAttribute("data-sen")).toBe("-10620000");
+				// ... and with Commitments gone too, the prompt.
+				await fromOtherTab(commitmentsStorageKey, null);
+				expect(card()).toBeNull();
+				expect(prompt()).not.toBeNull();
+				expect(intro()).toBe(W.intro);
+			},
+		);
 
-		it("a Commitments change in another tab leaves a link's lines, and the card's figure, as they were (#229)", async () => {
-			salary();
-			own(ITEMS);
-			commitments([]);
-			await visit(`${path}#gross=8000&age=40&card=6200`);
-			const before = {
-				net: figure("net-worth")?.getAttribute("data-sen"),
-				dsr: dsr(),
-				ndi: ndi(),
-			};
-			expect(before.net).toBe(String(30_250_051 - 620_000));
-			expect(before.dsr).toBeDefined();
-			await fromOtherTab(commitmentsStorageKey, owing(LINES));
-			expect({
-				net: figure("net-worth")?.getAttribute("data-sen"),
-				dsr: dsr(),
-				ndi: ndi(),
-			}).toEqual(before);
-			expect(screen.getByRole("button", { name: W.discard })).toBeVisible();
-		});
+		behaviour(
+			"a Commitments change in another tab leaves a link's lines, and the card's figure, as they were (#229)",
+			async () => {
+				salary();
+				own(ITEMS);
+				commitments([]);
+				await visit(`${path}#gross=8000&age=40&card=6200`);
+				const before = {
+					net: figure("net-worth")?.getAttribute("data-sen"),
+					dsr: dsr(),
+					ndi: ndi(),
+				};
+				expect(before.net).toBe(String(30_250_051 - 620_000));
+				expect(before.dsr).toBeDefined();
+				await fromOtherTab(commitmentsStorageKey, owing(LINES));
+				expect({
+					net: figure("net-worth")?.getAttribute("data-sen"),
+					dsr: dsr(),
+					ndi: ndi(),
+				}).toEqual(before);
+				expect(screen.getByRole("button", { name: W.discard })).toBeVisible();
+			},
+		);
 
-		it.each([
+		behaviour.each([
 			["saved details", ""],
 			["a link's details only, unsaved", "#gross=8000&age=40"],
 		])(
@@ -523,61 +550,74 @@ export function mapNetWorthCases(W: MapNetWorthWords) {
 			},
 		);
 
-		it("while a link's details show, follows Your map's figure saved to Salary's record by another tab (an older build), as What you own does", async () => {
-			salary();
-			own(ITEMS);
-			await visit(`${path}#gross=8000&age=40`);
-			expect(figure("net-worth")?.getAttribute("data-sen")).toBe("30250051");
-			// An older build's Your map saves RM 50,000.00 to Salary's record only.
-			const record = JSON.parse(localStorage.getItem(salaryStorageKey) ?? "{}");
-			await fromOtherTab(
-				salaryStorageKey,
-				JSON.stringify({
-					...record,
-					savingsNow: {
-						amount: 5_000_000,
-						band: "under-55",
-						enteredOn: "2026-12-07",
-					},
-				}),
-			);
-			const shown = figure("net-worth")?.getAttribute("data-sen");
-			expect(shown).toBe(String(30_250_051 + 500_000));
-			expect(screen.getByRole("button", { name: W.discard })).toBeVisible();
-			cleanup();
-			expect((await hero()).net).toBe(shown);
-		});
+		behaviour(
+			"while a link's details show, follows Your map's figure saved to Salary's record by another tab (an older build), as What you own does",
+			async () => {
+				salary();
+				own(ITEMS);
+				await visit(`${path}#gross=8000&age=40`);
+				expect(figure("net-worth")?.getAttribute("data-sen")).toBe("30250051");
+				// An older build's Your map saves RM 50,000.00 to Salary's record only.
+				const record = JSON.parse(
+					localStorage.getItem(salaryStorageKey) ?? "{}",
+				);
+				await fromOtherTab(
+					salaryStorageKey,
+					JSON.stringify({
+						...record,
+						savingsNow: {
+							amount: 5_000_000,
+							band: "under-55",
+							enteredOn: "2026-12-07",
+						},
+					}),
+				);
+				const shown = figure("net-worth")?.getAttribute("data-sen");
+				expect(shown).toBe(String(30_250_051 + 500_000));
+				expect(screen.getByRole("button", { name: W.discard })).toBeVisible();
+				cleanup();
+				expect((await hero()).net).toBe(shown);
+			},
+		);
 
-		it("no figure once Clear saved details has cleared What you own", async () => {
-			salary();
-			own(ITEMS);
-			await visit(path);
-			expect(card()).not.toBeNull();
-			await clearSaved(userEvent.setup(), W.clear);
-			await waitFor(() => expect(card()).toBeNull());
-		});
+		behaviour(
+			"no figure once Clear saved details has cleared What you own",
+			async () => {
+				salary();
+				own(ITEMS);
+				await visit(path);
+				expect(card()).not.toBeNull();
+				await clearSaved(userEvent.setup(), W.clear);
+				await waitFor(() => expect(card()).toBeNull());
+			},
+		);
 
-		it("while a link's unsaved details show: What you own's list as saved, with the link's commitments, as What you own shows them (#229)", async () => {
-			salary();
-			own(ITEMS);
-			commitments([]);
-			// The link's card owes RM 6,200.00; its house loan gives no amount owed.
-			const first = await visit(
-				`${path}#gross=8000&age=40&loan=house:1850&card=6200`,
-			);
-			expect(screen.getByRole("button", { name: W.discard })).toBeVisible();
-			const shown = figure("net-worth")?.getAttribute("data-sen");
-			expect(shown).toBe(String(30_250_051 - 620_000));
-			first.unmount();
-			// What you own, in the same tab while the link's lines show, gives the same figure.
-			expect((await hero()).net).toBe(shown);
-			await visit(path);
-			await userEvent
-				.setup()
-				.click(screen.getByRole("button", { name: W.discard }));
-			await waitFor(() =>
-				expect(figure("net-worth")?.getAttribute("data-sen")).toBe("30250051"),
-			);
-		});
+		behaviour(
+			"while a link's unsaved details show: What you own's list as saved, with the link's commitments, as What you own shows them (#229)",
+			async () => {
+				salary();
+				own(ITEMS);
+				commitments([]);
+				// The link's card owes RM 6,200.00; its house loan gives no amount owed.
+				const first = await visit(
+					`${path}#gross=8000&age=40&loan=house:1850&card=6200`,
+				);
+				expect(screen.getByRole("button", { name: W.discard })).toBeVisible();
+				const shown = figure("net-worth")?.getAttribute("data-sen");
+				expect(shown).toBe(String(30_250_051 - 620_000));
+				first.unmount();
+				// What you own, in the same tab while the link's lines show, gives the same figure.
+				expect((await hero()).net).toBe(shown);
+				await visit(path);
+				await userEvent
+					.setup()
+					.click(screen.getByRole("button", { name: W.discard }));
+				await waitFor(() =>
+					expect(figure("net-worth")?.getAttribute("data-sen")).toBe(
+						"30250051",
+					),
+				);
+			},
+		);
 	});
 }

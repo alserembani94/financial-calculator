@@ -14,6 +14,7 @@ import { commitmentsStorageKey } from "#/commitments/storage";
 import { dropUnsaved } from "#/prefill/unsaved";
 import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
+import { inEnglish } from "#/site/test/in-english";
 import { whatYouOwnStorageKey } from "#/what-you-own/storage";
 
 /** The words a language's run expects, typed from the copy. */
@@ -147,6 +148,7 @@ const OWING: Partial<Line>[] = [
 ];
 
 export function mapTileCases(W: MapTileWords) {
+	const behaviour = inEnglish(`${W.prefix}/map`);
 	const path = `${W.prefix}/map`;
 	const tile = (id: string) =>
 		document.querySelector<HTMLElement>(`[data-tile="${id}"]`);
@@ -245,31 +247,34 @@ export function mapTileCases(W: MapTileWords) {
 			expect(await axe(tile("buffer") as HTMLElement)).toHaveNoViolations();
 		});
 
-		it("a line still running this month that ends in a few months counts, as What you own counts it this month (QA420-1)", async () => {
-			salary();
-			own(OWNED);
-			// RM 4,400.00 and a personal loan of RM 600.00 with 3 months left from December: it runs
-			// in December, January and February, so it counts this month (RM 5,000.00 a month).
-			commitments([
-				...COMMITTED,
-				{
-					kind: "personal",
-					amount: 60_000,
-					monthsLeft: 3,
-					enteredIn: "2026-12",
-				},
-			]);
-			const expected = await onWhatYouOwn();
-			expect(expected).toMatchObject({ tenths: "22", commitments: "500000" });
-			await visit(path);
-			expect(figure("buffer", "months")?.getAttribute("data-tenths")).toBe(
-				expected.tenths,
-			);
-			expect(
-				figure("buffer", "available")?.getAttribute("data-commitments"),
-			).toBe(expected.commitments);
-			expect(read(tile("buffer"))).toContain(W.buffer.covers("2.2"));
-		});
+		behaviour(
+			"a line still running this month that ends in a few months counts, as What you own counts it this month (QA420-1)",
+			async () => {
+				salary();
+				own(OWNED);
+				// RM 4,400.00 and a personal loan of RM 600.00 with 3 months left from December: it runs
+				// in December, January and February, so it counts this month (RM 5,000.00 a month).
+				commitments([
+					...COMMITTED,
+					{
+						kind: "personal",
+						amount: 60_000,
+						monthsLeft: 3,
+						enteredIn: "2026-12",
+					},
+				]);
+				const expected = await onWhatYouOwn();
+				expect(expected).toMatchObject({ tenths: "22", commitments: "500000" });
+				await visit(path);
+				expect(figure("buffer", "months")?.getAttribute("data-tenths")).toBe(
+					expected.tenths,
+				);
+				expect(
+					figure("buffer", "available")?.getAttribute("data-commitments"),
+				).toBe(expected.commitments);
+				expect(read(tile("buffer"))).toContain(W.buffer.covers("2.2"));
+			},
+		);
 
 		it("a little available now, under a twentieth of a month, is 0.0 months and still covers some: the covers line, not nothing (PM420-6)", async () => {
 			salary();
@@ -303,53 +308,62 @@ export function mapTileCases(W: MapTileWords) {
 			expect((await onWhatYouOwn()).tenths).toBe("153");
 		});
 
-		it("exactly 12 months fills every cell, and isn't said to be more", async () => {
-			salary();
-			own([{ kind: "bank", value: 5_280_000 }]);
-			commitments([{ kind: "car", amount: 440_000 }]);
-			await visit(path);
-			expect(figure("buffer", "months")?.getAttribute("data-tenths")).toBe(
-				"120",
-			);
-			const cells = tile("buffer")?.querySelector('[role="img"]');
-			expect(norm(cells?.getAttribute("aria-label") ?? "")).toBe(
-				W.buffer.cells("12.0"),
-			);
-			expect(cells?.querySelectorAll('[data-fill="1"]')).toHaveLength(12);
-		});
+		behaviour(
+			"exactly 12 months fills every cell, and isn't said to be more",
+			async () => {
+				salary();
+				own([{ kind: "bank", value: 5_280_000 }]);
+				commitments([{ kind: "car", amount: 440_000 }]);
+				await visit(path);
+				expect(figure("buffer", "months")?.getAttribute("data-tenths")).toBe(
+					"120",
+				);
+				const cells = tile("buffer")?.querySelector('[role="img"]');
+				expect(norm(cells?.getAttribute("aria-label") ?? "")).toBe(
+					W.buffer.cells("12.0"),
+				);
+				expect(cells?.querySelectorAll('[data-fill="1"]')).toHaveLength(12);
+			},
+		);
 
-		it("from 60, EPF's Akaun Emas is available now too, as What you own reads it by the saved age", async () => {
-			salary({ age: 61 });
-			own([
-				{
-					kind: "epf",
-					epf: { akaun55: 1_000_000, emas: 100_000 },
-					enteredOn: "2026-12-01",
-				},
-			]);
-			commitments([{ kind: "car", amount: 440_000 }]);
-			const expected = await onWhatYouOwn();
-			cleanup();
-			await visit(path);
-			// RM 11,000.00 ÷ RM 4,400.00: Akaun 55 and Akaun Emas both.
-			expect(figure("buffer", "available")?.getAttribute("data-sen")).toBe(
-				"1100000",
-			);
-			expect(figure("buffer", "months")?.getAttribute("data-tenths")).toBe(
-				expected.tenths,
-			);
-			expect(expected.tenths).toBe("25");
-		});
+		behaviour(
+			"from 60, EPF's Akaun Emas is available now too, as What you own reads it by the saved age",
+			async () => {
+				salary({ age: 61 });
+				own([
+					{
+						kind: "epf",
+						epf: { akaun55: 1_000_000, emas: 100_000 },
+						enteredOn: "2026-12-01",
+					},
+				]);
+				commitments([{ kind: "car", amount: 440_000 }]);
+				const expected = await onWhatYouOwn();
+				cleanup();
+				await visit(path);
+				// RM 11,000.00 ÷ RM 4,400.00: Akaun 55 and Akaun Emas both.
+				expect(figure("buffer", "available")?.getAttribute("data-sen")).toBe(
+					"1100000",
+				);
+				expect(figure("buffer", "months")?.getAttribute("data-tenths")).toBe(
+					expected.tenths,
+				);
+				expect(expected.tenths).toBe("25");
+			},
+		);
 
-		it("a link's What you own list while it shows, unsaved (#320): the figure What you own gives in the same tab", async () => {
-			salary();
-			own([{ kind: "bank", value: 100_000 }]);
-			commitments([{ kind: "car", amount: 440_000 }]);
-			await visit(`${path}#own=bank:11000`);
-			const shown = figure("buffer", "months")?.getAttribute("data-tenths");
-			expect(shown).toBe("25");
-			expect((await onWhatYouOwn()).tenths).toBe(shown);
-		});
+		behaviour(
+			"a link's What you own list while it shows, unsaved (#320): the figure What you own gives in the same tab",
+			async () => {
+				salary();
+				own([{ kind: "bank", value: 100_000 }]);
+				commitments([{ kind: "car", amount: 440_000 }]);
+				await visit(`${path}#own=bank:11000`);
+				const shown = figure("buffer", "months")?.getAttribute("data-tenths");
+				expect(shown).toBe("25");
+				expect((await onWhatYouOwn()).tenths).toBe(shown);
+			},
+		);
 
 		it("nothing available now is 0 months: only things that aren't, or nothing on What you own at all", async () => {
 			for (const items of [[{ kind: "property", value: 46_000_000 }], []]) {
@@ -419,30 +433,36 @@ export function mapTileCases(W: MapTileWords) {
 			}
 		});
 
-		it("Salary's zakat counts with commitments, as Commitments and What you own count it", async () => {
-			salary({ zakat: true });
-			own(OWNED);
-			commitments([]);
-			const expected = await onWhatYouOwn();
-			expect(expected.tenths).not.toBeNull();
-			await visit(path);
-			expect(figure("buffer", "months")?.getAttribute("data-tenths")).toBe(
-				expected.tenths,
-			);
-			expect(
-				figure("buffer", "available")?.getAttribute("data-commitments"),
-			).toBe(expected.commitments);
-		});
+		behaviour(
+			"Salary's zakat counts with commitments, as Commitments and What you own count it",
+			async () => {
+				salary({ zakat: true });
+				own(OWNED);
+				commitments([]);
+				const expected = await onWhatYouOwn();
+				expect(expected.tenths).not.toBeNull();
+				await visit(path);
+				expect(figure("buffer", "months")?.getAttribute("data-tenths")).toBe(
+					expected.tenths,
+				);
+				expect(
+					figure("buffer", "available")?.getAttribute("data-commitments"),
+				).toBe(expected.commitments);
+			},
+		);
 
-		it("a link's commitments while they show, unsaved (#229): the figure What you own gives in the same tab", async () => {
-			salary();
-			own(OWNED);
-			await visit(`${path}#loan=car:4400`);
-			const shown = figure("buffer", "months")?.getAttribute("data-tenths");
-			expect(shown).toBe("25");
-			expect(variant("buffer")).toBe("plain");
-			expect((await onWhatYouOwn()).tenths).toBe(shown);
-		});
+		behaviour(
+			"a link's commitments while they show, unsaved (#229): the figure What you own gives in the same tab",
+			async () => {
+				salary();
+				own(OWNED);
+				await visit(`${path}#loan=car:4400`);
+				const shown = figure("buffer", "months")?.getAttribute("data-tenths");
+				expect(shown).toBe("25");
+				expect(variant("buffer")).toBe("plain");
+				expect((await onWhatYouOwn()).tenths).toBe(shown);
+			},
+		);
 	});
 
 	describe("Your map: the What you owe tile (#420, story 33)", () => {
@@ -515,17 +535,20 @@ export function mapTileCases(W: MapTileWords) {
 			}
 		});
 
-		it("loans with no amount owed only: RM 0.00, and the line says they aren't counted", async () => {
-			salary();
-			commitments([
-				{ kind: "personal", amount: 42_000 },
-				{ kind: "otherLoan", amount: 10_000 },
-			]);
-			await visit(path);
-			expect(read(tile("owe"))).toBe(
-				`${W.owe.title} RM 0.00 ${W.owe.uncounted(2)} ${W.see.commitments} →`,
-			);
-		});
+		behaviour(
+			"loans with no amount owed only: RM 0.00, and the line says they aren't counted",
+			async () => {
+				salary();
+				commitments([
+					{ kind: "personal", amount: 42_000 },
+					{ kind: "otherLoan", amount: 10_000 },
+				]);
+				await visit(path);
+				expect(read(tile("owe"))).toBe(
+					`${W.owe.title} RM 0.00 ${W.owe.uncounted(2)} ${W.see.commitments} →`,
+				);
+			},
+		);
 
 		it("no Commitments saved: the prompt, leading to Commitments", async () => {
 			salary();
@@ -538,13 +561,16 @@ export function mapTileCases(W: MapTileWords) {
 			expect(link("owe")).toHaveAttribute("href", `${W.prefix}/commitments`);
 		});
 
-		it("a link's loans while they show, unsaved (#229): the figure What you own gives in the same tab", async () => {
-			salary();
-			commitments([]);
-			await visit(`${path}#card=6200`);
-			const shown = figure("owe", "owe")?.getAttribute("data-sen");
-			expect(shown).toBe("620000");
-			expect((await onWhatYouOwn()).owe).toBe(shown);
-		});
+		behaviour(
+			"a link's loans while they show, unsaved (#229): the figure What you own gives in the same tab",
+			async () => {
+				salary();
+				commitments([]);
+				await visit(`${path}#card=6200`);
+				const shown = figure("owe", "owe")?.getAttribute("data-sen");
+				expect(shown).toBe("620000");
+				expect((await onWhatYouOwn()).owe).toBe(shown);
+			},
+		);
 	});
 }

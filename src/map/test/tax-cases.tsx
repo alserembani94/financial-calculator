@@ -25,6 +25,7 @@ import { dropUnsaved, editUnsavedTax } from "#/prefill/unsaved";
 import { getRouter } from "#/router";
 import { clearSaved } from "#/salary/shared/test/clear-saved";
 import { clear, salaryStorageKey } from "#/salary/storage";
+import { inEnglish } from "#/site/test/in-english";
 import { taxStorageKey } from "#/tax/storage";
 
 /** The words a language's run expects, typed from the copy. */
@@ -155,6 +156,7 @@ const ENTRIES = [
 ];
 
 export function mapTaxCases(W: MapTaxWords) {
+	const behaviour = inEnglish(`${W.prefix}/map`);
 	const path = `${W.prefix}/map`;
 	const tile = () =>
 		document.querySelector<HTMLElement>('[data-tile="tax"]') as HTMLElement;
@@ -263,48 +265,56 @@ export function mapTaxCases(W: MapTaxWords) {
 			expect(await axe(container)).toHaveNoViolations();
 		});
 
-		it("counts answered Commitments lines as Tax relief does: a life policy at its limit, and a first home's interest estimated for this year (#331)", async () => {
-			salary();
-			// RM 250.00 a month: RM 3,000.00 a year, life insurance's whole limit. RM 400,000.00 owed on
-			// the house over 300 months: about RM 13,791.28 of interest this year, above the low
-			// price band's RM 7,000.00.
-			commitments([
-				line({ id: 3, kind: "insurance", name: "Life policy", amount: 25_000 }),
-				line({
-					id: 1,
-					kind: "house",
-					amount: 200_000,
-					owed: 40_000_000,
-					monthsLeft: 300,
-					contract: "islamic",
-				}),
-			]);
-			saveTax({
-				lines: [
-					{ line: 3, kind: "insurance", countsAs: "lifeInsurance" },
-					{
-						line: 1,
+		behaviour(
+			"counts answered Commitments lines as Tax relief does: a life policy at its limit, and a first home's interest estimated for this year (#331)",
+			async () => {
+				salary();
+				// RM 250.00 a month: RM 3,000.00 a year, life insurance's whole limit. RM 400,000.00 owed on
+				// the house over 300 months: about RM 13,791.28 of interest this year, above the low
+				// price band's RM 7,000.00.
+				commitments([
+					line({
+						id: 3,
+						kind: "insurance",
+						name: "Life policy",
+						amount: 25_000,
+					}),
+					line({
+						id: 1,
 						kind: "house",
-						countsAs: "firstHomeLoanInterest",
-						price: "low",
+						amount: 200_000,
+						owed: 40_000_000,
+						monthsLeft: 300,
+						contract: "islamic",
+					}),
+				]);
+				saveTax({
+					lines: [
+						{ line: 3, kind: "insurance", countsAs: "lifeInsurance" },
+						{
+							line: 1,
+							kind: "house",
+							countsAs: "firstHomeLoanInterest",
+							price: "low",
+						},
+					],
+					years: {
+						2026: {
+							entries: [{ id: 1, relief: "sports", amount: 50_000, name: "" }],
+						},
 					},
-				],
-				years: {
-					2026: {
-						entries: [{ id: 1, relief: "sports", amount: 50_000, name: "" }],
-					},
-				},
-			});
-			const expected = await page();
-			expect(expected).toMatchObject({ rows: 3, limits: 3, room: 1 });
-			await visit(path);
-			expect(sen("refund")).toBe(expected.refund);
-			expect(sen("reliefs")).toBe(expected.reliefs);
-			expect(read(tile().querySelector('[data-figure="room"]'))).toBe(
-				W.room.oneOfThree,
-			);
-			expect(marks()).toEqual(["filled", "filled", "hollow"]);
-		});
+				});
+				const expected = await page();
+				expect(expected).toMatchObject({ rows: 3, limits: 3, room: 1 });
+				await visit(path);
+				expect(sen("refund")).toBe(expected.refund);
+				expect(sen("reliefs")).toBe(expected.reliefs);
+				expect(read(tile().querySelector('[data-figure="room"]'))).toBe(
+					W.room.oneOfThree,
+				);
+				expect(marks()).toEqual(["filled", "filled", "hollow"]);
+			},
+		);
 
 		it("says each count in words: all at their limits, all with room, one with room, one full", async () => {
 			salary();
@@ -415,263 +425,289 @@ export function mapTaxCases(W: MapTaxWords) {
 			expect(marks()).toEqual(["filled", "hollow", "hollow"]);
 		});
 
-		it("the year Tax relief opens on (CR422-1): in the filing season the year filed for, and after it the latest year in Petawang, never empty while a new year's rules aren't law", async () => {
-			salary();
-			saveTax({
-				years: {
-					2025: { entries: [ENTRIES[0]] },
-					2026: { entries: ENTRIES },
-				},
-			});
-			// February 2026: Tax relief opens on 2025, the year being filed for.
-			clock("2026-02-10");
-			const filing = await page();
-			expect(filing.rows).toBe(1);
-			await visit(path);
-			expect(sen("refund")).toBe(filing.refund);
-			expect(sen("reliefs")).toBe(filing.reliefs);
-			expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
-				W.refund(2025),
-			);
-			expect(marks()).toEqual(["filled"]);
-			cleanup();
-			// February 2027 and June 2027, 2027's rules not in Petawang: 2026, as the page opens.
-			for (const day of ["2027-02-01", "2027-06-01"]) {
-				clock(day);
-				const later = await page();
-				expect(later).toMatchObject({ rows: 4, limits: 3, room: 2 });
+		behaviour(
+			"the year Tax relief opens on (CR422-1): in the filing season the year filed for, and after it the latest year in Petawang, never empty while a new year's rules aren't law",
+			async () => {
+				salary();
+				saveTax({
+					years: {
+						2025: { entries: [ENTRIES[0]] },
+						2026: { entries: ENTRIES },
+					},
+				});
+				// February 2026: Tax relief opens on 2025, the year being filed for.
+				clock("2026-02-10");
+				const filing = await page();
+				expect(filing.rows).toBe(1);
 				await visit(path);
-				expect(variant()).toBe("plain");
-				expect(sen("refund")).toBe(later.refund);
-				expect(sen("reliefs")).toBe(later.reliefs);
+				expect(sen("refund")).toBe(filing.refund);
+				expect(sen("reliefs")).toBe(filing.reliefs);
+				expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
+					W.refund(2025),
+				);
+				expect(marks()).toEqual(["filled"]);
+				cleanup();
+				// February 2027 and June 2027, 2027's rules not in Petawang: 2026, as the page opens.
+				for (const day of ["2027-02-01", "2027-06-01"]) {
+					clock(day);
+					const later = await page();
+					expect(later).toMatchObject({ rows: 4, limits: 3, room: 2 });
+					await visit(path);
+					expect(variant()).toBe("plain");
+					expect(sen("refund")).toBe(later.refund);
+					expect(sen("reliefs")).toBe(later.reliefs);
+					expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
+						W.refund(2026),
+					);
+					cleanup();
+				}
+				// An earlier year, as the page reads it: a first home's interest isn't estimated from today's
+				// loan for 2026 once it's 2027, so the tile's reliefs and rows stay the page's.
+				clock("2027-02-01");
+				commitments([
+					line({
+						id: 1,
+						kind: "house",
+						amount: 200_000,
+						owed: 40_000_000,
+						monthsLeft: 300,
+						contract: "islamic",
+					}),
+				]);
+				saveTax({
+					lines: [
+						{
+							line: 1,
+							kind: "house",
+							countsAs: "firstHomeLoanInterest",
+							price: "low",
+						},
+					],
+					years: { 2026: { entries: ENTRIES } },
+				});
+				const earlier = await page();
+				await visit(path);
+				expect(sen("reliefs")).toBe(earlier.reliefs);
+				expect(sen("refund")).toBe(earlier.refund);
+				expect(
+					tile().querySelector('[data-figure="room"]')?.getAttribute("data-of"),
+				).toBe(String(earlier.limits));
+			},
+		);
+
+		behaviour(
+			"a disabled spouse's yes that doesn't apply to the status saved counts nothing: not one of the types counted, never 'at its limit' (CR422-2)",
+			async () => {
+				salary();
+				saveTax({
+					years: {
+						2026: {
+							entries: [
+								{ id: 1, relief: "disabledSpouse", amount: 600_000, name: "" },
+							],
+						},
+					},
+				});
+				const alone = await page();
+				expect(alone.rows).toBe(1);
+				await visit(path);
+				expect(sen("refund")).toBe(alone.refund);
+				expect(tile().querySelector('[data-figure="room"]')).toBeNull();
+				expect(tile().querySelector('[data-note="nothing-added"]')).toBeNull();
+				expect(marks()).toEqual([]);
+				cleanup();
+				saveTax({
+					years: {
+						2026: {
+							entries: [
+								...ENTRIES,
+								{ id: 6, relief: "disabledSpouse", amount: 600_000, name: "" },
+							],
+						},
+					},
+				});
+				await visit(path);
+				const room = tile().querySelector('[data-figure="room"]');
+				expect(room?.getAttribute("data-room")).toBe("2");
+				expect(room?.getAttribute("data-of")).toBe("3");
+				expect(marks()).toEqual(["filled", "hollow", "hollow"]);
+			},
+		);
+
+		behaviour(
+			"follows another tab: reliefs added on Tax relief there show here",
+			async () => {
+				salary();
+				const { unmount } = await visit(path);
+				expect(
+					tile().querySelector('[data-note="nothing-added"]'),
+				).not.toBeNull();
+				fromOtherTab(
+					taxStorageKey,
+					tax({ years: { 2026: { entries: ENTRIES } } }),
+				);
+				expect(read(tile().querySelector('[data-figure="room"]'))).toBe(
+					W.room.twoOfThree,
+				);
+				const shown = sen("refund");
+				// The browser's own tools clearing all of storage: a storage event with no key.
+				await act(async () => {
+					localStorage.removeItem(taxStorageKey);
+					window.dispatchEvent(new StorageEvent("storage", { key: null }));
+				});
+				expect(
+					tile().querySelector('[data-note="nothing-added"]'),
+				).not.toBeNull();
+				unmount();
+				saveTax({ years: { 2026: { entries: ENTRIES } } });
+				const expected = await page();
+				expect(shown).toBe(expected.refund);
+			},
+		);
+
+		behaviour(
+			"after Clear saved details, another tab's salary brings the grid back with nothing added: the cleared reliefs don't come back",
+			async () => {
+				salary();
+				saveTax({ years: { 2026: { entries: ENTRIES } } });
+				await visit(path);
+				expect(tile().querySelector('[data-figure="room"]')).not.toBeNull();
+				await clearSaved(userEvent.setup(), W.clear);
+				await waitFor(() =>
+					expect(document.querySelector('[data-tile="tax"]')).toBeNull(),
+				);
+				fromOtherTab(
+					salaryStorageKey,
+					localStorage.getItem(salaryStorageKey) ??
+						JSON.stringify({
+							salary: 500_000,
+							age: 30,
+							status: "single",
+							children: 0,
+							skbbk: true,
+							zakat: false,
+							wifeDeduction: false,
+							savedOn: "2026-12-01",
+						}),
+				);
+				expect(
+					tile().querySelector('[data-note="nothing-added"]'),
+				).not.toBeNull();
+				expect(tile().querySelector('[data-figure="room"]')).toBeNull();
+			},
+		);
+
+		behaviour(
+			"a link's lines with this tab's answers about them (#332): counted as Tax relief counts them, and still once saved",
+			async () => {
+				salary();
+				const first = await visit(
+					`${path}#gross=5000&age=30&pay=insurance:250`,
+				);
+				first.unmount();
+				// The answer Tax relief keeps with the link's lines, in this tab, until Save or Discard.
+				editUnsavedTax({
+					years: {},
+					lines: [{ line: 1, kind: "insurance", countsAs: "lifeInsurance" }],
+				});
+				const expected = await page();
+				expect(expected).toMatchObject({ rows: 1, limits: 1, room: 0 });
+				await visit(path);
+				expect(sen("refund")).toBe(expected.refund);
+				expect(read(tile().querySelector('[data-figure="room"]'))).toBe(
+					W.room.oneFull,
+				);
+				// Saved: the lines and their answers are what's kept now, and the tile reads them there.
+				await act(async () =>
+					screen.getByRole("button", { name: W.save }).click(),
+				);
+				expect(read(tile().querySelector('[data-figure="room"]'))).toBe(
+					W.room.oneFull,
+				);
+				expect(
+					JSON.parse(localStorage.getItem(taxStorageKey) ?? "{}").lines,
+				).toEqual([{ line: 1, kind: "insurance", countsAs: "lifeInsurance" }]);
+			},
+		);
+
+		behaviour(
+			"from a prefilled link's salary, unsaved: the refund Tax relief gives from the same link",
+			async () => {
+				salary();
+				saveTax({ years: { 2026: { entries: ENTRIES } } });
+				const hash = "#gross=8000&age=35";
+				const expected = await page(hash);
+				dropUnsaved();
+				sessionStorage.clear();
+				const saved = await page();
+				expect(saved.refund).not.toBe(expected.refund);
+				dropUnsaved();
+				await visit(`${path}${hash}`);
+				expect(sen("refund")).toBe(expected.refund);
+				expect(sen("reliefs")).toBe(expected.reliefs);
+				// The line says the estimate is from the link's salary, not from what's saved (PM422-3).
+				expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
+					W.refund(2026, true),
+				);
+			},
+		);
+
+		behaviour(
+			"from a link with nothing saved: the estimate is from the link's salary (PM422-3)",
+			async () => {
+				await visit(`${path}#gross=8000&age=40`);
+				expect(sen("refund")).not.toBeNull();
+				expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
+					W.refund(2026, true),
+				);
+			},
+		);
+
+		behaviour(
+			"a link's year that Tax relief offers: the tile opens on it with the page's figures, as the page does; Discard goes back to this year, and so does Save, as Tax relief does after it (#423, PM423-3)",
+			async () => {
+				salary();
+				// Entries for 2025 only: 2026 has nothing added, so the year shows in the count too.
+				saveTax({ years: { 2025: { entries: ENTRIES.slice(0, 3) } } });
+				const hash = "#gross=8000&age=35&year=2025";
+				const expected = await page(hash);
+				expect(expected).toMatchObject({ limits: 3 });
+				const first = await visit(path);
+				expect(sen("refund")).toBe(expected.refund);
+				expect(sen("reliefs")).toBe(expected.reliefs);
+				expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
+					W.refund(2025, true),
+				);
+				expect(
+					tile().querySelector('[data-figure="room"]')?.getAttribute("data-of"),
+				).toBe("3");
+				await act(async () =>
+					screen.getByRole("button", { name: W.discard }).click(),
+				);
+				expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
+					W.refund(2026),
+				);
+				expect(read(tile().querySelector('[data-note="nothing-added"]'))).toBe(
+					W.nothingAdded(2026),
+				);
+				first.unmount();
+				// Saved: the year is never saved, and goes with Save, so the tile is on the year the page it
+				// links to opens on (PM423-3). With no salary saved, so the band offers Save.
+				localStorage.removeItem(salaryStorageKey);
+				await visit(`${path}${hash}`);
+				await act(async () =>
+					screen.getByRole("button", { name: W.save }).click(),
+				);
 				expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
 					W.refund(2026),
 				);
 				cleanup();
-			}
-			// An earlier year, as the page reads it: a first home's interest isn't estimated from today's
-			// loan for 2026 once it's 2027, so the tile's reliefs and rows stay the page's.
-			clock("2027-02-01");
-			commitments([
-				line({
-					id: 1,
-					kind: "house",
-					amount: 200_000,
-					owed: 40_000_000,
-					monthsLeft: 300,
-					contract: "islamic",
-				}),
-			]);
-			saveTax({
-				lines: [
-					{
-						line: 1,
-						kind: "house",
-						countsAs: "firstHomeLoanInterest",
-						price: "low",
-					},
-				],
-				years: { 2026: { entries: ENTRIES } },
-			});
-			const earlier = await page();
-			await visit(path);
-			expect(sen("reliefs")).toBe(earlier.reliefs);
-			expect(sen("refund")).toBe(earlier.refund);
-			expect(
-				tile().querySelector('[data-figure="room"]')?.getAttribute("data-of"),
-			).toBe(String(earlier.limits));
-		});
-
-		it("a disabled spouse's yes that doesn't apply to the status saved counts nothing: not one of the types counted, never 'at its limit' (CR422-2)", async () => {
-			salary();
-			saveTax({
-				years: {
-					2026: {
-						entries: [
-							{ id: 1, relief: "disabledSpouse", amount: 600_000, name: "" },
-						],
-					},
-				},
-			});
-			const alone = await page();
-			expect(alone.rows).toBe(1);
-			await visit(path);
-			expect(sen("refund")).toBe(alone.refund);
-			expect(tile().querySelector('[data-figure="room"]')).toBeNull();
-			expect(tile().querySelector('[data-note="nothing-added"]')).toBeNull();
-			expect(marks()).toEqual([]);
-			cleanup();
-			saveTax({
-				years: {
-					2026: {
-						entries: [
-							...ENTRIES,
-							{ id: 6, relief: "disabledSpouse", amount: 600_000, name: "" },
-						],
-					},
-				},
-			});
-			await visit(path);
-			const room = tile().querySelector('[data-figure="room"]');
-			expect(room?.getAttribute("data-room")).toBe("2");
-			expect(room?.getAttribute("data-of")).toBe("3");
-			expect(marks()).toEqual(["filled", "hollow", "hollow"]);
-		});
-
-		it("follows another tab: reliefs added on Tax relief there show here", async () => {
-			salary();
-			const { unmount } = await visit(path);
-			expect(
-				tile().querySelector('[data-note="nothing-added"]'),
-			).not.toBeNull();
-			fromOtherTab(
-				taxStorageKey,
-				tax({ years: { 2026: { entries: ENTRIES } } }),
-			);
-			expect(read(tile().querySelector('[data-figure="room"]'))).toBe(
-				W.room.twoOfThree,
-			);
-			const shown = sen("refund");
-			// The browser's own tools clearing all of storage: a storage event with no key.
-			await act(async () => {
-				localStorage.removeItem(taxStorageKey);
-				window.dispatchEvent(new StorageEvent("storage", { key: null }));
-			});
-			expect(
-				tile().querySelector('[data-note="nothing-added"]'),
-			).not.toBeNull();
-			unmount();
-			saveTax({ years: { 2026: { entries: ENTRIES } } });
-			const expected = await page();
-			expect(shown).toBe(expected.refund);
-		});
-
-		it("after Clear saved details, another tab's salary brings the grid back with nothing added: the cleared reliefs don't come back", async () => {
-			salary();
-			saveTax({ years: { 2026: { entries: ENTRIES } } });
-			await visit(path);
-			expect(tile().querySelector('[data-figure="room"]')).not.toBeNull();
-			await clearSaved(userEvent.setup(), W.clear);
-			await waitFor(() =>
-				expect(document.querySelector('[data-tile="tax"]')).toBeNull(),
-			);
-			fromOtherTab(
-				salaryStorageKey,
-				localStorage.getItem(salaryStorageKey) ??
-					JSON.stringify({
-						salary: 500_000,
-						age: 30,
-						status: "single",
-						children: 0,
-						skbbk: true,
-						zakat: false,
-						wifeDeduction: false,
-						savedOn: "2026-12-01",
-					}),
-			);
-			expect(
-				tile().querySelector('[data-note="nothing-added"]'),
-			).not.toBeNull();
-			expect(tile().querySelector('[data-figure="room"]')).toBeNull();
-		});
-
-		it("a link's lines with this tab's answers about them (#332): counted as Tax relief counts them, and still once saved", async () => {
-			salary();
-			const first = await visit(`${path}#gross=5000&age=30&pay=insurance:250`);
-			first.unmount();
-			// The answer Tax relief keeps with the link's lines, in this tab, until Save or Discard.
-			editUnsavedTax({
-				years: {},
-				lines: [{ line: 1, kind: "insurance", countsAs: "lifeInsurance" }],
-			});
-			const expected = await page();
-			expect(expected).toMatchObject({ rows: 1, limits: 1, room: 0 });
-			await visit(path);
-			expect(sen("refund")).toBe(expected.refund);
-			expect(read(tile().querySelector('[data-figure="room"]'))).toBe(
-				W.room.oneFull,
-			);
-			// Saved: the lines and their answers are what's kept now, and the tile reads them there.
-			await act(async () =>
-				screen.getByRole("button", { name: W.save }).click(),
-			);
-			expect(read(tile().querySelector('[data-figure="room"]'))).toBe(
-				W.room.oneFull,
-			);
-			expect(
-				JSON.parse(localStorage.getItem(taxStorageKey) ?? "{}").lines,
-			).toEqual([{ line: 1, kind: "insurance", countsAs: "lifeInsurance" }]);
-		});
-
-		it("from a prefilled link's salary, unsaved: the refund Tax relief gives from the same link", async () => {
-			salary();
-			saveTax({ years: { 2026: { entries: ENTRIES } } });
-			const hash = "#gross=8000&age=35";
-			const expected = await page(hash);
-			dropUnsaved();
-			sessionStorage.clear();
-			const saved = await page();
-			expect(saved.refund).not.toBe(expected.refund);
-			dropUnsaved();
-			await visit(`${path}${hash}`);
-			expect(sen("refund")).toBe(expected.refund);
-			expect(sen("reliefs")).toBe(expected.reliefs);
-			// The line says the estimate is from the link's salary, not from what's saved (PM422-3).
-			expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
-				W.refund(2026, true),
-			);
-		});
-
-		it("from a link with nothing saved: the estimate is from the link's salary (PM422-3)", async () => {
-			await visit(`${path}#gross=8000&age=40`);
-			expect(sen("refund")).not.toBeNull();
-			expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
-				W.refund(2026, true),
-			);
-		});
-
-		it("a link's year that Tax relief offers: the tile opens on it with the page's figures, as the page does; Discard goes back to this year, and so does Save, as Tax relief does after it (#423, PM423-3)", async () => {
-			salary();
-			// Entries for 2025 only: 2026 has nothing added, so the year shows in the count too.
-			saveTax({ years: { 2025: { entries: ENTRIES.slice(0, 3) } } });
-			const hash = "#gross=8000&age=35&year=2025";
-			const expected = await page(hash);
-			expect(expected).toMatchObject({ limits: 3 });
-			const first = await visit(path);
-			expect(sen("refund")).toBe(expected.refund);
-			expect(sen("reliefs")).toBe(expected.reliefs);
-			expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
-				W.refund(2025, true),
-			);
-			expect(
-				tile().querySelector('[data-figure="room"]')?.getAttribute("data-of"),
-			).toBe("3");
-			await act(async () =>
-				screen.getByRole("button", { name: W.discard }).click(),
-			);
-			expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
-				W.refund(2026),
-			);
-			expect(read(tile().querySelector('[data-note="nothing-added"]'))).toBe(
-				W.nothingAdded(2026),
-			);
-			first.unmount();
-			// Saved: the year is never saved, and goes with Save, so the tile is on the year the page it
-			// links to opens on (PM423-3). With no salary saved, so the band offers Save.
-			localStorage.removeItem(salaryStorageKey);
-			await visit(`${path}${hash}`);
-			await act(async () =>
-				screen.getByRole("button", { name: W.save }).click(),
-			);
-			expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
-				W.refund(2026),
-			);
-			cleanup();
-			await visit(path);
-			expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
-				W.refund(2026),
-			);
-		});
+				await visit(path);
+				expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
+					W.refund(2026),
+				);
+			},
+		);
 
 		it("a link's year: the About line names it beside Take-home's rules while the tiles use it, and not after Save (PM423-2, PM423-3)", async () => {
 			const about = () => read(document.querySelector("[data-about]")).trim();
@@ -690,7 +726,7 @@ export function mapTaxCases(W: MapTaxWords) {
 			expect(about()).not.toContain("2025");
 		});
 
-		it.each([
+		behaviour.each([
 			["the same as Take-home's", 2026],
 			["one Petawang hasn't published", 2027],
 		])(
@@ -703,141 +739,160 @@ export function mapTaxCases(W: MapTaxWords) {
 			},
 		);
 
-		it("a link's year Tax relief doesn't offer: this year, as the page opens on (#423)", async () => {
-			salary();
-			await visit(`${path}#gross=8000&age=35&year=2027`);
-			expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
-				W.refund(2026, true),
-			);
-		});
+		behaviour(
+			"a link's year Tax relief doesn't offer: this year, as the page opens on (#423)",
+			async () => {
+				salary();
+				await visit(`${path}#gross=8000&age=35&year=2027`);
+				expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
+					W.refund(2026, true),
+				);
+			},
+		);
 
-		it("a registered disabled person's yes alone: a fixed amount, not a limit, so no count, no marks and never 'at its limit' or 'nothing added' (PM422-1)", async () => {
-			salary();
-			saveTax({
-				years: {
-					2026: {
-						entries: [
-							{ id: 1, relief: "disabledSelf", amount: 700_000, name: "" },
-						],
+		behaviour(
+			"a registered disabled person's yes alone: a fixed amount, not a limit, so no count, no marks and never 'at its limit' or 'nothing added' (PM422-1)",
+			async () => {
+				salary();
+				saveTax({
+					years: {
+						2026: {
+							entries: [
+								{ id: 1, relief: "disabledSelf", amount: 700_000, name: "" },
+							],
+						},
 					},
-				},
-			});
-			const expected = await page();
-			expect(expected).toMatchObject({ rows: 1, limits: 0 });
-			await visit(path);
-			expect(sen("refund")).toBe(expected.refund);
-			expect(sen("reliefs")).toBe(expected.reliefs);
-			expect(tile().querySelector('[data-figure="room"]')).toBeNull();
-			expect(tile().querySelector('[data-note="nothing-added"]')).toBeNull();
-			expect(marks()).toEqual([]);
-			expect(read(tile())).not.toContain(W.room.oneFull);
-		});
+				});
+				const expected = await page();
+				expect(expected).toMatchObject({ rows: 1, limits: 0 });
+				await visit(path);
+				expect(sen("refund")).toBe(expected.refund);
+				expect(sen("reliefs")).toBe(expected.reliefs);
+				expect(tile().querySelector('[data-figure="room"]')).toBeNull();
+				expect(tile().querySelector('[data-note="nothing-added"]')).toBeNull();
+				expect(marks()).toEqual([]);
+				expect(read(tile())).not.toContain(W.room.oneFull);
+			},
+		);
 
-		it("donations only: no relief type to count, and never 'no reliefs added', as they were added there and count (PM422-5)", async () => {
-			salary();
-			const donations = [
-				{
+		behaviour(
+			"donations only: no relief type to count, and never 'no reliefs added', as they were added there and count (PM422-5)",
+			async () => {
+				salary();
+				const donations = [
+					{
+						id: 1,
+						relief: "donations",
+						amount: 100_000,
+						name: "",
+						donation: "approvedBody",
+					},
+					{
+						id: 2,
+						relief: "donations",
+						amount: 20_000,
+						name: "",
+						donation: "government",
+					},
+				];
+				saveTax({ years: { 2026: { entries: donations } } });
+				const expected = await page();
+				// The approved bodies' 10% is a limit in Limits used (RE422-1); the government's has none.
+				expect(expected).toMatchObject({ rows: 0, limits: 1, room: 1 });
+				await visit(path);
+				expect(sen("refund")).toBe(expected.refund);
+				expect(tile().querySelector('[data-note="nothing-added"]')).toBeNull();
+				expect(read(tile().querySelector('[data-figure="room"]'))).toBe(
+					W.room.oneWithRoom,
+				);
+				expect(marks()).toEqual(["hollow"]);
+				cleanup();
+				// Without a salary, a donation to the government alone: the tile still opens Tax relief,
+				// with the note on what the refund needs.
+				localStorage.removeItem(salaryStorageKey);
+				saveTax({ years: { 2026: { entries: [donations[1]] } } });
+				await visit(path);
+				expect(variant()).toBe("plain");
+				expect(read(tile())).toBe(`${W.heading} ${W.needsSalary} ${W.link} →`);
+			},
+		);
+
+		behaviour(
+			"a donation to an approved body: its 10% limit is one of the limits used once there's a salary, reached or with room, as Limits used shows it; without a salary no limit (RE422-1)",
+			async () => {
+				salary();
+				const lifestyle = {
 					id: 1,
-					relief: "donations",
-					amount: 100_000,
+					relief: "lifestyle",
+					amount: 250_000,
 					name: "",
-					donation: "approvedBody",
-				},
-				{
+				};
+				const approved = (amount: number) => ({
 					id: 2,
 					relief: "donations",
-					amount: 20_000,
+					amount,
 					name: "",
-					donation: "government",
-				},
-			];
-			saveTax({ years: { 2026: { entries: donations } } });
-			const expected = await page();
-			// The approved bodies' 10% is a limit in Limits used (RE422-1); the government's has none.
-			expect(expected).toMatchObject({ rows: 0, limits: 1, room: 1 });
-			await visit(path);
-			expect(sen("refund")).toBe(expected.refund);
-			expect(tile().querySelector('[data-note="nothing-added"]')).toBeNull();
-			expect(read(tile().querySelector('[data-figure="room"]'))).toBe(
-				W.room.oneWithRoom,
-			);
-			expect(marks()).toEqual(["hollow"]);
-			cleanup();
-			// Without a salary, a donation to the government alone: the tile still opens Tax relief,
-			// with the note on what the refund needs.
-			localStorage.removeItem(salaryStorageKey);
-			saveTax({ years: { 2026: { entries: [donations[1]] } } });
-			await visit(path);
-			expect(variant()).toBe("plain");
-			expect(read(tile())).toBe(`${W.heading} ${W.needsSalary} ${W.link} →`);
-		});
+					donation: "approvedBody",
+				});
+				// RM 1,000.00 of the RM 6,000.00 (10% of RM 60,000.00): room. Lifestyle is at its limit.
+				saveTax({
+					years: { 2026: { entries: [lifestyle, approved(100_000)] } },
+				});
+				const under = await page();
+				expect(under).toMatchObject({ rows: 1, limits: 2, room: 1 });
+				let view = await visit(path);
+				expect(sen("refund")).toBe(under.refund);
+				expect(read(tile().querySelector('[data-figure="room"]'))).toBe(
+					W.room.oneOfTwo,
+				);
+				expect(marks()).toEqual(["filled", "hollow"]);
+				view.unmount();
+				// RM 6,000.00, exactly the limit: "Limit reached" on the page, so both are reached.
+				saveTax({
+					years: { 2026: { entries: [lifestyle, approved(600_000)] } },
+				});
+				const over = await page();
+				expect(over).toMatchObject({ rows: 1, limits: 2, room: 0 });
+				view = await visit(path);
+				expect(sen("refund")).toBe(over.refund);
+				expect(read(tile().querySelector('[data-figure="room"]'))).toBe(
+					W.room.noneOfTwo,
+				);
+				expect(marks()).toEqual(["filled", "filled"]);
+				view.unmount();
+				// Without a salary the page shows the donation with no limit: only lifestyle's counts.
+				localStorage.removeItem(salaryStorageKey);
+				const none = await page();
+				expect(none).toMatchObject({ rows: 1, limits: 1, room: 0 });
+				await visit(path);
+				expect(read(tile().querySelector('[data-figure="room"]'))).toBe(
+					W.room.oneFull,
+				);
+			},
+		);
 
-		it("a donation to an approved body: its 10% limit is one of the limits used once there's a salary, reached or with room, as Limits used shows it; without a salary no limit (RE422-1)", async () => {
-			salary();
-			const lifestyle = {
-				id: 1,
-				relief: "lifestyle",
-				amount: 250_000,
-				name: "",
-			};
-			const approved = (amount: number) => ({
-				id: 2,
-				relief: "donations",
-				amount,
-				name: "",
-				donation: "approvedBody",
-			});
-			// RM 1,000.00 of the RM 6,000.00 (10% of RM 60,000.00): room. Lifestyle is at its limit.
-			saveTax({ years: { 2026: { entries: [lifestyle, approved(100_000)] } } });
-			const under = await page();
-			expect(under).toMatchObject({ rows: 1, limits: 2, room: 1 });
-			let view = await visit(path);
-			expect(sen("refund")).toBe(under.refund);
-			expect(read(tile().querySelector('[data-figure="room"]'))).toBe(
-				W.room.oneOfTwo,
-			);
-			expect(marks()).toEqual(["filled", "hollow"]);
-			view.unmount();
-			// RM 6,000.00, exactly the limit: "Limit reached" on the page, so both are reached.
-			saveTax({ years: { 2026: { entries: [lifestyle, approved(600_000)] } } });
-			const over = await page();
-			expect(over).toMatchObject({ rows: 1, limits: 2, room: 0 });
-			view = await visit(path);
-			expect(sen("refund")).toBe(over.refund);
-			expect(read(tile().querySelector('[data-figure="room"]'))).toBe(
-				W.room.noneOfTwo,
-			);
-			expect(marks()).toEqual(["filled", "filled"]);
-			view.unmount();
-			// Without a salary the page shows the donation with no limit: only lifestyle's counts.
-			localStorage.removeItem(salaryStorageKey);
-			const none = await page();
-			expect(none).toMatchObject({ rows: 1, limits: 1, room: 0 });
-			await visit(path);
-			expect(read(tile().querySelector('[data-figure="room"]'))).toBe(
-				W.room.oneFull,
-			);
-		});
-
-		it("voluntary EPF reaching into life insurance's limit: both limits counted, as Limits used lists both (PM422-6)", async () => {
-			salary();
-			saveTax({
-				years: {
-					2026: {
-						entries: [
-							{ id: 1, relief: "voluntaryEpf", amount: 100_000, name: "" },
-						],
+		behaviour(
+			"voluntary EPF reaching into life insurance's limit: both limits counted, as Limits used lists both (PM422-6)",
+			async () => {
+				salary();
+				saveTax({
+					years: {
+						2026: {
+							entries: [
+								{ id: 1, relief: "voluntaryEpf", amount: 100_000, name: "" },
+							],
+						},
 					},
-				},
-			});
-			const expected = await page();
-			expect(expected).toMatchObject({ rows: 2, limits: 2 });
-			await visit(path);
-			const room = tile().querySelector('[data-figure="room"]');
-			expect(room?.getAttribute("data-of")).toBe("2");
-			expect(room?.getAttribute("data-room")).toBe(String(expected.room));
-			expect(read(room)).toBe(W.room.oneOfTwo);
-		});
+				});
+				const expected = await page();
+				expect(expected).toMatchObject({ rows: 2, limits: 2 });
+				await visit(path);
+				const room = tile().querySelector('[data-figure="room"]');
+				expect(room?.getAttribute("data-of")).toBe("2");
+				expect(room?.getAttribute("data-room")).toBe(String(expected.room));
+				expect(read(room)).toBe(W.room.oneOfTwo);
+			},
+		);
 
 		it("a refund of RM 0: the page's own reason under it, and TP1's when answered Yes (PM422-4)", async () => {
 			// RM 2,500.00 a month with a relief: no PCB, so nothing to come back.

@@ -18,6 +18,7 @@ import { mapLayoutStorageKey } from "#/map/overview/saved-layout";
 import { dropUnsaved } from "#/prefill/unsaved";
 import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
+import { inEnglish } from "#/site/test/in-english";
 
 /** The words a language's run expects, typed from the copy. */
 export interface ArrangeWords {
@@ -98,6 +99,7 @@ const kept = () =>
 	} | null;
 
 export function mapArrangeCases(W: ArrangeWords) {
+	const behaviour = inEnglish(`${W.prefix}/map`);
 	const path = `${W.prefix}/map`;
 	let observers: ((entries: unknown[]) => void)[] = [];
 
@@ -169,17 +171,22 @@ export function mapArrangeCases(W: ArrangeWords) {
 	const A4 = ["left", "takehome", "buffer", "owe", "retire", "networth", "tax"];
 
 	describe("Your map: arranging tiles (#424)", () => {
-		it("read mode: Arrange tiles over the grid, tiles are links, no menus, no status", async () => {
-			salary();
-			await visit();
-			expect(screen.getByRole("button", { name: W.start })).toBeInTheDocument();
-			expect(within(grid()).getAllByRole("link")).toHaveLength(7);
-			expect(
-				screen.queryByRole("button", { name: W.options(W.titles.tax) }),
-			).toBeNull();
-			expect(status()).toBeNull();
-			expect(order()).toEqual(A4);
-		});
+		behaviour(
+			"read mode: Arrange tiles over the grid, tiles are links, no menus, no status",
+			async () => {
+				salary();
+				await visit();
+				expect(
+					screen.getByRole("button", { name: W.start }),
+				).toBeInTheDocument();
+				expect(within(grid()).getAllByRole("link")).toHaveLength(7);
+				expect(
+					screen.queryByRole("button", { name: W.options(W.titles.tax) }),
+				).toBeNull();
+				expect(status()).toBeNull();
+				expect(order()).toEqual(A4);
+			},
+		);
 
 		it("Arrange tiles: Done in its place with focus kept, the help, Hidden tiles, a title button and a menu on each tile, nothing to open", async () => {
 			const user = userEvent.setup();
@@ -215,62 +222,64 @@ export function mapArrangeCases(W: ArrangeWords) {
 			expect(within(grid()).getAllByRole("link")).toHaveLength(7);
 		});
 
-		it("the menu: Move later and Move earlier, said, drawn in the new order, kept for desktop only", async () => {
-			const user = userEvent.setup();
-			salary();
-			await visit();
-			await arrange(user);
-			await menu(user, W.titles.buffer, W.later);
-			// Safety buffer after EPF: le le ta ta / le le re re / bu ow ne tx.
-			expect(order()).toEqual([
-				"left",
-				"takehome",
-				"retire",
-				"buffer",
-				"owe",
-				"networth",
-				"tax",
-			]);
-			expect(status()).toHaveTextContent(
-				W.where(W.titles.buffer, 3, 1, W.sizes.small.toLowerCase()),
-			);
-			// Focus back on the tile's menu button, in its new place.
-			await waitFor(() =>
+		behaviour(
+			"the menu: Move later and Move earlier, said, drawn in the new order, kept for desktop only",
+			async () => {
+				const user = userEvent.setup();
+				salary();
+				await visit();
+				await arrange(user);
+				await menu(user, W.titles.buffer, W.later);
+				// Safety buffer after EPF: le le ta ta / le le re re / bu ow ne tx.
+				expect(order()).toEqual([
+					"left",
+					"takehome",
+					"retire",
+					"buffer",
+					"owe",
+					"networth",
+					"tax",
+				]);
+				expect(status()).toHaveTextContent(
+					W.where(W.titles.buffer, 3, 1, W.sizes.small.toLowerCase()),
+				);
+				// Focus back on the tile's menu button, in its new place.
+				await waitFor(() =>
+					expect(
+						screen.getByRole("button", { name: W.options(W.titles.buffer) }),
+					).toHaveFocus(),
+				);
+				expect(kept()?.desktop.order.map((i) => i.id)).toEqual([
+					"left",
+					"takehome",
+					"retire",
+					"buffer",
+					"owe",
+					"networth",
+					"tax",
+				]);
+				expect(kept()?.phone.order.map((i) => i.id)).toEqual([
+					"left",
+					"takehome",
+					"buffer",
+					"retire",
+					"owe",
+					"networth",
+					"tax",
+				]);
+				await menu(user, W.titles.buffer, W.earlier);
+				expect(order()).toEqual(A4);
+				// Back to the usual order: not kept.
+				expect(kept()).toBeNull();
+				// The first tile can't go earlier.
+				await user.click(
+					screen.getByRole("button", { name: W.options(W.titles.left) }),
+				);
 				expect(
-					screen.getByRole("button", { name: W.options(W.titles.buffer) }),
-				).toHaveFocus(),
-			);
-			expect(kept()?.desktop.order.map((i) => i.id)).toEqual([
-				"left",
-				"takehome",
-				"retire",
-				"buffer",
-				"owe",
-				"networth",
-				"tax",
-			]);
-			expect(kept()?.phone.order.map((i) => i.id)).toEqual([
-				"left",
-				"takehome",
-				"buffer",
-				"retire",
-				"owe",
-				"networth",
-				"tax",
-			]);
-			await menu(user, W.titles.buffer, W.earlier);
-			expect(order()).toEqual(A4);
-			// Back to the usual order: not kept.
-			expect(kept()).toBeNull();
-			// The first tile can't go earlier.
-			await user.click(
-				screen.getByRole("button", { name: W.options(W.titles.left) }),
-			);
-			expect(screen.getByRole("menuitem", { name: W.earlier })).toHaveAttribute(
-				"aria-disabled",
-				"true",
-			);
-		});
+					screen.getByRole("menuitem", { name: W.earlier }),
+				).toHaveAttribute("aria-disabled", "true");
+			},
+		);
 
 		it("the menu's sizes: each with a tick on the current one; a new size is said and kept", async () => {
 			const user = userEvent.setup();
@@ -334,7 +343,7 @@ export function mapArrangeCases(W: ArrangeWords) {
 			expect(within(tray).getByText(W.noneHidden)).toBeInTheDocument();
 		});
 
-		it("hiding Left after commitments leaves no hero", async () => {
+		behaviour("hiding Left after commitments leaves no hero", async () => {
 			const user = userEvent.setup();
 			salary();
 			await visit();
@@ -430,151 +439,166 @@ export function mapArrangeCases(W: ArrangeWords) {
 			expect(kept()).toBeNull();
 		});
 
-		it("a tile picked up and moved on 4 columns, then 2: its move stays in the desktop layout, the phone's is untouched, and Escape claims nothing (QA424-1)", async () => {
-			const user = userEvent.setup();
-			salary();
-			await visit();
-			await arrange(user);
-			titleButton(W.titles.buffer).focus();
-			await user.keyboard(" ");
-			await user.keyboard("{ArrowRight}");
-			const desktop = kept()?.desktop;
-			expect(desktop?.order.map((i) => i.id)).not.toEqual(A4);
-			columns(2);
-			expect(status()).toHaveTextContent(W.layoutChanged(W.titles.buffer));
-			titleButton(W.titles.buffer).focus();
-			await user.keyboard("{ArrowRight}");
-			await user.keyboard("{Escape}");
-			expect(status()).toHaveTextContent(W.layoutChanged(W.titles.buffer));
-			expect(kept()?.desktop).toEqual(desktop);
-			expect(kept()?.phone.order.map((i) => i.id)).toEqual([
-				"left",
-				"takehome",
-				"buffer",
-				"retire",
-				"owe",
-				"networth",
-				"tax",
-			]);
-		});
+		behaviour(
+			"a tile picked up and moved on 4 columns, then 2: its move stays in the desktop layout, the phone's is untouched, and Escape claims nothing (QA424-1)",
+			async () => {
+				const user = userEvent.setup();
+				salary();
+				await visit();
+				await arrange(user);
+				titleButton(W.titles.buffer).focus();
+				await user.keyboard(" ");
+				await user.keyboard("{ArrowRight}");
+				const desktop = kept()?.desktop;
+				expect(desktop?.order.map((i) => i.id)).not.toEqual(A4);
+				columns(2);
+				expect(status()).toHaveTextContent(W.layoutChanged(W.titles.buffer));
+				titleButton(W.titles.buffer).focus();
+				await user.keyboard("{ArrowRight}");
+				await user.keyboard("{Escape}");
+				expect(status()).toHaveTextContent(W.layoutChanged(W.titles.buffer));
+				expect(kept()?.desktop).toEqual(desktop);
+				expect(kept()?.phone.order.map((i) => i.id)).toEqual([
+					"left",
+					"takehome",
+					"buffer",
+					"retire",
+					"owe",
+					"networth",
+					"tax",
+				]);
+			},
+		);
 
-		it("the arrows move only the tile picked up, not the one focus moved to (M23)", async () => {
-			const user = userEvent.setup();
-			salary();
-			await visit();
-			await arrange(user);
-			titleButton(W.titles.buffer).focus();
-			await user.keyboard(" ");
-			titleButton(W.titles.networth).focus();
-			await user.keyboard("{ArrowLeft}");
-			expect(order()).toEqual(A4);
-			expect(kept()).toBeNull();
-		});
+		behaviour(
+			"the arrows move only the tile picked up, not the one focus moved to (M23)",
+			async () => {
+				const user = userEvent.setup();
+				salary();
+				await visit();
+				await arrange(user);
+				titleButton(W.titles.buffer).focus();
+				await user.keyboard(" ");
+				titleButton(W.titles.networth).focus();
+				await user.keyboard("{ArrowLeft}");
+				expect(order()).toEqual(A4);
+				expect(kept()).toBeNull();
+			},
+		);
 
-		it("another tab's arranging is read again, so a change here keeps it (CR424-2)", async () => {
-			const user = userEvent.setup();
-			salary();
-			await visit();
-			await arrange(user);
-			// Another tab hides Tax relief on phones.
-			const phone = [
-				{ id: "left", w: 2, h: 2 },
-				{ id: "takehome", w: 2, h: 1 },
-				{ id: "buffer", w: 1, h: 1 },
-				{ id: "retire", w: 1, h: 1 },
-				{ id: "owe", w: 1, h: 1 },
-				{ id: "networth", w: 1, h: 1 },
-			];
-			const desktop = [
-				{ id: "left", w: 2, h: 2 },
-				{ id: "takehome", w: 2, h: 1 },
-				{ id: "buffer", w: 1, h: 1 },
-				{ id: "retire", w: 2, h: 1 },
-				{ id: "owe", w: 1, h: 1 },
-				{ id: "networth", w: 1, h: 1 },
-				{ id: "tax", w: 1, h: 1 },
-			];
-			localStorage.setItem(
-				mapLayoutStorageKey,
-				JSON.stringify({
-					version: 1,
-					desktop: { order: desktop, hidden: [] },
-					phone: { order: phone, hidden: ["tax"] },
-				}),
-			);
-			act(() => {
-				window.dispatchEvent(
-					new StorageEvent("storage", { key: mapLayoutStorageKey }),
+		behaviour(
+			"another tab's arranging is read again, so a change here keeps it (CR424-2)",
+			async () => {
+				const user = userEvent.setup();
+				salary();
+				await visit();
+				await arrange(user);
+				// Another tab hides Tax relief on phones.
+				const phone = [
+					{ id: "left", w: 2, h: 2 },
+					{ id: "takehome", w: 2, h: 1 },
+					{ id: "buffer", w: 1, h: 1 },
+					{ id: "retire", w: 1, h: 1 },
+					{ id: "owe", w: 1, h: 1 },
+					{ id: "networth", w: 1, h: 1 },
+				];
+				const desktop = [
+					{ id: "left", w: 2, h: 2 },
+					{ id: "takehome", w: 2, h: 1 },
+					{ id: "buffer", w: 1, h: 1 },
+					{ id: "retire", w: 2, h: 1 },
+					{ id: "owe", w: 1, h: 1 },
+					{ id: "networth", w: 1, h: 1 },
+					{ id: "tax", w: 1, h: 1 },
+				];
+				localStorage.setItem(
+					mapLayoutStorageKey,
+					JSON.stringify({
+						version: 1,
+						desktop: { order: desktop, hidden: [] },
+						phone: { order: phone, hidden: ["tax"] },
+					}),
 				);
-			});
-			await menu(user, W.titles.buffer, W.later);
-			expect(kept()?.phone.hidden).toEqual(["tax"]);
-			expect(kept()?.desktop.order.map((i) => i.id)).toEqual([
-				"left",
-				"takehome",
-				"retire",
-				"buffer",
-				"owe",
-				"networth",
-				"tax",
-			]);
-		});
+				act(() => {
+					window.dispatchEvent(
+						new StorageEvent("storage", { key: mapLayoutStorageKey }),
+					);
+				});
+				await menu(user, W.titles.buffer, W.later);
+				expect(kept()?.phone.hidden).toEqual(["tax"]);
+				expect(kept()?.desktop.order.map((i) => i.id)).toEqual([
+					"left",
+					"takehome",
+					"retire",
+					"buffer",
+					"owe",
+					"networth",
+					"tax",
+				]);
+			},
+		);
 
-		it("phone and desktop are arranged apart: hidden on phone only, still drawn on 4 columns", async () => {
-			const user = userEvent.setup();
-			salary();
-			await visit(path, 2);
-			await arrange(user);
-			// Phone sizes: Take-home has no Large.
-			await user.click(
-				screen.getByRole("button", { name: W.options(W.titles.takehome) }),
-			);
-			expect(
-				screen.queryByRole("menuitemradio", { name: W.sizes.large }),
-			).toBeNull();
-			await user.keyboard("{Escape}");
-			await menu(user, W.titles.owe, W.hide);
-			expect(order()).not.toContain("owe");
-			expect(kept()?.phone.hidden).toEqual(["owe"]);
-			expect(kept()?.desktop.hidden).toEqual([]);
-			columns(4);
-			expect(order()).toContain("owe");
-			expect(
-				within(screen.getByRole("region", { name: W.hiddenHeading })).getByText(
-					W.noneHidden,
-				),
-			).toBeInTheDocument();
-			columns(1);
-			expect(order()).not.toContain("owe");
-		});
+		behaviour(
+			"phone and desktop are arranged apart: hidden on phone only, still drawn on 4 columns",
+			async () => {
+				const user = userEvent.setup();
+				salary();
+				await visit(path, 2);
+				await arrange(user);
+				// Phone sizes: Take-home has no Large.
+				await user.click(
+					screen.getByRole("button", { name: W.options(W.titles.takehome) }),
+				);
+				expect(
+					screen.queryByRole("menuitemradio", { name: W.sizes.large }),
+				).toBeNull();
+				await user.keyboard("{Escape}");
+				await menu(user, W.titles.owe, W.hide);
+				expect(order()).not.toContain("owe");
+				expect(kept()?.phone.hidden).toEqual(["owe"]);
+				expect(kept()?.desktop.hidden).toEqual([]);
+				columns(4);
+				expect(order()).toContain("owe");
+				expect(
+					within(
+						screen.getByRole("region", { name: W.hiddenHeading }),
+					).getByText(W.noneHidden),
+				).toBeInTheDocument();
+				columns(1);
+				expect(order()).not.toContain("owe");
+			},
+		);
 
-		it("on 2 columns: Add back in the phone's usual size, Move later off on the last tile, Back to the usual order to the phone's (A4, A5, A6)", async () => {
-			const user = userEvent.setup();
-			salary();
-			await visit(path, 2);
-			await arrange(user);
-			await menu(user, W.titles.tax, W.hide);
-			await user.click(
-				screen.getByRole("button", { name: W.addBack(W.titles.tax) }),
-			);
-			expect(kept()).toBeNull();
-			await user.click(
-				screen.getByRole("button", { name: W.options(W.titles.tax) }),
-			);
-			expect(screen.getByRole("menuitem", { name: W.later })).toHaveAttribute(
-				"aria-disabled",
-				"true",
-			);
-			await user.keyboard("{Escape}");
-			await menu(user, W.titles.retire, W.sizes.wide, "menuitemradio");
-			expect(kept()?.phone.order.find((i) => i.id === "retire")).toEqual({
-				id: "retire",
-				w: 2,
-				h: 1,
-			});
-			await user.click(screen.getByRole("button", { name: W.reset }));
-			expect(kept()).toBeNull();
-		});
+		behaviour(
+			"on 2 columns: Add back in the phone's usual size, Move later off on the last tile, Back to the usual order to the phone's (A4, A5, A6)",
+			async () => {
+				const user = userEvent.setup();
+				salary();
+				await visit(path, 2);
+				await arrange(user);
+				await menu(user, W.titles.tax, W.hide);
+				await user.click(
+					screen.getByRole("button", { name: W.addBack(W.titles.tax) }),
+				);
+				expect(kept()).toBeNull();
+				await user.click(
+					screen.getByRole("button", { name: W.options(W.titles.tax) }),
+				);
+				expect(screen.getByRole("menuitem", { name: W.later })).toHaveAttribute(
+					"aria-disabled",
+					"true",
+				);
+				await user.keyboard("{Escape}");
+				await menu(user, W.titles.retire, W.sizes.wide, "menuitemradio");
+				expect(kept()?.phone.order.find((i) => i.id === "retire")).toEqual({
+					id: "retire",
+					w: 2,
+					h: 1,
+				});
+				await user.click(screen.getByRole("button", { name: W.reset }));
+				expect(kept()).toBeNull();
+			},
+		);
 
 		it("1 column: only Small and Tall", async () => {
 			const user = userEvent.setup();
@@ -591,18 +615,21 @@ export function mapArrangeCases(W: ArrangeWords) {
 			).toEqual([W.sizes.small, W.sizes.tall]);
 		});
 
-		it("the kept layout is drawn on the next visit, and a prefilled link leaves it as it is", async () => {
-			const user = userEvent.setup();
-			salary();
-			const first = await visit();
-			await arrange(user);
-			await menu(user, W.titles.tax, W.hide);
-			const before = localStorage.getItem(mapLayoutStorageKey);
-			first.unmount();
-			await visit(`${path}#gross=6000&age=31`);
-			expect(order()).not.toContain("tax");
-			expect(localStorage.getItem(mapLayoutStorageKey)).toBe(before);
-		});
+		behaviour(
+			"the kept layout is drawn on the next visit, and a prefilled link leaves it as it is",
+			async () => {
+				const user = userEvent.setup();
+				salary();
+				const first = await visit();
+				await arrange(user);
+				await menu(user, W.titles.tax, W.hide);
+				const before = localStorage.getItem(mapLayoutStorageKey);
+				first.unmount();
+				await visit(`${path}#gross=6000&age=31`);
+				expect(order()).not.toContain("tax");
+				expect(localStorage.getItem(mapLayoutStorageKey)).toBe(before);
+			},
+		);
 
 		it("an arrow at an edge is said, and said again on a second press (CR424-4)", async () => {
 			const user = userEvent.setup();
@@ -633,48 +660,60 @@ export function mapArrangeCases(W: ArrangeWords) {
 			expect(order()).toEqual(A4);
 		});
 
-		it("picking up another tile puts the first down, and says both (CR424-8)", async () => {
-			const user = userEvent.setup();
-			salary();
-			await visit();
-			await arrange(user);
-			titleButton(W.titles.buffer).focus();
-			await user.keyboard(" ");
-			await user.keyboard("{ArrowRight}");
-			const moved = order();
-			titleButton(W.titles.networth).focus();
-			await user.keyboard(" ");
-			expect(status()).toHaveTextContent(
-				`${W.dropped(W.titles.buffer)} ${W.picked(W.titles.networth)}`,
-			);
-			expect(titleButton(W.titles.buffer)).toHaveAttribute(
-				"aria-pressed",
-				"false",
-			);
-			expect(titleButton(W.titles.networth)).toHaveAttribute(
-				"aria-pressed",
-				"true",
-			);
-			expect(order()).toEqual(moved);
-		});
+		behaviour(
+			"picking up another tile puts the first down, and says both (CR424-8)",
+			async () => {
+				const user = userEvent.setup();
+				salary();
+				await visit();
+				await arrange(user);
+				titleButton(W.titles.buffer).focus();
+				await user.keyboard(" ");
+				await user.keyboard("{ArrowRight}");
+				const moved = order();
+				titleButton(W.titles.networth).focus();
+				await user.keyboard(" ");
+				expect(status()).toHaveTextContent(
+					`${W.dropped(W.titles.buffer)} ${W.picked(W.titles.networth)}`,
+				);
+				expect(titleButton(W.titles.buffer)).toHaveAttribute(
+					"aria-pressed",
+					"false",
+				);
+				expect(titleButton(W.titles.networth)).toHaveAttribute(
+					"aria-pressed",
+					"true",
+				);
+				expect(order()).toEqual(moved);
+			},
+		);
 
-		it("Add back says where the tile landed, also when it fills a gap higher up (QA424-6)", async () => {
-			const user = userEvent.setup();
-			salary();
-			await visit();
-			await arrange(user);
-			// Without What you owe, Net worth and Tax relief: le le ta ta / le le bu __ / re re.
-			// What you owe comes back last in the order, and is drawn in the gap, before EPF.
-			for (const title of [W.titles.owe, W.titles.networth, W.titles.tax])
-				await menu(user, title, W.hide);
-			await user.click(
-				screen.getByRole("button", { name: W.addBack(W.titles.owe) }),
-			);
-			expect(order()).toEqual(["left", "takehome", "buffer", "owe", "retire"]);
-			expect(status()).toHaveTextContent(
-				`${W.shown(W.titles.owe)} ${W.where(W.titles.owe, 2, 4, W.sizes.small.toLowerCase())}`,
-			);
-		});
+		behaviour(
+			"Add back says where the tile landed, also when it fills a gap higher up (QA424-6)",
+			async () => {
+				const user = userEvent.setup();
+				salary();
+				await visit();
+				await arrange(user);
+				// Without What you owe, Net worth and Tax relief: le le ta ta / le le bu __ / re re.
+				// What you owe comes back last in the order, and is drawn in the gap, before EPF.
+				for (const title of [W.titles.owe, W.titles.networth, W.titles.tax])
+					await menu(user, title, W.hide);
+				await user.click(
+					screen.getByRole("button", { name: W.addBack(W.titles.owe) }),
+				);
+				expect(order()).toEqual([
+					"left",
+					"takehome",
+					"buffer",
+					"owe",
+					"retire",
+				]);
+				expect(status()).toHaveTextContent(
+					`${W.shown(W.titles.owe)} ${W.where(W.titles.owe, 2, 4, W.sizes.small.toLowerCase())}`,
+				);
+			},
+		);
 
 		it("every tile hidden: read mode says so and how to bring them back, per layout (PM424-1)", async () => {
 			const user = userEvent.setup();
@@ -694,114 +733,131 @@ export function mapArrangeCases(W: ArrangeWords) {
 			expect(screen.getByText(W.allHidden)).toBeInTheDocument();
 		});
 
-		it("Hidden tiles lists only the hidden tiles of the layout shown (A8)", async () => {
-			const user = userEvent.setup();
-			salary();
-			await visit(path, 2);
-			await arrange(user);
-			await menu(user, W.titles.owe, W.hide);
-			columns(4);
-			await menu(user, W.titles.tax, W.hide);
-			const tray = () => screen.getByRole("region", { name: W.hiddenHeading });
-			const listed = () =>
-				within(tray())
-					.queryAllByRole("button")
-					.map((b) => b.textContent);
-			expect(listed()).toEqual([W.addBack(W.titles.tax)]);
-			columns(2);
-			expect(listed()).toEqual([W.addBack(W.titles.owe)]);
-			expect(kept()?.phone.hidden).toEqual(["owe"]);
-			expect(kept()?.desktop.hidden).toEqual(["tax"]);
-		});
+		behaviour(
+			"Hidden tiles lists only the hidden tiles of the layout shown (A8)",
+			async () => {
+				const user = userEvent.setup();
+				salary();
+				await visit(path, 2);
+				await arrange(user);
+				await menu(user, W.titles.owe, W.hide);
+				columns(4);
+				await menu(user, W.titles.tax, W.hide);
+				const tray = () =>
+					screen.getByRole("region", { name: W.hiddenHeading });
+				const listed = () =>
+					within(tray())
+						.queryAllByRole("button")
+						.map((b) => b.textContent);
+				expect(listed()).toEqual([W.addBack(W.titles.tax)]);
+				columns(2);
+				expect(listed()).toEqual([W.addBack(W.titles.owe)]);
+				expect(kept()?.phone.hidden).toEqual(["owe"]);
+				expect(kept()?.desktop.hidden).toEqual(["tax"]);
+			},
+		);
 
-		it("Back to the usual order on 2 columns resets the phone layout only, never the desktop's (A7)", async () => {
-			const user = userEvent.setup();
-			salary();
-			await visit();
-			await arrange(user);
-			await menu(user, W.titles.buffer, W.later);
-			const desktop = kept()?.desktop;
-			columns(2);
-			await menu(user, W.titles.tax, W.hide);
-			expect(kept()?.phone.hidden).toEqual(["tax"]);
-			await user.click(screen.getByRole("button", { name: W.reset }));
-			expect(status()).toHaveTextContent(W.resetSaid);
-			expect(kept()?.phone).toEqual({
-				order: [
-					{ id: "left", w: 2, h: 2 },
-					{ id: "takehome", w: 2, h: 1 },
-					{ id: "buffer", w: 1, h: 1 },
-					{ id: "retire", w: 1, h: 1 },
-					{ id: "owe", w: 1, h: 1 },
-					{ id: "networth", w: 1, h: 1 },
-					{ id: "tax", w: 2, h: 1 },
-				],
-				hidden: [],
-			});
-			expect(kept()?.desktop).toEqual(desktop);
-		});
-
-		it("the ⋯ button sits at the bottom end on phones and the top end on wider grids (A7/A8 of CR)", async () => {
-			const user = userEvent.setup();
-			salary();
-			await visit(path, 2);
-			await arrange(user);
-			const at = () =>
-				screen
-					.getByRole("button", { name: W.options(W.titles.tax) })
-					.closest("[data-action-at]")
-					?.getAttribute("data-action-at");
-			expect(at()).toBe("bottom");
-			const opens = async () => {
-				await user.click(
-					screen.getByRole("button", { name: W.options(W.titles.tax) }),
-				);
-				const placement = screen
-					.getByRole("menu")
-					.closest("[data-placement]")
-					?.getAttribute("data-placement");
-				await user.keyboard("{Escape}");
-				return placement;
-			};
-			expect(await opens()).toBe("top");
-			columns(4);
-			expect(at()).toBe("top");
-			expect(await opens()).toBe("bottom");
-			columns(1);
-			expect(at()).toBe("bottom");
-		});
-
-		it("Left after commitments at its one-row size keeps the DSR scale with BNM's 60% line (CR424-5)", async () => {
-			const user = userEvent.setup();
-			salary();
-			// A car loan, so the tile has a DSR to draw.
-			localStorage.setItem(
-				commitmentsStorageKey,
-				JSON.stringify({
-					lines: [
-						{
-							id: 1,
-							kind: "car",
-							amount: 115_483,
-							name: "",
-							enteredIn: "2026-12",
-						},
+		behaviour(
+			"Back to the usual order on 2 columns resets the phone layout only, never the desktop's (A7)",
+			async () => {
+				const user = userEvent.setup();
+				salary();
+				await visit();
+				await arrange(user);
+				await menu(user, W.titles.buffer, W.later);
+				const desktop = kept()?.desktop;
+				columns(2);
+				await menu(user, W.titles.tax, W.hide);
+				expect(kept()?.phone.hidden).toEqual(["tax"]);
+				await user.click(screen.getByRole("button", { name: W.reset }));
+				expect(status()).toHaveTextContent(W.resetSaid);
+				expect(kept()?.phone).toEqual({
+					order: [
+						{ id: "left", w: 2, h: 2 },
+						{ id: "takehome", w: 2, h: 1 },
+						{ id: "buffer", w: 1, h: 1 },
+						{ id: "retire", w: 1, h: 1 },
+						{ id: "owe", w: 1, h: 1 },
+						{ id: "networth", w: 1, h: 1 },
+						{ id: "tax", w: 2, h: 1 },
 					],
-				}),
-			);
-			await visit();
-			await arrange(user);
-			await menu(user, W.titles.left, W.sizes.wide, "menuitemradio");
-			const left = document.querySelector('[data-tile="left"]') as HTMLElement;
-			expect(left.querySelector("[data-rows]")).toHaveAttribute(
-				"data-rows",
-				"1",
-			);
-			const scale = left.querySelector('[data-picture="scale"]') as HTMLElement;
-			// Nothing hides it at any size: no hidden class, plain or by a variant.
-			expect(scale.className).not.toMatch(/(^|[\s:])hidden\b/);
-			expect(scale).toHaveTextContent(W.dsrMarker);
-		});
+					hidden: [],
+				});
+				expect(kept()?.desktop).toEqual(desktop);
+			},
+		);
+
+		behaviour(
+			"the ⋯ button sits at the bottom end on phones and the top end on wider grids (A7/A8 of CR)",
+			async () => {
+				const user = userEvent.setup();
+				salary();
+				await visit(path, 2);
+				await arrange(user);
+				const at = () =>
+					screen
+						.getByRole("button", { name: W.options(W.titles.tax) })
+						.closest("[data-action-at]")
+						?.getAttribute("data-action-at");
+				expect(at()).toBe("bottom");
+				const opens = async () => {
+					await user.click(
+						screen.getByRole("button", { name: W.options(W.titles.tax) }),
+					);
+					const placement = screen
+						.getByRole("menu")
+						.closest("[data-placement]")
+						?.getAttribute("data-placement");
+					await user.keyboard("{Escape}");
+					return placement;
+				};
+				expect(await opens()).toBe("top");
+				columns(4);
+				expect(at()).toBe("top");
+				expect(await opens()).toBe("bottom");
+				columns(1);
+				expect(at()).toBe("bottom");
+			},
+		);
+
+		behaviour(
+			"Left after commitments at its one-row size keeps the DSR scale with BNM's 60% line (CR424-5)",
+			async () => {
+				const user = userEvent.setup();
+				salary();
+				// A car loan, so the tile has a DSR to draw.
+				localStorage.setItem(
+					commitmentsStorageKey,
+					JSON.stringify({
+						lines: [
+							{
+								id: 1,
+								kind: "car",
+								amount: 115_483,
+								name: "",
+								enteredIn: "2026-12",
+							},
+						],
+					}),
+				);
+				await visit();
+				await arrange(user);
+				await menu(user, W.titles.left, W.sizes.wide, "menuitemradio");
+				const left = document.querySelector(
+					'[data-tile="left"]',
+				) as HTMLElement;
+				expect(left.querySelector("[data-rows]")).toHaveAttribute(
+					"data-rows",
+					"1",
+				);
+				const scale = left.querySelector(
+					'[data-picture="scale"]',
+				) as HTMLElement;
+				// Nothing hides it at any size: no hidden class, plain or by a variant.
+				expect(scale.className).not.toMatch(/(^|[\s:])hidden\b/);
+				expect(scale).toHaveTextContent(W.dsrMarker);
+			},
+		);
 
 		it("a change that can't be kept (storage full) says so, once, and shows a line under the help (CR424-7)", async () => {
 			const user = userEvent.setup();
@@ -847,44 +903,47 @@ export function mapArrangeCases(W: ArrangeWords) {
 			}
 		});
 
-		it("another tab's change while a tile is picked: the pick is put down, so Escape never writes the old order over it (RE424-1)", async () => {
-			const user = userEvent.setup();
-			salary();
-			await visit();
-			await arrange(user);
-			titleButton(W.titles.buffer).focus();
-			await user.keyboard(" ");
-			await user.keyboard("{ArrowRight}");
-			// Another tab hides Tax relief on desktop; a clear() elsewhere sends a null key.
-			const desktop = [
-				{ id: "left", w: 2, h: 2 },
-				{ id: "takehome", w: 2, h: 1 },
-				{ id: "buffer", w: 1, h: 1 },
-				{ id: "retire", w: 2, h: 1 },
-				{ id: "owe", w: 1, h: 1 },
-				{ id: "networth", w: 1, h: 1 },
-			];
-			const other = {
-				version: 1,
-				desktop: { order: desktop, hidden: ["tax"] },
-				phone: kept()?.phone,
-			};
-			localStorage.setItem(mapLayoutStorageKey, JSON.stringify(other));
-			act(() => {
-				window.dispatchEvent(new StorageEvent("storage", { key: null }));
-			});
-			expect(titleButton(W.titles.buffer)).toHaveAttribute(
-				"aria-pressed",
-				"false",
-			);
-			expect(order()).not.toContain("tax");
-			titleButton(W.titles.buffer).focus();
-			await user.keyboard("{Escape}");
-			await user.keyboard("{ArrowLeft}");
-			expect(kept()?.desktop).toEqual(other.desktop);
-		});
+		behaviour(
+			"another tab's change while a tile is picked: the pick is put down, so Escape never writes the old order over it (RE424-1)",
+			async () => {
+				const user = userEvent.setup();
+				salary();
+				await visit();
+				await arrange(user);
+				titleButton(W.titles.buffer).focus();
+				await user.keyboard(" ");
+				await user.keyboard("{ArrowRight}");
+				// Another tab hides Tax relief on desktop; a clear() elsewhere sends a null key.
+				const desktop = [
+					{ id: "left", w: 2, h: 2 },
+					{ id: "takehome", w: 2, h: 1 },
+					{ id: "buffer", w: 1, h: 1 },
+					{ id: "retire", w: 2, h: 1 },
+					{ id: "owe", w: 1, h: 1 },
+					{ id: "networth", w: 1, h: 1 },
+				];
+				const other = {
+					version: 1,
+					desktop: { order: desktop, hidden: ["tax"] },
+					phone: kept()?.phone,
+				};
+				localStorage.setItem(mapLayoutStorageKey, JSON.stringify(other));
+				act(() => {
+					window.dispatchEvent(new StorageEvent("storage", { key: null }));
+				});
+				expect(titleButton(W.titles.buffer)).toHaveAttribute(
+					"aria-pressed",
+					"false",
+				);
+				expect(order()).not.toContain("tax");
+				titleButton(W.titles.buffer).focus();
+				await user.keyboard("{Escape}");
+				await user.keyboard("{ArrowLeft}");
+				expect(kept()?.desktop).toEqual(other.desktop);
+			},
+		);
 
-		it("Clear saved details removes the layout", async () => {
+		behaviour("Clear saved details removes the layout", async () => {
 			const user = userEvent.setup();
 			salary();
 			await visit();
