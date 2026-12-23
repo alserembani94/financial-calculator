@@ -15,6 +15,7 @@ import { NO_VALUES } from "#/prefill/link";
 import { dropUnsaved, keepUnsaved } from "#/prefill/unsaved";
 import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
+import { describeInEnglish, inEnglish } from "#/site/test/in-english";
 import { clearWhatYouOwn, whatYouOwnStorageKey } from "../storage";
 
 /** The words a language's run expects, typed from the copy. */
@@ -140,6 +141,8 @@ const SIGNAL =
 	/\b(?:bg|text|border|fill|stroke)-(?:\S*(?:red|green|amber|blue|error|success|danger|warning|signal|concern|clear)\S*)/;
 
 export function netWorthCases(W: NetWorthWords) {
+	const behaviour = inEnglish(W.path);
+	const behaviours = describeInEnglish(W.path);
 	beforeEach(() => {
 		vi.useFakeTimers({ toFake: ["Date"] });
 		vi.setSystemTime(new Date("2026-12-10T09:00:00"));
@@ -231,37 +234,43 @@ export function netWorthCases(W: NetWorthWords) {
 			).toEqual(["1850050", "1200000", "5200000", "46000000"]);
 		});
 
-		it("splits EPF from 55 as Akaun 55 available now and Akaun Emas locked, and keeps a group with nothing in its legend, with no segment", async () => {
-			salaryAt(56);
-			own([{ ...EPF, epf: { akaun55: 30_000_000, emas: 1_000_000 } }]);
-			await visit();
-			const card = split();
-			if (!card) throw new Error("no split");
-			expect(
-				["now", "set", "locked", "things"].map((group) =>
-					sen(`group-${group}`),
-				),
-			).toEqual(["30000000", "0", "1000000", "0"]);
-			expect(
-				[...within(card).getByRole("img").querySelectorAll("[data-group]")].map(
-					(segment) => segment.getAttribute("data-group"),
-				),
-			).toEqual(["now", "locked"]);
-			expect(card.querySelectorAll("li")).toHaveLength(4);
-			// All of it is EPF.
-			expect(sen("without-epf")).toBe("0");
-		});
+		behaviour(
+			"splits EPF from 55 as Akaun 55 available now and Akaun Emas locked, and keeps a group with nothing in its legend, with no segment",
+			async () => {
+				salaryAt(56);
+				own([{ ...EPF, epf: { akaun55: 30_000_000, emas: 1_000_000 } }]);
+				await visit();
+				const card = split();
+				if (!card) throw new Error("no split");
+				expect(
+					["now", "set", "locked", "things"].map((group) =>
+						sen(`group-${group}`),
+					),
+				).toEqual(["30000000", "0", "1000000", "0"]);
+				expect(
+					[
+						...within(card).getByRole("img").querySelectorAll("[data-group]"),
+					].map((segment) => segment.getAttribute("data-group")),
+				).toEqual(["now", "locked"]);
+				expect(card.querySelectorAll("li")).toHaveLength(4);
+				// All of it is EPF.
+				expect(sen("without-epf")).toBe("0");
+			},
+		);
 
-		it("splits EPF saved under 55 as the list shows it once the age saved is 55: all three moved into Akaun 55, available now", async () => {
-			salaryAt(55);
-			own([EPF]);
-			await visit();
-			expect(
-				["now", "set", "locked", "things"].map((group) =>
-					sen(`group-${group}`),
-				),
-			).toEqual(["6000000", "0", "0", "0"]);
-		});
+		behaviour(
+			"splits EPF saved under 55 as the list shows it once the age saved is 55: all three moved into Akaun 55, available now",
+			async () => {
+				salaryAt(55);
+				own([EPF]);
+				await visit();
+				expect(
+					["now", "set", "locked", "things"].map((group) =>
+						sen(`group-${group}`),
+					),
+				).toEqual(["6000000", "0", "0", "0"]);
+			},
+		);
 
 		it("lists what's owed from Commitments, read only: loans and cards, each with what's owed or that it wasn't given, and the way to add it", async () => {
 			commitments(LINES);
@@ -287,27 +296,32 @@ export function netWorthCases(W: NetWorthWords) {
 			expect(await axe(container)).toHaveNoViolations();
 		});
 
-		it("counts a BNPL plan's payments left × its amount, with no interest (#446)", async () => {
-			commitments([
-				// 3 × RM 150.00 left every two weeks: RM 450.00 owed.
-				{
-					kind: "bnpl",
-					amount: 15_000,
-					paymentsLeft: 3,
-					often: "fortnightly",
-				},
-			]);
-			await visit();
-			expect(read(owe())).toBe(
-				norm(`${W.oweHeading} RM 450.00 ${W.kinds.bnpl} RM 450.00 ${W.change}`),
-			);
-			expect(sen("owe")).toBe("45000");
-			// Counted: no "Add it on Commitments" that couldn't be done there.
-			expect(within(owe()).getAllByRole("link")).toHaveLength(1);
-			expect(
-				within(owe()).getByRole("link", { name: W.change }),
-			).toHaveAttribute("href", W.commitmentsPath);
-		});
+		behaviour(
+			"counts a BNPL plan's payments left × its amount, with no interest (#446)",
+			async () => {
+				commitments([
+					// 3 × RM 150.00 left every two weeks: RM 450.00 owed.
+					{
+						kind: "bnpl",
+						amount: 15_000,
+						paymentsLeft: 3,
+						often: "fortnightly",
+					},
+				]);
+				await visit();
+				expect(read(owe())).toBe(
+					norm(
+						`${W.oweHeading} RM 450.00 ${W.kinds.bnpl} RM 450.00 ${W.change}`,
+					),
+				);
+				expect(sen("owe")).toBe("45000");
+				// Counted: no "Add it on Commitments" that couldn't be done there.
+				expect(within(owe()).getAllByRole("link")).toHaveLength(1);
+				expect(
+					within(owe()).getByRole("link", { name: W.change }),
+				).toHaveAttribute("href", W.commitmentsPath);
+			},
+		);
 
 		it("says how many loans aren't counted, BNPL with them, and links to change them once every one is counted", async () => {
 			commitments([
@@ -399,11 +413,14 @@ export function netWorthCases(W: NetWorthWords) {
 			expect(await axe(container)).toHaveNoViolations();
 		});
 
-		it("shows no split with nothing owned: EPF not entered, nothing else", async () => {
-			await visit();
-			expect(split()).toBeNull();
-			expect(read(owe())).toBe(norm(`${W.oweHeading} ${W.none}`));
-		});
+		behaviour(
+			"shows no split with nothing owned: EPF not entered, nothing else",
+			async () => {
+				await visit();
+				expect(split()).toBeNull();
+				expect(read(owe())).toBe(norm(`${W.oweHeading} ${W.none}`));
+			},
+		);
 
 		it("owning nothing but owing, says more is owed, with no split (QA312-2)", async () => {
 			commitments([{ kind: "card", amount: 1 }]);
@@ -416,124 +433,141 @@ export function netWorthCases(W: NetWorthWords) {
 			);
 		});
 
-		it("owning 1 sen, shows the split with all of it in its group (QA312-3)", async () => {
-			own([{ id: 2, kind: "bank", name: "", asAt: "2026-12", value: 1 }]);
-			await visit();
-			const card = split();
-			if (!card) throw new Error("no split");
-			expect(read(card.querySelector('li[data-group="now"]'))).toBe(
-				norm(`${W.groups[0][0]} RM 0.01 100.00% ${W.groups[0][1]}`),
-			);
-			expect(
-				[...within(card).getByRole("img").querySelectorAll("[data-group]")].map(
-					(segment) => segment.getAttribute("data-group"),
-				),
-			).toEqual(["now"]);
-		});
+		behaviour(
+			"owning 1 sen, shows the split with all of it in its group (QA312-3)",
+			async () => {
+				own([{ id: 2, kind: "bank", name: "", asAt: "2026-12", value: 1 }]);
+				await visit();
+				const card = split();
+				if (!card) throw new Error("no split");
+				expect(read(card.querySelector('li[data-group="now"]'))).toBe(
+					norm(`${W.groups[0][0]} RM 0.01 100.00% ${W.groups[0][1]}`),
+				);
+				expect(
+					[
+						...within(card).getByRole("img").querySelectorAll("[data-group]"),
+					].map((segment) => segment.getAttribute("data-group")),
+				).toEqual(["now"]);
+			},
+		);
 
-		it("counts a bank account at RM 0 as nothing in what's owned and net worth, beside the rest (#450)", async () => {
-			own([
-				EPF,
-				{ id: 2, kind: "bank", name: "Joint", asAt: "2026-12", value: 0 },
-				{ id: 3, kind: "prs", name: "", asAt: "2026-12", value: 1_000_000 },
-			]);
-			await visit();
-			expect(
-				within(screen.getByRole("region", { name: W.listHeading })).getByText(
-					"Joint",
-				),
-			).toBeInTheDocument();
-			// EPF's RM 60,000.00 and PRS's RM 10,000.00; the empty account adds nothing.
-			expect(sen("own")).toBe("7000000");
-			expect(sen("net-worth")).toBe("7000000");
-			expect(sen("without-epf")).toBe("1000000");
-		});
+		behaviour(
+			"counts a bank account at RM 0 as nothing in what's owned and net worth, beside the rest (#450)",
+			async () => {
+				own([
+					EPF,
+					{ id: 2, kind: "bank", name: "Joint", asAt: "2026-12", value: 0 },
+					{ id: 3, kind: "prs", name: "", asAt: "2026-12", value: 1_000_000 },
+				]);
+				await visit();
+				expect(
+					within(screen.getByRole("region", { name: W.listHeading })).getByText(
+						"Joint",
+					),
+				).toBeInTheDocument();
+				// EPF's RM 60,000.00 and PRS's RM 10,000.00; the empty account adds nothing.
+				expect(sen("own")).toBe("7000000");
+				expect(sen("net-worth")).toBe("7000000");
+				expect(sen("without-epf")).toBe("1000000");
+			},
+		);
 
-		it("splits Your map's one figure from 55 as locked until it's split on the EPF form, then by account (CR312-1)", async () => {
-			salaryAt(57);
-			own([{ ...EPF, epf: { akaun55: 10_000_000, emas: 0 }, combined: true }]);
-			const { unmount } = await visit();
-			expect(
-				["now", "set", "locked", "things"].map((group) =>
-					sen(`group-${group}`),
-				),
-			).toEqual(["0", "0", "10000000", "0"]);
-			unmount();
-			// Split on the form: Akaun 55 available now, Akaun Emas locked.
-			own([{ ...EPF, epf: { akaun55: 7_000_000, emas: 3_000_000 } }]);
-			await visit();
-			expect(
-				["now", "set", "locked", "things"].map((group) =>
-					sen(`group-${group}`),
-				),
-			).toEqual(["7000000", "0", "3000000", "0"]);
-		});
+		behaviour(
+			"splits Your map's one figure from 55 as locked until it's split on the EPF form, then by account (CR312-1)",
+			async () => {
+				salaryAt(57);
+				own([
+					{ ...EPF, epf: { akaun55: 10_000_000, emas: 0 }, combined: true },
+				]);
+				const { unmount } = await visit();
+				expect(
+					["now", "set", "locked", "things"].map((group) =>
+						sen(`group-${group}`),
+					),
+				).toEqual(["0", "0", "10000000", "0"]);
+				unmount();
+				// Split on the form: Akaun 55 available now, Akaun Emas locked.
+				own([{ ...EPF, epf: { akaun55: 7_000_000, emas: 3_000_000 } }]);
+				await visit();
+				expect(
+					["now", "set", "locked", "things"].map((group) =>
+						sen(`group-${group}`),
+					),
+				).toEqual(["7000000", "0", "3000000", "0"]);
+			},
+		);
 
-		it("follows Commitments changed in another tab, and all of storage cleared", async () => {
-			own(ITEMS.slice(1));
-			await visit();
-			expect(sen("net-worth")).toBe("48250050");
-			await fromOtherTab(
-				commitmentsStorageKey,
-				owing([{ kind: "card", amount: 50_000 }]),
-			);
-			expect(sen("net-worth")).toBe("48200050");
-			expect(read(owe())).toContain(norm(`${W.kinds.card} RM 500.00`));
-			// Clear saved details in the other tab removes the record.
-			await fromOtherTab(commitmentsStorageKey, null);
-			expect(sen("net-worth")).toBe("48250050");
-			expect(read(owe())).toBe(norm(`${W.oweHeading} ${W.none}`));
-			localStorage.setItem(
-				commitmentsStorageKey,
-				owing([{ kind: "card", amount: 1 }]),
-			);
-			own(ITEMS.slice(1));
-			await fromOtherTab(salaryStorageKey, null);
-			// Another record's change doesn't read Commitments again.
-			expect(sen("owe")).toBeUndefined();
-			// Lines on screen first, so the clear has something to take away (CR312-2, QA312-1).
-			await fromOtherTab(
-				commitmentsStorageKey,
-				owing([{ kind: "card", amount: 1 }]),
-			);
-			expect(sen("owe")).toBe("1");
-			expect(read(owe())).toContain(norm(`${W.kinds.card} RM 0.01`));
-			// All of storage cleared (a `null` key): what's owed goes too, with what's owned.
-			await fromOtherTab(null, null);
-			expect(sen("owe")).toBeUndefined();
-			expect(read(owe())).toBe(norm(`${W.oweHeading} ${W.none}`));
-			expect(sen("net-worth")).toBe("0");
-		});
+		behaviour(
+			"follows Commitments changed in another tab, and all of storage cleared",
+			async () => {
+				own(ITEMS.slice(1));
+				await visit();
+				expect(sen("net-worth")).toBe("48250050");
+				await fromOtherTab(
+					commitmentsStorageKey,
+					owing([{ kind: "card", amount: 50_000 }]),
+				);
+				expect(sen("net-worth")).toBe("48200050");
+				expect(read(owe())).toContain(norm(`${W.kinds.card} RM 500.00`));
+				// Clear saved details in the other tab removes the record.
+				await fromOtherTab(commitmentsStorageKey, null);
+				expect(sen("net-worth")).toBe("48250050");
+				expect(read(owe())).toBe(norm(`${W.oweHeading} ${W.none}`));
+				localStorage.setItem(
+					commitmentsStorageKey,
+					owing([{ kind: "card", amount: 1 }]),
+				);
+				own(ITEMS.slice(1));
+				await fromOtherTab(salaryStorageKey, null);
+				// Another record's change doesn't read Commitments again.
+				expect(sen("owe")).toBeUndefined();
+				// Lines on screen first, so the clear has something to take away (CR312-2, QA312-1).
+				await fromOtherTab(
+					commitmentsStorageKey,
+					owing([{ kind: "card", amount: 1 }]),
+				);
+				expect(sen("owe")).toBe("1");
+				expect(read(owe())).toContain(norm(`${W.kinds.card} RM 0.01`));
+				// All of storage cleared (a `null` key): what's owed goes too, with what's owned.
+				await fromOtherTab(null, null);
+				expect(sen("owe")).toBeUndefined();
+				expect(read(owe())).toBe(norm(`${W.oweHeading} ${W.none}`));
+				expect(sen("net-worth")).toBe("0");
+			},
+		);
 
-		it("shows a link's unsaved lines as every page does, and doesn't swap them for what another tab saves", async () => {
-			keepUnsaved({
-				values: NO_VALUES,
-				notes: { unusable: false, askedYear: null },
-				details: false,
-				commitments: [
-					{
-						id: 1,
-						kind: "card",
-						amount: 70_000,
-						name: "",
-						enteredIn: "2026-12",
-					},
-				],
-			});
-			commitments([{ kind: "card", amount: 50_000 }]);
-			await visit();
-			expect(sen("owe")).toBe("70000");
-			await fromOtherTab(
-				commitmentsStorageKey,
-				owing([{ kind: "card", amount: 90_000 }]),
-			);
-			expect(sen("owe")).toBe("70000");
-		});
+		behaviour(
+			"shows a link's unsaved lines as every page does, and doesn't swap them for what another tab saves",
+			async () => {
+				keepUnsaved({
+					values: NO_VALUES,
+					notes: { unusable: false, askedYear: null },
+					details: false,
+					commitments: [
+						{
+							id: 1,
+							kind: "card",
+							amount: 70_000,
+							name: "",
+							enteredIn: "2026-12",
+						},
+					],
+				});
+				commitments([{ kind: "card", amount: 50_000 }]);
+				await visit();
+				expect(sen("owe")).toBe("70000");
+				await fromOtherTab(
+					commitmentsStorageKey,
+					owing([{ kind: "card", amount: 90_000 }]),
+				);
+				expect(sen("owe")).toBe("70000");
+			},
+		);
 
 		// From lg the card heads the page's result column (#418, spec #415): the column, the card and
 		// the split under it ("By when you can use it"), stays in view while it fits the window, so
 		// nothing scrolls under the card and none of the column is hidden (#322, WCAG 2.4.11).
-		describe("the net worth card on a laptop", () => {
+		behaviours("the net worth card on a laptop", () => {
 			const column = () =>
 				hero().closest<HTMLElement>("[data-column='result']");
 			const sticks = () => hero().closest("[data-sticks]");
@@ -672,12 +706,15 @@ export function netWorthCases(W: NetWorthWords) {
 			});
 		});
 
-		it("names the list and the results apart: what's owned is the list, what's owed its own card", async () => {
-			await visit();
-			expect(
-				screen.getByRole("region", { name: W.listHeading }),
-			).toBeInTheDocument();
-			expect(owe()).toBeInTheDocument();
-		});
+		behaviour(
+			"names the list and the results apart: what's owned is the list, what's owed its own card",
+			async () => {
+				await visit();
+				expect(
+					screen.getByRole("region", { name: W.listHeading }),
+				).toBeInTheDocument();
+				expect(owe()).toBeInTheDocument();
+			},
+		);
 	});
 }

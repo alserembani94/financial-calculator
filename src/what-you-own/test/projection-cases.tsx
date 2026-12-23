@@ -22,6 +22,7 @@ import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
 import { clearSimulator, simulatorStorageKey } from "#/simulator/storage";
 import { PageLanguage } from "#/site/page-language";
+import { inEnglish } from "#/site/test/in-english";
 import type { Item, ValueItem } from "../index";
 import { ProjectionLines } from "../ProjectionLines";
 import {
@@ -181,6 +182,7 @@ function figures(item: Item, years = 30) {
 }
 
 export function projectionCases(W: ProjectionWords) {
+	const behaviour = inEnglish(W.path);
 	beforeEach(() => {
 		vi.useFakeTimers({ toFake: ["Date"] });
 		vi.setSystemTime(new Date("2026-12-10T09:00:00"));
@@ -267,22 +269,25 @@ export function projectionCases(W: ProjectionWords) {
 			expect(await axe(container)).toHaveNoViolations();
 		});
 
-		it("an empty bank account reads less than RM 1,000 at 60, as one figure, and doesn't say it falls (#450, PM450-2; CR438-1)", async () => {
-			saveSalary();
-			const empty: Item = { ...BANK, value: 0 };
-			own([empty]);
-			await visit();
-			const f = figures(empty);
-			expect([f.low, f.high, f.lowYear, f.highYear]).toEqual(
-				Array(4).fill("RM\u00a00"),
-			);
-			expect(row("bank")).toContain(norm(W.atLess(60, W.basis.bank)));
-			expect(row("bank")).not.toContain(
-				norm(W.atRange(60, f.low, f.high, W.basis.bank)),
-			);
-			expect(rowOf("bank").querySelector('[data-line="below"]')).toBeNull();
-			expect(row("bank")).not.toContain(norm(W.belowRecord("1.04%", "1.8%")));
-		});
+		behaviour(
+			"an empty bank account reads less than RM 1,000 at 60, as one figure, and doesn't say it falls (#450, PM450-2; CR438-1)",
+			async () => {
+				saveSalary();
+				const empty: Item = { ...BANK, value: 0 };
+				own([empty]);
+				await visit();
+				const f = figures(empty);
+				expect([f.low, f.high, f.lowYear, f.highYear]).toEqual(
+					Array(4).fill("RM\u00a00"),
+				);
+				expect(row("bank")).toContain(norm(W.atLess(60, W.basis.bank)));
+				expect(row("bank")).not.toContain(
+					norm(W.atRange(60, f.low, f.high, W.basis.bank)),
+				);
+				expect(rowOf("bank").querySelector('[data-line="below"]')).toBeNull();
+				expect(row("bank")).not.toContain(norm(W.belowRecord("1.04%", "1.8%")));
+			},
+		);
 
 		it("a deposit at its own rate, a market item waiting for one, and nothing for a house", async () => {
 			saveSalary();
@@ -367,50 +372,53 @@ export function projectionCases(W: ProjectionWords) {
 			expect(row("asnb")).not.toContain(norm(W.latest.asnb));
 		});
 
-		it("opens an entry's form from the Simulator's \"Edit on What you own\" (#edit-5, #318), and the hash goes", async () => {
-			saveSalary();
-			own(ITEMS);
-			const router = getRouter(
-				createMemoryHistory({ initialEntries: [`${W.path}#edit-5`] }),
-			);
-			await act(() => router.load());
-			const view = render(<RouterProvider router={router} />);
-			await screen.findByRole("heading", { level: 1 });
-			await waitFor(() => expect(sheet()).toBeTruthy());
-			expect(rateBox(sheet())).toBeTruthy();
-			expect(within(sheet()).getByDisplayValue("RM 15,000.00")).toBeTruthy();
-			await waitFor(() => expect(router.history.location.hash).toBe(""));
-			// Nothing here opened it: on close, focus goes to that entry's Edit (CR318-3).
-			const user = userEvent.setup();
-			await user.keyboard("{Escape}");
-			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-			await waitFor(() =>
-				expect(document.getElementById("own-5-edit")).toHaveFocus(),
-			);
-			view.unmount();
-			// And after Save.
-			const again = getRouter(
-				createMemoryHistory({ initialEntries: [`${W.path}#edit-5`] }),
-			);
-			await act(() => again.load());
-			const saved = render(<RouterProvider router={again} />);
-			await waitFor(() => expect(sheet()).toBeTruthy());
-			await user.click(within(sheet()).getByRole("button", { name: W.save }));
-			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-			await waitFor(() =>
-				expect(document.getElementById("own-5-edit")).toHaveFocus(),
-			);
-			saved.unmount();
-			// An entry that isn't on the list: nothing opens, and the hash goes too.
-			const other = getRouter(
-				createMemoryHistory({ initialEntries: [`${W.path}#edit-99`] }),
-			);
-			await act(() => other.load());
-			render(<RouterProvider router={other} />);
-			await screen.findByRole("heading", { level: 1 });
-			await waitFor(() => expect(other.history.location.hash).toBe(""));
-			expect(screen.queryByRole("dialog")).toBeNull();
-		});
+		behaviour(
+			"opens an entry's form from the Simulator's \"Edit on What you own\" (#edit-5, #318), and the hash goes",
+			async () => {
+				saveSalary();
+				own(ITEMS);
+				const router = getRouter(
+					createMemoryHistory({ initialEntries: [`${W.path}#edit-5`] }),
+				);
+				await act(() => router.load());
+				const view = render(<RouterProvider router={router} />);
+				await screen.findByRole("heading", { level: 1 });
+				await waitFor(() => expect(sheet()).toBeTruthy());
+				expect(rateBox(sheet())).toBeTruthy();
+				expect(within(sheet()).getByDisplayValue("RM 15,000.00")).toBeTruthy();
+				await waitFor(() => expect(router.history.location.hash).toBe(""));
+				// Nothing here opened it: on close, focus goes to that entry's Edit (CR318-3).
+				const user = userEvent.setup();
+				await user.keyboard("{Escape}");
+				await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+				await waitFor(() =>
+					expect(document.getElementById("own-5-edit")).toHaveFocus(),
+				);
+				view.unmount();
+				// And after Save.
+				const again = getRouter(
+					createMemoryHistory({ initialEntries: [`${W.path}#edit-5`] }),
+				);
+				await act(() => again.load());
+				const saved = render(<RouterProvider router={again} />);
+				await waitFor(() => expect(sheet()).toBeTruthy());
+				await user.click(within(sheet()).getByRole("button", { name: W.save }));
+				await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+				await waitFor(() =>
+					expect(document.getElementById("own-5-edit")).toHaveFocus(),
+				);
+				saved.unmount();
+				// An entry that isn't on the list: nothing opens, and the hash goes too.
+				const other = getRouter(
+					createMemoryHistory({ initialEntries: [`${W.path}#edit-99`] }),
+				);
+				await act(() => other.load());
+				render(<RouterProvider router={other} />);
+				await screen.findByRole("heading", { level: 1 });
+				await waitFor(() => expect(other.history.location.hash).toBe(""));
+				expect(screen.queryByRole("dialog")).toBeNull();
+			},
+		);
 
 		it("takes the person's own rate in place of the record, and goes back with 'Use the published record'", async () => {
 			saveSalary();
@@ -489,35 +497,41 @@ export function projectionCases(W: ProjectionWords) {
 			expect(kept()?.items[1]).toMatchObject({ kind: "th", ownRate: 1500 });
 		});
 
-		it("a market item's own rate may go past 15.00%, up to 50.00% (#444)", async () => {
-			saveSalary();
-			own(ITEMS);
-			await visit();
-			const user = userEvent.setup();
-			const form = await edit(user, W.names.prs, "RM 15,000.00");
-			await user.type(rateBox(form), "50");
-			await user.click(within(form).getByRole("button", { name: W.save }));
-			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-			expect(kept()?.items[4]).toMatchObject({ kind: "prs", ownRate: 5000 });
-		});
+		behaviour(
+			"a market item's own rate may go past 15.00%, up to 50.00% (#444)",
+			async () => {
+				saveSalary();
+				own(ITEMS);
+				await visit();
+				const user = userEvent.setup();
+				const form = await edit(user, W.names.prs, "RM 15,000.00");
+				await user.type(rateBox(form), "50");
+				await user.click(within(form).getByRole("button", { name: W.save }));
+				await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+				expect(kept()?.items[4]).toMatchObject({ kind: "prs", ownRate: 5000 });
+			},
+		);
 
-		it("a minus sign on a scheme's own rate shows the error, not the old value (QA316-1)", async () => {
-			saveSalary();
-			own([{ ...ITEMS[1], ownRate: 150 } as Item]);
-			await visit();
-			const user = userEvent.setup();
-			const form = await edit(user, W.names.th, "RM 10,000.00");
-			await user.clear(rateBox(form));
-			await user.type(rateBox(form), "-2");
-			await user.click(within(form).getByRole("button", { name: W.save }));
-			expect(screen.getByRole("dialog")).toBe(form);
-			expect(rateBox(form)).toHaveAccessibleDescription(
-				expect.stringContaining(W.rateScheme),
-			);
-			expect(rateBox(form)).toHaveAttribute("aria-invalid", "true");
-			expect(rateBox(form)).toHaveFocus();
-			expect(kept()?.items[0]).toMatchObject({ ownRate: 150 });
-		});
+		behaviour(
+			"a minus sign on a scheme's own rate shows the error, not the old value (QA316-1)",
+			async () => {
+				saveSalary();
+				own([{ ...ITEMS[1], ownRate: 150 } as Item]);
+				await visit();
+				const user = userEvent.setup();
+				const form = await edit(user, W.names.th, "RM 10,000.00");
+				await user.clear(rateBox(form));
+				await user.type(rateBox(form), "-2");
+				await user.click(within(form).getByRole("button", { name: W.save }));
+				expect(screen.getByRole("dialog")).toBe(form);
+				expect(rateBox(form)).toHaveAccessibleDescription(
+					expect.stringContaining(W.rateScheme),
+				);
+				expect(rateBox(form)).toHaveAttribute("aria-invalid", "true");
+				expect(rateBox(form)).toHaveFocus();
+				expect(kept()?.items[0]).toMatchObject({ ownRate: 150 });
+			},
+		);
 
 		it("EPF's own rate below 2.50% on Konvensional savings says the legal minimum", async () => {
 			saveSalary();
@@ -671,18 +685,21 @@ export function projectionCases(W: ProjectionWords) {
 			);
 		});
 
-		it("a newer build's Simulator record: its retirement age is read all the same", async () => {
-			saveSalary();
-			own(ITEMS);
-			localStorage.setItem(
-				simulatorStorageKey,
-				JSON.stringify({ version: 2, retire: 58, compare: 1 }),
-			);
-			await visit();
-			expect(read(note())).toBe(
-				norm(`${W.uses(58)} ${W.todaysMoney} ${W.changeAge}`),
-			);
-		});
+		behaviour(
+			"a newer build's Simulator record: its retirement age is read all the same",
+			async () => {
+				saveSalary();
+				own(ITEMS);
+				localStorage.setItem(
+					simulatorStorageKey,
+					JSON.stringify({ version: 2, retire: 58, compare: 1 }),
+				);
+				await visit();
+				expect(read(note())).toBe(
+					norm(`${W.uses(58)} ${W.todaysMoney} ${W.changeAge}`),
+				);
+			},
+		);
 
 		it("EPF's form's age at 60 or past it says it's that age, not Salary's", async () => {
 			own([{ ...ITEMS[7], age: 61 } as Item]);
@@ -692,26 +709,29 @@ export function projectionCases(W: ProjectionWords) {
 			);
 		});
 
-		it("shows the row's value and 'as at' first, then the projection, on screen and in reading order (PM316-2)", async () => {
-			saveSalary();
-			own(ITEMS);
-			await visit();
-			const follows = (a: Element, b: Element) =>
-				Boolean(
-					a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING,
-				);
-			for (const kind of ["asnb", "fd", "prs", "epf"]) {
-				const li = rowOf(kind);
-				const value = li.querySelector('[data-figure="value"]');
-				const asAt = li.querySelector("[data-as-at]");
-				const lines = li.querySelector("[data-projection]");
-				if (!value || !asAt || !lines) throw new Error(kind);
-				expect(follows(asAt, lines), kind).toBe(true);
-				expect(follows(value, lines), kind).toBe(true);
-				// The lines sit across the row, under its name and value.
-				expect(lines.parentElement, kind).toBe(li);
-			}
-		});
+		behaviour(
+			"shows the row's value and 'as at' first, then the projection, on screen and in reading order (PM316-2)",
+			async () => {
+				saveSalary();
+				own(ITEMS);
+				await visit();
+				const follows = (a: Element, b: Element) =>
+					Boolean(
+						a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING,
+					);
+				for (const kind of ["asnb", "fd", "prs", "epf"]) {
+					const li = rowOf(kind);
+					const value = li.querySelector('[data-figure="value"]');
+					const asAt = li.querySelector("[data-as-at]");
+					const lines = li.querySelector("[data-projection]");
+					if (!value || !asAt || !lines) throw new Error(kind);
+					expect(follows(asAt, lines), kind).toBe(true);
+					expect(follows(value, lines), kind).toBe(true);
+					// The lines sit across the row, under its name and value.
+					expect(lines.parentElement, kind).toBe(li);
+				}
+			},
+		);
 
 		it("says i-Invest units aren't in EPF's projection, only when they're entered (#438)", async () => {
 			saveSalary();
@@ -733,18 +753,21 @@ export function projectionCases(W: ProjectionWords) {
 			expect(row("epf")).not.toContain(norm(W.epfInvest));
 		});
 
-		it("shows projected figures to RM1,000, and the values typed to the sen (#438)", async () => {
-			saveSalary();
-			// RM 20,000.55 typed: the row keeps its sen; the projection has none.
-			own([{ ...ITEMS[0], value: 2_000_055 } as Item]);
-			await visit();
-			const line = rowOf("asnb").querySelector('[data-line="projection"]');
-			expect(read(line)).not.toMatch(/\.\d\d\b/);
-			expect(read(line)).toMatch(/RM\s[\d,]+,000 /);
-			expect(Number(line?.getAttribute("data-low")) % 100_000).toBe(0);
-			expect(Number(line?.getAttribute("data-high")) % 100_000).toBe(0);
-			expect(row("asnb")).toContain("RM 20,000.55");
-		});
+		behaviour(
+			"shows projected figures to RM1,000, and the values typed to the sen (#438)",
+			async () => {
+				saveSalary();
+				// RM 20,000.55 typed: the row keeps its sen; the projection has none.
+				own([{ ...ITEMS[0], value: 2_000_055 } as Item]);
+				await visit();
+				const line = rowOf("asnb").querySelector('[data-line="projection"]');
+				expect(read(line)).not.toMatch(/\.\d\d\b/);
+				expect(read(line)).toMatch(/RM\s[\d,]+,000 /);
+				expect(Number(line?.getAttribute("data-low")) % 100_000).toBe(0);
+				expect(Number(line?.getAttribute("data-high")) % 100_000).toBe(0);
+				expect(row("asnb")).toContain("RM 20,000.55");
+			},
+		);
 
 		it("at RM 1 trillion in today's money, says more than it, with no range (#438, CR316-1)", async () => {
 			saveSalary();
@@ -786,84 +809,93 @@ export function projectionCases(W: ProjectionWords) {
 			expect(row("asnb")).not.toMatch(/RM 0\b/);
 		});
 
-		it("a range whose ends round to the same RM1,000 shows one figure (CR438-1)", async () => {
-			saveSalary(59);
-			const th = ITEMS[1];
-			own([th]);
-			await visit();
-			const f = figures(th, 1);
-			expect(f.low).toBe(f.high);
-			expect(row("th")).toContain(norm(W.atOne(60, f.median, W.basis.th)));
-			expect(row("th")).not.toContain(
-				norm(W.atRange(60, f.low, f.high, W.basis.th)),
-			);
-		});
-
-		it("only the high estimate at the cap: the middle figure alone, not 'more than' (CR438-2)", () => {
-			const outcome = (todaysMoney: number) => ({
-				rate: 0,
-				todaysMoney,
-				ringgitOfTheYear: todaysMoney,
-				beyondToday: todaysMoney >= PROJECTION_MAX,
-				beyondNominal: todaysMoney >= PROJECTION_MAX,
-			});
-			const entry = (median: number): EntryProjection => ({
-				state: "projected",
-				on: { basis: "record", record: "asnb", classB: false },
-				projection: {
-					years: 40,
-					inflation: 180,
-					basis: "record",
-					low: outcome(Math.min(median, 400_000_000_000)),
-					median: outcome(median),
-					high: outcome(PROJECTION_MAX),
-					belowInflation: false,
-				},
-				withSalary: false,
-				yearCapped: false,
-			});
-			const lines = (median: number) =>
-				render(
-					<PageLanguage lang={W.path.startsWith("/ms") ? "ms" : "en"}>
-						<ProjectionLines
-							item={ITEMS[0]}
-							entry={entry(median)}
-							settings={{ ...savedSettings(), retirementAge: 60 }}
-							years={40}
-						/>
-					</PageLanguage>,
+		behaviour(
+			"a range whose ends round to the same RM1,000 shows one figure (CR438-1)",
+			async () => {
+				saveSalary(59);
+				const th = ITEMS[1];
+				own([th]);
+				await visit();
+				const f = figures(th, 1);
+				expect(f.low).toBe(f.high);
+				expect(row("th")).toContain(norm(W.atOne(60, f.median, W.basis.th)));
+				expect(row("th")).not.toContain(
+					norm(W.atRange(60, f.low, f.high, W.basis.th)),
 				);
-			const view = lines(500_000_000_000);
-			const line = view.container.querySelector('[data-line="projection"]');
-			expect(read(line)).toBe(
-				norm(W.atOne(60, "RM 5,000,000,000", W.basis.asnb)),
-			);
-			expect(line?.getAttribute("data-high")).toBe("500000000000");
-			view.unmount();
-			// The middle at the cap too: more than it.
-			const capped = lines(PROJECTION_MAX);
-			expect(
-				read(capped.container.querySelector('[data-line="projection"]')),
-			).toBe(norm(W.beyond(60)));
-		});
+			},
+		);
 
-		it("past RM 1 trillion only in ringgit of the year, still shows today's money (CR316-1)", async () => {
-			saveSalary(37);
-			const big = {
-				id: 1,
-				kind: "prs",
-				name: "",
-				asAt: "2026-12",
-				value: 10_000_000_000,
-				ownRate: 5000,
-			} as Item;
-			own([big]);
-			await visit();
-			const f = figures(big, 23);
-			// RM 749,625,142,441.15, to RM1,000.
-			expect(f.median).toBe("RM\u00a0749,625,142,000");
-			expect(row("prs")).toContain(norm(W.atOwn(60, f.median, "50.00%")));
-			expect(row("prs")).not.toContain(norm(W.beyond(60)));
-		});
+		behaviour(
+			"only the high estimate at the cap: the middle figure alone, not 'more than' (CR438-2)",
+			() => {
+				const outcome = (todaysMoney: number) => ({
+					rate: 0,
+					todaysMoney,
+					ringgitOfTheYear: todaysMoney,
+					beyondToday: todaysMoney >= PROJECTION_MAX,
+					beyondNominal: todaysMoney >= PROJECTION_MAX,
+				});
+				const entry = (median: number): EntryProjection => ({
+					state: "projected",
+					on: { basis: "record", record: "asnb", classB: false },
+					projection: {
+						years: 40,
+						inflation: 180,
+						basis: "record",
+						low: outcome(Math.min(median, 400_000_000_000)),
+						median: outcome(median),
+						high: outcome(PROJECTION_MAX),
+						belowInflation: false,
+					},
+					withSalary: false,
+					yearCapped: false,
+				});
+				const lines = (median: number) =>
+					render(
+						<PageLanguage lang={W.path.startsWith("/ms") ? "ms" : "en"}>
+							<ProjectionLines
+								item={ITEMS[0]}
+								entry={entry(median)}
+								settings={{ ...savedSettings(), retirementAge: 60 }}
+								years={40}
+							/>
+						</PageLanguage>,
+					);
+				const view = lines(500_000_000_000);
+				const line = view.container.querySelector('[data-line="projection"]');
+				expect(read(line)).toBe(
+					norm(W.atOne(60, "RM 5,000,000,000", W.basis.asnb)),
+				);
+				expect(line?.getAttribute("data-high")).toBe("500000000000");
+				view.unmount();
+				// The middle at the cap too: more than it.
+				const capped = lines(PROJECTION_MAX);
+				expect(
+					read(capped.container.querySelector('[data-line="projection"]')),
+				).toBe(norm(W.beyond(60)));
+			},
+		);
+
+		behaviour(
+			"past RM 1 trillion only in ringgit of the year, still shows today's money (CR316-1)",
+			async () => {
+				saveSalary(37);
+				const big = {
+					id: 1,
+					kind: "prs",
+					name: "",
+					asAt: "2026-12",
+					value: 10_000_000_000,
+					ownRate: 5000,
+				} as Item;
+				own([big]);
+				await visit();
+				const f = figures(big, 23);
+				// RM 749,625,142,441.15, to RM1,000.
+				expect(f.median).toBe("RM\u00a0749,625,142,000");
+				expect(row("prs")).toContain(norm(W.atOwn(60, f.median, "50.00%")));
+				expect(row("prs")).not.toContain(norm(W.beyond(60)));
+			},
+		);
 	});
 }
