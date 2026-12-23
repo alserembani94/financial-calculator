@@ -25,4 +25,5 @@ Each rule has its reason; use the reason to decide cases the rule doesn't name.
 - The owner's previous repository is reference only. Don't carry over its assumptions, flows or copy.
 - In a new comment, give the reason and cite the issue (`#307`), never a review code such as `CR307-14`. Reviews aren't in the repository, so a reader can't look a code up (#502). Leave existing codes until their code changes.
 - Voice and wording follow `docs/brand.md`.
+- Tests follow `docs/testing.md`: each behaviour once, at the lowest level that can prove it, and behaviour in English only unless the language changes the code. The December 2026 audit found about 510 tests that only repeated others in Malay.
 - Ship every new screen, and every new string, in English and Malay together, with the Malay written from the meaning (brand.md's Malay voice). Malay launched on every page at once (#114) so no page mixes the two languages, and one English-only screen would bring that back.
