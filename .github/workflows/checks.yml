@@ -123,11 +123,11 @@ jobs:
       # Builds, serves with the production headers, and fails on any CSP violation (ADR-0006).
       # Playwright splits by number of tests, not by time, and even thirds took 13, 5 and 17 minutes.
       # These are each shard's share of the tests, first to last, set from the times of one run on
-      # 22 December 2026; set them again when the shards drift apart. The variable isn't in
+      # 23 December 2026; set them again when the shards drift apart. The variable isn't in
       # Playwright's documentation: check it still works when Playwright is updated.
       - run: bunx playwright test --shard=${{ matrix.shard }}/3
         env:
-          PWTEST_SHARD_WEIGHTS: "457:532:345"
+          PWTEST_SHARD_WEIGHTS: "410:566:349"
       # The page as text, in the log too, where it can be read without downloading anything.
       - name: Show the page a failed test left
         if: ${{ failure() }}

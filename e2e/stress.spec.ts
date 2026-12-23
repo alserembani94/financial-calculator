@@ -1,9 +1,10 @@
-// The stress test (spec #13 §11): the breakdown rendered for every salary, width, theme and text
-// size, with every amount checked for overflow, splitting and clipping, and its figures checked
-// against the calculator. RM 1,700 stands in for §11's RM 1,000, which the screen rejects (§2;
-// the owner's decision of 2026-12-06). RM 1,000 stays in the calculator's own tests.
+// The stress test (spec #13 §11): the breakdown rendered at every width and text size, for one
+// salary of every layout the 102 salaries give (`onePerLayout`), with every amount checked for
+// overflow, splitting and clipping, and its figures checked against the calculator. RM 1,700 stands
+// in for §11's RM 1,000, which the screen rejects (§2; the owner's decision of 2026-12-06). RM 1,000
+// stays in the calculator's own tests.
 //
-// One test per width, theme and text size, so a failure costs one part. Each writes its results
+// One test per width and text size, so a failure costs one part. Each writes its results
 // to test-results/stress/<part>.json, one line per case, for reading failures as data.
 
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -62,12 +63,12 @@ const single = (salary: number, age = 30): Case => ({
 });
 
 /**
- * §11's cases: age 30 for every salary; ages 17, 60 and 75 at three salaries; married with 20
+ * §11's cases: age 30 for the salaries; ages 17, 60 and 75 at three salaries; married with 20
  * children. Plus one where zakat is above the year's tax, so the warning and the "Not refunded"
  * row render (§11's Zakat criteria; product's PM4-3).
  */
-const CASES: Case[] = [
-	...SALARIES.map((salary) => single(salary)),
+const SALARY_CASES = SALARIES.map((salary) => single(salary));
+const OTHER_CASES: Case[] = [
 	...[17, 60, 75].flatMap((age) =>
 		[rm(1700), rm(6000), rm(100000)].map((salary) => single(salary, age)),
 	),
@@ -84,7 +85,7 @@ const CASES: Case[] = [
 ];
 
 /** The case whose zakat must be above tax; checked against the calculator before the run. */
-const ZAKAT_ABOVE_TAX = CASES[CASES.length - 1];
+const ZAKAT_ABOVE_TAX = OTHER_CASES[OTHER_CASES.length - 1];
 
 /**
  * §8's accepted overflow, and only that: the RM 100,000.00 rows at 320px and 375px with 200%
@@ -204,13 +205,37 @@ function expectedFigures(b: Breakdown) {
 	};
 }
 
+/**
+ * The first salary of each layout. Amounts are set in tabular figures, so an amount's width depends
+ * only on how many digits it has: two salaries whose every figure has the same number of digits, in
+ * the same rows, lay out the same (measured for all 102 at 320px with 200% text and at 1160px). The
+ * figures themselves are the calculator's tests' to check, for every salary.
+ */
+function onePerLayout(breakdownOf: (details: Details) => Breakdown) {
+	const byLayout = new Map<string, Case>();
+	for (const c of SALARY_CASES) {
+		const b = breakdownOf(c.details);
+		const layout = JSON.stringify([
+			expectedFigures(b),
+			b.pcb.reasons,
+			b.zakat?.reasons,
+		]).replace(/\d/g, "0");
+		if (!byLayout.has(layout)) byLayout.set(layout, c);
+	}
+	return [...byLayout.values()];
+}
+
+/** Light at every width and text size, and dark once, where it's tightest: themes change colours, not sizes. */
+const themesAt = (width: number, textSize: number) =>
+	width === 320 && textSize === 200 ? THEMES : THEMES.slice(0, 1);
+
 for (const width of WIDTHS)
-	for (const theme of THEMES)
-		for (const textSize of TEXT_SIZES) {
+	for (const textSize of TEXT_SIZES)
+		for (const theme of themesAt(width, textSize)) {
 			const part = `${width}px ${theme} ${textSize}%`;
 			test(`stress: ${part}`, async ({ page }, testInfo) => {
-				// A part renders over a hundred cases; a stalled one shows within this.
-				test.setTimeout(10 * 60_000);
+				// A part renders about 30 cases; a stalled one shows within this.
+				test.setTimeout(3 * 60_000);
 				const calculator = await loadCalculator();
 				const options = { ...calculator.DEFAULT_OPTIONS, zakat: true };
 				const facts = calculator.yearFacts(options.year);
@@ -265,7 +290,12 @@ for (const width of WIDTHS)
 					exempted: [],
 				});
 
-				for (const c of CASES) {
+				const salaries = onePerLayout((details) =>
+					calculator.breakdown(details, options),
+				);
+				// More than one layout, or `onePerLayout` has stopped telling them apart.
+				expect(salaries.length).toBeGreaterThan(10);
+				for (const c of [...salaries, ...OTHER_CASES]) {
 					const b = calculator.breakdown(c.details, options);
 					const expected = expectedFigures(b);
 					await page.evaluate(
@@ -368,7 +398,7 @@ const MALAY_CASES = [
 	single(rm(1700)),
 	single(rm(100000)),
 	...[17, 60, 75].map((age) => single(rm(6000), age)),
-	...CASES.slice(-2),
+	...OTHER_CASES.slice(-2),
 ];
 
 for (const width of [320, 375] as const)
@@ -614,29 +644,45 @@ for (const width of [314, 320] as const)
 			expect(wide).toEqual([]);
 		});
 
-// Your map (#94, spec #85; the EPF tile since #421): every salary band and savings figure from none
-// to RM5,000,000, at each width with 100% text and at 320px, 340px and 375px with 200% text. One
+// Your map (#94, spec #85; the EPF tile since #421): every layout its tiles take, from RM1,700 to
+// RM100,000 and no savings to RM5,000,000 (`MAP_FIGURES`), at each width with 100% text and at 320px, 340px and 375px with 200% text. One
 // theme: the themes change colours, not sizes, and a11y.spec.ts runs axe on /map in both. Every
 // element and run of text must stay inside its card, no amount may split over two lines, and the
 // page must never scroll sideways. The EPF field and chart left Your map in #421; the tile's
 // figure, range and curve are what these cases now size.
 
-const MAP_SALARIES = [
-	1700, 2000, 3000, 4000, 5000, 6000, 8000, 10000, 15000, 20000, 30000, 50000,
-	75000, 100000,
-];
-/** None, the prototype's RM45,000, RM250,000, a large figure and What you own's EPF limit. */
-const MAP_SAVINGS = [0, 45000, 250_000, 1_000_000, 5_000_000];
-const MAP_CASES: MapCase[] = [
-	...MAP_SALARIES.flatMap((salary) =>
-		MAP_SAVINGS.map((savings) => ({ salary, age: 30, savings })),
-	),
+/**
+ * [salary, age, savings]: every layout a tile takes over 14 salaries from RM1,700 to RM100,000,
+ * savings from none to RM5,000,000, and ages from 18 to 75, each at least once. Figures are
+ * tabular, so a tile's layout changes with the number of digits, not the digits.
+ */
+const MAP_FIGURES: Array<[number, number, number]> = [
+	[1700, 30, 0],
+	[1700, 30, 5_000_000],
+	[2000, 30, 0],
+	[4000, 30, 250_000],
+	[5000, 30, 0],
+	[6000, 30, 45_000],
+	[10_000, 30, 5_000_000],
+	[15_000, 30, 45_000],
+	[30_000, 30, 0],
+	[50_000, 30, 1_000_000],
+	[100_000, 30, 0],
+	[100_000, 30, 5_000_000],
 	// 18 has the longest path and the largest figures; 54 to 59 the shortest and the 55 change.
-	...[18, 54, 55, 57, 59].flatMap((age) =>
-		[1700, 100000].flatMap((salary) =>
-			[0, 5_000_000].map((savings) => ({ salary, age, savings })),
-		),
-	),
+	[100_000, 18, 5_000_000],
+	[1700, 54, 0],
+	[100_000, 54, 0],
+	[1700, 55, 0],
+	[1700, 55, 5_000_000],
+	[100_000, 55, 0],
+	[100_000, 57, 0],
+	[1700, 59, 0],
+	// The largest figure with six digits of ringgit, beside 1,000,000 above (#104).
+	[100_000, 30, 999_999.99],
+];
+const MAP_CASES: MapCase[] = [
+	...MAP_FIGURES.map(([salary, age, savings]) => ({ salary, age, savings })),
 	// Syariah savings: their own dividends (#90).
 	{
 		salary: 100000,
@@ -644,8 +690,6 @@ const MAP_CASES: MapCase[] = [
 		savings: 5_000_000,
 		savingsType: "syariah" as const,
 	},
-	// The largest figure with six digits of ringgit, beside 1,000,000 above (#104).
-	{ salary: 100000, age: 30, savings: 999_999.99 },
 	// No savings yet, and 60 to 74 or 75 and over: the tile's prompt and its note from 60.
 	{ salary: 100000, age: 30 },
 	{ salary: 100000, age: 62, savings: 5_000_000 },
@@ -680,7 +724,7 @@ for (const [width, textSize] of [
 	[375, 200] as const,
 ])
 	test(`stress /map: ${width}px ${textSize}%`, async ({ page }, testInfo) => {
-		test.setTimeout(5 * 60_000);
+		test.setTimeout(2 * 60_000);
 		await page.setViewportSize({ width, height: 900 });
 		await setTextSize(page, textSize);
 		await page.emulateMedia({ reducedMotion: "reduce" });
