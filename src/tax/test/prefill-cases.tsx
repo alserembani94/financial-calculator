@@ -21,6 +21,7 @@ import { NO_VALUES } from "#/prefill/link";
 import { dropUnsaved, keepUnsaved, unsavedStorageKey } from "#/prefill/unsaved";
 import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
+import { inEnglish } from "#/site/test/in-english";
 import { clearTax, taxStorageKey } from "../storage";
 
 /** The words a language's run expects, typed from the copy. */
@@ -121,6 +122,7 @@ const pcbRow = () =>
 	);
 
 export function prefillCases(W: PrefillWords) {
+	const behaviour = inEnglish(W.path);
 	beforeEach(() => {
 		vi.useFakeTimers({ toFake: ["Date"] });
 		vi.setSystemTime(new Date("2026-12-10T09:00:00"));
@@ -239,38 +241,47 @@ export function prefillCases(W: PrefillWords) {
 			).toBeNull();
 		});
 
-		it("Replace keeps an answer under its line's saved id, above every id given", async () => {
-			savedSalary();
-			savedLines();
-			savedTax();
-			const { container } = await visit(`${W.path}#${LINK}`);
-			const user = userEvent.setup();
-			await user.click(countsAs(1));
-			await user.click(option(W.medicalAnswer));
-			await waitFor(() => expect(rowsIn("checked")).toEqual([1]));
-			await user.click(within(band()).getByRole("button", { name: W.replace }));
-			expect(await screen.findByText(W.saved)).toBeTruthy();
-			// The link's lines are saved as 2 and 3: 1 was given.
-			expect(loadCommitments().lines.map(({ id, kind }) => [id, kind])).toEqual(
-				[
+		behaviour(
+			"Replace keeps an answer under its line's saved id, above every id given",
+			async () => {
+				savedSalary();
+				savedLines();
+				savedTax();
+				const { container } = await visit(`${W.path}#${LINK}`);
+				const user = userEvent.setup();
+				await user.click(countsAs(1));
+				await user.click(option(W.medicalAnswer));
+				await waitFor(() => expect(rowsIn("checked")).toEqual([1]));
+				await user.click(
+					within(band()).getByRole("button", { name: W.replace }),
+				);
+				expect(await screen.findByText(W.saved)).toBeTruthy();
+				// The link's lines are saved as 2 and 3: 1 was given.
+				expect(
+					loadCommitments().lines.map(({ id, kind }) => [id, kind]),
+				).toEqual([
 					[2, "insurance"],
 					[3, "house"],
-				],
-			);
-			// The answer is kept under 2; the replaced line's answer is dropped, as on opening.
-			await waitFor(() =>
-				expect(kept().lines).toEqual([
-					{ line: 2, kind: "insurance", countsAs: "educationMedicalInsurance" },
-				]),
-			);
-			expect(rowsIn("checked")).toEqual([2]);
-			expect(rowsIn("to-check")).toEqual([3]);
-			expect(read(countsAs(2))).toContain(W.medicalAnswer);
-			// RM55,650.00 taxable: RM59,000.00 less RM350 of SOCSO and EIS and RM3,000 of insurance.
-			expect(sen("tax-after")).toBe("212150");
-			expect(sessionStorage.getItem(unsavedStorageKey)).toBeNull();
-			expect(await axe(container)).toHaveNoViolations();
-		});
+				]);
+				// The answer is kept under 2; the replaced line's answer is dropped, as on opening.
+				await waitFor(() =>
+					expect(kept().lines).toEqual([
+						{
+							line: 2,
+							kind: "insurance",
+							countsAs: "educationMedicalInsurance",
+						},
+					]),
+				);
+				expect(rowsIn("checked")).toEqual([2]);
+				expect(rowsIn("to-check")).toEqual([3]);
+				expect(read(countsAs(2))).toContain(W.medicalAnswer);
+				// RM55,650.00 taxable: RM59,000.00 less RM350 of SOCSO and EIS and RM3,000 of insurance.
+				expect(sen("tax-after")).toBe("212150");
+				expect(sessionStorage.getItem(unsavedStorageKey)).toBeNull();
+				expect(await axe(container)).toHaveNoViolations();
+			},
+		);
 
 		it("with nothing saved: Save, and the page's own TP1 answer was saved all along", async () => {
 			await visit(`${W.path}#${LINK}`);
@@ -315,58 +326,70 @@ export function prefillCases(W: PrefillWords) {
 			expect(sen("refund")).toBe("2100");
 		});
 
-		it("opens on the link's year when the page offers it, never saved; Discard goes back to the default (CR332-2)", async () => {
-			const { container } = await visit(
-				`${W.path}#gross=6000&age=30&status=single&year=2025&loan=car:500`,
-			);
-			expect(screen.getByRole("radio", { name: "2025" })).toBeChecked();
-			expect(note("rules")).toBe(W.rulesFromLink(2025));
-			await userEvent
-				.setup()
-				.click(within(band()).getByRole("button", { name: W.discard }));
-			expect(
-				await screen.findByText(W.discarded, { exact: false }),
-			).toBeTruthy();
-			expect(screen.getByRole("radio", { name: "2026" })).toBeChecked();
-			expect(await axe(container)).toHaveNoViolations();
-		});
+		behaviour(
+			"opens on the link's year when the page offers it, never saved; Discard goes back to the default (CR332-2)",
+			async () => {
+				const { container } = await visit(
+					`${W.path}#gross=6000&age=30&status=single&year=2025&loan=car:500`,
+				);
+				expect(screen.getByRole("radio", { name: "2025" })).toBeChecked();
+				expect(note("rules")).toBe(W.rulesFromLink(2025));
+				await userEvent
+					.setup()
+					.click(within(band()).getByRole("button", { name: W.discard }));
+				expect(
+					await screen.findByText(W.discarded, { exact: false }),
+				).toBeTruthy();
+				expect(screen.getByRole("radio", { name: "2026" })).toBeChecked();
+				expect(await axe(container)).toHaveNoViolations();
+			},
+		);
 
-		it("a link's year comes before the year chosen in this tab; Discard goes back to that one (#449)", async () => {
-			// In the filing season, the default is 2025: the link's year too, and 2026 chosen earlier.
-			vi.setSystemTime(new Date("2026-02-15T09:00:00"));
-			sessionStorage.setItem("petawang-tax-year", "2026");
-			await visit(`${W.path}#gross=6000&age=30&status=single&year=2025`);
-			expect(screen.getByRole("radio", { name: "2025" })).toBeChecked();
-			// Not kept until the person chooses it.
-			expect(sessionStorage.getItem("petawang-tax-year")).toBe("2026");
-			await userEvent
-				.setup()
-				.click(within(band()).getByRole("button", { name: W.discard }));
-			expect(
-				await screen.findByText(W.discarded, { exact: false }),
-			).toBeTruthy();
-			expect(screen.getByRole("radio", { name: "2026" })).toBeChecked();
-		});
+		behaviour(
+			"a link's year comes before the year chosen in this tab; Discard goes back to that one (#449)",
+			async () => {
+				// In the filing season, the default is 2025: the link's year too, and 2026 chosen earlier.
+				vi.setSystemTime(new Date("2026-02-15T09:00:00"));
+				sessionStorage.setItem("petawang-tax-year", "2026");
+				await visit(`${W.path}#gross=6000&age=30&status=single&year=2025`);
+				expect(screen.getByRole("radio", { name: "2025" })).toBeChecked();
+				// Not kept until the person chooses it.
+				expect(sessionStorage.getItem("petawang-tax-year")).toBe("2026");
+				await userEvent
+					.setup()
+					.click(within(band()).getByRole("button", { name: W.discard }));
+				expect(
+					await screen.findByText(W.discarded, { exact: false }),
+				).toBeTruthy();
+				expect(screen.getByRole("radio", { name: "2026" })).toBeChecked();
+			},
+		);
 
-		it("Save keeps the link's year for the visit, and writes no year", async () => {
-			await visit(`${W.path}#gross=6000&age=30&status=single&year=2025`);
-			await userEvent
-				.setup()
-				.click(within(band()).getByRole("button", { name: W.save }));
-			expect(await screen.findByText(W.saved)).toBeTruthy();
-			expect(screen.getByRole("radio", { name: "2025" })).toBeChecked();
-			expect(note("rules")).toBe(W.rules(2025));
-			expect(localStorage.getItem(salaryStorageKey)).not.toContain("2025");
-			// For the visit: in this tab's sessionStorage, read again on the next visit (#449).
-			expect(sessionStorage.getItem("petawang-tax-year")).toBe("2025");
-		});
+		behaviour(
+			"Save keeps the link's year for the visit, and writes no year",
+			async () => {
+				await visit(`${W.path}#gross=6000&age=30&status=single&year=2025`);
+				await userEvent
+					.setup()
+					.click(within(band()).getByRole("button", { name: W.save }));
+				expect(await screen.findByText(W.saved)).toBeTruthy();
+				expect(screen.getByRole("radio", { name: "2025" })).toBeChecked();
+				expect(note("rules")).toBe(W.rules(2025));
+				expect(localStorage.getItem(salaryStorageKey)).not.toContain("2025");
+				// For the visit: in this tab's sessionStorage, read again on the next visit (#449).
+				expect(sessionStorage.getItem("petawang-tax-year")).toBe("2025");
+			},
+		);
 
-		it("a year the page doesn't offer opens on the default", async () => {
-			await visit(`${W.path}#gross=6000&age=30&status=single&year=2027`);
-			expect(screen.getByRole("radio", { name: "2026" })).toBeChecked();
-		});
+		behaviour(
+			"a year the page doesn't offer opens on the default",
+			async () => {
+				await visit(`${W.path}#gross=6000&age=30&status=single&year=2027`);
+				expect(screen.getByRole("radio", { name: "2026" })).toBeChecked();
+			},
+		);
 
-		it("zakat from the link's lines counts, once", async () => {
+		behaviour("zakat from the link's lines counts, once", async () => {
 			// A link's lines as edited on Commitments in this tab: a zakat payment of RM100 a month.
 			keepUnsaved({
 				values: { ...NO_VALUES, salary: 600_000, age: 30, status: "single" },

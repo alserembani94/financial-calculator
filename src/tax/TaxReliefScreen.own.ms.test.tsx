@@ -2,14 +2,25 @@
 // TaxReliefScreen.own.test.tsx. React Aria keeps the table it first reads for the page's life, so
 // this file gives it the Malay one first, as src/main.tsx does.
 
-import { vi } from "vitest";
+import { expect, vi } from "vitest";
 import { supplyReactAriaStrings } from "#/site/react-aria-strings";
+import { pairs } from "#/site/test/wording-walk";
 import * as siteMs from "#/site/wording.ms";
 import { ownCases } from "./test/own-cases";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
 supplyReactAriaStrings("ms", siteMs.REACT_ARIA);
+
+const norm = (value: string) => value.replace(/\s+/g, " ").trim();
+const ENGLISH = pairs.flatMap(([, en, ms]) =>
+	[...en]
+		.filter(
+			([path, words]) =>
+				ms.get(path) !== words && /\p{L}+\s+\p{L}+/u.test(words),
+		)
+		.map(([, words]) => norm(words)),
+);
 
 ownCases({
 	path: "/ms/tax-relief",
@@ -44,4 +55,8 @@ ownCases({
 	discard: "Buang",
 	saved: "Disimpan sebagai butiran anda pada peranti ini",
 	discarded: "Butiran daripada pautan dibuang.",
+	englishIn: (text) => {
+		expect(ENGLISH.length).toBeGreaterThan(500);
+		return ENGLISH.filter((words) => text.includes(words));
+	},
 });
