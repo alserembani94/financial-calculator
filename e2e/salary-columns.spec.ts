@@ -1,7 +1,6 @@
-// Salary in two columns from lg (#417, spec #415 "Wider layout"): the Details on the left, the
-// take-home on the right in a column that stays in view while the Details and the cards under
-// them scroll, only while it fits the window. Below lg it's one column, as before. Reading and
-// keyboard order are Details, take-home, the rest, at every width.
+// Salary in rows from lg (#522, spec #521): the Details beside the breakdown, staying in view while
+// it scrolls if they fit the window; then zakat beside the employer's part, the two cards that lead
+// to other pages, and the method beside the sources. Below lg it's one column in the same order.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
@@ -43,11 +42,33 @@ async function open(
 		).toBeVisible();
 }
 
-const column = (page: Page) => page.locator("[data-column='result']");
+/** Your details, held in view in the first row's left side. */
+const details = (page: Page) =>
+	page.locator("main [data-slot='page-side-held']");
 const position = (page: Page) =>
-	column(page).evaluate((c) => getComputedStyle(c).position);
+	details(page).evaluate((c) => getComputedStyle(c).position);
 const top = (page: Page) =>
-	column(page).evaluate((c) => c.getBoundingClientRect().top);
+	details(page).evaluate((c) => c.getBoundingClientRect().top);
+/** Every side of every row, in the page's order, with where it is on screen. */
+const sides = (page: Page) =>
+	page.locator("main [data-span]").evaluateAll((all) =>
+		all.map((el) => {
+			const r = el.getBoundingClientRect();
+			return {
+				span: el.getAttribute("data-span"),
+				x: Math.round(r.x),
+				right: Math.round(r.right),
+				top: Math.round(r.top + window.scrollY),
+				bottom: Math.round(r.bottom + window.scrollY),
+			};
+		}),
+	);
+const SPLITS = [
+	["5", "7"],
+	["6", "6"],
+	["6", "6"],
+	["5", "7"],
+];
 
 /** Scrolls by `y` with the wheel, as a person would, and waits until the page has moved. */
 async function scrollBy(page: Page, y: number) {
@@ -58,73 +79,86 @@ async function scrollBy(page: Page, y: number) {
 		.toBeGreaterThan(from + y / 2);
 }
 
-for (const path of PATHS) {
-	test(`${path} at 1440×900: the take-home stays in view while the Details and the cards under them scroll`, async ({
+for (const path of PATHS)
+	for (const width of [1160, 1440, 1920])
+		test(`${path} at ${width}px: four rows, each side level with the one beside it and in reading order`, async ({
+			page,
+		}) => {
+			await open(page, path, { width, height: 900 });
+			const all = await sides(page);
+			expect(all.map((s) => s.span)).toEqual(SPLITS.flat());
+			let end = 0;
+			for (let i = 0; i < all.length; i += 2) {
+				const [left, right] = [all[i], all[i + 1]];
+				expect(left.top).toBe(right.top);
+				expect(right.x - left.right).toBeGreaterThanOrEqual(31);
+				// Under the row before, whichever of its sides is taller, and lined up at both edges.
+				expect(left.top).toBeGreaterThanOrEqual(end + 23);
+				expect(left.x).toBe(all[0].x);
+				expect(right.right).toBe(all[1].right);
+				end = Math.max(left.bottom, right.bottom);
+			}
+			expect(
+				await page.evaluate(
+					() =>
+						document.documentElement.scrollWidth -
+						document.documentElement.clientWidth,
+				),
+			).toBe(0);
+		});
+
+for (const path of PATHS)
+	test(`${path} at 1440×900: the Details stay in view while the breakdown beside them scrolls, then go with their row`, async ({
 		page,
 	}) => {
 		await open(page, path, { width: 1440, height: 900 });
 		const { salary, takeHome } = labels(path);
 		const field = page.getByRole("textbox", { name: salary });
-		const result = page.getByRole("region", { name: takeHome });
-		// Side by side: the take-home to the right of the Details, its top level with theirs.
-		const [f, r] = [await field.boundingBox(), await result.boundingBox()];
-		expect(r && f && r.x).toBeGreaterThan((f?.x ?? 0) + (f?.width ?? 0));
+		await expect(details(page)).toHaveAttribute("data-sticks");
 		expect(await position(page)).toBe("sticky");
-
-		await scrollBy(page, 1500);
-		await expect(field).not.toBeInViewport();
-		await expect(result).toBeInViewport({ ratio: 1 });
+		await scrollBy(page, 350);
+		await expect(
+			page.getByRole("region", { name: takeHome }),
+		).not.toBeInViewport();
+		await expect(field).toBeInViewport({ ratio: 1 });
 		// Stuck 2rem from the top.
 		expect(await top(page)).toBeCloseTo(32, 0);
-		// The cards under the Details are what's in view, all on the left: nothing scrolls under
-		// the take-home's column.
-		const columnLeft = (await column(page).boundingBox())?.x ?? 0;
-		const others = await page.evaluate((name) => {
-			const inView = [...document.querySelectorAll("main h2")].filter((h) => {
-				const r = h.getBoundingClientRect();
-				return (
-					r.bottom > 0 && r.top < window.innerHeight && h.textContent !== name
-				);
-			});
-			return inView.map((h) => h.getBoundingClientRect().right);
-		}, takeHome);
-		expect(others.length).toBeGreaterThan(0);
-		for (const right of others) expect(right).toBeLessThan(columnLeft);
+		// Past the row's end they've gone with it, so they cover nothing in the rows below.
+		await scrollBy(page, 1200);
+		await expect(field).not.toBeInViewport();
+		const [left] = await sides(page);
+		const held = await details(page).boundingBox();
+		expect((held?.y ?? 0) + (held?.height ?? 0)).toBeLessThanOrEqual(
+			left.bottom - (await page.evaluate(() => window.scrollY)) + 1,
+		);
 	});
-}
 
-test("/salary at 1440×900: reading and keyboard order are the Details, the take-home, then the rest", async ({
+test("/salary at 1440×900: the keyboard goes through the Details, then the breakdown's rows", async ({
 	page,
 }) => {
 	await open(page, "/salary", { width: 1440, height: 900 });
 	await page.getByRole("textbox", { name: "Monthly salary" }).focus();
-	const seen: string[] = [];
+	const seen: number[] = [];
 	for (let i = 0; i < 40; i++) {
-		const place = await page.evaluate(
-			() =>
-				(document.activeElement?.closest("[data-column]") as HTMLElement | null)
-					?.dataset.column ?? "outside",
+		const place = await page.evaluate(() =>
+			[...document.querySelectorAll("main [data-span]")].findIndex((el) =>
+				el.contains(document.activeElement),
+			),
 		);
+		if (place < 0) break;
 		if (seen.at(-1) !== place) seen.push(place);
-		if (place === "outside" && seen.includes("more")) break;
 		await page.keyboard.press("Tab");
 	}
-	expect(seen.slice(0, 3)).toEqual(["inputs", "result", "more"]);
-	// And the markup is in that order, so a screen reader reads it so.
-	const order = await page.evaluate(() =>
-		[...document.querySelectorAll<HTMLElement>("main [data-column]")].map(
-			(c) => c.dataset.column,
-		),
-	);
-	expect(order).toEqual(["inputs", "result", "more"]);
+	// The employer's card (3) and the method (6) have nothing to focus.
+	expect(seen).toEqual([0, 1, 2, 4, 5, 7]);
 });
 
 test("/salary at 1440×900: the breakdown is still one region in the browser's accessibility tree, holding its content", async ({
 	page,
 }) => {
-	// From lg the section is display: contents, so its two parts are the page's columns. Chromium's
-	// own tree, not Playwright's reading of the markup, must still have it as a named region, with
-	// the take-home and the cards under the Details inside it (CR417-4).
+	// From lg the section is display: contents, so what it holds are the page's rows. Chromium's own
+	// tree, not Playwright's reading of the markup, must still have it as a named region, with every
+	// row inside it (#417).
 	await open(page, "/salary", { width: 1440, height: 900 });
 	const cdp = await page.context().newCDPSession(page);
 	const { nodes } = (await cdp.send("Accessibility.getFullAXTree")) as {
@@ -156,110 +190,76 @@ test("/salary at 1440×900: the breakdown is still one region in the browser's a
 });
 
 for (const path of PATHS)
-	test(`${path} at 1920×480 with 150% text: the take-home is taller than the window can hold with 2rem to spare, so it scrolls with the page`, async ({
+	test(`${path} at 1920×480 with 150% text: the Details are taller than the window can hold, so they scroll with the page`, async ({
 		page,
 	}) => {
-		// 150% text keeps lg (72.5rem is 1740px); the column is about 415px, over 480 − 4rem (96px).
+		// 150% text keeps lg (72.5rem is 1740px).
 		await open(page, path, { width: 1920, height: 480, textSize: 150 });
-		const inputs = await page.locator("[data-column='inputs']").boundingBox();
-		const result = await column(page).boundingBox();
-		expect(result?.x).toBeGreaterThan((inputs?.x ?? 0) + (inputs?.width ?? 0));
+		const [left, right] = await sides(page);
+		expect(right.x).toBeGreaterThan(left.right);
 		expect(await position(page)).not.toBe("sticky");
 		const before = await top(page);
 		await scrollBy(page, 400);
-		const after = await top(page);
-		// Moved with the page, and each part of it can be brought into view.
-		expect(before - after).toBeGreaterThan(200);
-		const last = column(page).locator(":scope > *").last();
-		await last.scrollIntoViewIfNeeded();
-		await expect(last).toBeInViewport();
+		expect(before - (await top(page))).toBeGreaterThan(200);
 	});
 
 for (const path of PATHS)
-	test(`${path} at 1159px: one column, the Details then the take-home, and nothing of it sticks`, async ({
+	test(`${path} at 1159px: one column in the same order, and nothing sticks`, async ({
 		page,
 	}) => {
 		await open(page, path, { width: 1159, height: 900 });
-		const { takeHome } = labels(path);
-		const details = await page.locator("[data-column='inputs']").boundingBox();
-		const result = await page
-			.getByRole("region", { name: takeHome })
-			.boundingBox();
-		expect(result?.y).toBeGreaterThan(
-			(details?.y ?? 0) + (details?.height ?? 0),
-		);
+		const all = await sides(page);
+		expect(all).toHaveLength(8);
+		for (const [i, side] of all.entries()) {
+			expect(side.x).toBe(all[0].x);
+			if (i > 0) expect(side.top).toBeGreaterThan(all[i - 1].bottom);
+		}
 		expect(await position(page)).not.toBe("sticky");
-		expect(
-			await page
-				.locator("[data-column='inputs']")
-				.evaluate((c) => getComputedStyle(c).position),
-		).not.toBe("sticky");
 	});
 
-test("/salary at 1440×900: a result taller than the inputs opens no gap between the inputs and the rest", async ({
+test("/salary crossing 1160px keeps the field in use, what's typed in it and the open year picker", async ({
 	page,
 }) => {
-	// Salary's result is shorter than its Details, so the case is built in the page from the
-	// columns' own classes, as the production CSS has them (CR417-1: with two auto rows the
-	// result's extra height was spread over both, and the rest dropped 188px below the inputs).
 	await open(page, "/salary", { width: 1440, height: 900 });
-	const gap = await page.evaluate(() => {
-		const classOf = (selector: string) =>
-			document.querySelector(selector)?.className ?? "";
-		const root = document.createElement("div");
-		root.className = classOf("main");
-		const place = (column: string, height: number) => {
-			const el = document.createElement("div");
-			el.className = classOf(`[data-column='${column}']`);
-			el.style.height = `${height}px`;
-			root.append(el);
-			return el;
-		};
-		const inputs = place("inputs", 100);
-		place("result", 600);
-		const more = place("more", 100);
-		document.body.append(root);
-		const rowGap = Number.parseFloat(getComputedStyle(root).rowGap);
-		const found =
-			more.getBoundingClientRect().top - inputs.getBoundingClientRect().bottom;
-		root.remove();
-		return { found, rowGap };
-	});
-	expect(gap.rowGap).toBe(24);
-	expect(gap.found).toBeCloseTo(gap.rowGap, 0);
+	const year = page.getByRole("button", { name: /change the year/ });
+	await year.click();
+	const salary = page.getByRole("textbox", { name: "Monthly salary" });
+	await salary.fill("7200");
+	const held = details(page);
+	await page.setViewportSize({ width: 1100, height: 900 });
+	await expect(held).not.toHaveAttribute("data-sticks");
+	await expect(salary).toBeFocused();
+	await expect(salary).toHaveValue(/7,?200/);
+	await expect(year).toHaveAttribute("aria-expanded", "true");
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await expect(held).toHaveAttribute("data-sticks");
+	await expect(salary).toBeFocused();
+	await expect(year).toHaveAttribute("aria-expanded", "true");
 });
 
-test("/salary at 1440×450: opening the year in the stuck take-home keeps the focus in view when the column outgrows the window", async ({
+test("/salary at 1440×790: choosing married makes the Details too tall to stay in view, and the choice stays on screen", async ({
 	page,
 }) => {
-	// The picker makes the column too tall to stick, so it goes back to its place in the page,
-	// far above the window after a scroll: the focused button is brought back into view (QA417-1).
-	await open(page, "/salary", { width: 1440, height: 450 });
-	await scrollBy(page, 1200);
-	expect(await position(page)).toBe("sticky");
-	const year = page.getByRole("button", { name: /change the year/ });
-	await year.focus();
-	await page.keyboard.press("Enter");
-	await expect(column(page)).not.toHaveAttribute("data-sticks");
-	await expect(year).toBeFocused();
-	await expect(year).toBeInViewport();
-	// And the picker it opened, under it (the radio's own input is visually hidden: its label).
-	await expect(
-		page
-			.locator("label")
-			.filter({ has: page.getByRole("radio", { name: /2025/ }) }),
-	).toBeInViewport();
+	await open(page, "/salary", { width: 1440, height: 790 });
+	await expect(details(page)).toHaveAttribute("data-sticks");
+	await scrollBy(page, 500);
+	const married = page.getByRole("radio", {
+		name: "Married, spouse works",
+		exact: true,
+	});
+	await page.getByRole("radio", { name: "Single", exact: true }).focus();
+	await page.keyboard.press("ArrowDown");
+	await expect(details(page)).not.toHaveAttribute("data-sticks");
+	await expect(married).toBeFocused();
+	await expect(page.locator("label").filter({ has: married })).toBeInViewport();
 });
 
 for (const path of PATHS)
-	test(`${path} empty at 1920: the "no salary yet" card sticks while it fits, and scrolls with the page in a 480px window`, async ({
+	test(`${path} empty at 1440px: the form beside the introduction and the sources, with no empty rows`, async ({
 		page,
 	}) => {
-		// The card is about 500px tall in Malay at 100% text: over 480 − 4rem (QA417-2, Q7).
-		await open(page, path, { width: 1920, height: 1000, empty: true });
-		await expect(column(page)).toHaveAttribute("data-sticks");
-		expect(await position(page)).toBe("sticky");
-		await page.setViewportSize({ width: 1920, height: 480 });
-		await expect(column(page)).not.toHaveAttribute("data-sticks");
-		expect(await position(page)).not.toBe("sticky");
+		await open(page, path, { width: 1440, height: 900, empty: true });
+		const all = await sides(page);
+		expect(all.map((s) => s.span)).toEqual(["5", "7"]);
+		expect(all[0].top).toBe(all[1].top);
 	});

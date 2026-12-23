@@ -142,6 +142,17 @@ export {
 	type OwnOweBarProps,
 	type OwnOweSide,
 } from "./patterns/OwnOweBar";
+// Page layouts (#417, #522).
+export {
+	PageRow,
+	type PageRowProps,
+	PageRows,
+	type PageRowsProps,
+	PageSide,
+	type PageSideProps,
+	type PageSpan,
+	type PageSplit,
+} from "./patterns/PageRows";
 export {
 	ProjectionChart,
 	type ProjectionChartProps,
@@ -169,8 +180,6 @@ export {
 	type TileProps,
 	type TileVariant,
 } from "./patterns/Tile";
-
-// Page layouts (#417).
 export {
 	TwoColumnPage,
 	type TwoColumnPageProps,

@@ -652,7 +652,7 @@ describe("Divorced or widowed in a link (#208)", () => {
 
 describe("Salary from a prefilled link: the commitments card (#228)", () => {
 	const card = () =>
-		screen.queryByRole("heading", { name: "Your commitments", level: 2 });
+		screen.queryByRole("heading", { name: "Your commitments", level: 3 });
 	const left = () =>
 		card()
 			?.parentElement?.querySelector('[data-figure="left-after"]')
@@ -729,7 +729,7 @@ describe("Salary from a prefilled link: the commitments card (#228)", () => {
 
 describe("Salary from a link with commitments (#229)", () => {
 	const card = () =>
-		screen.queryByRole("heading", { name: "Your commitments", level: 2 })
+		screen.queryByRole("heading", { name: "Your commitments", level: 3 })
 			?.parentElement ?? null;
 	const figure = (name: string) =>
 		card()?.querySelector(`[data-figure="${name}"]`)?.getAttribute("data-sen");

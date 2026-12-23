@@ -1,18 +1,11 @@
-import {
-	type ReactNode,
-	useEffect,
-	useLayoutEffect,
-	useRef,
-	useState,
-} from "react";
-import { watchFits } from "../lib/fits-window";
+import type { ReactNode } from "react";
 import { tv } from "../lib/tv";
-import { LG_QUERY, useMediaQuery } from "../lib/useMediaQuery";
+import { useSticksWhileFits } from "../lib/useSticksWhileFits";
 
 /**
  * The two-column page's places, as class names, for a page that can't use `TwoColumnPage` as it
- * is: one whose result and the content under the inputs sit inside one landmark (Salary's
- * "Your breakdown" region). Such a page renders its result column with `TwoColumnResult` (never
+ * is: one that draws its result in another place below `lg` (Commitments, Tax relief and What you
+ * own, below). Such a page renders its result column with `TwoColumnResult` (never
  * with the `result` slot by hand: that component owns the sticking), and gives the wrappers
  * between the root and the places `lg:contents`, so the places are the root's grid items from `lg`.
  *
@@ -48,38 +41,6 @@ export const twoColumnPage = tv({
 	defaultVariants: { sticks: false, inputsStick: false },
 });
 
-/**
- * Whether the result column sticks: from `lg`, and only while it fits the window with 2rem above
- * and below it. Taller (large text, a short window, a long result), it scrolls with the page, so
- * none of it is out of reach for good (WCAG 2.4.11). Module-private: `TwoColumnResult` is the
- * one way in. (Its field isn't named `ref`: the React Compiler would take the whole object for a
- * ref and not compile.)
- */
-function useStickyResult() {
-	const wide = useMediaQuery(LG_QUERY);
-	const [column, setColumn] = useState<HTMLElement | null>(null);
-	const [fits, setFits] = useState(true);
-	useEffect(() => {
-		if (!column || !wide) return;
-		return watchFits(column, setFits);
-	}, [column, wide]);
-	const sticks = wide && fits;
-	// A column that outgrows the window while in use (a picker opened inside it, a short window)
-	// stops sticking and goes back to its place in the page, which can be far above the window.
-	// If the focus is in it, bring the focused control back into view before the frame is drawn,
-	// so the person isn't left looking at the other column (QA417-1).
-	const stuck = useRef(sticks);
-	useLayoutEffect(() => {
-		const was = stuck.current;
-		stuck.current = sticks;
-		if (!was || sticks || !column) return;
-		const focused = document.activeElement;
-		if (focused instanceof HTMLElement && column.contains(focused))
-			focused.scrollIntoView({ block: "nearest" });
-	}, [column, sticks]);
-	return { watch: setColumn, sticks };
-}
-
 export interface TwoColumnResultProps {
 	/** The result and its side explanation. */
 	children: ReactNode;
@@ -92,7 +53,7 @@ export interface TwoColumnResultProps {
  * renders it in the result's place. One per page.
  */
 export function TwoColumnResult({ children }: TwoColumnResultProps) {
-	const { watch, sticks } = useStickyResult();
+	const { watch, sticks } = useSticksWhileFits(true);
 	return (
 		<div
 			ref={watch}
@@ -157,8 +118,9 @@ export interface TwoColumnPageProps {
  * **Bad:** a result placed before the inputs in the markup and moved after them with CSS: the
  * keyboard would reach the result first.
  *
- * Pages whose result and `more` share one landmark use `twoColumnPage`'s class names and
- * `TwoColumnResult` instead (Salary).
+ * Pages whose result moves by width use `twoColumnPage`'s class names and `TwoColumnResult`
+ * instead (Commitments, Tax relief, What you own). `PageRows` replaces this layout, page by page
+ * (#521).
  */
 export function TwoColumnPage({
 	inputs,

@@ -339,6 +339,8 @@ export const BREAKDOWN = {
 		totalCost: (cost: Sen) =>
 			`Your employer's total cost: ${formatRinggit(cost)} a month.`,
 	},
+	/** Over the two cards that lead to other pages: Commitments and Your map (#522). */
+	elsewhere: "On your other pages",
 	working: {
 		heading: "How this is worked out",
 		/** "2026's rules. Older payslips may have used earlier ones." */

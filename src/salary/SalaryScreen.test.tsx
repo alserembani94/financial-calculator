@@ -142,13 +142,12 @@ describe("Salary screen: first visit", () => {
 	});
 });
 
-/** Whether `el` is in the breakdown's dimmed layer (§4.1: the out-of-date state). */
-const dimmed = (el: HTMLElement) =>
-	/(^| )opacity-60( |$)/.test(
-		el.closest("[data-slot='breakdown-figures']")?.className ?? "",
-	);
-const whereItGoes = () =>
-	screen.getByRole("heading", { name: "Where your salary goes" });
+/** The breakdown's headings that are in a dimmed layer (§4.1: the out-of-date state). */
+const dimmed = () =>
+	within(screen.getByRole("region", { name: "Your breakdown" }))
+		.getAllByRole("heading")
+		.filter((h) => h.closest(".opacity-60"))
+		.map((h) => h.textContent);
 
 describe("Salary screen: with a breakdown", () => {
 	it("keeps the last breakdown under the out-of-date line while a value is invalid", async () => {
@@ -163,17 +162,21 @@ describe("Salary screen: with a breakdown", () => {
 			screen.getByText("Not updated. Check your salary."),
 		).toBeInTheDocument();
 		expect(takeHome()).toBeInTheDocument();
-		// Dimmed under it, in both columns from lg (#417): the take-home on the right and the cards
-		// under the Details on the left each sit in a dimmed layer of their own (CR417-2).
-		expect(dimmed(takeHome() as HTMLElement)).toBe(true);
-		expect(dimmed(whereItGoes())).toBe(true);
-		expect(dimmed(salaryBox())).toBe(false);
+		// Dimmed under it, every card with a figure or a rule for it (#522). The sources aren't.
+		expect(dimmed()).toEqual([
+			"Take-home a month",
+			"Where your salary goes",
+			"Zakat, for information",
+			"What your employer pays",
+			"Your commitments",
+			"What this adds up to by 60",
+			"How this is worked out",
+		]);
 		await user.type(salaryBox(), "6000");
 		await waitFor(() =>
 			expect(screen.queryByText("Not updated. Check your salary.")).toBeNull(),
 		);
-		expect(dimmed(takeHome() as HTMLElement)).toBe(false);
-		expect(dimmed(whereItGoes())).toBe(false);
+		expect(dimmed()).toEqual([]);
 	});
 
 	it("Done with an invalid field stays open with focus on it", async () => {
@@ -659,13 +662,13 @@ describe("Salary screen: the commitments card (#228, copy §12)", () => {
 			}),
 		);
 	const card = () =>
-		screen.queryByRole("heading", { name: "Your commitments", level: 2 })
+		screen.queryByRole("heading", { name: "Your commitments", level: 3 })
 			?.parentElement ?? null;
 	/** A node's text as it reads, each block apart from the next. */
 	const read = (node: Element | null) => {
 		if (!node) return "";
 		const copy = node.cloneNode(true) as Element;
-		for (const block of copy.querySelectorAll("p, h2, div, a"))
+		for (const block of copy.querySelectorAll("p, h3, div, a"))
 			block.append(" ");
 		return (copy.textContent ?? "").replace(/\s+/g, " ").trim();
 	};
@@ -695,6 +698,27 @@ describe("Salary screen: the commitments card (#228, copy §12)", () => {
 			screen.getByRole("region", { name: "Your breakdown" }),
 		).toContainElement(card() as HTMLElement);
 		expect(document.body.textContent).not.toMatch(/Left after commitments/);
+	});
+
+	it("puts the method after the cards that lead to other pages (#522)", () => {
+		saved();
+		renderInApp(<SalaryScreen />);
+		const breakdown = screen.getByRole("region", { name: "Your breakdown" });
+		expect(
+			within(breakdown)
+				.getAllByRole("heading")
+				.map((h) => `${h.tagName} ${h.textContent}`),
+		).toEqual([
+			"H2 Take-home a month",
+			"H2 Where your salary goes",
+			"H2 Zakat, for information",
+			"H2 What your employer pays",
+			"H2 On your other pages",
+			"H3 Your commitments",
+			"H3 What this adds up to by 60",
+			"H2 How this is worked out",
+			"H2 Sources",
+		]);
 	});
 
 	it("with commitments, what goes to each group and what's left, from the saved salary", async () => {
@@ -782,6 +806,8 @@ describe("Salary screen: the commitments card (#228, copy §12)", () => {
 		expect(
 			screen.queryByRole("heading", { name: "What this adds up to by 60" }),
 		).toBeNull();
+		// Alone in its row, it takes the full width (#522).
+		expect(card()?.closest("[data-span]")).toHaveAttribute("data-span", "12");
 	});
 
 	it("goes with the breakdown after Clear saved details, the commitments with it", async () => {

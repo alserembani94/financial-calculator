@@ -94,7 +94,7 @@ async function pages(lang: "en" | "ms") {
 	cleanup();
 	const salary = (await visit(at("/salary"))).container;
 	const title = lang === "ms" ? "Komitmen anda" : "Your commitments";
-	const salaryCard = screen.getByRole("heading", { name: title, level: 2 })
+	const salaryCard = screen.getByRole("heading", { name: title, level: 3 })
 		.parentElement as HTMLElement;
 	const onSalary = figures(salaryCard);
 	expect(salary.querySelectorAll("[data-measure]")).toHaveLength(0);

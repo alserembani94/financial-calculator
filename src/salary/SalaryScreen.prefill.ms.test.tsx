@@ -191,7 +191,7 @@ describe("Salary from a link with commitments, in Malay (#229)", () => {
 		);
 		const card = screen.getByRole("heading", {
 			name: "Komitmen anda",
-			level: 2,
+			level: 3,
 		}).parentElement as HTMLElement;
 		expect(
 			card
