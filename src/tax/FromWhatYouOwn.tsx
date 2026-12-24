@@ -36,9 +36,9 @@ export function FromWhatYouOwn({
 	return (
 		<section aria-labelledby={headingId}>
 			<Card>
-				<h2 id={headingId} className="text-title-sm">
+				<h3 id={headingId} className="text-title-sm">
 					{W.heading}
-				</h2>
+				</h3>
 				<ul className="flex flex-col">
 					{rows.map((row) => {
 						const name = W.names[row.scheme];

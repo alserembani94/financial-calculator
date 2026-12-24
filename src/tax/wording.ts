@@ -24,6 +24,9 @@ export const PAGE = {
 		"What you enter stays on this device. Petawang doesn't send it anywhere.",
 	/** The link to the guide, "How tax relief works" (`/reliefs`, #334, PM334-4). */
 	toGuide: "How tax relief works",
+	/** The page's two sections (#528): everything that counts in the year, then how the tax was paid. */
+	whatCounts: (year: number) => `What counts for ${year}`,
+	howPaid: "How your tax was paid",
 } as const;
 
 /**
@@ -322,10 +325,9 @@ export const FROM_COMMITMENTS = {
 	toCheck: (n: number) => (n === 1 ? "1 line to check" : `${n} lines to check`),
 	checked: "Checked",
 	unanswered: "Not counted until you choose.",
+	/** The table's columns (#529); the last also names each row's menu, after its line. */
+	columns: { line: "Line", year: (year: number) => `In ${year}` },
 	countsAs: "Counts as",
-	/** A line's figure for the year, the row's amount. */
-	yearFigure: (amount: Sen, year: number) =>
-		`${formatRinggit(amount)} in ${year}`,
 	/** Under a monthly line's name: how its figure is worked out. */
 	monthly: (monthly: Sen) => `${formatRinggit(monthly)} a month × 12`,
 	/** Under a yearly line's name (draft: the copy has only the monthly line). */
@@ -435,6 +437,8 @@ export const FROM_COMMITMENTS = {
 		 */
 		neededEarlier: (year: number, thisYear: number) =>
 			`To count this for ${year}, enter the interest from your bank's statement for ${year}. The estimate is only for ${thisYear}, from your commitments today.`,
+		/** In the figure's place while no interest counts for the loan (#529). Draft. */
+		noFigure: "No interest figure",
 		/** Draft (CR331-4, PM331-2): the row's figure when it's the estimate. */
 		figureEstimate: (amount: Sen) =>
 			`About ${formatRinggit(amount)} (estimate)`,

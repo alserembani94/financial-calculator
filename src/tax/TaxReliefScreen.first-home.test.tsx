@@ -12,7 +12,6 @@ firstHomeCases({
 	commitmentsPath: "/commitments",
 	heading: "From Commitments",
 	countsAs: "Counts as",
-	yearFigure: (amount, year) => `${amount} in ${year}`,
 	yes: "First-home loan interest: my first home, which I live in and don't rent out, with the sale and purchase agreement signed on or after 1 January 2025",
 	none: "Doesn't count",
 	who: "For a Malaysian citizen, one home only.",

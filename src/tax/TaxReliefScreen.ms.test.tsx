@@ -69,6 +69,11 @@ const GOOD_TO_KNOW = [
 	"Pelepasan diberi kepada orang yang membayar. Pasangan suami isteri tidak boleh kedua-duanya menuntut pelepasan anak yang sama sepenuhnya.",
 	"Petawang mengiranya bagi pemastautin cukai Malaysia. Bukan pemastautin tidak mendapat pelepasan.",
 ];
+/** Good to know's first notes, shown with a result (#528). */
+const WITH_RESULT = [
+	"PCB dalam slip gaji anda masih boleh berbeza sedikit daripada kiraan Petawang, contohnya dalam cara pelepasan KWSP diagihkan sepanjang tahun.",
+	"Gaji bersih di halaman Gaji tidak berubah. Angka itu ialah purata sebulan: dengan kaedah bulan demi bulan LHDN, PCB dalam slip gaji anda, dan gaji bersihnya, boleh berbeza dari bulan ke bulan.",
+];
 const SOURCES: [string, string][] = [
 	[
 		"LHDN, Akta Cukai Pendapatan 1967, versi dalam talian setakat 1 Januari 2026 (dalam bahasa Inggeris)",
@@ -102,7 +107,8 @@ describe("Tax relief in Malay, with a saved salary (#326)", () => {
 			"Pelepasan cukai",
 		);
 		const page = read(container);
-		for (const line of [...TOP, ...GOOD_TO_KNOW]) expect(page).toContain(line);
+		for (const line of [...TOP, ...GOOD_TO_KNOW, ...WITH_RESULT])
+			expect(page).toContain(line);
 		expect(read(resultCard())).toBe(
 			norm(
 				[
@@ -112,9 +118,7 @@ describe("Tax relief in Malay, with a saved salary (#326)", () => {
 					"PCB setahun RM 2,490.00 Daripada Gaji: RM 207.50 sebulan; jumlah setahun ialah 12 potongan bulanan mengikut kaedah LHDN, setiap satu dibundarkan ke atas kepada 5 sen",
 					"Cukai selepas pelepasan RM 2,451.50 Selepas pelepasan, derma dan rebat anda",
 					"Cara ia dikira",
-					"PCB dalam slip gaji anda masih boleh berbeza sedikit daripada kiraan Petawang, contohnya dalam cara pelepasan KWSP diagihkan sepanjang tahun.",
 					"Cukai tambahan masih boleh dikenakan semasa anda mengisi borang cukai, atas sebab yang Petawang tidak tahu, seperti bonus, elaun, sewa yang diterima, atau PCB yang dipotong terlalu rendah.",
-					"Gaji bersih di halaman Gaji tidak berubah. Angka itu ialah purata sebulan: dengan kaedah bulan demi bulan LHDN, PCB dalam slip gaji anda, dan gaji bersihnya, boleh berbeza dari bulan ke bulan.",
 					"Menggunakan peraturan tahun 2026, daripada gaji yang anda simpan.",
 				].join(" "),
 			),

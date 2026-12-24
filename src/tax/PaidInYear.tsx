@@ -97,9 +97,9 @@ export function PaidInYear({
 	return (
 		<section aria-labelledby={headingId}>
 			<Card>
-				<h2 id={headingId} className="text-title-sm">
+				<h3 id={headingId} className="text-title-sm">
 					{ENTRIES.heading(year)}
-				</h2>
+				</h3>
 				{entries.length === 0 ? (
 					<p className="text-body">{ENTRIES.empty(year)}</p>
 				) : (

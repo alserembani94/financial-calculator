@@ -19,7 +19,6 @@ firstHomeCases({
 	commitmentsPath: "/ms/commitments",
 	heading: "Daripada Komitmen",
 	countsAs: "Dikira sebagai",
-	yearFigure: (amount, year) => `${amount} pada tahun ${year}`,
 	yes: "Faedah pinjaman rumah pertama: rumah pertama saya, yang saya diami dan tidak disewakan, dengan perjanjian jual beli ditandatangani pada atau selepas 1 Januari 2025",
 	none: "Tidak dikira",
 	who: "Untuk warganegara Malaysia, bagi satu rumah sahaja.",

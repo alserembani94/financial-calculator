@@ -116,7 +116,9 @@ function PageRowsSample() {
 					From lg (1160): rows split 5/7, 7/5, 4/8 or 6/6, or full width. In the
 					first row the left side stays in view while its row scrolls, only
 					while it fits the window with 2rem to spare; one a page. A side left
-					out gives the other the full row. Below lg: one column in the same
+					out gives the other the full row. A page can put a block after the one
+					that stays in view (PageSide's after): it waits at the foot of the
+					row, so it's never covered. Below lg: one column in the same
 					order.
 				</p>
 			</div>

@@ -1,17 +1,12 @@
-import { useEffect, useId, useState } from "react";
-import { type Sen, YEARS, type Year } from "#/breakdown";
+import { type ReactNode, useEffect, useId, useState } from "react";
+import type { Year } from "#/breakdown";
 import { commitmentsStorageKey, loadCommitments } from "#/commitments/storage";
 import { useShownCommitments } from "#/commitments/useShownCommitments";
 import {
-	Card,
-	Disclosure,
-	formatRinggit,
 	Link,
-	Radio,
-	RadioGroup,
-	ResultFigure,
-	TwoColumnResult,
-	twoColumnPage,
+	PageRow,
+	PageRows,
+	PageSide,
 	useKeepFocusAcrossLayout,
 	Wordmark,
 } from "#/design-system";
@@ -27,23 +22,20 @@ import {
 import { useLinkArrival } from "#/prefill/useLinkArrival";
 import { shownDetails } from "#/salary/shown";
 import { salaryStorageKey } from "#/salary/storage";
-import { SALARY_WORDS } from "#/salary/words";
-import { NoSalaryCard } from "#/site/NoSalaryCard";
-import { useLang, usePageHref, useWords } from "#/site/page-language";
+import { usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
-import { EDIT_HASH, SiteHeader } from "#/site/SiteHeader";
+import { SiteHeader } from "#/site/SiteHeader";
 import { useFocusAfterClose } from "#/site/sheet/sheet";
 import { sitePath } from "#/site/site-pages";
-import { SITE_WORDS } from "#/site/words";
 import { shownItems } from "#/what-you-own/from-link";
 import { loadWhatYouOwn, whatYouOwnStorageKey } from "#/what-you-own/storage";
-import { AmountText } from "./AmountText";
-import { type AlreadyCounted, type TaxYear, zakatWorking } from "./calculate";
+import { Counted } from "./Counted";
 import { FromCommitments } from "./FromCommitments";
 import { FromWhatYouOwn } from "./FromWhatYouOwn";
 import { openRecord, salaryFrom, yearFigures } from "./figures";
 import type { ReliefId } from "./ids";
 import { LimitsUsed } from "./LimitsUsed";
+import { GoodToKnow, Sources } from "./Notes";
 import {
 	ADD_ID,
 	editId,
@@ -52,14 +44,9 @@ import {
 	ReliefSheet,
 	type Sheet,
 } from "./PaidInYear";
+import { Tp1Choice, YearChoice, ZakatChoice } from "./Questions";
+import { NoSalary, Result } from "./Result";
 import type { ReliefEntry } from "./relief-form";
-import { rebateThreshold, spouseRebate } from "./reliefs";
-import {
-	TAX_SOURCE_IDS,
-	TAX_SOURCE_LINKS,
-	TAX_SOURCES_CHECKED,
-	ZAKAT_SOURCE,
-} from "./sources";
 import {
 	entriesIn,
 	isYearFull,
@@ -70,8 +57,6 @@ import {
 	type PaidEntry,
 	saveTax,
 	type TaxRecord,
-	TP1_ANSWERS,
-	type Tp1Answer,
 	taxStorageKey,
 	withAnswer,
 	withEntries,
@@ -82,8 +67,6 @@ import {
 	withYear,
 	type YearRecord,
 	type YesNo,
-	ZAKAT_PAID,
-	type ZakatPaid,
 } from "./storage";
 import { TAX_WORDS } from "./words";
 import { chosenYear, isOffered, keepChosenYear, openingYear } from "./year";
@@ -94,9 +77,6 @@ const FOCUS_FALLBACKS = [ADD_ID, FULL_ID] as const;
 const GUIDE = sitePath("reliefs");
 const GUIDE_LINK_ID = "tax-relief-to-guide";
 
-/** The page's places in one column or two (`twoColumnPage`). */
-const columns = twoColumnPage();
-
 /**
  * Tax relief (spec #305, #326, #327): the possible refund when the person files, from their saved
  * salary for the financial year chosen. It counts what Salary already knows (yourself, your
@@ -106,12 +86,12 @@ const columns = twoColumnPage();
  * option or a Commitments zakat line, by Commitments' rule) with how it's paid, and the folded
  * "How this is worked out". Salary's figures never change.
  *
- * Commitments' frame (#288): on phones one column in the page's order, the top, the result, then
- * the year, Already counted, TP1 and zakat, From Commitments, Paid in the year, Limits used, Good to know and the sources; from
- * `lg`, those on the left and the result on the right, with Limits used under it, as Commitments
- * puts its cards under the hero (one or the other is in the page, never both). Without a saved
- * salary, the result card asks for it, no row from Salary shows (#295), and the entries and Limits
- * used still work.
+ * In rows (#528, spec #521): from `lg` the title beside the financial year; then what counts for the
+ * year (Paid in the year, From Commitments, From What you own, From Salary) and how the tax was paid
+ * (Form TP1, zakat) beside the result, which stays in view, and Limits used, which doesn't; then Good
+ * to know beside the sources. Below it one column in the same order, but the result comes right after
+ * the top, so it isn't under a long list. Without a saved salary, the result card asks for it, no row
+ * from Salary shows (#295), and the entries and Limits used still work.
  *
  * From a prefilled link (#332): the band under the header, as on Salary, Commitments and Your map,
  * and the link's unsaved salary and commitments in place of the saved ones. Answers about the
@@ -181,7 +161,6 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 	/** The record the lines are read from: with a link's lines, their own answers, not the saved. */
 	const lineRecord = fromLink ? withLineParts(record, linkParts) : record;
 	const [sheet, setSheet] = useState<Sheet>({ at: "closed" });
-	// Limits used: under the result from `lg`, after the list on phones.
 	const wide = useMediaQuery(LG_QUERY);
 	// The result moves between the columns as the page crosses `lg` (a window resized, text
 	// zoomed): its focus and its open working-out are kept through the move (CR418-1).
@@ -351,24 +330,20 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 	) : (
 		<NoSalary />
 	);
-	const inputs = (
-		<>
-			<YearChoice
+	const whatCounts = (
+		<Section heading={PAGE.whatCounts(year)}>
+			<PaidInYear
 				year={year}
-				onYear={chooseYear}
-				filing={opening.filing}
-				calendarYear={today.getFullYear()}
+				entries={entries}
+				full={isYearFull(record, year)}
+				setAside={setAside}
+				blocked={blocked}
+				notApplied={limits.flatMap((l) => (l.notApplied ? [l.relief] : []))}
+				onAdd={() => setSheet({ at: "pick" })}
+				onEdit={(entry) =>
+					setSheet({ at: "form", relief: entry.relief, entry })
+				}
 			/>
-			{figures ? <Counted counted={figures.counted} /> : null}
-			{figures ? (
-				<Tp1Choice tp1={answers.tp1 ?? null} onTp1={(tp1) => answer({ tp1 })} />
-			) : null}
-			{figures?.zakat ? (
-				<ZakatChoice
-					figures={figures}
-					onPaid={(paid) => answer({ zakat: paid })}
-				/>
-			) : null}
 			<FromCommitments
 				year={year}
 				earlier={earlier}
@@ -402,27 +377,21 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 				ownChild={ownChild}
 				onOwnChild={answerOwnChild}
 			/>
-			<PaidInYear
-				year={year}
-				entries={entries}
-				full={isYearFull(record, year)}
-				setAside={setAside}
-				blocked={blocked}
-				notApplied={limits.flatMap((l) => (l.notApplied ? [l.relief] : []))}
-				onAdd={() => setSheet({ at: "pick" })}
-				onEdit={(entry) =>
-					setSheet({ at: "form", relief: entry.relief, entry })
-				}
-			/>
-		</>
+			{figures ? <Counted counted={figures.counted} /> : null}
+		</Section>
 	);
-	const rest = (
-		<>
-			<GoodToKnow />
-			<Sources zakat={figures?.zakat != null} />
-		</>
-	);
-
+	// Its questions are about the result, so without one there are none (#295).
+	const howPaid = figures ? (
+		<Section heading={PAGE.howPaid}>
+			<Tp1Choice tp1={answers.tp1 ?? null} onTp1={(tp1) => answer({ tp1 })} />
+			{figures.zakat ? (
+				<ZakatChoice
+					figures={figures}
+					onPaid={(paid) => answer({ zakat: paid })}
+				/>
+			) : null}
+		</Section>
+	) : null;
 	return (
 		<div className="flex min-h-full flex-col">
 			{/* Read again after Discard, so its Add / Edit details follows the page (PM183-2). */}
@@ -453,40 +422,41 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 					if (year === linkYear) setYear(chosenYear() ?? opening.year);
 				}}
 			/>
-			{/* Below `lg`, one column: the top, the result, the questions and what's paid, Limits used,
-			    then good to know and the sources. From `lg`, two columns (spec #415, "Wider layout"):
-			    the top and the questions on the left; the result with Limits used on the right, in the
-			    column that stays in view while it fits; good to know and the sources under the
-			    questions. Reading order follows the columns there. */}
-			<main
-				className={columns.root({
-					className: "mx-auto w-full page-width px-(--gutter-page) py-6",
-				})}
+			{/* The year, the sections and the notes keep their place in the tree at every width, so crossing
+			    `lg` (a window resized, text zoomed) keeps what's open and focused in them; the result and
+			    Limits used move. Only the result stays in view: Limits used, which grows with each relief,
+			    comes after it and is never under it (#528). */}
+			<PageRows
+				as="main"
+				className="mx-auto w-full page-width px-(--gutter-page) py-6"
 			>
-				{/* The questions keep their place in the tree at every width, so crossing `lg` (a
-				    window resized, text zoomed) keeps what's open and focused in them; the result,
-				    Limits used and the rest move. */}
-				<div data-column="inputs" className={columns.inputs()}>
-					{top}
-					{wide ? null : shownResult}
-					<div className="flex flex-col gap-6">
-						{inputs}
-						{wide ? null : limitsCard}
-						{wide ? null : rest}
-					</div>
-				</div>
+				<PageSide span={7}>{top}</PageSide>
+				{wide ? null : shownResult}
+				<PageSide span={5}>
+					<YearChoice
+						year={year}
+						onYear={chooseYear}
+						filing={opening.filing}
+						calendarYear={today.getFullYear()}
+					/>
+				</PageSide>
+				<PageSide span={7}>
+					{whatCounts}
+					{howPaid}
+				</PageSide>
 				{wide ? (
-					<TwoColumnResult>
+					<PageSide span={5} sticky after={limitsCard}>
 						{shownResult}
-						{limitsCard}
-					</TwoColumnResult>
-				) : null}
-				{wide ? (
-					<div data-column="more" className={columns.more()}>
-						{rest}
-					</div>
-				) : null}
-			</main>
+					</PageSide>
+				) : (
+					limitsCard
+				)}
+				<PageRow
+					split="5/7"
+					start={<GoodToKnow hasResult={figures !== null} />}
+					end={<Sources zakat={figures?.zakat != null} />}
+				/>
+			</PageRows>
 			<SiteFooter />
 			<ReliefSheet
 				sheet={sheet}
@@ -505,542 +475,21 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 	);
 }
 
-/**
- * Salary's Financial year option (#290): its label, help and years, kept for the visit in this tab
- * (#449). In the filing season, a line says which year most people are filing for.
- */
-function YearChoice({
-	year,
-	onYear,
-	filing,
-	calendarYear,
+/** One of the page's two sections (#528), named by its heading, its cards under it. */
+function Section({
+	heading,
+	children,
 }: {
-	year: Year;
-	onYear: (year: Year) => void;
-	filing: Year | null;
-	calendarYear: number;
+	heading: string;
+	children: ReactNode;
 }) {
-	const { BREAKDOWN, yearHelp } = useWords(SALARY_WORDS);
-	const { YEAR } = useWords(TAX_WORDS);
-	return (
-		<Card>
-			<RadioGroup
-				name="year"
-				label={BREAKDOWN.year}
-				description={yearHelp(calendarYear)}
-				variant="segmented"
-				stackWhenNarrow
-				value={String(year)}
-				onChange={(value) => onYear(Number(value) as Year)}
-			>
-				{YEARS.map((y) => (
-					<Radio key={y} value={String(y)}>
-						{y}
-					</Radio>
-				))}
-			</RadioGroup>
-			<div className="flex flex-col gap-1 text-small text-content-secondary">
-				{filing !== null ? <p>{YEAR.filingSeason(filing)}</p> : null}
-				<p>{YEAR.resident}</p>
-			</div>
-		</Card>
-	);
-}
-
-/** One figure under the result: its name and amount, then how it's worked out. */
-function ResultRow({
-	name,
-	amount,
-	note,
-	figure,
-}: {
-	name: string;
-	amount: Sen;
-	note: string;
-	figure: string;
-}) {
-	return (
-		<div className="flex flex-wrap items-baseline gap-x-3">
-			<span className="min-w-0 flex-auto text-content-primary">{name}</span>
-			<span
-				className="ms-auto min-w-0 text-end tabular-nums text-content-primary wrap-anywhere"
-				data-figure={figure}
-				data-sen={amount}
-			>
-				{formatRinggit(amount)}
-			</span>
-			<span className="basis-full">{note}</span>
-		</div>
-	);
-}
-
-/**
- * The result card (copy §3): the possible refund, an estimate, then PCB for the year and tax after
- * reliefs, which it's the difference of, and the lines that keep it honest. Never "pay more": the
- * refund is never below 0 (#297).
- */
-function Result({
-	figures,
-	year,
-	fromLink,
-	workingOpen,
-	onWorkingOpen,
-}: {
-	figures: TaxYear;
-	year: Year;
-	/** The salary is a prefilled link's, unsaved (#332): the lines naming it say so (PM332-1). */
-	fromLink: boolean;
-	/** "How this is worked out" is open: the page's, so it stays open as the result moves. */
-	workingOpen: boolean;
-	onWorkingOpen: (open: boolean) => void;
-}) {
-	const { RESULT } = useWords(TAX_WORDS);
-	const { pcbYear, taxAfter, refund, tp1, zakat } = figures;
-	return (
-		<ResultFigure
-			label={RESULT.title}
-			prefix={refund > 0 ? RESULT.about : undefined}
-			amount={refund}
-			headingLevel={2}
-			figure="refund"
-			context={
-				<div className="flex flex-col gap-3 wrap-anywhere">
-					<p className="text-content-primary">{RESULT.estimate}</p>
-					{tp1 ? (
-						<p data-note="tp1-yes">
-							{figures.alimonyRebate > 0
-								? RESULT.tp1YesAlimonyRebate
-								: RESULT.tp1Yes}
-						</p>
-					) : refund === 0 ? (
-						<p>{RESULT.none}</p>
-					) : null}
-					<div className="flex flex-col gap-2">
-						<ResultRow
-							name={RESULT.pcbYear}
-							amount={pcbYear}
-							note={RESULT.pcbYearNote(figures.pcb, {
-								from: figures.pcbFrom,
-								payrollZakat: zakat?.paid === "payroll" ? zakat.monthly : null,
-								link: fromLink,
-							})}
-							figure="pcb-year"
-						/>
-						{/* Not on `pcbFrom`: OKU has no TP1 item, so TP1 Yes doesn't put it in PCB (CR328-2). */}
-						{figures.disabledInPcb ? (
-							<p data-note="disabled-in-pcb">{RESULT.disabledInPcb}</p>
-						) : null}
-						<ResultRow
-							name={RESULT.taxAfter}
-							amount={taxAfter}
-							note={
-								figures.zakatRebate > 0
-									? RESULT.taxAfterNoteZakat
-									: RESULT.taxAfterNote
-							}
-							figure="tax-after"
-						/>
-						{figures.zakatCoversTax ? (
-							<p data-note="zakat-covers-tax">{RESULT.zakatCoversTax}</p>
-						) : null}
-						{figures.alimonyRebate > 0 ? (
-							<p data-note="alimony-rebate">
-								{RESULT.alimonyRebate(
-									spouseRebate(year),
-									rebateThreshold(year),
-								)}
-							</p>
-						) : null}
-					</div>
-					<Working
-						figures={figures}
-						year={year}
-						open={workingOpen}
-						onOpen={onWorkingOpen}
-					/>
-					<p>{RESULT.payslipGap}</p>
-					<p>{RESULT.mayOwe}</p>
-					<p>{RESULT.takeHome}</p>
-					<p data-note="rules">
-						{fromLink ? RESULT.rulesFromLink(year) : RESULT.rules(year)}
-					</p>
-				</div>
-			}
-		/>
-	);
-}
-
-/**
- * "How this is worked out", folded (copy §10): the steps from the salary for the year to the
- * possible refund, every figure from the working-out. The RM400 rebate is inside Salary's tax, so
- * the tax shows at the year's rates and the rebates (it and zakat, as far as the tax goes) apart.
- * Each step is laid out as an `AmountRow` is (QA329-1): the name wraps, and the amount drops under
- * it when the two don't fit side by side. The number never breaks; only "RM" can go on a line
- * above it, when even the amount alone is wider than the card (a large salary at 200% text on a
- * 320px phone). `AmountRow` itself isn't used: its quiet "RM" is too faint on the result card.
- */
-function Working({
-	figures,
-	year,
-	open,
-	onOpen,
-}: {
-	figures: TaxYear;
-	year: Year;
-	open: boolean;
-	onOpen: (open: boolean) => void;
-}) {
-	const { WORKING } = useWords(TAX_WORDS);
-	const w = figures.working;
-	const rows: [string, Sen, string][] = [
-		[WORKING.salary(w.salaryYear / 12), w.salaryYear, "salary-year"],
-		[WORKING.donations, w.donations, "donations"],
-		[WORKING.totalIncome, w.totalIncome, "total-income"],
-		[WORKING.reliefs, w.reliefs, "reliefs"],
-		[WORKING.chargeable, w.chargeable, "chargeable"],
-		[WORKING.tax(year), w.taxAtRates, "tax-at-rates"],
-		[WORKING.rebates(w.rebateParts), w.rebates, "rebates"],
-		[WORKING.taxAfter, figures.taxAfter, "working-tax-after"],
-		[WORKING.pcb, figures.pcbYear, "working-pcb-year"],
-		[WORKING.refund, figures.refund, "working-refund"],
-	];
-	return (
-		<Disclosure
-			title={WORKING.title}
-			level={3}
-			isExpanded={open}
-			onExpandedChange={onOpen}
-		>
-			<ul
-				className="divide-y divide-line-neutral text-content-primary"
-				data-working=""
-			>
-				{rows.map(([name, amount, id]) => (
-					<li
-						key={id}
-						className="flex flex-wrap items-baseline gap-x-4 py-1.5"
-						data-figure={id}
-						data-sen={amount}
-					>
-						<span className="min-w-0 flex-1 basis-48 wrap-break-word hyphens-auto">
-							{name}
-						</span>
-						<WorkingAmount sen={amount} />
-					</li>
-				))}
-			</ul>
-			<p className="mt-2 text-small text-content-secondary">
-				{WORKING.salaryOnly}
-			</p>
-		</Disclosure>
-	);
-}
-
-/**
- * An amount in "How this is worked out": "RM" and the number, each kept whole, the number in
- * tabular figures, with a break allowed only between the two (QA329-1).
- */
-function WorkingAmount({ sen }: { sen: Sen }) {
-	return (
-		<span className="ms-auto text-end tabular-nums">
-			<AmountText sen={sen} />
-		</span>
-	);
-}
-
-/**
- * The one TP1 question (copy §4, #297): Yes, No or Not sure, kept per year. Unanswered and Not
- * sure are worked out as No. Donations can't go on TP1, which the card says.
- */
-function Tp1Choice({
-	tp1,
-	onTp1,
-}: {
-	tp1: Tp1Answer | null;
-	onTp1: (tp1: Tp1Answer) => void;
-}) {
-	const { TP1 } = useWords(TAX_WORDS);
 	const headingId = useId();
 	return (
-		<Card>
-			{/* The question is the card's heading, so moving by headings finds it (QA329-3). */}
-			<h3 id={headingId} className="text-body font-semibold">
-				{TP1.question}
-			</h3>
-			<RadioGroup
-				name="tp1"
-				aria-labelledby={headingId}
-				description={TP1.what}
-				variant="segmented"
-				stackWhenNarrow
-				value={tp1}
-				onChange={(value) => {
-					const picked = TP1_ANSWERS.find((each) => each === value);
-					if (picked) onTp1(picked);
-				}}
-			>
-				{TP1_ANSWERS.map((each) => (
-					<Radio key={each} value={each}>
-						{TP1[each]}
-					</Radio>
-				))}
-			</RadioGroup>
-			<div className="flex flex-col gap-1 text-small text-content-secondary">
-				{tp1 === "notSure" ? (
-					<p data-note="tp1-not-sure">{TP1.notSureNote}</p>
-				) : null}
-				<p>{TP1.donations}</p>
-			</div>
-		</Card>
-	);
-}
-
-/**
- * Zakat, a rebate counted once (#329): from Salary's zakat option or the person's Commitments zakat
- * lines, by Commitments' rule, and "How is your zakat paid?", kept per year. Shown only with zakat.
- * Unanswered, it counts nothing to a refund; through payroll, PCB is already lower by it.
- */
-function ZakatChoice({
-	figures,
-	onPaid,
-}: {
-	figures: TaxYear;
-	onPaid: (paid: ZakatPaid) => void;
-}) {
-	const { ZAKAT } = useWords(TAX_WORDS);
-	const headingId = useId();
-	const zakat = figures.zakat;
-	if (!zakat) return null;
-	// The month's figure × the months (#452): why it can be a few sen from Salary's yearly zakat.
-	const working = zakatWorking(zakat);
-	// The same figure however it's paid (QA329-2), and said not to count while unanswered (PM329-2).
-	return (
-		<Card>
-			<h3 id={headingId} className="text-body font-semibold">
-				{ZAKAT.question}
-			</h3>
-			<p
-				className="text-body text-content-primary"
-				data-figure="zakat"
-				data-sen={zakat.year}
-				data-note={zakat.paid === null ? "zakat-unanswered" : undefined}
-			>
-				{zakat.paid === null
-					? ZAKAT.amountUnanswered(zakat.year)
-					: ZAKAT.amount(zakat.year)}
-			</p>
-			{working ? (
-				<p
-					className="text-small text-content-secondary"
-					data-note="zakat-working"
-				>
-					{"yearly" in working
-						? ZAKAT.workingYearly(working.yearly)
-						: ZAKAT.working(working.monthly, working.months)}
-				</p>
-			) : null}
-			<RadioGroup
-				name="zakat-paid"
-				aria-labelledby={headingId}
-				description={ZAKAT.once}
-				value={zakat.paid}
-				onChange={(value) => {
-					const picked = ZAKAT_PAID.find((each) => each === value);
-					if (picked) onPaid(picked);
-				}}
-			>
-				{ZAKAT_PAID.map((each) => (
-					<Radio key={each} value={each}>
-						{ZAKAT[each]}
-					</Radio>
-				))}
-			</RadioGroup>
-			{zakat.paid !== null ? (
-				<p
-					className="text-small text-content-secondary"
-					data-note={`zakat-${zakat.paid}`}
-				>
-					{zakat.paid === "payroll" ? ZAKAT.payrollNote : ZAKAT.selfNote}
-				</p>
-			) : null}
-		</Card>
-	);
-}
-
-/** No salary saved (#295): the card asks for it and links to Salary's form, as Commitments' does. */
-function NoSalary() {
-	const { RESULT } = useWords(TAX_WORDS);
-	return (
-		<NoSalaryCard
-			title={RESULT.noSalary.title}
-			line={RESULT.noSalary.line}
-			button={RESULT.noSalary.button}
-		/>
-	);
-}
-
-/** A row of "See what's included": its name and, for a plain relief, its amount. */
-const ROW =
-	"flex flex-wrap items-baseline justify-between gap-x-3 border-t border-line-neutral py-2 first:border-t-0 first:pt-0";
-
-/**
- * "Already counted from Salary" (copy §5, #288): one line with the total, and "See what's included"
- * opening the rows: yourself, your spouse, your children, EPF and SOCSO and EIS, each with its
- * amount on the right. Shown only with a saved salary (#295).
- */
-function Counted({ counted }: { counted: AlreadyCounted }) {
-	const { COUNTED } = useWords(TAX_WORDS);
-	const href = usePageHref();
-	const headingId = useId();
-	const [open, setOpen] = useState(false);
-	const { self, spouse, children, epf, socsoEis, total } = counted;
-	const amount = (text: string) => (
-		<span className="ms-auto text-end tabular-nums text-content-primary">
-			{text}
-		</span>
-	);
-	return (
-		<section aria-labelledby={headingId}>
-			<Card>
-				<h2
-					id={headingId}
-					className="text-title-sm wrap-anywhere"
-					data-figure="already-counted"
-					data-sen={total}
-				>
-					{COUNTED.line(total)}
-				</h2>
-				<Disclosure
-					title={COUNTED.open}
-					level={3}
-					isExpanded={open}
-					onExpandedChange={setOpen}
-				>
-					<ul className="flex flex-col text-body text-content-primary">
-						<li className={ROW} data-figure="counted-self" data-sen={self}>
-							<span>{COUNTED.self}</span>
-							{amount(formatRinggit(self))}
-						</li>
-						{spouse !== null ? (
-							<li
-								className={ROW}
-								data-figure="counted-spouse"
-								data-sen={spouse}
-							>
-								<span>{COUNTED.spouse}</span>
-								{amount(formatRinggit(spouse))}
-							</li>
-						) : null}
-						{children ? (
-							<li
-								className={ROW}
-								data-figure="counted-children"
-								data-sen={children.total}
-							>
-								<span>{COUNTED.children(children.count, children.each)}</span>
-								{amount(formatRinggit(children.total))}
-							</li>
-						) : null}
-						<li className={ROW} data-figure="counted-epf" data-sen={epf.used}>
-							<span>{COUNTED.epf}</span>
-							{amount(COUNTED.usedOf(epf.used, epf.cap))}
-						</li>
-						<li
-							className={ROW}
-							data-figure="counted-socso-eis"
-							data-sen={socsoEis.used}
-						>
-							<span>{COUNTED.socsoEis}</span>
-							{amount(COUNTED.usedOf(socsoEis.used, socsoEis.cap))}
-							<span className="basis-full text-small text-content-secondary">
-								{COUNTED.socsoEisNote}
-							</span>
-						</li>
-					</ul>
-					<p className="mt-3">{COUNTED.inPcb}</p>
-					{/* Only while open, as Commitments' links in a panel: a closed panel's link would be
-					    hidden but focusable to some browsers (axe's aria-hidden-focus). */}
-					{open ? (
-						<p className="mt-2">
-							<Link
-								href={href(`/salary${EDIT_HASH}`)}
-								className="min-h-11 items-center"
-							>
-								{COUNTED.edit}
-							</Link>
-						</p>
-					) : null}
-				</Disclosure>
-			</Card>
-		</section>
-	);
-}
-
-/** "Good to know" (copy §11): facts, never a plan. */
-function GoodToKnow() {
-	const { KNOW } = useWords(TAX_WORDS);
-	const headingId = useId();
-	return (
-		<section aria-labelledby={headingId}>
-			<Card>
-				<h2 id={headingId} className="text-title-sm">
-					{KNOW.title}
-				</h2>
-				<ul className="flex list-disc flex-col gap-2 ps-5 text-body">
-					{KNOW.lines.map((line) => (
-						<li key={line}>{line}</li>
-					))}
-				</ul>
-			</Card>
-		</section>
-	);
-}
-
-/**
- * The sources (copy §12): each linked in the page's language, then the day they were checked. With
- * zakat, PPZ's too, apart, with the day it was checked (PM329-3).
- */
-function Sources({ zakat }: { zakat: boolean }) {
-	const { SOURCES } = useWords(TAX_WORDS);
-	const { READING, CONTROLS } = useWords(SITE_WORDS);
-	const lang = useLang();
-	const headingId = useId();
-	// Each on its own line, so each is the 44px target the other links are (#335).
-	const link = (href: string, title: string) => (
-		<Link
-			href={href}
-			target="_blank"
-			newTabLabel={CONTROLS.newTab}
-			className="min-h-11 items-center"
-		>
-			{title}
-		</Link>
-	);
-	return (
-		<section aria-labelledby={headingId} className="flex flex-col gap-3">
-			<h2 id={headingId} className="text-title-sm">
-				{READING.sources}
+		<section aria-labelledby={headingId} className="flex flex-col gap-4">
+			<h2 id={headingId} className="text-title-md wrap-break-word">
+				{heading}
 			</h2>
-			<ul className="flex flex-col gap-2 text-small">
-				{TAX_SOURCE_IDS.map((id) => (
-					<li key={id}>
-						{link(TAX_SOURCE_LINKS[id][lang], SOURCES.titles[id])}
-					</li>
-				))}
-			</ul>
-			<p className="text-small text-content-secondary">
-				{SOURCES.checked(TAX_SOURCES_CHECKED)}
-			</p>
-			{zakat ? (
-				<>
-					<ul className="flex flex-col gap-2 text-small">
-						<li data-source="ppz">{link(ZAKAT_SOURCE.href, SOURCES.ppz)}</li>
-					</ul>
-					<p className="text-small text-content-secondary">
-						{SOURCES.checked(ZAKAT_SOURCE.checkedOn)}
-					</p>
-				</>
-			) : null}
+			{children}
 		</section>
 	);
 }

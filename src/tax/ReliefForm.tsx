@@ -16,8 +16,8 @@ import {
 import { NAME_MAX } from "#/site/device-list";
 import { useLang, useWords } from "#/site/page-language";
 import { InlineConfirm } from "#/site/sheet/InlineConfirm";
+import { useLineName } from "./commitment-names";
 import { useEntryName, useLimitLine } from "./entry-names";
-import { useLineName } from "./FromCommitments";
 import type { Source } from "./lines";
 import {
 	asksFirst,

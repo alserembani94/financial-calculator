@@ -5,7 +5,7 @@ import { axe } from "vitest-axe";
 import { Button } from "../components/Button";
 import { renderInApp } from "../test/render";
 import { stubResizableWidth } from "../test/width";
-import { PageRow, PageRows } from "./PageRows";
+import { PageRow, PageRows, PageSide } from "./PageRows";
 
 /** The blocks kept in view now, by their text. */
 const kept = () =>
@@ -105,6 +105,21 @@ describe("PageRows (#522)", () => {
 		expect(kept()).toEqual(["Details"]);
 		resize(837);
 		expect(kept()).toEqual([]);
+	});
+
+	it("leaves what comes after a side kept in view out of what sticks", () => {
+		stubResizableWidth(true);
+		stubHeights(200);
+		renderInApp(
+			<PageRows>
+				<PageSide span={12} sticky after={<p>After</p>}>
+					<p>Kept</p>
+				</PageSide>
+			</PageRows>,
+		);
+		expect(kept()).toEqual(["Kept"]);
+		expect(spans()).toEqual(["12"]);
+		expect(screen.getByText("After")).toBeVisible();
 	});
 
 	it("never keeps a side in view below lg", () => {
