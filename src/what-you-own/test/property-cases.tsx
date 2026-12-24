@@ -7,16 +7,16 @@
 // docs/research/what-you-own-copy.md (§5, §9, §10.2 and §23's drafts) and Commitments' copy, never
 // imported from the wording modules, so a change of words fails here first.
 
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import type { Line } from "#/commitments";
 import { clearCommitments, commitmentsStorageKey } from "#/commitments/storage";
-import { getRouter } from "#/router";
+import { norm, read } from "#/design-system/test/text";
 import { clear } from "#/salary/storage";
 import { inEnglish } from "#/site/test/in-english";
+import { visit } from "#/site/test/visit";
 import { dropHeldLoan, handOverLoan, heldLoan } from "../from-loan";
 import { clearWhatYouOwn, whatYouOwnStorageKey } from "../storage";
 
@@ -74,22 +74,8 @@ export interface PropertyWords {
 	offerClose: string;
 }
 
-const norm = (value: string) =>
-	value.replace(/\s+/g, " ").replaceAll("⁠", "").trim();
 /** A name matcher that reads a no-break space as a space: amounts have one after "RM". */
 const named = (text: string) => (name: string) => norm(name) === norm(text);
-/** A node's text as it reads, each part apart from the next, hidden parts left out. */
-const read = (node: Element | null) => {
-	if (!node) return "";
-	const copy = node.cloneNode(true) as Element;
-	for (const hidden of copy.querySelectorAll('[aria-hidden="true"]'))
-		hidden.remove();
-	for (const part of copy.querySelectorAll(
-		"span, p, li, div, h1, h2, h3, a, button",
-	))
-		part.append(" ");
-	return norm(copy.textContent ?? "");
-};
 const figure = (name: string) =>
 	document.querySelector(`[data-figure="${name}"]`);
 
@@ -163,14 +149,6 @@ export function propertyCases(W: PropertyWords) {
 		sessionStorage.clear();
 	});
 
-	async function visit(path: string) {
-		const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
-		await act(() => router.load());
-		const view = render(<RouterProvider router={router} />);
-		await screen.findByRole("heading", { level: 1 });
-		await act(async () => {});
-		return { router, ...view };
-	}
 	const sheet = () => screen.getByRole("dialog");
 	const row = (kind: string) =>
 		document.querySelector(`li[data-kind="${kind}"]`);

@@ -3,8 +3,7 @@
 // figures are the Commitments form's own (InterestPage.example.test.tsx proves none is typed). The
 // Malay page's own checks are in InterestPage.ms.test.tsx.
 
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
@@ -20,7 +19,7 @@ import {
 	PERSONAL_FINANCING_PD,
 } from "#/commitments/sources";
 import { formatBasisPoints, formatRinggit } from "#/design-system";
-import { getRouter } from "#/router";
+import { norm, text } from "#/design-system/test/text";
 import {
 	GUIDE_SOURCES,
 	guideHeadline,
@@ -32,6 +31,7 @@ import {
 } from "#/seo/pages";
 import { ogTitle } from "#/seo/titles";
 import { formatDate } from "#/site/language";
+import { visit } from "#/site/test/visit";
 import * as siteEn from "#/site/wording";
 import * as siteMs from "#/site/wording.ms";
 import { copyRow, copyRows } from "./test/copy";
@@ -43,23 +43,6 @@ vi.mock("#/devtools", () => ({ default: () => null }));
 
 const { INTEREST } = en;
 const entry = (id: string) => PAGES.find((p) => p.id === id) as PageEntry;
-const norm = (value: string) => value.replace(/\s+/g, " ").trim();
-/** A node's text as it reads, each block apart from the next. */
-const text = (node: Element | null) => {
-	if (!node) return "";
-	const copy = node.cloneNode(true) as Element;
-	for (const block of copy.querySelectorAll("p, li, div, h1, h2, h3"))
-		block.append(" ");
-	return norm(copy.textContent ?? "");
-};
-
-async function visit(path: string) {
-	const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
-	await act(() => router.load());
-	const view = render(<RouterProvider router={router} />);
-	await screen.findByRole("heading", { level: 1 });
-	return { router, ...view };
-}
 
 describe("the copy (#225, copy §15)", () => {
 	const page = copyRows('## 15. Guide page: "How loan interest works"');

@@ -54,7 +54,7 @@ The model is `src/commitments/CommitmentsScreen.prefill.ms.test.tsx`: 5 Malay te
 - **A name says what should happen, in plain words:** "keeps the typed amount when the sheet is closed". Aim for under 100 characters. If it needs "and" twice, it's two tests.
 - Put the issue number in the name or a comment (`#307`) when it explains why. Never a review code such as `QA316-1`: nobody can look it up.
 - **One file for each behaviour of a page**, such as `CommitmentsScreen.prefill.test.tsx`, not one for each issue. Split a file before it passes about 800 lines.
-- **Share setup, not checks.** Opening a page, reading its text and seeding saved data come from one helper (`src/guides/test/page.tsx`, `e2e/page.ts`). Copies of these have already drifted apart. What a test expects stays in the test, where a reader can see it.
+- **Share setup, not checks.** Opening a page, reading its text and seeding saved data come from one helper (`src/site/test/visit.tsx`, `src/design-system/test/text.ts`, `e2e/page.ts`). Copies of these have already drifted apart. What a test expects stays in the test, where a reader can see it.
 
 ## Before you open a pull request
 

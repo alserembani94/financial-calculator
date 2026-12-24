@@ -5,17 +5,17 @@
 // values saved: Save writes them, and every tile then shows what it showed from the link, so a tile
 // that read only what's saved, or only the link, fails here.
 
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { commitmentsStorageKey } from "#/commitments/storage";
+import { norm } from "#/design-system/test/text";
 import { mapLayoutStorageKey } from "#/map/overview/saved-layout";
 import { dropUnsaved } from "#/prefill/unsaved";
-import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
 import { describeInEnglish, inEnglish } from "#/site/test/in-english";
+import { visit } from "#/site/test/visit";
 import { taxStorageKey } from "#/tax/storage";
 import { whatYouOwnStorageKey } from "#/what-you-own/storage";
 
@@ -46,9 +46,6 @@ const TILE_NAME: Record<string, string> = {
 	networth: "Net worth",
 	tax: "Tax relief this year",
 };
-
-const norm = (value: string) =>
-	value.replace(/\s+/g, " ").replaceAll("\u2060", "").trim();
 
 /**
  * Each tile's figures as the page marks them: the tile, the figure's `data-figure` and the
@@ -173,14 +170,6 @@ export function mapPrefillTileCases(W: PrefillTileWords) {
 	const path = `${W.prefix}/map`;
 	const band = () => screen.queryByRole("region", { name: W.band });
 	const button = (name: string) => screen.getByRole("button", { name });
-
-	async function visit(at: string) {
-		const router = getRouter(createMemoryHistory({ initialEntries: [at] }));
-		await act(() => router.load());
-		const view = render(<RouterProvider router={router} />);
-		await screen.findByRole("heading", { level: 1 });
-		return view;
-	}
 
 	beforeEach(() => {
 		vi.useFakeTimers({ toFake: ["Date"] });

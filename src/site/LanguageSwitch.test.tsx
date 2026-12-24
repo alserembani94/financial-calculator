@@ -5,7 +5,6 @@
 import {
 	createMemoryHistory,
 	RouterContextProvider,
-	RouterProvider,
 } from "@tanstack/react-router";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -13,6 +12,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { renderInLang } from "#/design-system/test/render";
 import { getRouter } from "#/router";
+import { visit } from "#/site/test/visit";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { pageHref } from "./language";
 import { PageLanguage } from "./page-language";
@@ -29,15 +29,6 @@ afterEach(() => {
 	vi.restoreAllMocks();
 	window.history.replaceState(null, "", "/");
 });
-
-/** The whole app at an address, as a visit to it would load it. */
-async function visit(path: string) {
-	const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
-	await act(() => router.load());
-	const view = render(<RouterProvider router={router} />);
-	await act(async () => {});
-	return { router, ...view };
-}
 
 /** The switch: the header's one link with `hreflang`. */
 const theSwitch = () => {

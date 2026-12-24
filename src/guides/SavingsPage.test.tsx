@@ -3,12 +3,11 @@
 // sources and their dates, and what it must never show, in both languages. The Malay page's own
 // checks are in SavingsPage.ms.test.tsx.
 
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
-import { getRouter } from "#/router";
+import { norm, text } from "#/design-system/test/text";
 import {
 	GUIDE_SOURCES,
 	guideHeadline,
@@ -21,6 +20,7 @@ import {
 } from "#/seo/pages";
 import { ogTitle } from "#/seo/titles";
 import { formatDate } from "#/site/language";
+import { visit } from "#/site/test/visit";
 import * as siteEn from "#/site/wording";
 import * as siteMs from "#/site/wording.ms";
 import {
@@ -63,33 +63,12 @@ vi.mock("#/devtools", () => ({ default: () => null }));
 const { SAVINGS } = en;
 const GUIDE = "savings-and-investments";
 const entry = (id: string) => PAGES.find((p) => p.id === id) as PageEntry;
-const norm = (value: string) =>
-	value
-		.replace(/[ ⁠]/g, (c) => (c === " " ? " " : ""))
-		.replace(/\s+/g, " ")
-		.trim();
-/** A node's text as it reads, each block apart from the next. */
-const text = (node: Element | null) => {
-	if (!node) return "";
-	const copy = node.cloneNode(true) as Element;
-	for (const block of copy.querySelectorAll("p, li, div, dt, dd, h1, h2, h3"))
-		block.append(" ");
-	return norm(copy.textContent ?? "");
-};
 /** A fact's words: its sentence, then its link's text. */
 const fact = (value: en.Fact) =>
 	norm(typeof value === "string" ? value : `${value.text} ${value.link}`);
 /** A fact as the page reads it: a link is followed by its new-tab label. */
 const factOnPage = (value: en.Fact, newTab: string) =>
 	typeof value === "string" ? fact(value) : `${fact(value)} ${newTab}`;
-
-async function visit(path: string) {
-	const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
-	await act(() => router.load());
-	const view = render(<RouterProvider router={router} />);
-	await screen.findByRole("heading", { level: 1 });
-	return { router, ...view };
-}
 
 /** Every row of a three-column table in What you own's copy, in order, past its header row: [English, Malay]. */
 const everyRow = (heading: string) =>

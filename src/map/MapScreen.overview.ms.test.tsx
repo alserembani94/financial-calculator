@@ -6,13 +6,13 @@
 // change of wording fails a test. Figure checks carried over from #228's DSR and NDI cards: the
 // tile shows the same figures Commitments does (RM 5,000 at 30, single: take-home RM 4,268.20).
 
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
+import { norm, text } from "#/design-system/test/text";
 import { dropUnsaved } from "#/prefill/unsaved";
-import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
+import { visit } from "#/site/test/visit";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
@@ -54,23 +54,6 @@ afterEach(() => {
 	dropUnsaved();
 	localStorage.clear();
 });
-
-const norm = (value: string) => value.replace(/\s+/g, " ").trim();
-const text = (node: Element | null) => {
-	if (!node) return "";
-	const copy = node.cloneNode(true) as Element;
-	for (const block of copy.querySelectorAll("p, li, div, h1, h2, h3, span"))
-		block.append(" ");
-	return norm(copy.textContent ?? "");
-};
-
-async function visit(path: string) {
-	const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
-	await act(() => router.load());
-	const view = render(<RouterProvider router={router} />);
-	await screen.findByRole("heading", { level: 1 });
-	return { router, ...view };
-}
 
 const tile = (id: string) =>
 	document.querySelector<HTMLElement>(`[data-tile="${id}"]`);

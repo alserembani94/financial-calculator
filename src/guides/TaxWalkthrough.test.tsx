@@ -15,6 +15,7 @@ import {
 } from "vitest";
 import { axe } from "vitest-axe";
 import { LATEST_YEAR } from "#/breakdown/years";
+import { norm } from "#/design-system/test/text";
 import { TaxWalkthrough, type WalkWords } from "./TaxWalkthrough";
 import {
 	FADE_MS,
@@ -44,9 +45,6 @@ const sumsRows = (card: HTMLElement) =>
 	within(card)
 		.getAllByRole("listitem")
 		.filter((li) => !li.closest('[data-testid="walk-key"]'));
-
-const norm = (value: string) =>
-	value.replace(/ /g, " ").replace(/\s+/g, " ").trim();
 
 function setup(words: WalkWords = en.RELIEFS.walk) {
 	const user = userEvent.setup();
