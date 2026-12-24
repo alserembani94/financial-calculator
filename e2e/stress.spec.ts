@@ -519,51 +519,60 @@ for (const width of [320, 360, 375, 390, 414] as const)
 		expect(wide).toEqual([]);
 	});
 
-// The Malay education pages and About (#111): at 320px and 375px with 200% text, each page, and
+// The education pages and About (#111): at 320px and 375px with 200% text, each page, and
 // each education page with every offered year chosen, never scrolls sideways, and no table or
 // card runs past the page. 314px too, as CI renders text 2-3px wider than this machine: About's
-// list of what Petawang isn't once set the page's minimum at 317px (QA111-1).
-const MALAY_READING = [
-	"/ms/epf",
-	"/ms/socso",
-	"/ms/eis",
-	"/ms/pcb",
-	"/ms/about",
+// list of what Petawang isn't once set the page's minimum at 317px. In English at 314px only, the
+// tightest, with the not-found page, which the Malay test above has.
+const READING = [
+	"/epf",
+	"/socso",
+	"/eis",
+	"/pcb",
+	"/about",
 	// The Guides' Loans and credit pages, What is CCRIS? (#224) and How loan interest works
 	// (#225): no year switch.
-	"/ms/ccris",
-	"/ms/interest",
+	"/ccris",
+	"/interest",
 	// How tax relief works (#334): no year switch.
-	"/ms/reliefs",
+	"/reliefs",
 	// Kinds of savings and investments (#308): no year switch.
-	"/ms/savings-and-investments",
+	"/savings-and-investments",
 	// How to check a firm or scheme (#321): no year switch.
-	"/ms/check-a-firm",
+	"/check-a-firm",
 ];
 
-for (const width of [314, 320, 375] as const)
-	test(`no sideways scroll, Malay education and About, 200% text: ${width}px`, async ({
+for (const [lang, width] of [
+	["ms", 314],
+	["ms", 320],
+	["ms", 375],
+	["en", 314],
+] as const)
+	test(`no sideways scroll, education and About, ${lang}, 200% text: ${width}px`, async ({
 		page,
 	}) => {
 		test.setTimeout(2 * 60_000);
 		await page.setViewportSize({ width, height: 900 });
 		await setTextSize(page, 200);
 		const wide: string[] = [];
-		for (const path of MALAY_READING) {
+		const pages = lang === "ms" ? READING : [...READING, "/no-such-page"];
+		for (const name of pages) {
+			const path = lang === "ms" ? `/ms${name}` : name;
 			await page.goto(path);
 			await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 			await page.evaluate(() => document.fonts.ready);
 			const years = page
-				.getByRole("radiogroup", { name: "Tahun" })
+				.getByRole("radiogroup", { name: lang === "ms" ? "Tahun" : "Year" })
 				.getByRole("radio");
 			const noYears = [
-				"/ms/about",
-				"/ms/ccris",
-				"/ms/interest",
-				"/ms/reliefs",
-				"/ms/savings-and-investments",
-				"/ms/check-a-firm",
-			].includes(path);
+				"/about",
+				"/ccris",
+				"/interest",
+				"/reliefs",
+				"/savings-and-investments",
+				"/check-a-firm",
+				"/no-such-page",
+			].includes(name);
 			if (!noYears) await expect(years).not.toHaveCount(0);
 			const count = noYears ? 0 : await years.count();
 			for (let i = 0; i <= count; i++) {
