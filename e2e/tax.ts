@@ -1,5 +1,5 @@
 // Saved details for the Tax relief section's stress and accessibility pair (#335): what fills its
-// page most, shared by stress.spec.ts and a11y.spec.ts. tax-relief.spec.ts seeds its own cases.
+// page most, shared by stress.spec.ts and a11y.spec.ts. tax-relief.ts has what its own specs save.
 
 import type { Page } from "@playwright/test";
 import { savedRecord } from "./map";
