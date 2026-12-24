@@ -118,8 +118,7 @@ function PageRowsSample() {
 					while it fits the window with 2rem to spare; one a page. A side left
 					out gives the other the full row. A page can put a block after the one
 					that stays in view (PageSide's after): it waits at the foot of the
-					row, so it's never covered. Below lg: one column in the same
-					order.
+					row, so it's never covered. Below lg: one column in the same order.
 				</p>
 			</div>
 			<div data-testid="page-rows-sample">
