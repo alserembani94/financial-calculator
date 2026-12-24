@@ -90,7 +90,7 @@ const dataTable = tv({
 		{
 			layout: "auto",
 			wraps: true,
-			class: { columnHeader: "lg:min-w-20 lg:whitespace-normal" },
+			class: { columnHeader: "lg:min-w-16 lg:whitespace-normal" },
 		},
 		// In line with the names when they start the row.
 		{ layout: "auto", nameFirst: true, class: { detail: "lg:ps-0" } },

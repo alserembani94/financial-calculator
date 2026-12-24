@@ -26,6 +26,7 @@ import { visit as openPage } from "#/site/test/visit";
 import type { Item } from "#/what-you-own/index";
 import { savedSettings, withEpfAge } from "#/what-you-own/projections";
 import { clearWhatYouOwn, whatYouOwnStorageKey } from "#/what-you-own/storage";
+import { MEDIAN_WAGE } from "../data";
 import {
 	reachedAt,
 	SIMULATOR_DEFAULTS,
@@ -298,6 +299,21 @@ export function pageCases(W: PageWords) {
 			expect(described(field(W.inflation))).toBe(norm(W.inflationHelp));
 			// With the estimate line under the chart, whose assumptions they are (#526).
 			expect(read(result())).toContain(norm(`${W.rules} ${W.estimate}`));
+			// What's in it straight after the chart, at every width (#526).
+			expect(
+				within(screen.getByRole("main"))
+					.getAllByRole("heading", { level: 2 })
+					.map((heading) => norm(heading.textContent)),
+			).toEqual(
+				[
+					W.settings,
+					W.at(60),
+					W.chart(60),
+					W.parts.heading,
+					W.benchmarkSource,
+					W.tableCaption,
+				].map(norm),
+			);
 
 			const figure = screen.getByRole("region", { name: W.at(60) });
 			expect(
@@ -461,7 +477,7 @@ export function pageCases(W: PageWords) {
 		});
 
 		behaviour(
-			"DOSM's sources are one press away, both named and dated in the settings (#526)",
+			"DOSM's sources are one press away in the settings, the prices' with its checked date (#526)",
 			async () => {
 				saveSalary();
 				own([BANK]);
@@ -476,6 +492,8 @@ export function pageCases(W: PageWords) {
 					expect.stringContaining("dosm.gov.my"),
 					expect.stringMatching(/^https:/),
 				]);
+				expect(read(settings)).toContain(MEDIAN_WAGE.year.toString());
+				expect(read(settings)).toMatch(/Checked \d{1,2} \w+ 20\d\d/);
 			},
 		);
 
@@ -873,7 +891,8 @@ export function pageCases(W: PageWords) {
 			await visit();
 			const user = userEvent.setup();
 			const all = expected();
-			await user.click(box(W.parts.names.bank));
+			// Its name ticks it too, as well as the box (#527).
+			await user.click(within(row("4")).getByText(W.parts.names.bank));
 			const noBank = expected({ off: [4] });
 			expect(noBank.at.median).toBeLessThan(all.at.median);
 			await waitFor(() => expect(total()).toBe(shownAmount(noBank.at.median)));

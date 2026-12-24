@@ -287,7 +287,7 @@ export function Result({
 
 /**
  * EPF's tiers as the chart's short marks at 60: named, in short form, or only the amount on a narrow
- * chart, where the list under it names them.
+ * chart, where EPF's benchmarks' own card names them.
  */
 function tierMarks(
 	tiers: Tiers,

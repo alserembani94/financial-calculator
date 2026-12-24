@@ -94,13 +94,13 @@ test("on a laptop: from Tools, an age and an include box kept after a reload, a 
 	const withAll = await total.getAttribute("data-sen");
 	const row = page.locator('[data-row="2"]');
 	const box = row.getByRole("checkbox", { name: "Include Bank account" });
-	// The box's whole row is its target: React Aria's input sits under its drawn box.
+	// Its box, then its name: both tick it (#527). React Aria's input sits under its drawn box.
 	await row.locator("label").first().click();
 	await expect(total).not.toHaveAttribute("data-sen", withAll ?? "");
 	await page.reload();
 	await expect(field).toHaveValue("55");
 	await expect(box).not.toBeChecked();
-	await row.locator("label").first().click();
+	await row.getByRole("rowheader").getByText("Bank account").click();
 	await expect(total).toHaveAttribute("data-sen", withAll ?? "");
 
 	await row
@@ -118,7 +118,9 @@ test("on a laptop: from Tools, an age and an include box kept after a reload, a 
 		.click();
 	await expect(page).toHaveURL(/\/what-you-own$/);
 	const form = page.getByRole("dialog", { name: /Unit trust/ });
-	await expect(form.getByRole("textbox").first()).toBeVisible();
+	await expect(form.getByRole("textbox", { name: /units/i })).toHaveValue(
+		"100",
+	);
 	await page.keyboard.press("Escape");
 	await expect(form).toHaveCount(0);
 	await expect(page.locator("#own-4-edit")).toBeFocused();

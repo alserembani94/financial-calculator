@@ -223,7 +223,7 @@ export const CHART = {
 		basic: (amount: Sen) => `Basic Savings ${shortRinggit(amount)}`,
 		adequate: (amount: Sen) => `Adequate Savings ${shortRinggit(amount)}`,
 		enhanced: (amount: Sen) => `Enhanced Savings ${shortRinggit(amount)}`,
-		/** On a narrow chart, beside the mark: the names are in the list under the chart. */
+		/** On a narrow chart, beside the mark: the names are in the benchmarks' card. */
 		short: (amount: Sen) => shortRinggit(amount),
 	},
 	reader: "Age",
@@ -273,7 +273,7 @@ export const SOURCES = {
 
 /**
  * What's in it (copy §13; #318; #284, 7 and 9): every entry on What you own, and EPF from the salary
- * alone, with its include box, its value now and its basis, a link to change it on What you own, and
+ * alone, with its include box, its value now and its basis, a link to change them on What you own, and
  * what-if figures that stay here.
  */
 export const PARTS = {

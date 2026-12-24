@@ -37,13 +37,14 @@ function rateLimits(part: Part): readonly [min: number, max: number] {
 }
 
 /**
- * What's in it (copy §13; spec #306 stories 73 to 75; #284, 7 and 9): every entry on What you own,
- * and EPF from the salary alone, in What you own's order. A projected entry has its include box;
- * each shows its value now, its amount a month, its basis and its figure at the retirement age,
- * with a link to change it on What you own. Each entry that can be projected has "Try other numbers
- * here": an extra amount a month and a rate, for this page only, never saved (ADR-0011). Things are
- * listed, never projected. While any what-if is set, "Go back to What you own's figures" heads the
- * list, where the what-ifs are typed (QA318-1; owner question 1).
+ * What's in it (copy §13; spec #306 stories 73 to 75; #284, 7 and 9), as a table (#527): every entry
+ * on What you own that can be projected, and EPF from the salary alone, in What you own's order,
+ * each with its include box, its value now, its middle estimate at the retirement age and, under its
+ * name, what that rests on. "Try other numbers here" opens under its row: an extra amount a month and
+ * a rate, for this page only, never saved (ADR-0011). An entry with no rate yet has its box off and
+ * its own link to What you own; one link under the table serves the rest. Things are never projected,
+ * so a line under the table names them. While any what-if is set, "Go back to What you own's figures"
+ * heads the card, where the what-ifs are typed (QA318-1; owner question 1).
  */
 export function Parts({
 	parts,
@@ -143,6 +144,7 @@ export function Parts({
 										cells: {
 											include: (
 												<Checkbox
+													id={`${panelId}-box-${key}`}
 													isSelected={projected && part.included}
 													// Nothing to count until it has a rate, which its row asks for.
 													isDisabled={!projected}
@@ -153,13 +155,18 @@ export function Parts({
 													{null}
 												</Checkbox>
 											),
-											item: name,
+											item: projected ? (
+												// Ticks its box too, as a bigger place to press than the box alone.
+												<label htmlFor={`${panelId}-box-${key}`}>{name}</label>
+											) : (
+												name
+											),
 											now: withFigures(formatRinggit(part.now)),
 											at: <AtRetirement part={part} />,
 											try: (
 												<Button
 													variant="tertiary"
-													className="text-start lg:whitespace-nowrap"
+													className="px-0 text-start lg:whitespace-nowrap"
 													aria-label={PARTS.tryOtherLabel(name)}
 													aria-expanded={isOpen}
 													aria-controls={isOpen ? id : undefined}

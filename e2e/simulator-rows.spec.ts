@@ -10,7 +10,12 @@ import { SIMULATOR_ITEMS, seedSimulator } from "./simulator";
 
 /** EPF, a bank account and a house, and a unit trust, which has no rate to project at. */
 const ITEMS = [
-	...SIMULATOR_ITEMS,
+	// EPF savings of RM 1,250,000.00, so the table is measured with long amounts.
+	{
+		...SIMULATOR_ITEMS[0],
+		epf: { persaraan: 100_000_000, sejahtera: 25_000_000, fleksibel: 0 },
+	},
+	...SIMULATOR_ITEMS.slice(1),
 	{
 		id: 4,
 		kind: "unittrust",
@@ -58,6 +63,7 @@ const past = (page: Page) =>
 for (const [path, width] of [
 	["/simulator", 1160],
 	["/ms/simulator", 1160],
+	["/simulator", 1360],
 	["/ms/simulator", 1440],
 ] as const)
 	test(`${path} at ${width}px: rows side by side, only the settings stick, and both tables fit`, async ({
@@ -124,6 +130,14 @@ test("/simulator: other numbers open across the table under their row, and stay 
 	await expect(rate).toHaveValue("5");
 	// One column, in the same order.
 	expect(new Set((await sides(page)).map((s) => s.x)).size).toBe(1);
+	expect(
+		await page
+			.locator("main *")
+			.evaluateAll(
+				(all) =>
+					all.filter((el) => getComputedStyle(el).position === "sticky").length,
+			),
+	).toBe(0);
 	await page.setViewportSize({ width: 1160, height: 900 });
 	await expect(rate).toBeFocused();
 	await expect(button).toHaveAttribute("aria-expanded", "true");
