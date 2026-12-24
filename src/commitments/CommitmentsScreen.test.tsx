@@ -2749,7 +2749,7 @@ describe("Commitments: keeping the list current (#223)", () => {
 
 // #226: CCRIS on Commitments. Each loan's tag by its kind with its one line; on phones, the summary
 // line under the loans and the guarantor card after the lists; on laptops, "What lenders can see in
-// CCRIS" in the results column with the guarantor question at its end; and "What is CCRIS?", a sheet
+// CCRIS" with the guarantor question at its end; and "What is CCRIS?", a sheet
 // on phones and inline on laptops. Phones are happy-dom's own width (no `min-width` query matches);
 // laptops stub every `min-width` query to match, as the header's tests do.
 describe("Commitments: CCRIS (#226)", () => {

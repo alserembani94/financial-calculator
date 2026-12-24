@@ -566,7 +566,7 @@ export const CCRIS = {
 		answers: { yes: "Yes", no: "No" } satisfies Record<Guarantor, string>,
 		yes: "A loan you guarantee shows in your CCRIS report too, though you don't pay it. It isn't counted here.",
 	},
-	/** Laptops, in the results column. */
+	/** Laptops, in a row of its own under the lists. */
 	card: {
 		title: "What lenders can see in CCRIS",
 		subtitle: "By kind of loan. Petawang doesn't see your report.",
@@ -620,7 +620,7 @@ const LEARN_MORE_LINES = {
 } satisfies Record<LearnMoreId, string>;
 
 /**
- * "Where to learn more" (copy §10, #227): always at the end of the results, whatever the figures,
+ * "Where to learn more" (copy §10, #227): always the last card, whatever the figures,
  * so it never reads as a reply to them. Each line says what a public body offers, never what anyone
  * should do (ADR-0001). The whole line is its link (`LEARN_MORE` in ./sources.ts).
  */

@@ -129,3 +129,24 @@ it("on a laptop, the offer after a new house loan is the next stop after Add, an
 		screen.getByRole("link", { name: "Add on What you own" }),
 	).toHaveFocus();
 });
+
+it("on a laptop, removing a line moves focus to the next one, then to Add once none is left", async () => {
+	stubResizableWidth(true);
+	await visit();
+	const user = userEvent.setup();
+	const remove = async (name: string) => {
+		await user.click(screen.getByRole("button", { name }));
+		const sheet = screen.getByRole("dialog");
+		await user.click(
+			within(sheet).getByRole("button", { name: "Remove this commitment" }),
+		);
+		await user.click(within(sheet).getByRole("button", { name: "Remove" }));
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	};
+	await remove("Edit Myvi");
+	await waitFor(() =>
+		expect(screen.getByRole("button", { name: "Edit rent" })).toHaveFocus(),
+	);
+	await remove("Edit rent");
+	await waitFor(() => expect(addButton()).toHaveFocus());
+});

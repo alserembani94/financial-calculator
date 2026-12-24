@@ -345,10 +345,17 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 	};
 	// Removing a loan takes its link to What you own with it: the item there stays, unlinked (#314).
 	const onRemove = (line: Line) => {
+		// From `lg` Add is at the top of the page, so focus goes to the line now in its place, or the
+		// one before it: a long list doesn't jump away (#523). On phones Add is right after the lists.
+		const shownLines = GROUPS.flatMap((group) =>
+			result.groups[group].map((each) => each.line),
+		);
+		const at = shownLines.findIndex(({ id }) => id === line.id);
+		const near = shownLines[at + 1] ?? shownLines[at - 1];
 		keep(current().lines.filter(({ id }) => id !== line.id));
 		setOffer(null);
 		setSheet({ at: "closed" });
-		setFocusTo(ADD_ID);
+		setFocusTo(wide && near ? editId(near) : ADD_ID);
 	};
 	const onRemoveAll = () => {
 		keep([]);

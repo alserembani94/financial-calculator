@@ -5,11 +5,24 @@
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { setTextSize, sideways } from "./page";
-import { seedTaxRelief } from "./tax";
+import { savedRecord } from "./map";
+import { fixClock, SALARY_KEY, seedOnce, setTextSize, sideways } from "./page";
+
+const LINES = [
+	{ kind: "house", amount: 158_000, name: "Apartment", monthsLeft: 312 },
+	{ kind: "car", amount: 78_000, name: "", monthsLeft: 61 },
+	{ kind: "ptptn", amount: 20_000, name: "" },
+	{ kind: "insurance", amount: 22_000, name: "Medical card" },
+].map((line, i) => ({ id: i + 1, enteredIn: "2026-12", ...line }));
 
 async function open(page: Page, path: string, width: number) {
-	await seedTaxRelief(page);
+	await fixClock(page);
+	await seedOnce(page, SALARY_KEY, savedRecord({ salary: 850_000 }));
+	await seedOnce(
+		page,
+		"petawang-commitments",
+		JSON.stringify({ lines: LINES }),
+	);
 	await page.setViewportSize({ width, height: 900 });
 	await page.goto(path);
 	await expect(page.locator("[data-figure=dsr]")).toBeVisible();
@@ -96,6 +109,36 @@ test("/commitments at 1440px: a loan's kind, end date and CCRIS tag share one li
 	expect(
 		Math.abs((await middle("[data-ccris-tag] button >> nth=0")) - tag),
 	).toBeLessThan(3);
+});
+
+test("/commitments at 1440px with nothing saved: the salary card beside the empty list, Where to learn more under both", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto("/commitments");
+	await expect(
+		page.getByRole("region", { name: "Add your salary to compare" }),
+	).toBeVisible();
+	const all = await sides(page);
+	expect(all.map((s) => s.span)).toEqual(["7", "5", "7", "5", "12"]);
+	expect(all[2].top).toBe(all[3].top);
+	expect(all[4].top).toBeGreaterThan(Math.max(all[2].bottom, all[3].bottom));
+});
+
+test("/commitments: Add keeps the focus as the window crosses 1160px, both ways", async ({
+	page,
+}) => {
+	await open(page, "/commitments", 1440);
+	const add = page.locator("#commitment-add");
+	const y = async () => (await add.boundingBox())?.y ?? 0;
+	await add.focus();
+	const beside = await y();
+	await page.setViewportSize({ width: 1100, height: 900 });
+	await expect.poll(y).not.toBe(beside);
+	await expect(add).toBeFocused();
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await expect(page.locator("main > [data-span]")).toHaveCount(7);
+	await expect(add).toBeFocused();
 });
 
 test("/commitments at 1159px: one column", async ({ page }) => {

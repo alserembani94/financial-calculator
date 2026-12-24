@@ -370,9 +370,9 @@ export function GuarantorQuestion({
 }
 
 /**
- * Laptops (`lg`), in a row of its own beside "Where to learn more" (copy §7, #523): "What lenders can see in CCRIS", the person's own lines named under the
- * group their kind is in, the link to eCCRIS, "What is CCRIS?" inline, and the guarantor question
- * at the end. Only the groups with a line show. `names` are the lines' names as the lists show
+ * Laptops (`lg`), in a row of its own beside "Where to learn more" (copy §7, #523): "What lenders
+ * can see in CCRIS", the person's own lines named under the group their kind is in, the link to
+ * eCCRIS, "What is CCRIS?" inline, and the guarantor question at the end. Only the groups with a line show. `names` are the lines' names as the lists show
  * them; Salary's zakat, when shown, is one of "not part of CCRIS".
  */
 export function CcrisCard({
