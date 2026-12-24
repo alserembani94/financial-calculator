@@ -34,7 +34,6 @@ currentCases({
 	year: "Year",
 	monthYear: (month, year) => `${MONTHS[month - 1]} ${year}`,
 	monthName: (month) => MONTHS[month - 1],
-	asAtLine: (monthYear) => `As at ${monthYear}`,
 	staleLine: (monthYear) => `Last updated ${monthYear}. Worth checking.`,
 	fd: ["Fixed deposit", "Money placed for a fixed time"],
 	sspn: ["SSPN", "Education savings with PTPTN"],

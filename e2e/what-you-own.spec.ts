@@ -1,11 +1,10 @@
 // What you own in a real browser (#307), for what only one can check: contrast and names in light and
 // dark (axe), nothing sideways or clipped at 320px and 375px with 200% text, amounts wrapping only
-// after a comma, where the cards sit and the net worth card staying in view, typing where a click
-// lands, and two tabs at once. And one short journey through the page in each language.
+// after a comma, typing where a click lands, and two tabs at once. And one short journey through the page in each language.
 //
 // What the page says, works out and saves is checked in src/what-you-own: a figure, a form's rule or
-// a link's details belongs in the screen tests there (docs/testing.md). Elsewhere: the two columns
-// (two-column-pages.spec.ts). The way here from Tools is in SiteHeader.test.tsx and SiteMenu.test.tsx.
+// a link's details belongs in the screen tests there (docs/testing.md). Elsewhere: the rows
+// (what-you-own-rows.spec.ts). The way here from Tools is in SiteHeader.test.tsx and SiteMenu.test.tsx.
 
 import type { Page } from "@playwright/test";
 import { escapeRegExp } from "../src/escape-reg-exp";
@@ -56,7 +55,9 @@ const WORDS = {
 		remove: (name: string) => `Remove ${name}`,
 		yes: "Remove",
 		errorEmpty: "Please enter the value.",
-		asAt: "As at December 2026",
+		asAt: "December 2026",
+		needsAge: "Needs your age",
+		noLoan: "No loan to take off",
 		empty: "Start with EPF, then add a bank account or anything else you own.",
 		notEntered: "Not entered yet",
 		epfEdit: "Edit EPF",
@@ -105,7 +106,9 @@ const WORDS = {
 		remove: (name: string) => `Buang ${name}`,
 		yes: "Buang",
 		errorEmpty: "Sila masukkan nilai.",
-		asAt: "Pada Disember 2026",
+		asAt: "Disember 2026",
+		needsAge: "Perlu umur anda",
+		noLoan: "Tiada pinjaman untuk ditolak",
 		empty:
 			"Mulakan dengan KWSP, kemudian tambah akaun bank atau apa-apa lagi milik anda.",
 		notEntered: "Belum dimasukkan",
@@ -180,13 +183,21 @@ const violations = (page: Page) => axeViolations(page, { labelInName: true });
 const total = (page: Page) =>
 	page.locator('[data-figure="own"]').getAttribute("data-sen");
 
+/** The table's rows as a screen reader has them: a value's own label in the stacked form is hidden. */
 const rows = (page: Page, list: string) =>
 	page
 		.getByRole("region", { name: list })
-		.getByRole("listitem")
+		.locator("[data-row]")
 		.evaluateAll((items) =>
-			items.map((li) =>
-				(li as HTMLElement).innerText
+			items.map((row) =>
+				[...row.querySelectorAll("th, td")]
+					.map((cell) => {
+						const copy = cell.cloneNode(true) as HTMLElement;
+						for (const hidden of copy.querySelectorAll('[aria-hidden="true"]'))
+							hidden.remove();
+						return copy.textContent;
+					})
+					.join(" ")
 					.replaceAll("\u2060", "")
 					.replace(/\s+/g, " ")
 					.trim(),
@@ -337,9 +348,9 @@ for (const [lang, width] of [
 		expect(await rows(page, W.list)).toEqual([
 			// EPF is always listed, first (#311).
 			`${W.epf} ${W.notEntered} ${W.edit("").trim()}`,
-			`Maybank ${W.bank} ${W.asAt} RM 12,500.50 ${W.edit("").trim()}`,
-			`${W.gold} ${W.goldLine} ${W.asAt} RM 10,248.00 ${W.edit("").trim()}`,
-			`${W.property} ${W.asAt} RM 450,000.00 ${W.edit("").trim()}`,
+			`Maybank ${W.bank} ${W.asAt} RM 12,500.50 ${W.needsAge} ${W.edit("").trim()}`,
+			`${W.gold} ${W.asAt} RM 10,248.00 ${W.needsAge} ${W.edit("").trim()} ${W.goldLine}`,
+			`${W.property} ${W.asAt} RM 450,000.00 ${W.noLoan} ${W.edit("").trim()}`,
 		]);
 		// Edit the bank account: focus comes back to its Edit.
 		await page.getByRole("button", { name: W.edit("Maybank") }).click();
@@ -352,7 +363,7 @@ for (const [lang, width] of [
 		).toBeFocused();
 		expect(await total(page)).toBe("47324800");
 
-		// Remove the property: asked first, then gone, focus on Add.
+		// Remove the property: asked first, then gone.
 		await page.getByRole("button", { name: W.edit(W.property) }).click();
 		await page
 			.getByRole("dialog")
@@ -363,15 +374,20 @@ for (const [lang, width] of [
 			.getByRole("button", { name: W.yes, exact: true })
 			.click();
 		await expect(page.getByRole("dialog")).toHaveCount(0);
-		await expect(page.getByRole("button", { name: W.add })).toBeFocused();
+		// From lg Add is above the list, so the entry nearest the one removed takes focus (#524).
+		await expect(
+			page.getByRole("button", {
+				name: width >= 1160 ? W.edit(W.gold) : W.add,
+			}),
+		).toBeFocused();
 		expect(await total(page)).toBe("2324800");
 
 		await page.reload();
 		await page.getByRole("heading", { level: 1 }).waitFor();
 		expect(await rows(page, W.list)).toEqual([
 			`${W.epf} ${W.notEntered} ${W.edit("").trim()}`,
-			`Maybank ${W.bank} ${W.asAt} RM 13,000.00 ${W.edit("").trim()}`,
-			`${W.gold} ${W.goldLine} ${W.asAt} RM 10,248.00 ${W.edit("").trim()}`,
+			`Maybank ${W.bank} ${W.asAt} RM 13,000.00 ${W.needsAge} ${W.edit("").trim()}`,
+			`${W.gold} ${W.asAt} RM 10,248.00 ${W.needsAge} ${W.edit("").trim()} ${W.goldLine}`,
 		]);
 		expect(await total(page)).toBe("2324800");
 		expect(await stored(page, KEY)).toEqual({
@@ -567,7 +583,11 @@ for (const width of [320, 375] as const)
 			// The total of all five, i-Invest's units once: RM 514,999,999.99.
 			expect(await total(page)).toBe("51499999999");
 			await check("list");
-			for (const run of await textPast(page, "main li", "li"))
+			for (const run of await textPast(
+				page,
+				"main li, main [data-row]",
+				"li, th, td",
+			))
 				wide.push(`${W.path} list: ${run}`);
 			// Positive control: the units lines as they were, with no break offered after a comma,
 			// run out of their row at 320px, and this check sees it (QA310-1). Reloaded below.
@@ -579,7 +599,7 @@ for (const width of [320, 375] as const)
 					}
 				});
 				expect(
-					await textPast(page, "main li", "li"),
+					await textPast(page, "main li, main [data-row]", "li, th, td"),
 					"the check sees a units line that can't wrap",
 				).not.toEqual([]);
 				await page.reload();
@@ -712,7 +732,11 @@ for (const width of [320, 375] as const)
 			await page.getByRole("region", { name: W.list, exact: true }).waitFor();
 			await expect(page.locator('[data-note="moved"]')).toBeVisible();
 			await check("list from 55");
-			for (const run of await textPast(page, "main li", "li"))
+			for (const run of await textPast(
+				page,
+				"main li, main [data-row]",
+				"li, th, td",
+			))
 				wide.push(`${W.path} list from 55: ${run}`);
 			await ageTo(page, 30);
 			await page.reload();
@@ -953,72 +977,16 @@ const readRegion = (page: Page, name: string) =>
 			part.append(" ");
 		return copy.textContent ?? "";
 	});
-/** The net worth card's box and whether it sticks, after scrolling to the foot of the page. */
-const heroAtFoot = async (page: Page, name: string) => {
-	await page.evaluate(() =>
-		window.scrollTo(0, document.documentElement.scrollHeight),
-	);
-	await page.waitForFunction(
-		() =>
-			Math.abs(
-				window.scrollY +
-					window.innerHeight -
-					document.documentElement.scrollHeight,
-			) < 2,
-	);
-	const region = page.getByRole("region", { name, exact: true });
-	// Crossing lg moves the card to the other column (#418), so for a moment after a resize there
-	// is none: wait for it rather than read its box mid-move.
-	await region.waitFor();
-	// One read, so the card can't move between its box and its position. If it moved just before,
-	// there is no position, and the poll round this asks again.
-	return region.evaluate((el) => {
-		const { top, bottom } = el.getBoundingClientRect();
-		const column = el.isConnected ? el.parentElement : null;
-		return {
-			top,
-			bottom,
-			position: column ? getComputedStyle(column).position : "",
-		};
-	});
-};
-
-test("the cards' order on a phone and beside each other on a laptop, the split's bar to scale, and a row's projection under its value (#312, #313, #316)", async ({
-	page,
-}) => {
+test("the split's bar is to scale (#312)", async ({ page }) => {
 	const N = NW.en;
 	await fixClock(page);
 	await seedSalary(page, 30);
 	await seedItems(page, NW_ITEMS);
 	await seedCommitments(page, NW_LINES);
-	const box = async (name: string) => {
-		const b = await page
-			.getByRole("region", { name, exact: true })
-			.boundingBox();
-		if (!b) throw new Error(`no ${name}`);
-		return b;
-	};
 	for (const width of [390, 1280] as const) {
 		await page.setViewportSize({ width, height: 900 });
 		await page.goto(WORDS.en.path);
 		await page.getByRole("heading", { level: 1 }).waitFor();
-		const [hero, split, against, list, owe] = await Promise.all(
-			[N.hero, N.split, MW.en.heading, WORDS.en.list, N.owe].map(box),
-		);
-		if (width === 390) {
-			// One column: the results first, then the list and what's owed.
-			const tops = [hero, split, against, list, owe].map(({ y }) => y);
-			expect(tops).toEqual([...tops].sort((a, b) => a - b));
-		} else {
-			// The list, then the measures and what's owed under it; net worth and the split beside them.
-			expect(against.y).toBeGreaterThan(list.y + list.height);
-			expect(owe.y).toBeGreaterThan(list.y + list.height);
-			expect(split.y).toBeGreaterThan(hero.y + hero.height);
-			for (const left of [list, against, owe]) {
-				expect(Math.abs(left.x - list.x)).toBeLessThan(1);
-				expect(left.x + left.width).toBeLessThan(hero.x);
-			}
-		}
 		// The bar's segments, each as wide as its share.
 		const widths = await page
 			.getByRole("region", { name: N.split })
@@ -1030,98 +998,8 @@ test("the cards' order on a phone and beside each other on a laptop, the split's
 		expect(widths.map((w) => Math.round((w / whole) * 100))).toEqual([
 			3, 2, 10, 85,
 		]);
-		// The value typed and "as at" come first, the projection under them (#316).
-		for (const kind of ["bank", "epf"]) {
-			const row = page.locator(`main li[data-kind="${kind}"]`);
-			const lines = await row.locator("[data-projection]").boundingBox();
-			for (const above of ['[data-figure="value"]', "[data-as-at]"]) {
-				const first = await row.locator(above).boundingBox();
-				if (!first || !lines) throw new Error(`${kind} ${above}`);
-				expect(lines.y, `${width} ${kind} ${above}`).toBeGreaterThanOrEqual(
-					first.y + first.height - 1,
-				);
-			}
-		}
 		expect(await sideways(page)).toBe(0);
 	}
-});
-
-test("the net worth card stays in view on a laptop while the list scrolls, only while it fits the window, and never on a phone (#312)", async ({
-	page,
-}) => {
-	const W = WORDS.en;
-	const N = NW.en;
-	await fixClock(page);
-	// A list far taller than the window.
-	await seedItems(page, [
-		...NW_ITEMS,
-		...Array.from({ length: 30 }, (_, i) => ({
-			id: 10 + i,
-			kind: "bank",
-			name: `Account ${i + 1}`,
-			asAt: "2026-12",
-			value: 100_000,
-		})),
-	]);
-	await seedCommitments(page, NW_LINES);
-	await page.setViewportSize({ width: 1280, height: 800 });
-	await page.goto(W.path);
-	await page.getByRole("heading", { level: 1 }).waitFor();
-	await page.evaluate(() => document.fonts.ready);
-	// Laptop: 2rem from the top of the window, far down the list. Since #418 the card heads the
-	// result column, which sticks whole: the split stays in view under it. (At the very foot the
-	// end of the page's main takes the column up with it, as any sticky column's end does.)
-	await page.evaluate(() => window.scrollTo(0, 1500));
-	await page.waitForFunction(() => Math.abs(window.scrollY - 1500) < 2);
-	const hero = page.getByRole("region", { name: N.hero, exact: true });
-	const heroBox = await hero.boundingBox();
-	if (!heroBox) throw new Error("no net worth card");
-	let at = {
-		top: heroBox.y,
-		bottom: heroBox.y + heroBox.height,
-		position: await hero.evaluate(
-			(el) => getComputedStyle(el.parentElement as HTMLElement).position,
-		),
-	};
-	expect(at.position).toBe("sticky");
-	expect(Math.abs(at.top - 32)).toBeLessThan(1);
-	const split = await page.getByRole("region", { name: N.split }).boundingBox();
-	if (!split) throw new Error("no split");
-	expect(split.y).toBeGreaterThanOrEqual(at.bottom);
-	expect(split.y + split.height).toBeLessThanOrEqual(800);
-	// The list's last Edit, beside it, is never under it.
-	const lastEdit = await page
-		.getByRole("region", { name: W.list, exact: true })
-		.getByRole("button")
-		.last()
-		.boundingBox();
-	if (!lastEdit) throw new Error("no Edit");
-	expect(lastEdit.x + lastEdit.width).toBeLessThan(
-		(await page.getByRole("region", { name: N.hero }).boundingBox())?.x ?? 0,
-	);
-	// A window a pixel too short for it with 2rem above and below: it scrolls with the page.
-	// The column's height (the card's parent, #418) in whole pixels, as the page measures it.
-	const height = await page
-		.getByRole("region", { name: N.hero })
-		.evaluate((el) => (el.parentElement as HTMLElement).offsetHeight);
-	await page.setViewportSize({ width: 1280, height: height + 64 - 1 });
-	await expect
-		.poll(async () => (await heroAtFoot(page, N.hero)).position)
-		.toBe("static");
-	at = await heroAtFoot(page, N.hero);
-	expect(at.bottom).toBeLessThan(0);
-	// Just tall enough: it sticks again, without a reload.
-	await page.setViewportSize({ width: 1280, height: height + 64 });
-	await expect
-		.poll(async () => (await heroAtFoot(page, N.hero)).position)
-		.toBe("sticky");
-	// Phone: it scrolls away with the page.
-	await page.setViewportSize({ width: 390, height: 844 });
-	await expect
-		.poll(async () => (await heroAtFoot(page, N.hero)).position)
-		.toBe("static");
-	at = await heroAtFoot(page, N.hero);
-	expect(at.bottom).toBeLessThan(0);
 });
 
 test("two tabs: a card saved on Commitments in one shows at once in what's owed and net worth in the other, which then adds to its list (#312)", async ({
@@ -1278,13 +1156,13 @@ for (const lang of LANGS)
 /** #313's words, typed from the copy (§3, §7, §8, §22). */
 const MW = {
 	en: {
-		heading: "Against your commitments",
+		months: "Months of commitments covered",
 		working: "How it's worked out",
 		firstWorking:
 			"Each value is the one you typed, at its own date. Petawang doesn't grow it to today or look up prices.",
 	},
 	ms: {
-		heading: "Berbanding komitmen anda",
+		months: "Komitmen yang boleh ditampung",
 		working: "Cara ia dikira",
 		firstWorking:
 			"Setiap nilai ialah angka yang anda masukkan, pada tarikh angka itu. Petawang tidak menyelaraskannya kepada nilai hari ini dan tidak mencari harga semasa.",
@@ -1334,7 +1212,7 @@ async function measuresPast(page: Page) {
 		const W = WORDS[lang];
 		const M = MW[lang];
 		await page.goto(W.path);
-		await page.getByRole("region", { name: M.heading }).waitFor();
+		await page.getByRole("region", { name: M.months }).waitFor();
 		await page.getByRole("button", { name: M.working }).click();
 		await page.evaluate(() => document.fonts.ready);
 		const by = await sideways(page);
@@ -1363,7 +1241,7 @@ async function measuresPast(page: Page) {
 }
 
 for (const width of [320, 375] as const)
-	test(`at ${width}px with 200% text: against your commitments and How it's worked out stay in view at their longest, amounts breaking only after a comma, in both languages (#313)`, async ({
+	test(`at ${width}px with 200% text: the comparison cards and How it's worked out stay in view at their longest, amounts breaking only after a comma, in both languages (#313)`, async ({
 		page,
 	}) => {
 		await fixClock(page);
@@ -1435,14 +1313,12 @@ for (const width of [320, 375] as const)
 const PW = {
 	en: {
 		loanQuestion: "Is there a loan on it?",
-		afterLoan: (after: string, owed: string) =>
-			`Yours after the loan: ${after} (owed ${owed})`,
+		owed: (owed: string) => `(owed ${owed})`,
 		edit: (name: string, value: string) => `Edit ${name}, ${value}`,
 	},
 	ms: {
 		loanQuestion: "Adakah terdapat pinjaman untuknya?",
-		afterLoan: (after: string, owed: string) =>
-			`Milik anda selepas pinjaman: ${after} (baki hutang ${owed})`,
+		owed: (owed: string) => `(baki hutang ${owed})`,
 		edit: (name: string, value: string) => `Ubah ${name}, ${value}`,
 	},
 } as const;
@@ -1500,11 +1376,9 @@ for (const lang of LANGS)
 				await seedShared(page, LINKED);
 				await seedCommitments(page, LINKED_LINES);
 				await page.goto(W.path);
-				await expect(
-					page.getByText(P.afterLoan("RM 23,330,000.00", "RM 10,000,000.00"), {
-						exact: true,
-					}),
-				).toBeVisible();
+				await expect(page.locator("[data-after-loan]")).toHaveText(
+					`RM 23,330,000.00 ${P.owed("RM 10,000,000.00")}`,
+				);
 				await atRest(page);
 				expect(await violations(page), `${theme} ${width} list`).toEqual([]);
 				await page
@@ -1550,7 +1424,11 @@ for (const width of [320, 375] as const)
 					wide.push(`${W.path} ${at}: clipped ${el}`);
 			};
 			await check("list");
-			for (const run of await textPast(page, "main li", "li"))
+			for (const run of await textPast(
+				page,
+				"main li, main [data-row]",
+				"li, th, td",
+			))
 				wide.push(`${W.path} list: ${run}`);
 			for (const wrap of (
 				await wrapsIn(page, "[data-share], [data-after-loan]")
@@ -1716,7 +1594,11 @@ for (const width of [320, 375] as const)
 					wide.push(`${W.path} ${at}: clipped ${el}`);
 			};
 			await check("list");
-			for (const run of await textPast(page, "main li", "li"))
+			for (const run of await textPast(
+				page,
+				"main li, main [data-row]",
+				"li, th, td",
+			))
 				wide.push(`${W.path} list: ${run}`);
 			for (const wrap of (await wrapsIn(page, '[data-line="paid-in"]')).filter(
 				midAmount,
@@ -1849,7 +1731,11 @@ for (const width of [320, 375] as const)
 					wide.push(`${W.path} ${at}: clipped ${el}`);
 			};
 			await check("list");
-			for (const run of await textPast(page, "main li", "li"))
+			for (const run of await textPast(
+				page,
+				"main li, main [data-row]",
+				"li, th, td",
+			))
 				wide.push(`${W.path} list: ${run}`);
 			for (const wrap of (
 				await wrapsIn(page, '[data-line="projection"]')

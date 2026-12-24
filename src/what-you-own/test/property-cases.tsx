@@ -50,7 +50,9 @@ export interface PropertyWords {
 	removeLabel: (name: string, value: string) => string;
 	/** The list's lines (copy §5 and §23). */
 	shareLine: (share: string, value: string) => string;
-	afterLoanLine: (after: string, owed: string) => string;
+	edit: string;
+	/** Under what's the person's after the loan (#525). */
+	owed: (owed: string) => string;
 	afterLoanNotGiven: string;
 	errorShareNotNumber: string;
 	errorShareDecimals: string;
@@ -151,7 +153,7 @@ export function propertyCases(W: PropertyWords) {
 
 	const sheet = () => screen.getByRole("dialog");
 	const row = (kind: string) =>
-		document.querySelector(`li[data-kind="${kind}"]`);
+		document.querySelector(`[data-row][data-kind="${kind}"]`);
 	async function openKind(
 		user: ReturnType<typeof userEvent.setup>,
 		kind: string,
@@ -216,7 +218,7 @@ export function propertyCases(W: PropertyWords) {
 			// The row: the share's value, the share of the whole, and what's yours after the loan.
 			expect(read(row("property"))).toContain(
 				norm(
-					`${W.property} ${W.shareLine("50", "RM 900,000.00")} ${W.afterLoanLine("RM 68,000.00", "RM 382,000.00")}`,
+					`RM 450,000.00 RM 68,000.00 ${W.owed("RM 382,000.00")} ${W.edit} ${W.shareLine("50", "RM 900,000.00")}`,
 				),
 			);
 			expect(
@@ -381,7 +383,7 @@ export function propertyCases(W: PropertyWords) {
 				]);
 				await visit(W.ownPath);
 				expect(read(row("property"))).toContain(
-					norm(W.afterLoanLine("RM 518,000.00", "RM 382,000.00")),
+					norm(`RM 518,000.00 ${W.owed("RM 382,000.00")}`),
 				);
 				const rest = keptLines().slice(1);
 				await fromOtherTab(

@@ -1,5 +1,5 @@
 import { useRouter } from "@tanstack/react-router";
-import { useEffect, useId, useState } from "react";
+import { type ReactNode, useEffect, useId, useState } from "react";
 import { Button as RACButton, Link as RACLink } from "react-aria-components";
 import type { Line } from "#/commitments";
 import {
@@ -19,11 +19,12 @@ import {
 	formatRinggit,
 	Link,
 	ownLineLink,
+	PageRow,
+	PageRows,
+	PageSide,
 	ResultFigure,
 	type Sen,
 	SourceNote,
-	TwoColumnResult,
-	twoColumnPage,
 	useKeepFocusAcrossLayout,
 	Wordmark,
 } from "#/design-system";
@@ -58,17 +59,15 @@ import { breakAfterCommas } from "./break-after-commas";
 import {
 	ACCESS_ORDER,
 	type AccessGroup,
-	afterLoan,
-	countedValue,
 	LOAN_KIND,
 	linkedLoan,
 	type WhatYouOwn,
 } from "./calculate";
-import { EDIT_CLASS, EPF_EDIT_ID, EpfForm, EpfRow } from "./EpfForm";
+import { EPF_EDIT_ID, EpfForm } from "./EpfForm";
 import { EPF_HASH, editHashId } from "./epf";
 import { loadOwn, savedAge, saveEpf, syncAfter } from "./epf-store";
 import { ownFigures } from "./figures";
-import { AsAtLine, CurrentLines, ROW, withFigures } from "./form-parts";
+import { withFigures } from "./form-parts";
 import { linkFigure, shownItems } from "./from-link";
 import { dropHeldLoan, heldLoan } from "./from-loan";
 import {
@@ -89,7 +88,7 @@ import { KindNote } from "./KindNote";
 import { KIND_ICONS } from "./kind-icons";
 import type { Measures } from "./measures";
 import { OwnForm } from "./OwnForm";
-import { ProjectionLines } from "./ProjectionLines";
+import { editId, OwnList } from "./OwnTable";
 import {
 	type ProjectionPlan,
 	type ProjectionSettings,
@@ -154,24 +153,15 @@ const loansFor = (
 				line.assetId === item?.id ||
 				!items.some(({ id }) => id === line.assetId)),
 	);
-/** An item's row, by its id: unique in the list (#206). */
-const rowId = (item: Item) => `own-${item.id}`;
-/** An item's Edit button. */
-const editId = (item: Item) => `own-${item.id}-edit`;
-
-/** The page's places in one column or two (`twoColumnPage`). */
-const columns = twoColumnPage();
-
 /**
  * What you own (spec #306, #307): what the person owns, added by kind through a sheet, as
  * Commitments' lines are (#288.6), listed under the picker's three groups, each with its value, its
  * "as at" month and Edit, and saved in its own record on this device. It needs no salary.
  *
- * Layout A from the prototype (#284): on phones one column, the top, net worth, the split by when
- * money can be used, then the list and what's owed; from `lg`, the list and what's owed on the
- * left and the results on the right, as Commitments puts its hero. On a laptop the net worth card
- * alone stays in view while the list scrolls (#284, 2), when it fits the window; the split scrolls
- * under it. "Against your commitments" and "How it's worked out" follow it there (#313).
+ * One order at every width (#524, spec #521), in rows from `lg`: net worth beside the split by when
+ * money can be used; the list across the page; what's owed beside the three comparisons that use
+ * it (#313); then "How it's worked out". Only Add moves: in the list's heading from `lg`, so it's
+ * in reach without passing every row, and after the list on phones.
  *
  * What's owed is read from Commitments, as every page shows it (`useShownCommitments`): never
  * entered here (#276, 5).
@@ -195,10 +185,8 @@ export function WhatYouOwnScreen() {
 function WhatYouOwnPage({ arrival }: { arrival: Arrival }) {
 	const { PAGE } = useWords(WHAT_YOU_OWN_WORDS);
 	const wide = useMediaQuery(LG_QUERY);
-	// The results move between the columns as the page crosses `lg` (a window resized, text
-	// zoomed): their focus and the open working-out are kept through the move (CR418-1).
+	// Add moves as the page crosses `lg` (a window resized, text zoomed): its focus is kept (#524).
 	useKeepFocusAcrossLayout(wide);
-	const [workingOpen, setWorkingOpen] = useState(false);
 	const href = usePageHref();
 	// Commitments' lines as every page shows them: a link's while they show unsaved in this tab,
 	// else what's saved (#229).
@@ -306,8 +294,8 @@ function WhatYouOwnPage({ arrival }: { arrival: Arrival }) {
 				`${window.location.pathname}${window.location.search}`,
 			);
 	}, [clearsHash, router]);
-	// Where focus goes once the sheet has closed, when what opened it is gone: Add once a removed
-	// item's row is gone, or the message once the list fills and Add is gone.
+	// Where focus goes once the sheet has closed, when what opened it is gone: the
+	// entry nearest a removed one (Add on phones), or the message once the list fills and Add is gone.
 	const setFocusTo = useFocusAfterClose(sheet.at === "closed", FOCUS_FALLBACKS);
 
 	// Another tab changed the list, or Clear saved details cleared it (CR307-2, QA307-2): show
@@ -454,8 +442,17 @@ function WhatYouOwnPage({ arrival }: { arrival: Arrival }) {
 			unlinkAsset(item.id);
 			setCommitmentsKept(loadCommitments());
 		}
+		// From `lg` Add is above the list, so focus goes to the entry now in its place, or the one
+		// before it: a long list doesn't jump away (#524). On phones Add is right after the list.
+		const shown = PICKER_ORDER.flatMap((group) =>
+			items.filter(
+				(each) => !isEpfItem(each) && pickerGroupOf(each.kind) === group,
+			),
+		);
+		const at = shown.findIndex(({ id }) => id === item.id);
+		const near = shown[at + 1] ?? shown[at - 1];
 		setSheet({ at: "closed" });
-		setFocusTo(ADD_ID);
+		setFocusTo(wide && near ? editId(near) : ADD_ID);
 	};
 	// The page's figures, as Your map's tiles work them out (ownFigures): commitments a month as
 	// Commitments' hero counts them, Salary's zakat line in, ended lines out.
@@ -491,64 +488,23 @@ function WhatYouOwnPage({ arrival }: { arrival: Arrival }) {
 			<p className="text-small text-content-secondary">{PAGE.privacy}</p>
 		</div>
 	);
-	const netWorth = (
-		<>
-			<NetWorth result={result} left={measured.waterfall?.left ?? null} />
-			{result.own > 0 ? <Split result={result} /> : null}
-		</>
-	);
-	const explained = (
-		<>
-			<AgainstCommitments
-				measures={measured}
-				linkYear={takeHome?.fromLink ? takeHome.year : null}
-			/>
-			<HowWorkedOut
-				fromLink={takeHome?.fromLink === true}
-				settings={settings}
-				open={workingOpen}
-				onOpen={setWorkingOpen}
-			/>
-		</>
-	);
-	const list = (
-		<>
-			<OwnList
-				items={items}
-				plan={plan}
-				age={age}
-				loans={loans}
-				month={month}
-				onEdit={setSheet}
-			/>
-			{full ? (
-				<p
-					id={FULL_ID}
-					tabIndex={-1}
-					className="text-body text-content-secondary outline-none"
-				>
-					{PAGE.full}
-				</p>
-			) : (
-				<Button
-					id={ADD_ID}
-					className="self-start"
-					onPress={() => setSheet({ at: "pick" })}
-				>
-					{PAGE.add}
-				</Button>
-			)}
-			<ProjectionNote plan={plan} />
-			{blocked ? (
-				<p
-					className="border-t border-line-neutral pt-(--gap-stack) text-small text-content-secondary"
-					data-note="blocked"
-				>
-					{`${PAGE.blocked} ${PAGE.blockedLanguage}`}
-				</p>
-			) : null}
-			<Owed result={result} />
-		</>
+	// Add, or the message in its place: in the list's heading from `lg`, after the list on phones.
+	const add = full ? (
+		<p
+			id={FULL_ID}
+			tabIndex={-1}
+			className="text-body text-content-secondary outline-none"
+		>
+			{PAGE.full}
+		</p>
+	) : (
+		<Button
+			id={ADD_ID}
+			className="self-start"
+			onPress={() => setSheet({ at: "pick" })}
+		>
+			{PAGE.add}
+		</Button>
 	);
 
 	return (
@@ -580,36 +536,65 @@ function WhatYouOwnPage({ arrival }: { arrival: Arrival }) {
 					showSaved();
 				}}
 			/>
-			{/* Below `lg`, one column: the top, net worth and the split, Against your commitments and
-			    How it's worked out, then the list and what's owed. From `lg`, two columns (spec #415,
-			    "Wider layout"): the top, the list and what's owed on the left; net worth with "By when
-			    you can use it" on the right, in the column that stays in view while it fits (#284, 2);
-			    Against your commitments and How it's worked out under the list. Reading order follows
-			    the columns there. */}
-			<main
-				className={columns.root({
-					className: "mx-auto w-full page-width px-(--gutter-page) py-6",
-				})}
+			<PageRows
+				as="main"
+				className="mx-auto w-full page-width px-(--gutter-page) py-6"
 			>
-				{/* The list keeps its place in the tree at every width, so crossing `lg` (a window
-				    resized, text zoomed) keeps what's focused in it; the results move. */}
-				<div data-column="inputs" className={columns.inputs()}>
-					{top}
-					{wide ? null : (
-						<div className="flex flex-col gap-6">
-							{netWorth}
-							{explained}
-						</div>
-					)}
-					<div className="flex flex-col gap-6">{list}</div>
-				</div>
-				{wide ? <TwoColumnResult>{netWorth}</TwoColumnResult> : null}
-				{wide ? (
-					<div data-column="more" className={columns.more()}>
-						{explained}
-					</div>
-				) : null}
-			</main>
+				<PageSide span={12}>{top}</PageSide>
+				<PageRow
+					split="5/7"
+					start={
+						<NetWorth result={result} left={measured.waterfall?.left ?? null} />
+					}
+					end={result.own > 0 ? <Split result={result} /> : null}
+				/>
+				<PageSide span={12}>
+					<OwnList
+						items={items}
+						plan={plan}
+						age={age}
+						loans={loans}
+						loansRead={linkable}
+						month={month}
+						action={wide ? add : null}
+						onEdit={(item) => setSheet({ at: "form", kind: item.kind, item })}
+						onEditEpf={() => setSheet({ at: "epf", picked: false })}
+					/>
+					<ProjectionNote plan={plan} />
+					{wide ? null : add}
+					{blocked ? (
+						<p
+							className="border-t border-line-neutral pt-(--gap-stack) text-small text-content-secondary"
+							data-note="blocked"
+						>
+							{`${PAGE.blocked} ${PAGE.blockedLanguage}`}
+						</p>
+					) : null}
+				</PageSide>
+				<PageRow
+					split="6/6"
+					start={<Owed result={result} />}
+					end={
+						<>
+							<MonthsCovered months={measured.months} />
+							<BesideHouseholds
+								ratios={measured.ratios}
+								uncounted={measured.uncounted}
+							/>
+							<LeftAfterSaving
+								waterfall={measured.waterfall}
+								linkYear={takeHome?.fromLink ? takeHome.year : null}
+							/>
+						</>
+					}
+				/>
+				<PageSide span={12}>
+					<HowWorkedOut
+						fromLink={takeHome?.fromLink === true}
+						settings={settings}
+					/>
+				</PageSide>
+			</PageRows>
 			<SiteFooter />
 			<OwnSheet
 				sheet={sheet}
@@ -645,10 +630,7 @@ function WhatYouOwnPage({ arrival }: { arrival: Arrival }) {
  * Net worth (copy §3, #312): what's owned less what's owed, with how it's made under it, the
  * figure without EPF and the line below zero. The loans not counted are said in What you owe,
  * beside the lines they're about, as prototype A has it (PM312-1).
- * No colour says whether it's good or bad (#276, 7; #281, 1). From `lg` it heads the page's result
- * column, which stays in view while the page scrolls, only while it fits the window
- * (`TwoColumnResult`): taller, at large text or in a short window, it scrolls with the page, so
- * nothing in it is hidden for good. On phones it never sticks.
+ * No colour says whether it's good or bad (#276, 7; #281, 1).
  */
 function NetWorth({
 	result,
@@ -808,6 +790,10 @@ function Split({ result }: { result: WhatYouOwn }) {
 	);
 }
 
+/** A row of what's owed, as Commitments' rows. */
+const ROW =
+	"flex flex-wrap items-start justify-between gap-x-3 border-t border-line-neutral py-2 first:border-t-0 first:pt-0";
+
 /** A waterfall row: its name, and its amount at the end of the line, breaking after a comma. */
 const WATER_ROW = "flex flex-wrap items-baseline justify-between gap-x-3";
 /**
@@ -817,87 +803,102 @@ const WATER_ROW = "flex flex-wrap items-baseline justify-between gap-x-3";
  */
 const RATIO_ROW = "text-content-secondary @max-[12rem]:flex-col";
 
-/**
- * "Against your commitments" (copy §7, #313): months of commitments covered, with only the
- * arithmetic, or the line that says there are none; while something is owed, the ratios beside
- * Malaysian households', dated, as a reference and never a target; and the month from take-home to
- * "Left after saving and investing", or, with no salary saved, the way to add it. Figures and dated
- * references only: no colour, size or word says whether one is good or bad (#281, 1).
- */
-function AgainstCommitments({
-	measures,
-	linkYear,
+/** A comparison card's heading, with its figure at the end of the line when it has one. */
+function MeasureHeading({
+	id,
+	children,
+	figure,
 }: {
-	measures: Measures;
-	/**
-	 * The rules' year when the take-home is a prefilled link's unsaved salary, else null: then the
-	 * card says so, in Commitments' own words (#229, QA313-1).
-	 */
-	linkYear: number | null;
+	id: string;
+	children: string;
+	figure?: ReactNode;
 }) {
-	const { MEASURES, HERO } = useWords(WHAT_YOU_OWN_WORDS);
-	const { HERO: COMMITMENTS_HERO } = useWords(COMMITMENTS_WORDS);
-	const { CONTROLS } = useWords(SITE_WORDS);
-	const lang = useLang();
-	const href = usePageHref();
+	return (
+		<div className={WATER_ROW}>
+			<h2 id={id} className="hyphens-auto text-title-sm wrap-break-word">
+				{children}
+			</h2>
+			{figure}
+		</div>
+	);
+}
+
+/**
+ * "Months of commitments covered" (copy §7, #313): the figure with only its arithmetic, or the line
+ * that says there are none. The comparisons are three cards, one question each (#524). Figures and
+ * dated references only: no colour, size or word says whether one is good or bad (#281, 1).
+ */
+function MonthsCovered({ months }: { months: Measures["months"] }) {
+	const { MEASURES } = useWords(WHAT_YOU_OWN_WORDS);
 	const headingId = useId();
-	const { months, ratios, uncounted, waterfall } = measures;
-	const { source } = HOUSEHOLD_RATIOS;
 	return (
 		<section aria-labelledby={headingId}>
 			<Card>
-				<h2
+				<MeasureHeading
 					id={headingId}
-					className="hyphens-auto text-title-sm wrap-break-word"
-				>
-					{MEASURES.heading}
-				</h2>
-				{months === null ? (
-					<p className="text-body" data-note="no-commitments">
-						{MEASURES.noCommitments}
-					</p>
-				) : (
-					<div className="flex flex-col gap-1">
-						<p className={`${WATER_ROW} text-body`}>
-							<span className="min-w-0 wrap-break-word">
-								{MEASURES.monthsLabel}
-							</span>
+					figure={
+						months === null ? null : (
 							<span
-								className="ms-auto min-w-0 text-end tabular-nums"
+								className="ms-auto min-w-0 text-end text-body tabular-nums"
 								data-figure="months"
 								data-tenths={months.tenths}
 							>
 								{breakAfterCommas(MEASURES.months(months.tenths))}
 							</span>
-						</p>
-						<p className="text-small text-content-secondary">
-							{withFigures(
-								MEASURES.monthsWorking(months.available, months.commitments),
-							)}
-						</p>
-					</div>
+						)
+					}
+				>
+					{MEASURES.monthsLabel}
+				</MeasureHeading>
+				{months === null ? (
+					<p className="text-body" data-note="no-commitments">
+						{MEASURES.noCommitments}
+					</p>
+				) : (
+					<p className="text-small text-content-secondary">
+						{withFigures(
+							MEASURES.monthsWorking(months.available, months.commitments),
+						)}
+					</p>
 				)}
-				{/* While a loan has no amount owed, the ratios would be too high: they aren't worked out,
-				    and the line says why, with the way to add it (#438; no balance is estimated, #276, 5). */}
-				{ratios === null && uncounted > 0 ? (
-					<div className="flex flex-col gap-2 border-t border-line-neutral pt-(--gap-stack)">
-						<h3 className="text-body font-semibold wrap-break-word">
-							{MEASURES.householdsHeading}
-						</h3>
-						<p
-							className="text-small text-content-secondary"
-							data-note="ratios-not-shown"
-						>
-							{MEASURES.notShown(uncounted)}{" "}
-							<Link href={href("/commitments")}>{HERO.addOn(uncounted)}</Link>
-						</p>
-					</div>
-				) : null}
-				{ratios === null ? null : (
-					<div className="flex flex-col gap-2 border-t border-line-neutral pt-(--gap-stack)">
-						<h3 className="text-body font-semibold wrap-break-word">
-							{MEASURES.householdsHeading}
-						</h3>
+			</Card>
+		</section>
+	);
+}
+
+/**
+ * "Beside Malaysian households overall" (copy §7, #313): while something is owed, the person's
+ * ratios beside households', dated, as a reference and never a target. While a loan has no amount
+ * owed, the ratios would be too high: they aren't worked out, and the line says why, with the way to
+ * add it (#438; no balance is estimated, #276, 5). With nothing owed there's no card.
+ */
+function BesideHouseholds({
+	ratios,
+	uncounted,
+}: Pick<Measures, "ratios" | "uncounted">) {
+	const { MEASURES, HERO } = useWords(WHAT_YOU_OWN_WORDS);
+	const { CONTROLS } = useWords(SITE_WORDS);
+	const lang = useLang();
+	const href = usePageHref();
+	const headingId = useId();
+	const { source } = HOUSEHOLD_RATIOS;
+	if (ratios === null && uncounted === 0) return null;
+	return (
+		<section aria-labelledby={headingId}>
+			<Card>
+				<MeasureHeading id={headingId}>
+					{MEASURES.householdsHeading}
+				</MeasureHeading>
+				{ratios === null ? (
+					<p
+						className="text-small text-content-secondary"
+						data-note="ratios-not-shown"
+					>
+						{MEASURES.notShown(uncounted)}{" "}
+						<Link href={href("/commitments")}>{HERO.addOn(uncounted)}</Link>
+					</p>
+				) : (
+					<>
 						{/* Each ratio, then the person's figure and households', each on its own line with
 						    its name, so the two stay readable at any width and text size. Where a name and its
 						    figure can't share a line (large text on a phone), every figure goes under its name,
@@ -965,108 +966,132 @@ function AgainstCommitments({
 							checkedLabel={CONTROLS.checked}
 							newTabLabel={CONTROLS.newTab}
 						/>
-					</div>
+					</>
 				)}
-				<div className="flex flex-col gap-2 border-t border-line-neutral pt-(--gap-stack)">
-					{waterfall === null ? (
-						<>
-							<p
-								className="text-body text-content-secondary"
-								data-note="no-salary"
+			</Card>
+		</section>
+	);
+}
+
+/**
+ * "Left after saving and investing" (copy §7, #313): the month from take-home to what's left, or,
+ * with no salary saved, the way to add it.
+ */
+function LeftAfterSaving({
+	waterfall,
+	linkYear,
+}: {
+	waterfall: Measures["waterfall"];
+	/**
+	 * The rules' year when the take-home is a prefilled link's unsaved salary, else null: then the
+	 * card says so, in Commitments' own words (#229, QA313-1).
+	 */
+	linkYear: number | null;
+}) {
+	const { MEASURES } = useWords(WHAT_YOU_OWN_WORDS);
+	const { HERO: COMMITMENTS_HERO } = useWords(COMMITMENTS_WORDS);
+	const href = usePageHref();
+	const headingId = useId();
+	return (
+		<section aria-labelledby={headingId}>
+			<Card>
+				<MeasureHeading
+					id={headingId}
+					figure={
+						waterfall === null ? null : (
+							<span
+								className="ms-auto min-w-0 text-end text-body font-semibold tabular-nums"
+								data-figure="left"
+								data-sen={waterfall.left}
 							>
-								{MEASURES.noSalary}
-							</p>
-							<div>
-								<RACLink
-									href={href(`/salary${EDIT_HASH}`)}
-									className={buttonStyles({
-										variant: "secondary",
-										class: "cursor-pointer",
-									})}
+								{breakAfterCommas(formatRinggit(waterfall.left))}
+							</span>
+						)
+					}
+				>
+					{MEASURES.left}
+				</MeasureHeading>
+				{waterfall === null ? (
+					<>
+						<p
+							className="text-body text-content-secondary"
+							data-note="no-salary"
+						>
+							{MEASURES.noSalary}
+						</p>
+						<div>
+							<RACLink
+								href={href(`/salary${EDIT_HASH}`)}
+								className={buttonStyles({
+									variant: "secondary",
+									class: "cursor-pointer",
+								})}
+							>
+								{MEASURES.noSalaryLink}
+							</RACLink>
+						</div>
+					</>
+				) : (
+					<>
+						<dl className="flex flex-col text-body" data-figure="waterfall">
+							<div className={`${WATER_ROW} py-1`}>
+								<dt className="min-w-0 wrap-break-word">{MEASURES.takeHome}</dt>
+								<dd
+									className="ms-auto min-w-0 text-end tabular-nums"
+									data-figure="take-home"
+									data-sen={waterfall.takeHome}
 								>
-									{MEASURES.noSalaryLink}
-								</RACLink>
+									{breakAfterCommas(formatRinggit(waterfall.takeHome))}
+								</dd>
 							</div>
-						</>
-					) : (
-						<>
-							<dl className="flex flex-col text-body" data-figure="waterfall">
-								<div className={`${WATER_ROW} py-1`}>
-									<dt className="min-w-0 wrap-break-word">
-										{MEASURES.takeHome}
-									</dt>
-									<dd
-										className="ms-auto min-w-0 text-end tabular-nums"
-										data-figure="take-home"
-										data-sen={waterfall.takeHome}
-									>
-										{breakAfterCommas(formatRinggit(waterfall.takeHome))}
-									</dd>
-								</div>
-								<div className={`${WATER_ROW} py-1`}>
-									<dt className="min-w-0 wrap-break-word">
-										{MEASURES.commitments}
-									</dt>
-									<dd
-										className="ms-auto min-w-0 text-end tabular-nums"
-										data-figure="commitments"
-										data-sen={waterfall.commitments}
-									>
-										{/* Taken off take-home: the minus is for the eye; the row's name says it. The
+							<div className={`${WATER_ROW} py-1`}>
+								<dt className="min-w-0 wrap-break-word">
+									{MEASURES.commitments}
+								</dt>
+								<dd
+									className="ms-auto min-w-0 text-end tabular-nums"
+									data-figure="commitments"
+									data-sen={waterfall.commitments}
+								>
+									{/* Taken off take-home: the minus is for the eye; the row's name says it. The
 										    same hyphen-minus, with no space, as formatRinggit's below zero, on the last
 										    line and in the hero, as Commitments shows its amounts (QA313-3). */}
-										<span aria-hidden="true">-</span>
-										{breakAfterCommas(formatRinggit(waterfall.commitments))}
-									</dd>
-								</div>
-								<div className={`${WATER_ROW} py-1`}>
-									<dt className="min-w-0 wrap-break-word">
-										{MEASURES.saving(waterfall.savingShare)}
-									</dt>
-									<dd
-										className="ms-auto min-w-0 text-end tabular-nums"
-										data-figure="saving"
-										data-sen={waterfall.saving}
-										data-basis-points={waterfall.savingShare}
-									>
-										<span aria-hidden="true">-</span>
-										{breakAfterCommas(formatRinggit(waterfall.saving))}
-									</dd>
-								</div>
-								<div
-									className={`${WATER_ROW} border-t border-line-neutral pt-2 font-semibold`}
+									<span aria-hidden="true">-</span>
+									{breakAfterCommas(formatRinggit(waterfall.commitments))}
+								</dd>
+							</div>
+							<div className={`${WATER_ROW} py-1`}>
+								<dt className="min-w-0 wrap-break-word">
+									{MEASURES.saving(waterfall.savingShare)}
+								</dt>
+								<dd
+									className="ms-auto min-w-0 text-end tabular-nums"
+									data-figure="saving"
+									data-sen={waterfall.saving}
+									data-basis-points={waterfall.savingShare}
 								>
-									<dt className="min-w-0 wrap-break-word">{MEASURES.left}</dt>
-									<dd
-										className="ms-auto min-w-0 text-end tabular-nums"
-										data-figure="left"
-										data-sen={waterfall.left}
-									>
-										{breakAfterCommas(formatRinggit(waterfall.left))}
-									</dd>
-								</div>
-							</dl>
-							{/* Below zero, said plainly, in the card's own style (#281, 10). */}
-							{waterfall.left < 0 ? (
-								<p
-									className="text-small text-content-secondary"
-									data-note="over"
-								>
-									{MEASURES.negative}
-								</p>
-							) : null}
-							{/* From a link's unsaved salary, Commitments' own line says so (#229, QA313-1). */}
-							{linkYear === null ? null : (
-								<p
-									className="text-small text-content-secondary"
-									data-note="from-link"
-								>
-									{COMMITMENTS_HERO.rulesFromLink(linkYear)}
-								</p>
-							)}
-						</>
-					)}
-				</div>
+									<span aria-hidden="true">-</span>
+									{breakAfterCommas(formatRinggit(waterfall.saving))}
+								</dd>
+							</div>
+						</dl>
+						{/* Below zero, said plainly, in the card's own style (#281, 10). */}
+						{waterfall.left < 0 ? (
+							<p className="text-small text-content-secondary" data-note="over">
+								{MEASURES.negative}
+							</p>
+						) : null}
+						{/* From a link's unsaved salary, Commitments' own line says so (#229, QA313-1). */}
+						{linkYear === null ? null : (
+							<p
+								className="text-small text-content-secondary"
+								data-note="from-link"
+							>
+								{COMMITMENTS_HERO.rulesFromLink(linkYear)}
+							</p>
+						)}
+					</>
+				)}
 			</Card>
 		</section>
 	);
@@ -1080,27 +1105,18 @@ function AgainstCommitments({
 function HowWorkedOut({
 	fromLink,
 	settings,
-	open,
-	onOpen,
 }: {
 	/** The take-home is a prefilled link's unsaved salary (#229): its line says so. */
 	fromLink: boolean;
 	/** What projections use (#316): every assumption said (ADR-0003). */
 	settings: ProjectionSettings;
-	/** Open: the page's, so it stays open as the block moves between the columns. */
-	open: boolean;
-	onOpen: (open: boolean) => void;
 }) {
 	const { WORKING, PROJECTION } = useWords(WHAT_YOU_OWN_WORDS);
 	const { working } = PROJECTION;
 	return (
-		<Disclosure
-			title={WORKING.heading}
-			level={2}
-			isExpanded={open}
-			onExpandedChange={onOpen}
-		>
-			<ul className="flex list-disc flex-col gap-1 ps-5 text-body wrap-break-word">
+		<Disclosure title={WORKING.heading} level={2}>
+			{/* Across the page from `lg`, but its lines keep to the reading measure (#524). */}
+			<ul className="flex max-w-reading list-disc flex-col gap-1 ps-5 text-body wrap-break-word">
 				<li>{WORKING.values}</li>
 				<li>{WORKING.owe}</li>
 				<li>{WORKING.epf}</li>
@@ -1220,189 +1236,7 @@ function Owed({ result }: { result: WhatYouOwn }) {
 }
 
 /**
- * "What you own" (copy §5): the items under the picker's groups, in the order added, each with its
- * name (its kind's under it when it has its own), its "as at" month, its value and Edit. EPF is
- * always first under Money and schemes, "Not entered yet" until it is (#311). With nothing added,
- * the line that says to start there (copy §2).
- */
-function OwnList({
-	items,
-	plan,
-	age,
-	loans,
-	month,
-	onEdit,
-}: {
-	items: readonly Item[];
-	/** Each entry's projection to the retirement age (#316). */
-	plan: ProjectionPlan;
-	/** Commitments' saved lines: a property's or vehicle's linked loan is among them (#314). */
-	loans: readonly Line[];
-	/** This month, "2026-12": a linked loan past its last month owes nothing more. */
-	month: string;
-	/**
-	 * The age EPF's accounts are shown for: Salary's saved one, else none (they show as saved). The
-	 * age EPF's form was given only fills that form again (CR311-11).
-	 */
-	age: number | null;
-	onEdit: (sheet: Sheet) => void;
-}) {
-	const { PAGE, LIST, GROUPS, KINDS, itemName } = useWords(WHAT_YOU_OWN_WORDS);
-	const headingId = useId();
-	const groupId = useId();
-	const epf = epfItemIn(items);
-	return (
-		<section aria-labelledby={headingId}>
-			<Card>
-				<h2 id={headingId} className="text-title-sm">
-					{LIST.heading}
-				</h2>
-				{items.length === 0 ? <p className="text-body">{PAGE.empty}</p> : null}
-				{PICKER_ORDER.map((group) => {
-					const inGroup = items.filter(
-						(item): item is Exclude<Item, EpfItem> =>
-							!isEpfItem(item) && pickerGroupOf(item.kind) === group,
-					);
-					const withEpf = group === "money";
-					if (inGroup.length === 0 && !withEpf) return null;
-					return (
-						<section
-							key={group}
-							aria-labelledby={`${groupId}-${group}`}
-							className="flex flex-col gap-1"
-						>
-							<h3
-								id={`${groupId}-${group}`}
-								className="text-small font-semibold text-content-secondary"
-							>
-								{GROUPS[group]}
-							</h3>
-							<ul className="flex flex-col">
-								{withEpf ? (
-									<EpfRow
-										item={epf}
-										age={age}
-										month={month}
-										projection={
-											epf ? (
-												<ProjectionLines
-													item={epf}
-													entry={plan.entries.get(epf.id) ?? null}
-													settings={plan.settings}
-													years={plan.years}
-												/>
-											) : null
-										}
-										onEdit={() => onEdit({ at: "epf", picked: false })}
-									/>
-								) : null}
-								{inGroup.map((item) => {
-									const name = itemName(item.kind, item.name);
-									// A shared property's or vehicle's share of it (#314).
-									const value = countedValue(item);
-									const loan = linkedLoan(item, loans);
-									const after = loan ? afterLoan(item, loan, month) : null;
-									return (
-										<li
-											key={item.id}
-											id={rowId(item)}
-											data-kind={item.kind}
-											className={ROW}
-										>
-											<div className="flex min-w-0 flex-[1_1_12rem] flex-col items-start py-2.5">
-												<span className="text-body wrap-break-word">
-													{name}
-												</span>
-												{item.name ? (
-													<span className="text-small text-content-secondary">
-														{KINDS[item.kind].name}
-													</span>
-												) : null}
-												{"units" in item ? (
-													<span
-														className="text-small text-content-secondary"
-														data-units={item.units}
-														data-price={item.price}
-													>
-														{/* A long figure stays in its row at 320px with 200%
-															    text, breaking only after a comma (QA310-1). */}
-														{withFigures(
-															item.kind === "gold"
-																? LIST.grams(item.units, item.price)
-																: LIST.units(item.units, item.price),
-														)}
-													</span>
-												) : null}
-												{"share" in item && item.share !== undefined ? (
-													<span
-														className="text-small text-content-secondary"
-														data-share={item.share}
-													>
-														{withFigures(LIST.share(item.share, item.value))}
-													</span>
-												) : null}
-												{after === null ? null : after.after === null ||
-													after.owed === null ? (
-													<span
-														className="text-small text-content-secondary"
-														data-after-loan=""
-													>
-														{LIST.afterLoanNotGiven}
-													</span>
-												) : (
-													<span
-														className="text-small text-content-secondary"
-														data-after-loan={after.after}
-													>
-														{withFigures(
-															LIST.afterLoan(after.after, after.owed),
-														)}
-													</span>
-												)}
-												<CurrentLines item={item} month={month} />
-												<AsAtLine asAt={item.asAt} month={month} />
-											</div>
-											<div className="ms-auto flex min-w-0 flex-wrap items-baseline justify-end gap-x-3">
-												<span
-													className="min-w-0 py-2.5 tabular-nums wrap-anywhere"
-													data-figure="value"
-													data-sen={value}
-												>
-													{breakAfterCommas(formatRinggit(value))}
-												</span>
-												<Button
-													id={editId(item)}
-													variant="tertiary"
-													aria-label={LIST.editLabel(name, value)}
-													className={EDIT_CLASS}
-													onPress={() =>
-														onEdit({ at: "form", kind: item.kind, item })
-													}
-												>
-													{LIST.edit}
-												</Button>
-											</div>
-											{/* Under the value, across the row (PM316-2, QA316-2). */}
-											<ProjectionLines
-												item={item}
-												entry={plan.entries.get(item.id) ?? null}
-												settings={plan.settings}
-												years={plan.years}
-											/>
-										</li>
-									);
-								})}
-							</ul>
-						</section>
-					);
-				})}
-			</Card>
-		</section>
-	);
-}
-
-/**
- * Under the list (copy §5): the retirement age projections use; without an age saved, that they
+ * Right under the table (copy §5, #525): the retirement age projections use; without an age saved, that they
  * need one, with Salary's form linked; with the age reached, that nothing is projected (#316). With
  * an age, a link to the Simulator, where the retirement age is set (CR317-8).
  */

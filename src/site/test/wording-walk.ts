@@ -398,7 +398,8 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	// A name the person typed is theirs in both languages: only the kind's name is wording.
 	"whatYouOwn.itemName": { kind: ["bank", ""] },
 	"whatYouOwn.LIST.editLabel": { name: ["Bank account", 100_000] },
-	"whatYouOwn.LIST.asAt": { month: ["2026-11"] },
+	"whatYouOwn.LIST.month": { month: ["2026-10"] },
+	"whatYouOwn.LIST.columns.at": { age: [60] },
 	"whatYouOwn.FORM.monthName": { january: [1], december: [12] },
 	"whatYouOwn.FORM.removeLabel": { name: ["Bank account", 100_000] },
 	"whatYouOwn.FORM.removeConfirm": { name: ["Bank account"] },
@@ -423,10 +424,7 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		half: [5000, 90_000_000],
 		decimals: [3333, 4_500_000],
 	},
-	"whatYouOwn.LIST.afterLoan": {
-		above: [7_800_000, 38_200_000],
-		below: [-500_000, 4_500_000],
-	},
+	"whatYouOwn.LIST.owed": { owed: [38_200_000] },
 	"whatYouOwn.FORM.loanOption": {
 		named: ["Rumah Kajang", 38_200_000],
 		ended: ["House loan", 0],
@@ -448,17 +446,16 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"whatYouOwn.EPF.errors.account": { typed: ["RM 5,000,000.01"] },
 	"whatYouOwn.EPF.errors.monthly": { typed: ["RM 100,000.01"] },
 	// #316: projections: a range on each record, an own rate below zero, a deposit, and the lines.
-	"whatYouOwn.PROJECTION.atRange": {
-		range: [60, 120_151_607, 164_977_005, "KWSP 2016"],
-		// An empty bank account's: both ends RM 0.00, one figure (#450).
-		same: [60, 0, 0, "KWSP 2016"],
+	"whatYouOwn.PROJECTION.range": {
+		range: [8_000_000, 12_000_000],
+		same: [800_000, 800_000],
+		less: [0, 0],
 	},
-	"whatYouOwn.PROJECTION.atOwn": {
-		own: [60, 2_500_000, 600],
-		below: [60, 900_000, -300],
+	"whatYouOwn.PROJECTION.onRecord": {
+		basis: ["KWSP 2016"],
 	},
-	"whatYouOwn.PROJECTION.atDeposit": { deposit: [60, 5_000_000, 385] },
-	"whatYouOwn.PROJECTION.beyond": { age: [60] },
+	"whatYouOwn.PROJECTION.onOwn": { rate: [385], below: [-300] },
+	"whatYouOwn.PROJECTION.onDeposit": { rate: [385] },
 	"whatYouOwn.PROJECTION.basis": {
 		epf: ["epf", false, { from: 2016, to: 2025 }],
 		asnb: ["asnb", false, { from: 2016, to: 2025 }],

@@ -55,6 +55,4 @@ netWorthCases({
 		bnpl: "Beli sekarang, bayar kemudian",
 	},
 	listHeading: "Harta anda",
-	againstHeading: "Berbanding komitmen anda",
-	workingHeading: "Cara ia dikira",
 });

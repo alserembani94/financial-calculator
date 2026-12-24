@@ -39,8 +39,8 @@ propertyCases({
 	removeConfirm: (name) => `Remove ${name}?`,
 	removeLabel: (name, value) => `Remove ${name}, ${value}`,
 	shareLine: (share, value) => `Your share: ${share}% of ${value}`,
-	afterLoanLine: (after, owed) =>
-		`Yours after the loan: ${after} (owed ${owed})`,
+	edit: "Edit",
+	owed: (owed) => `(owed ${owed})`,
 	afterLoanNotGiven:
 		"Linked to a loan on Commitments. Add its amount owed there to see what's yours after the loan.",
 	errorShareNotNumber: "Please enter a number, such as 50 or 33.33.",

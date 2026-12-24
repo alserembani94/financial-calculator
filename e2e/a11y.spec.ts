@@ -374,8 +374,6 @@ test("/what-you-own: every stop shows a ring and every control is at least 44px,
 		const at = `${width}px`;
 		const list = await walk(page, "Shift+Tab");
 		expect(list.stops, `${at} list`).toBeGreaterThanOrEqual(8);
-		// From lg no stop is under the sticky net worth card: since #418 its column sticks
-		// whole, and Against your commitments' source links are under the list (#322).
 		expect(list.problems, `${at} list`).toEqual([]);
 		// Each row's Edit and "Change these on Commitments", alone on its line, are 44px
 		// targets at 100% text on a laptop too (spec #13 §8).
@@ -390,7 +388,7 @@ test("/what-you-own: every stop shows a ring and every control is at least 44px,
 		const form = await walk(page, "Shift+Tab");
 		expect(form.stops, `${at} form`).toBeGreaterThanOrEqual(6);
 		// walk's sticky check reads boxes, not stacking: the modal sheet sits above the page's
-		// sticky header and net worth card, which it flags under every field on a laptop. What's
+		// sticky header, which it flags under every field on a laptop. What's
 		// on top at each stop is checked below instead.
 		expect(
 			form.problems.filter(

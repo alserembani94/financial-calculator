@@ -1,4 +1,4 @@
-// "Against your commitments", the hero's monthly line and "How it's worked out" (#313), the whole
+// The three comparison cards, the hero's monthly line and "How it's worked out" (#313), the whole
 // page in English: every expected word typed from docs/research/what-you-own-copy.md (§3, §7, §8
 // and §22's drafts). The cases are ./test/measures-cases.tsx; the Malay twin is
 // WhatYouOwnScreen.measures.ms.test.tsx.
@@ -13,7 +13,6 @@ measuresCases({
 	salaryPath: "/salary",
 	commitmentsPath: "/commitments",
 	heroLeft: "Left after saving and investing, this month",
-	heading: "Against your commitments",
 	monthsLabel: "Months of commitments covered",
 	months: (n) => `${n} months`,
 	monthsWorking: (a, c) => `Available now ${a} ÷ commitments ${c} a month.`,

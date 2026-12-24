@@ -1,4 +1,4 @@
-// Tests only (#313): "Against your commitments", the hero's "Left after saving and investing, this
+// Tests only (#313, #524): the three comparison cards, the hero's "Left after saving and investing, this
 // month" and "How it's worked out", on the whole What you own page in one language.
 // WhatYouOwnScreen.measures.test.tsx runs it in English and .measures.ms.test.tsx in Malay, each
 // with every expected word typed from docs/research/what-you-own-copy.md (§3, §7, §8, §22), never
@@ -30,7 +30,6 @@ export interface MeasuresWords {
 	salaryPath: string;
 	commitmentsPath: string;
 	heroLeft: string;
-	heading: string;
 	monthsLabel: string;
 	months: (n: string) => string;
 	monthsWorking: (available: string, commitments: string) => string;
@@ -161,10 +160,13 @@ export function measuresCases(W: MeasuresWords) {
 	});
 
 	const visit = () => openPage(W.path);
-	const card = () => screen.getByRole("region", { name: W.heading });
+	const monthsCard = () => screen.getByRole("region", { name: W.monthsLabel });
+	const householdsCard = () =>
+		screen.getByRole("region", { name: W.householdsHeading });
+	const leftCard = () => screen.getByRole("region", { name: W.left });
 	const hero = () => figure("net-worth")?.closest("section") ?? null;
 
-	describe(`${W.path}: against your commitments (#313)`, () => {
+	describe(`${W.path}: the comparison cards (#313, #524)`, () => {
 		it("shows months covered with its arithmetic, the ratios beside households' with BNM's edition and date, and the month to what's left", async () => {
 			saveSalary();
 			own(ITEMS);
@@ -173,13 +175,14 @@ export function measuresCases(W: MeasuresWords) {
 			// RM 21,500.50 ÷ RM 3,660.00 = 5.874… → 5.9. Financial RM 75,500.50 ÷ RM 388,200.00 =
 			// 0.194… → 0.2 times; liquid RM 15,500.50 ÷ RM 388,200.00 = 3.99…% → 4.0%.
 			// Take-home RM 4,268.20 − RM 3,660.00 − RM 500.00 = RM 108.20; 500 ÷ 4,268.20 = 11.71%.
-			expect(read(card())).toBe(
+			expect(read(monthsCard())).toBe(
+				norm(
+					`${W.monthsLabel} ${W.months("5.9")} ${W.monthsWorking("RM 21,500.50", "RM 3,660.00")}`,
+				),
+			);
+			expect(read(householdsCard())).toBe(
 				norm(
 					[
-						W.heading,
-						W.monthsLabel,
-						W.months("5.9"),
-						W.monthsWorking("RM 21,500.50", "RM 3,660.00"),
 						W.householdsHeading,
 						W.financial,
 						W.yours,
@@ -193,32 +196,32 @@ export function measuresCases(W: MeasuresWords) {
 						"131.3%",
 						`${W.householdsSource} ${W.householdsAsAt}`,
 						W.sourceNote,
+					].join(" "),
+				),
+			);
+			expect(read(leftCard())).toBe(
+				norm(
+					[
+						W.left,
+						"RM 108.20",
 						W.takeHome,
 						"RM 4,268.20",
 						W.commitments,
 						"RM 3,660.00",
 						W.saving("11.71%"),
 						"RM 500.00",
-						W.left,
-						"RM 108.20",
 					].join(" "),
 				),
 			);
 			expect(figure("months")?.getAttribute("data-tenths")).toBe("59");
 			expect(figure("left")?.getAttribute("data-sen")).toBe("10820");
 			// The source opens BNM's own document, in a new tab.
-			const source = within(card()).getByRole("link");
+			const source = within(householdsCard()).getByRole("link");
 			expect(source.getAttribute("href")).toMatch(
 				/^https:\/\/www\.bnm\.gov\.my\//,
 			);
 			expect(source).toHaveAttribute("target", "_blank");
-			// The ratios under their heading: each ratio, then whose figure is whose.
-			expect(
-				within(card()).getByRole("heading", {
-					level: 3,
-					name: W.householdsHeading,
-				}),
-			).toBeInTheDocument();
+			// Each ratio, then whose figure is whose.
 			const list = figure("ratios") as HTMLElement;
 			expect(
 				within(list)
@@ -241,8 +244,9 @@ export function measuresCases(W: MeasuresWords) {
 			expect(read(hero())).toContain(norm(`${W.heroLeft} RM 108.20`));
 			expect(figure("hero-left")?.getAttribute("data-sen")).toBe("10820");
 			// No colour says whether any of it is good or bad (#281, 1).
-			for (const node of card().querySelectorAll("[class]"))
-				expect(node.getAttribute("class") ?? "").not.toMatch(SIGNAL);
+			for (const card of [monthsCard(), householdsCard(), leftCard()])
+				for (const node of card.querySelectorAll("[class]"))
+					expect(node.getAttribute("class") ?? "").not.toMatch(SIGNAL);
 			expect(await axe(container)).toHaveNoViolations();
 		});
 
@@ -254,19 +258,21 @@ export function measuresCases(W: MeasuresWords) {
 			const { container } = await visit();
 			expect(figure("ratios")).toBeNull();
 			expect(figure("financial-ratio")).toBeNull();
-			const note = card().querySelector('[data-note="ratios-not-shown"]');
+			const note = householdsCard().querySelector(
+				'[data-note="ratios-not-shown"]',
+			);
 			expect(read(note)).toBe(norm(`${W.notShown(1)} ${W.addOn(1)}`));
 			// Under the ratios' heading, with no households' figures or source beside nothing.
-			expect(read(card())).toContain(
+			expect(read(householdsCard())).toContain(
 				norm(`${W.householdsHeading} ${W.notShown(1)} ${W.addOn(1)}`),
 			);
-			expect(read(card())).not.toContain(norm(W.householdsSource));
-			const links = within(card()).getAllByRole("link");
+			expect(read(householdsCard())).not.toContain(norm(W.householdsSource));
+			const links = within(householdsCard()).getAllByRole("link");
 			expect(links.map((link) => link.getAttribute("href"))).toEqual([
 				W.commitmentsPath,
 			]);
 			expect(links[0]).toHaveTextContent(W.addOn(1));
-			// The rest of the card is unchanged: months covered still counts the loan's payment.
+			// The other cards are unchanged: months covered still counts the loan's payment.
 			expect(read(figure("months"))).toBe(norm(W.months("5.3")));
 			expect(await axe(container)).toHaveNoViolations();
 		});
@@ -280,9 +286,9 @@ export function measuresCases(W: MeasuresWords) {
 			]);
 			await visit();
 			expect(figure("ratios")).toBeNull();
-			expect(read(card().querySelector('[data-note="ratios-not-shown"]'))).toBe(
-				norm(`${W.notShown(2)} ${W.addOn(2)}`),
-			);
+			expect(
+				read(householdsCard().querySelector('[data-note="ratios-not-shown"]')),
+			).toBe(norm(`${W.notShown(2)} ${W.addOn(2)}`));
 		});
 
 		it("says when commitments and saving are more than take-home, plainly", async () => {
@@ -292,7 +298,7 @@ export function measuresCases(W: MeasuresWords) {
 			await visit();
 			// RM 4,268.20 − RM 4,260.00 − RM 500.00 = −RM 491.80.
 			expect(read(figure("left"))).toBe(norm("-RM 491.80"));
-			expect(within(card()).getByText(W.negative)).toBeInTheDocument();
+			expect(within(leftCard()).getByText(W.negative)).toBeInTheDocument();
 			expect(read(hero())).toContain(norm(`${W.heroLeft} -RM 491.80`));
 		});
 
@@ -306,16 +312,11 @@ export function measuresCases(W: MeasuresWords) {
 				commitments([{ kind: "rent", amount: 150_000 }]);
 				await visit();
 				expect(read(figure("months"))).toBe(norm(W.months("0.0")));
-				expect(read(card())).toContain(
+				expect(read(monthsCard())).toContain(
 					norm(W.monthsWorking("RM 0.00", "RM 1,500.00")),
 				);
-				expect(
-					within(card()).queryByText(W.householdsHeading),
-				).not.toBeInTheDocument();
+				expect(screen.queryByText(W.householdsHeading)).toBeNull();
 				expect(figure("financial-ratio")).toBeNull();
-				expect(
-					card().querySelector('[data-note="ratios-not-shown"]'),
-				).toBeNull();
 			},
 		);
 
@@ -324,7 +325,9 @@ export function measuresCases(W: MeasuresWords) {
 			own(ITEMS);
 			await visit();
 			expect(figure("months")).toBeNull();
-			expect(within(card()).getByText(W.noCommitments)).toBeInTheDocument();
+			expect(
+				within(monthsCard()).getByText(W.noCommitments),
+			).toBeInTheDocument();
 			// RM 4,268.20 − RM 0.00 − RM 500.00.
 			expect(read(figure("left"))).toBe(norm("RM 3,768.20"));
 		});
@@ -336,9 +339,9 @@ export function measuresCases(W: MeasuresWords) {
 			expect(figure("waterfall")).toBeNull();
 			expect(figure("hero-left")).toBeNull();
 			expect(read(hero())).not.toContain(norm(W.heroLeft));
-			expect(within(card()).getByText(W.noSalary)).toBeInTheDocument();
+			expect(within(leftCard()).getByText(W.noSalary)).toBeInTheDocument();
 			expect(
-				within(card()).getByRole("link", { name: W.noSalaryLink }),
+				within(leftCard()).getByRole("link", { name: W.noSalaryLink }),
 			).toHaveAttribute("href", `${W.salaryPath}#edit`);
 			// Months covered and the ratios don't need a salary (#281, 11).
 			expect(read(figure("months"))).toBe(norm(W.months("5.9")));
@@ -382,7 +385,7 @@ export function measuresCases(W: MeasuresWords) {
 				String(tenths(2_150_050, total)),
 			);
 			expect(figure("months")?.getAttribute("data-tenths")).toBe("57");
-			expect(read(card())).toContain(
+			expect(read(monthsCard())).toContain(
 				norm(W.monthsWorking("RM 21,500.50", "RM 3,746.25")),
 			);
 			// RM 4,268.20 − RM 3,746.25 − RM 500.00.
@@ -449,7 +452,9 @@ export function measuresCases(W: MeasuresWords) {
 				]);
 				await visit();
 				expect(figure("months")).toBeNull();
-				expect(within(card()).getByText(W.noCommitments)).toBeInTheDocument();
+				expect(
+					within(monthsCard()).getByText(W.noCommitments),
+				).toBeInTheDocument();
 				expect(read(figure("commitments"))).toBe(norm("RM 0.00"));
 			},
 		);
@@ -490,7 +495,7 @@ export function measuresCases(W: MeasuresWords) {
 			// RM 6,519.50 − RM 1,015.88 − RM 500.00 = RM 5,003.62, in the card and the hero.
 			expect(figure("left")?.getAttribute("data-sen")).toBe("500362");
 			expect(figure("hero-left")?.getAttribute("data-sen")).toBe("500362");
-			expect(within(card()).getByText(W.rulesFromLink)).toBeInTheDocument();
+			expect(within(leftCard()).getByText(W.rulesFromLink)).toBeInTheDocument();
 			const toggle = screen.getByRole("button", { name: W.working });
 			await user.click(toggle);
 			const panel = document.getElementById(

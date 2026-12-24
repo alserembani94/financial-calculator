@@ -1,4 +1,4 @@
-// "Against your commitments", the hero's monthly line and "How it's worked out" (#313), the whole
+// The three comparison cards, the hero's monthly line and "How it's worked out" (#313), the whole
 // page on its Malay address: the twin of WhatYouOwnScreen.measures.test.tsx, every expected word
 // typed from docs/research/what-you-own-copy.md's Malay (§3, §7, §8 and §22's drafts). React Aria
 // keeps the table it first reads for the page's life, so this file gives it the Malay one first,
@@ -18,7 +18,6 @@ measuresCases({
 	salaryPath: "/ms/salary",
 	commitmentsPath: "/ms/commitments",
 	heroLeft: "Baki bulan ini selepas simpanan dan pelaburan",
-	heading: "Berbanding komitmen anda",
 	monthsLabel: "Komitmen yang boleh ditampung",
 	months: (n) => `${n} bulan`,
 	monthsWorking: (a, c) => `Boleh guna sekarang ${a} ÷ komitmen ${c} sebulan.`,

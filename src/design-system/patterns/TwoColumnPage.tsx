@@ -16,8 +16,7 @@ import { useSticksWhileFits } from "../lib/useSticksWhileFits";
  * Below `lg` every class here but the root's is about stacking alone (`flex flex-col gap-6`), so
  * the page is one column in its own order, as it was.
  *
- * A page that draws a block in another place by width (Commitments, Tax relief and What you own:
- * the result above the inputs below `lg`, in its column from `lg`) calls
+ * A page that draws a block in another place by width (Tax relief: the result above the inputs below `lg`, in its column from `lg`) calls
  * `useKeepFocusAcrossLayout(wide)`, and holds each moved `Disclosure`'s open state in its own
  * state, so crossing `lg` keeps both.
  */
@@ -119,7 +118,7 @@ export interface TwoColumnPageProps {
  * keyboard would reach the result first.
  *
  * Pages whose result moves by width use `twoColumnPage`'s class names and `TwoColumnResult`
- * instead (Commitments, Tax relief, What you own). `PageRows` replaces this layout, page by page
+ * instead (Tax relief). `PageRows` replaces this layout, page by page
  * (#521).
  */
 export function TwoColumnPage({
