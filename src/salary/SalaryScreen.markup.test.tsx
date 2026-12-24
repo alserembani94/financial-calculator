@@ -3,15 +3,14 @@
 // Malay pages too, and every figure carries its key and its value in whole sen. Nothing shown or
 // read out changes, so these are checked on the DOM itself.
 
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { breakdown, DEFAULT_OPTIONS, YEARS } from "#/breakdown";
 import { formatRinggit } from "#/design-system/lib/money";
 import { dropUnsaved } from "#/prefill/unsaved";
-import { getRouter } from "#/router";
 import { clear } from "#/salary/storage";
+import { visit } from "#/site/test/visit";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
@@ -26,14 +25,6 @@ afterEach(() => {
 	localStorage.clear();
 	sessionStorage.clear();
 });
-
-async function visit(path: string) {
-	const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
-	await act(() => router.load());
-	const view = render(<RouterProvider router={router} />);
-	await screen.findByRole("heading", { level: 1 });
-	return view;
-}
 
 const input = (root: ParentNode, selector: string) =>
 	root.querySelector<HTMLInputElement>(selector);

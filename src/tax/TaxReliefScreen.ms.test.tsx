@@ -3,16 +3,16 @@
 // English from the wording modules left on the page. React Aria keeps the table it first reads for
 // the page's life, so this file gives it the Malay one first, as src/main.tsx does on a Malay page.
 
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
+import { norm, read } from "#/design-system/test/text";
 import { recordState, TELLS_THE_PERSON } from "#/guides/test/names";
-import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
 import { supplyReactAriaStrings } from "#/site/react-aria-strings";
-import { pairs } from "#/site/test/wording-walk";
+import { englishIn } from "#/site/test/english-in";
+import { visit as openPage } from "#/site/test/visit";
 import * as siteMs from "#/site/wording.ms";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
@@ -29,42 +29,7 @@ afterEach(() => {
 	localStorage.clear();
 });
 
-const norm = (value: string) => value.replace(/\s+/g, " ").trim();
-/** A node's text as screen readers read it, each part apart from the next, without word joiners. */
-const read = (node: Element | null) => {
-	if (!node) return "";
-	const copy = node.cloneNode(true) as Element;
-	for (const hidden of copy.querySelectorAll('[aria-hidden="true"]'))
-		hidden.remove();
-	for (const part of copy.querySelectorAll(
-		"span, p, li, div, h1, h2, h3, label, button, a",
-	))
-		part.append(" ");
-	return norm(copy.textContent ?? "").replaceAll("⁠", "");
-};
-
-/** Every English string of two words or more that differs from its Malay one. */
-const ENGLISH = pairs.flatMap(([, en, ms]) =>
-	[...en]
-		.filter(
-			([path, words]) =>
-				ms.get(path) !== words && /\p{L}+\s+\p{L}+/u.test(words),
-		)
-		.map(([, words]) => norm(words)),
-);
-const englishIn = (page: string) => {
-	expect(ENGLISH.length).toBeGreaterThan(500);
-	return ENGLISH.filter((words) => page.includes(words));
-};
-
-async function visit(path = "/ms/tax-relief") {
-	const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
-	await act(() => router.load());
-	const view = render(<RouterProvider router={router} />);
-	await screen.findByRole("heading", { level: 1 });
-	await act(async () => {});
-	return { router, ...view };
-}
+const visit = (path = "/ms/tax-relief") => openPage(path);
 
 const savedSalary = (record: Record<string, unknown> = {}) =>
 	localStorage.setItem(

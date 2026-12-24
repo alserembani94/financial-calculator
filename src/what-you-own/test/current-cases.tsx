@@ -6,13 +6,13 @@
 // every expected word typed from docs/research/what-you-own-copy.md (§5, §10, §14 and §24's drafts),
 // never imported from the wording modules, so a change of words fails here first.
 
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
-import { getRouter } from "#/router";
+import { norm, read } from "#/design-system/test/text";
 import { clear } from "#/salary/storage";
+import { visit as openPage } from "#/site/test/visit";
 import { escapeRegExp } from "../../escape-reg-exp";
 import { clearWhatYouOwn, whatYouOwnStorageKey } from "../storage";
 
@@ -67,20 +67,6 @@ export interface CurrentWords {
 	blocked: string;
 }
 
-const norm = (value: string) =>
-	value.replace(/\s+/g, " ").replaceAll("⁠", "").trim();
-/** A node's text as it reads, each part apart from the next, hidden parts left out. */
-const read = (node: Element | null) => {
-	if (!node) return "";
-	const copy = node.cloneNode(true) as Element;
-	for (const hidden of copy.querySelectorAll('[aria-hidden="true"]'))
-		hidden.remove();
-	for (const part of copy.querySelectorAll(
-		"caption, th, td, span, p, li, div, button",
-	))
-		part.append(" ");
-	return norm(copy.textContent ?? "");
-};
 const named = (text: string) => (name: string) => norm(name) === norm(text);
 /**
  * A description as it reads, matched whole: an amount offers a line break after each comma
@@ -128,14 +114,7 @@ export function currentCases(W: CurrentWords) {
 		localStorage.clear();
 	});
 
-	async function visit() {
-		const router = getRouter(createMemoryHistory({ initialEntries: [W.path] }));
-		await act(() => router.load());
-		const view = render(<RouterProvider router={router} />);
-		await screen.findByRole("heading", { level: 1 });
-		await act(async () => {});
-		return view;
-	}
+	const visit = () => openPage(W.path);
 	const list = () => screen.getByRole("region", { name: W.listHeading });
 	const row = (kind: string) =>
 		read(list().querySelector(`[data-row][data-kind="${kind}"]`));

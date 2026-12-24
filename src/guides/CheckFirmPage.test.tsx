@@ -6,6 +6,7 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
+import { norm, text } from "#/design-system/test/text";
 import {
 	GUIDE_SOURCES,
 	guideWarnings,
@@ -16,6 +17,7 @@ import {
 } from "#/seo/pages";
 import { ogTitle } from "#/seo/titles";
 import { formatDate } from "#/site/language";
+import { visit } from "#/site/test/visit";
 import * as siteEn from "#/site/wording";
 import * as siteMs from "#/site/wording.ms";
 import {
@@ -31,7 +33,7 @@ import {
 import { BNM_SCAMS, type SavingsSource, SC_SCAMS } from "./savings-sources";
 import { copyRow, copyRows, copySection } from "./test/copy";
 import { TELLS_THE_PERSON } from "./test/names";
-import { norm, pageLines, text, visit } from "./test/page";
+import { pageLines } from "./test/page";
 import {
 	CHECK_FIRM_PROPER_NAMES,
 	capitalisedIn,

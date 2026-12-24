@@ -4,11 +4,9 @@
 import { screen, within } from "@testing-library/react";
 import { Car, House } from "lucide-react";
 import { describe, expect, it } from "vitest";
+import { norm } from "#/design-system/test/text";
 import { renderInApp } from "../test/render";
 import { KindBars } from "./KindBars";
-
-const norm = (value: string | null | undefined) =>
-	(value ?? "").replace(/\s+/g, " ").trim();
 
 describe("KindBars", () => {
 	it("is a list named by its label: each kind's name and amount as text, in the order given", () => {

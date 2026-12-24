@@ -8,15 +8,16 @@
 // retirement savings tile's tests (MapScreen.retire*.test.tsx), and the choice of dividends to What
 // you own's EPF form (WhatYouOwnScreen.epf*.test.tsx).
 
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
-import { getRouter } from "#/router";
+import { norm, text } from "#/design-system/test/text";
+import type { getRouter } from "#/router";
 import { clearSaved } from "#/salary/shared/test/clear-saved";
 import { clear, salaryStorageKey } from "#/salary/storage";
 import { PAGES, type PageEntry } from "#/seo/pages";
+import { visit } from "#/site/test/visit";
 import { withEpfFigure } from "#/what-you-own/test/epf-figure";
 
 // The root route loads the devtools in development, which tests are; they aren't under test.
@@ -54,24 +55,6 @@ afterEach(() => {
 	localStorage.clear();
 });
 
-/** One space for any run of white space, the no-break space after "RM" included. */
-const norm = (value: string) => value.replace(/\s+/g, " ").trim();
-/** A node's text as it reads, each block apart from the next. */
-const text = (node: Element | null) => {
-	if (!node) return "";
-	const copy = node.cloneNode(true) as Element;
-	for (const block of copy.querySelectorAll("p, li, div, h1, h2, h3, dt, dd"))
-		block.append(" ");
-	return norm(copy.textContent ?? "");
-};
-
-async function visit(path: string) {
-	const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
-	await act(() => router.load());
-	const view = render(<RouterProvider router={router} />);
-	await screen.findByRole("heading", { level: 1 });
-	return { router, ...view };
-}
 const routeId = (router: ReturnType<typeof getRouter>) =>
 	router.state.matches.at(-1)?.routeId;
 const entry = (id: string) => PAGES.find((p) => p.id === id) as PageEntry;

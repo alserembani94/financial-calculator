@@ -1,21 +1,11 @@
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
-import { getRouter } from "#/router";
+import { visit } from "#/site/test/visit";
 import { articlePages, loadArticles } from "../../articles";
 import { LINK_CLASS } from "./tree";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
-
-/** The whole app at an address, as a visit to it would load it. */
-async function visit(path: string) {
-	const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
-	await act(() => router.load());
-	const view = render(<RouterProvider router={router} />);
-	await act(async () => {});
-	return { router, ...view };
-}
 
 /**
  * axe at a phone's width or a laptop's: jsdom has no Tailwind, so this hides the copy of "On this
@@ -107,16 +97,19 @@ describe("an article's page (#165)", () => {
 		expect(shell.querySelector("a")?.getAttribute("class")).toBe(LINK_CLASS);
 	});
 
-	it("shows the not-found page for an article that doesn't exist", async () => {
-		await visit("/articles/no-such-article");
-		expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-			"Page not found",
-		);
-		await visit("/articles/constructor");
-		expect(
-			screen.getAllByRole("heading", { level: 1 }).at(-1),
-		).toHaveTextContent("Page not found");
-	});
+	it.each([
+		"no-such-article",
+		// A name every object has, so a lookup by name alone would find it.
+		"constructor",
+	])(
+		"shows the not-found page for an article that doesn't exist: %s",
+		async (slug) => {
+			await visit(`/articles/${slug}`);
+			expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+				"Page not found",
+			);
+		},
+	);
 
 	it("passes axe", async () => {
 		const { container } = await visit("/articles/belanjawan-2027");

@@ -6,17 +6,17 @@
 // docs/research/tax-relief-copy.md §6.3 in its language. The figures are worked by hand in
 // ../first-home.test.ts.
 
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import type { Line } from "#/commitments";
 import { clearCommitments, saveCommitments } from "#/commitments/storage";
+import { norm, read } from "#/design-system/test/text";
 import { recordState, TELLS_THE_PERSON } from "#/guides/test/names";
-import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
 import { inEnglish } from "#/site/test/in-english";
+import { visit as openPage } from "#/site/test/visit";
 import { clearTax, taxStorageKey } from "../storage";
 
 /** The words a language's run expects, typed from the copy. */
@@ -58,19 +58,6 @@ export interface FirstHomeWords {
 	englishIn?: (text: string) => string[];
 }
 
-const norm = (value: string) => value.replace(/\s+/g, " ").trim();
-/** A node's text as it reads, each part apart from the next, without the word joiners. */
-const read = (node: Element | null) => {
-	if (!node) return "";
-	const copy = node.cloneNode(true) as Element;
-	for (const hidden of copy.querySelectorAll('[aria-hidden="true"]'))
-		hidden.remove();
-	for (const part of copy.querySelectorAll(
-		"span, p, li, div, h1, h2, h3, label, button, a, legend, th, td",
-	))
-		part.append(" ");
-	return norm(copy.textContent ?? "").replaceAll("⁠", "");
-};
 const nbsp = (text: string) => text.replaceAll(" ", " ");
 /** An option's text as one string: its amounts are kept whole in parts of their own (QA331-1). */
 const optionText = (node: Element) => nbsp(norm(node.textContent ?? ""));
@@ -133,14 +120,7 @@ export function firstHomeCases(W: FirstHomeWords) {
 		localStorage.clear();
 	});
 
-	async function visit() {
-		const router = getRouter(createMemoryHistory({ initialEntries: [W.path] }));
-		await act(() => router.load());
-		const view = render(<RouterProvider router={router} />);
-		await screen.findByRole("heading", { level: 1 });
-		await act(async () => {});
-		return view;
-	}
+	const visit = () => openPage(W.path);
 
 	const row = () =>
 		document.querySelector('[data-line="1"]') as HTMLElement | null;

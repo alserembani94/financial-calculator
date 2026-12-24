@@ -6,15 +6,15 @@
 // worked examples and tests/fixtures/projection-golden.json, and the Simulator's line under EPF's
 // benchmarks, rendered from the same storage in the same tab.
 
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
+import { norm, text } from "#/design-system/test/text";
 import { dropUnsaved } from "#/prefill/unsaved";
-import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
 import { simulatorStorageKey } from "#/simulator/storage";
 import { describeInEnglish, inEnglish } from "#/site/test/in-english";
+import { visit } from "#/site/test/visit";
 import { whatYouOwnStorageKey } from "#/what-you-own/storage";
 import { ownEpf } from "#/what-you-own/test/epf-figure";
 
@@ -52,17 +52,6 @@ export interface MapRetireWords {
 	field: string;
 	dividends: string;
 }
-
-const norm = (value: string) =>
-	value.replace(/\s+/g, " ").replaceAll("\u2060", "").trim();
-/** A node's text as it reads, each part apart from the next. */
-const read = (node: Element | null | undefined) => {
-	if (!node) return "";
-	const copy = node.cloneNode(true) as Element;
-	for (const part of copy.querySelectorAll("p, li, div, h2, a, span"))
-		part.append(" ");
-	return norm(copy.textContent ?? "");
-};
 
 const salary = (more: Record<string, unknown> = {}) =>
 	localStorage.setItem(
@@ -143,22 +132,15 @@ export function mapRetireCases(W: MapRetireWords) {
 	const signal = () =>
 		tile()?.querySelector<HTMLElement>("[data-signal]") ?? null;
 
-	async function visit(at: string) {
-		const router = getRouter(createMemoryHistory({ initialEntries: [at] }));
-		await act(() => router.load());
-		const view = render(<RouterProvider router={router} />);
-		await screen.findByRole("heading", { level: 1 });
-		return view;
-	}
 	/** The Simulator's line under EPF's benchmarks, from the same storage and tab: its two amounts. */
 	async function onSimulator() {
 		cleanup();
 		const { unmount } = await visit(`${W.prefix}/simulator`);
 		const line = document.querySelector('[data-line="your-map"]');
-		const text = norm(line?.textContent ?? "");
+		const words = norm(line?.textContent ?? "");
 		unmount();
-		expect(text).toMatch(W.simulatorYourMap);
-		return [...text.matchAll(/RM ([\d,]+)/g)].map(
+		expect(words).toMatch(W.simulatorYourMap);
+		return [...words.matchAll(/RM ([\d,]+)/g)].map(
 			(match) => `${match[1].replaceAll(",", "")}00`,
 		);
 	}
@@ -202,7 +184,7 @@ export function mapRetireCases(W: MapRetireWords) {
 				low: "69100000",
 				high: "95200000",
 			});
-			expect(read(tile())).toBe(
+			expect(text(tile())).toBe(
 				[
 					W.title,
 					range("RM 691,000", "RM 952,000"),
@@ -236,7 +218,7 @@ export function mapRetireCases(W: MapRetireWords) {
 			expect(link()).toHaveAttribute("href", `${W.prefix}/simulator`);
 			expect(link()).toHaveAccessibleDescription(W.see.simulator);
 			// The figure and Basic Savings, never a by-age line (#404) or "on track" (39.5%).
-			expect(read(tile())).not.toMatch(
+			expect(text(tile())).not.toMatch(
 				/on track|39\.5|by age|mengikut umur|landasan/i,
 			);
 			// What you own's figure counts the same Akaun Persaraan with 12 months of contributions
@@ -296,12 +278,12 @@ export function mapRetireCases(W: MapRetireWords) {
 			salary(details);
 			own(epf);
 			await visit(path);
-			expect(read(figure()?.closest("div"))).toBe(range(low, high));
-			expect(read(signal())).toBe(W.signal[side]);
+			expect(text(figure()?.closest("div"))).toBe(range(low, high));
+			expect(text(signal())).toBe(W.signal[side]);
 			expect(signal()?.querySelector(`.${tone}`)).not.toBeNull();
 			// One signal, for the figure, never one for the person.
 			expect(tile()?.querySelectorAll("[data-signal]")).toHaveLength(1);
-			expect(read(tile())).toContain(
+			expect(text(tile())).toContain(
 				details.age >= 55 ? W.about.from55 : W.about.under55,
 			);
 		});
@@ -324,9 +306,9 @@ export function mapRetireCases(W: MapRetireWords) {
 				own(PERSARAAN, { asAt: today.slice(0, 7), enteredOn: today });
 				await visit(path);
 				const basic = tile()?.querySelector('[data-figure="basic"]');
-				expect(read(basic)).toBe(W.basic[line]);
+				expect(text(basic)).toBe(W.basic[line]);
 				expect(basic?.getAttribute("data-year")).toBe(String(year));
-				expect(read(tile())).toContain(W.source(year));
+				expect(text(tile())).toContain(W.source(year));
 			},
 		);
 
@@ -344,10 +326,10 @@ export function mapRetireCases(W: MapRetireWords) {
 			});
 			expect([figures().low, figures().high]).toEqual(expected);
 			// The record is named under the figure and in the assumptions (PM421-4).
-			expect(read(tile())).toContain(
+			expect(text(tile())).toContain(
 				`${range("RM 637,000", "RM 865,000")} ${W.about.syariah}`,
 			);
-			expect(read(tile()?.querySelector('[data-note="assumptions"]'))).toBe(
+			expect(text(tile()?.querySelector('[data-note="assumptions"]'))).toBe(
 				W.assumptions.syariah,
 			);
 		});
@@ -421,7 +403,7 @@ export function mapRetireCases(W: MapRetireWords) {
 			own({ akaun55: 15_000_000, emas: 5_000_000 });
 			simulator({ retire: 65 });
 			await visit(path);
-			expect(read(allAccounts())).toBe(W.allAccounts);
+			expect(text(allAccounts())).toBe(W.allAccounts);
 		});
 
 		behaviour(
@@ -435,9 +417,9 @@ export function mapRetireCases(W: MapRetireWords) {
 				expect(wyo.high).toBeLessThan(
 					Number(figure()?.getAttribute("data-high")),
 				);
-				expect(read(allAccounts())).toBe(W.allAccounts);
+				expect(text(allAccounts())).toBe(W.allAccounts);
 				// From 55 exactly, Akaun 55 and Akaun Emas.
-				expect(read(tile())).toContain(W.about.from55);
+				expect(text(tile())).toContain(W.about.from55);
 			},
 		);
 
@@ -453,7 +435,7 @@ export function mapRetireCases(W: MapRetireWords) {
 				expect(wyo.low).toBeGreaterThan(Number(figures().low));
 				expect(wyo.high).toBeLessThan(Number(figures().high));
 				// Neither higher nor lower: the line gives no direction and no single cause (CR421-1).
-				expect(read(allAccounts())).toBe(W.allAccounts);
+				expect(text(allAccounts())).toBe(W.allAccounts);
 			},
 		);
 
@@ -470,7 +452,7 @@ export function mapRetireCases(W: MapRetireWords) {
 						new StorageEvent("storage", { key: simulatorStorageKey }),
 					);
 				});
-				expect(read(allAccounts())).toBe(W.allAccounts);
+				expect(text(allAccounts())).toBe(W.allAccounts);
 			},
 		);
 
@@ -485,7 +467,7 @@ export function mapRetireCases(W: MapRetireWords) {
 				const wyo = await onWhatYouOwn();
 				await visit(path);
 				expect(wyo.high).toBeLessThan(Number(figures().low));
-				expect(read(allAccounts())).toBe(W.allAccounts);
+				expect(text(allAccounts())).toBe(W.allAccounts);
 			},
 		);
 	});
@@ -522,11 +504,11 @@ export function mapRetireCases(W: MapRetireWords) {
 				// sentence, which claims no assumptions shown; from 28rem the whole line, after them.
 				const short = tile()?.querySelector('[data-note="estimate-short"]');
 				expect(shown(short)).toBe(true);
-				expect(read(short)).toBe(W.estimateShort);
+				expect(text(short)).toBe(W.estimateShort);
 				expect(short?.classList.contains("@tile-lg/tile:hidden")).toBe(true);
 				expect(W.estimate.startsWith(`${W.estimateShort} `)).toBe(true);
 				const full = tile()?.querySelector('[data-note="estimate"]');
-				expect(read(full)).toBe(W.estimate);
+				expect(text(full)).toBe(W.estimate);
 				expect(fromLg(full)).toBe(true);
 				for (const part of [
 					'[data-note="all-accounts"]',
@@ -556,7 +538,7 @@ export function mapRetireCases(W: MapRetireWords) {
 			salary();
 			await visit(path);
 			expect(variant()).toBe("prompt");
-			expect(read(tile())).toBe(
+			expect(text(tile())).toBe(
 				`${W.title} ${W.promptEpf} ${W.see.whatYouOwn} →`,
 			);
 			expect(link()).toHaveAttribute(
@@ -570,7 +552,7 @@ export function mapRetireCases(W: MapRetireWords) {
 			own(PERSARAAN, { age: 30 });
 			await visit(path);
 			expect(variant()).toBe("prompt");
-			expect(read(tile())).toBe(`${W.title} ${W.noSalary} ${W.see.salary} →`);
+			expect(text(tile())).toBe(`${W.title} ${W.noSalary} ${W.see.salary} →`);
 			expect(link()).toHaveAttribute("href", `${W.prefix}/salary`);
 		});
 
@@ -583,7 +565,7 @@ export function mapRetireCases(W: MapRetireWords) {
 			own({ akaun55: 15_000_000, emas: 5_000_000 });
 			await visit(path);
 			expect(variant()).toBe("plain");
-			expect(read(tile())).toBe(
+			expect(text(tile())).toBe(
 				`${W.title} ${W.sixtyOrOver[line]} ${W.see.simulator} →`,
 			);
 			expect(link()).toHaveAttribute("href", `${W.prefix}/simulator`);

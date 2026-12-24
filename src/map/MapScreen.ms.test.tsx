@@ -5,14 +5,14 @@
 // reads for the page's life, so this file gives it the Malay one first, as src/main.tsx does on a
 // Malay page.
 
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
-import { getRouter } from "#/router";
+import { text } from "#/design-system/test/text";
 import { clear, salaryStorageKey } from "#/salary/storage";
 import { supplyReactAriaStrings } from "#/site/react-aria-strings";
-import { pairs } from "#/site/test/wording-walk";
+import { englishIn } from "#/site/test/english-in";
+import { visit } from "#/site/test/visit";
 import * as siteMs from "#/site/wording.ms";
 import { ownEpf } from "#/what-you-own/test/epf-figure";
 
@@ -45,49 +45,6 @@ afterEach(() => {
 	clear();
 	localStorage.clear();
 });
-
-const norm = (value: string) => value.replace(/\s+/g, " ").trim();
-/** A node's text as it reads, each block apart from the next. */
-const text = (node: Element | null) => {
-	if (!node) return "";
-	const copy = node.cloneNode(true) as Element;
-	for (const block of copy.querySelectorAll(
-		"p, li, div, h1, h2, h3, th, td, caption, dt, dd, label",
-	))
-		block.append(" ");
-	return norm(copy.textContent ?? "");
-};
-
-async function visit(path: string) {
-	const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
-	await act(() => router.load());
-	const view = render(<RouterProvider router={router} />);
-	await screen.findByRole("heading", { level: 1 });
-	return view;
-}
-
-/**
- * PIDM's English title, which the DSR card's Malay source note quotes as it is and says so (#228,
- * as on Commitments): PIDM has no Malay page (malay-wording.test's ENGLISH_TITLES_IN_MALAY).
- */
-const QUOTED_IN_ENGLISH = new Set(["commitments.DSR.sources.pidm"]);
-
-/** Every English string of two words or more that differs from its Malay one. */
-const ENGLISH = pairs.flatMap(([, en, ms]) =>
-	[...en]
-		.filter(
-			([path, words]) =>
-				ms.get(path) !== words &&
-				!QUOTED_IN_ENGLISH.has(path) &&
-				/\p{L}+\s+\p{L}+/u.test(words),
-		)
-		.map(([, words]) => norm(words)),
-);
-/** The English wording modules' strings found in a page's text. */
-const englishIn = (page: string) => {
-	expect(ENGLISH.length).toBeGreaterThan(500);
-	return ENGLISH.filter((words) => page.includes(words));
-};
 
 describe("Your map in Malay (#112)", () => {
 	it("the page: back link, h1 and intro, and the empty state", async () => {

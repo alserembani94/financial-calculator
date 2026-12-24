@@ -35,7 +35,7 @@ measuresCases({
 	addOn: (count) =>
 		count === 1 ? "Add it on Commitments" : "Add them on Commitments",
 	sourceNote:
-		"Source: BNM, Financial Stability Review, second half 2025, Annex Table A.1 (opens in a new tab) . Checked 12 December 2026.",
+		"Source: BNM, Financial Stability Review, second half 2025, Annex Table A.1 (opens in a new tab). Checked 12 December 2026.",
 	takeHome: "Take-home pay",
 	commitments: "Commitments",
 	saving: (share) => `Saving and investing (${share} of take-home)`,

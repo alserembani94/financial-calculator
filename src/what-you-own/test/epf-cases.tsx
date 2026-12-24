@@ -3,14 +3,15 @@
 // Malay, each with every expected word typed from docs/research/what-you-own-copy.md (§5, §10.2,
 // §10.3, §14) and its §19 drafts, never imported from the wording modules.
 
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
-import { getRouter } from "#/router";
+import { norm } from "#/design-system/test/text";
+import type { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
 import { inEnglish } from "#/site/test/in-english";
+import { visit as openPage } from "#/site/test/visit";
 import { clearWhatYouOwn, whatYouOwnStorageKey } from "../storage";
 import { focusStops } from "./page-cases";
 
@@ -109,8 +110,6 @@ const PROJECTION_LINES = [
 	.map((line) => `[data-line="${line}"]`)
 	.join(", ");
 
-const norm = (value: string) =>
-	value.replace(/\s+/g, " ").replaceAll("⁠", "").trim();
 /** A node's text as it reads, each part apart from the next, without the word joiners. */
 const read = (node: Element | null) => {
 	if (!node) return "";
@@ -185,14 +184,7 @@ export function epfCases(W: EpfWords) {
 		localStorage.clear();
 	});
 
-	async function visit(path = W.path) {
-		const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
-		await act(() => router.load());
-		const view = render(<RouterProvider router={router} />);
-		await screen.findByRole("heading", { level: 1 });
-		await act(async () => {});
-		return { router, ...view };
-	}
+	const visit = (path = W.path) => openPage(path);
 	async function go(router: ReturnType<typeof getRouter>, path: string) {
 		await act(() => router.navigate({ to: path }));
 		await screen.findByRole("heading", { level: 1 });

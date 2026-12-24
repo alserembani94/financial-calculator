@@ -6,24 +6,17 @@
 // against What you own's own hero, rendered from the same storage: the card's checks, moved onto
 // the tile.
 
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import {
-	act,
-	cleanup,
-	render,
-	screen,
-	waitFor,
-	within,
-} from "@testing-library/react";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import type { Line } from "#/commitments";
 import { commitmentsStorageKey } from "#/commitments/storage";
-import { getRouter } from "#/router";
+import { norm, text } from "#/design-system/test/text";
 import { clearSaved } from "#/salary/shared/test/clear-saved";
 import { clear, salaryStorageKey } from "#/salary/storage";
 import { inEnglish } from "#/site/test/in-english";
+import { visit } from "#/site/test/visit";
 import { whatYouOwnStorageKey } from "#/what-you-own/storage";
 
 /** The words a language's run expects, typed from the copy. */
@@ -61,16 +54,6 @@ export interface MapNetWorthWords {
 	intro: string;
 }
 
-const norm = (value: string) =>
-	value.replace(/\s+/g, " ").replaceAll("⁠", "").trim();
-/** A node's text as it reads, each part apart from the next. */
-const read = (node: Element | null) => {
-	if (!node) return "";
-	const copy = node.cloneNode(true) as Element;
-	for (const part of copy.querySelectorAll("p, li, div, h1, h2, h3, a"))
-		part.append(" ");
-	return norm(copy.textContent ?? "");
-};
 /** Sets the device's clock, Date only: timers and typing keep real time. */
 const clock = (iso: string) => {
 	vi.useFakeTimers({ toFake: ["Date"] });
@@ -196,7 +179,7 @@ export function mapNetWorthCases(W: MapNetWorthWords) {
 		} ${figures.own} ${W.bar.owe} ${figures.owe} ${W.link} →`;
 	/** The intro under the h1, as it reads. */
 	const intro = () =>
-		read(screen.getByRole("heading", { level: 1 }).nextElementSibling ?? null);
+		text(screen.getByRole("heading", { level: 1 }).nextElementSibling ?? null);
 	/**
 	 * The EPF retirement savings tile's link (#421), which took the place of the projection and the
 	 * link to the Simulator under it.
@@ -212,13 +195,6 @@ export function mapNetWorthCases(W: MapNetWorthWords) {
 	const ndi = () =>
 		document.querySelector('[data-figure="ndi"]')?.getAttribute("data-sen");
 
-	async function visit(at: string) {
-		const router = getRouter(createMemoryHistory({ initialEntries: [at] }));
-		await act(() => router.load());
-		const view = render(<RouterProvider router={router} />);
-		await screen.findByRole("heading", { level: 1 });
-		return view;
-	}
 	/** What you own's hero, as that page shows it from the same storage: its two figures, in sen. */
 	async function hero() {
 		const { unmount } = await visit(`${W.prefix}/what-you-own`);
@@ -255,7 +231,7 @@ export function mapNetWorthCases(W: MapNetWorthWords) {
 			expect(figure("without-epf")?.getAttribute("data-sen")).toBe(
 				expected.withoutEpf,
 			);
-			expect(read(shown)).toBe(
+			expect(text(shown)).toBe(
 				tileText({
 					net: "RM 196,300.51",
 					withoutEpf: "RM 136,300.51",
@@ -295,7 +271,7 @@ export function mapNetWorthCases(W: MapNetWorthWords) {
 			expect(figure("net-worth")?.getAttribute("data-sen")).toBe(expected.net);
 			expect(expected.net).toBe("-8749950");
 			expect(figure("without-epf")).toBeNull();
-			expect(read(card())).toBe(
+			expect(text(card())).toBe(
 				tileText({
 					net: "-RM 87,499.50",
 					own: "RM 12,500.50",
@@ -316,7 +292,7 @@ export function mapNetWorthCases(W: MapNetWorthWords) {
 				expect(figure("without-epf")?.getAttribute("data-sen")).toBe(
 					expected.withoutEpf,
 				);
-				expect(read(card())).toBe(
+				expect(text(card())).toBe(
 					tileText({
 						net: "-RM 40,000.00",
 						withoutEpf: "-RM 100,000.00",
@@ -341,10 +317,10 @@ export function mapNetWorthCases(W: MapNetWorthWords) {
 				await visit(path);
 				expect(expected.net).toBe("-1");
 				expect(figure("net-worth")?.getAttribute("data-sen")).toBe("-1");
-				expect(read(card())).toBe(
+				expect(text(card())).toBe(
 					tileText({ net: "-RM 0.01", own: "RM 100.00", owe: "RM 100.01" }),
 				);
-				expect(read(card())).toContain(W.negative);
+				expect(text(card())).toContain(W.negative);
 			},
 		);
 
@@ -361,7 +337,7 @@ export function mapNetWorthCases(W: MapNetWorthWords) {
 					expect(figure("net-worth")?.getAttribute("data-sen")).toBe(
 						expected.net,
 					);
-					expect(read(card())).toBe(
+					expect(text(card())).toBe(
 						tileText({
 							net: "-RM 106,200.00",
 							own: "RM 0.00",
@@ -391,7 +367,7 @@ export function mapNetWorthCases(W: MapNetWorthWords) {
 				const { unmount } = await visit(path);
 				expect(card()).toBeNull();
 				const shown = prompt() as HTMLElement;
-				expect(read(shown)).toBe(`${W.heading} ${W.prompt} ${W.link} →`);
+				expect(text(shown)).toBe(`${W.heading} ${W.prompt} ${W.link} →`);
 				expect(shown.querySelector("[data-figure]")).toBeNull();
 				expect(within(shown).getByRole("link")).toHaveAttribute(
 					"href",
@@ -413,7 +389,7 @@ export function mapNetWorthCases(W: MapNetWorthWords) {
 				own([{ ...EPF, epf: { persaraan: 0, sejahtera: 0, fleksibel: 0 } }]);
 				await visit(path);
 				// Without EPF would repeat RM 0.00, so it isn't shown (PM420-6).
-				expect(read(card())).toBe(
+				expect(text(card())).toBe(
 					tileText({ net: "RM 0.00", own: "RM 0.00", owe: "RM 0.00" }),
 				);
 				expect(picture(card())).toBe(W.ownOwe("RM 0.00", "RM 0.00"));

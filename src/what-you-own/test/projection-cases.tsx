@@ -16,6 +16,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { formatRinggit } from "#/design-system";
+import { norm, read } from "#/design-system/test/text";
 import { shownAmount } from "#/projection";
 import { PROJECTION_MAX } from "#/projection/item";
 import { getRouter } from "#/router";
@@ -23,6 +24,7 @@ import { clear, salaryStorageKey } from "#/salary/storage";
 import { clearSimulator, simulatorStorageKey } from "#/simulator/storage";
 import { PageLanguage } from "#/site/page-language";
 import { inEnglish } from "#/site/test/in-english";
+import { visit as openPage } from "#/site/test/visit";
 import type { Item, ValueItem } from "../index";
 import { ProjectionCell } from "../Projection";
 import {
@@ -102,20 +104,6 @@ export interface ProjectionWords {
 	rateScheme: string;
 }
 
-const norm = (value: string) =>
-	value.replace(/\s+/g, " ").replaceAll("⁠", "").trim();
-/** A node's text as it reads, each part apart from the next, hidden parts left out. */
-const read = (node: Element | null) => {
-	if (!node) return "";
-	const copy = node.cloneNode(true) as Element;
-	for (const hidden of copy.querySelectorAll('[aria-hidden="true"]'))
-		hidden.remove();
-	for (const part of copy.querySelectorAll(
-		"caption, th, td, span, p, li, div, button, a",
-	))
-		part.append(" ");
-	return norm(copy.textContent ?? "");
-};
 const named = (text: string) => (name: string) => norm(name) === norm(text);
 
 const kept = () =>
@@ -204,14 +192,7 @@ export function projectionCases(W: ProjectionWords) {
 		localStorage.clear();
 	});
 
-	async function visit() {
-		const router = getRouter(createMemoryHistory({ initialEntries: [W.path] }));
-		await act(() => router.load());
-		const view = render(<RouterProvider router={router} />);
-		await screen.findByRole("heading", { level: 1 });
-		await act(async () => {});
-		return view;
-	}
+	const visit = () => openPage(W.path);
 	const list = () => screen.getByRole("region", { name: W.listHeading });
 	const rowOf = (kind: string) =>
 		list().querySelector(`[data-row][data-kind="${kind}"]`) as HTMLElement;

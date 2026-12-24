@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { LATEST_YEAR, YEARS } from "#/breakdown";
 import { formatRinggit } from "#/design-system";
+import { norm, text } from "#/design-system/test/text";
 import { getRouter } from "#/router";
 import { OPTIONS_TEXT, TERMS } from "#/salary/wording";
 import {
@@ -19,6 +20,7 @@ import {
 import { rulesFile } from "#/seo/rules-file";
 import { titleFor } from "#/seo/titles";
 import { avoidedWords, unlawfulYear } from "#/seo/wording-check";
+import { visit } from "#/site/test/visit";
 import { FOOTER, READING } from "#/site/wording";
 import eisData from "../../docs/research/data/eis-2025.json";
 import { escapeRegExp } from "../escape-reg-exp";
@@ -31,32 +33,9 @@ vi.mock("#/devtools", () => ({ default: () => null }));
 const RULES = rulesFile();
 const latest = RULES.years[String(LATEST_YEAR)];
 const entry = (id: string) => PAGES.find((p) => p.id === id) as PageEntry;
-/** One space for any run of white space, the no-break space after "RM" included. */
-const norm = (value: string) => value.replace(/\s+/g, " ").trim();
-/**
- * A node's text as it reads: each element apart from the next (textContent would run a title
- * into the sentence after it), inline elements included, so spacing is checked loosely.
- */
-const text = (node: Element | null) => {
-	if (!node) return "";
-	const copy = node.cloneNode(true) as Element;
-	const blocks = copy.querySelectorAll(
-		"p, li, div, h1, h2, h3, th, td, caption",
-	);
-	for (const block of blocks) block.append(" ");
-	return norm(copy.textContent ?? "");
-};
 const money = (sen: number) => norm(formatRinggit(sen));
 const nlabel = norm;
 
-/** The whole app at an address, as a visit to it would load it. */
-async function visit(path: string) {
-	const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
-	await act(() => router.load());
-	const view = render(<RouterProvider router={router} />);
-	await screen.findByRole("heading", { level: 1 });
-	return { router, ...view };
-}
 const routeId = (router: ReturnType<typeof getRouter>) =>
 	router.state.matches.at(-1)?.routeId;
 

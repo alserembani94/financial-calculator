@@ -3,25 +3,15 @@
 // and no English from the wording modules left on the page. React Aria keeps the table it first
 // reads for the page's life, so this file gives it the Malay one first, as src/main.tsx does.
 
-import { expect, vi } from "vitest";
+import { vi } from "vitest";
 import { supplyReactAriaStrings } from "#/site/react-aria-strings";
-import { pairs } from "#/site/test/wording-walk";
+import { englishIn } from "#/site/test/english-in";
 import * as siteMs from "#/site/wording.ms";
 import { pageCases } from "./test/page-cases";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
 supplyReactAriaStrings("ms", siteMs.REACT_ARIA);
-
-const norm = (value: string) => value.replace(/\s+/g, " ").trim();
-const ENGLISH = pairs.flatMap(([, en, ms]) =>
-	[...en]
-		.filter(
-			([path, words]) =>
-				ms.get(path) !== words && /\p{L}+\s+\p{L}+/u.test(words),
-		)
-		.map(([, words]) => norm(words)),
-);
 
 const MONTHS = [
 	"Januari",
@@ -219,8 +209,5 @@ pageCases({
 		"Jumlahnya kurang daripada RM 0.01. Sila semak kedua-⁠dua nombor, atau buang item ini.",
 	errorTotalZeroAdding:
 		"Jumlahnya kurang daripada RM 0.01. Sila semak kedua-⁠dua nombor.",
-	englishIn: (text) => {
-		expect(ENGLISH.length).toBeGreaterThan(500);
-		return ENGLISH.filter((words) => text.includes(words));
-	},
+	englishIn,
 });

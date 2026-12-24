@@ -5,14 +5,14 @@
 
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getRouter } from "#/router";
+import type { getRouter } from "#/router";
 import { salaryStorageKey } from "#/salary/storage";
 import { malayTwins } from "#/seo/pages";
 import { articleTitle, pageTitle } from "#/seo/titles";
 import { MS_MARK } from "#/site/test/mark-words";
+import { visit } from "#/site/test/visit";
 import { loadArticles } from "../../articles";
 import { routePaths } from "../../seo-shells";
 
@@ -201,15 +201,6 @@ describe("every English page has a Malay twin (#108)", () => {
 	});
 });
 
-/** The whole app at an address, as a visit to it would load it. */
-async function visit(path: string) {
-	const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
-	await act(() => router.load());
-	const view = render(<RouterProvider router={router} />);
-	// The root sets the title in an effect, after the render.
-	await act(async () => {});
-	return { router, ...view };
-}
 const routeId = (router: ReturnType<typeof getRouter>) =>
 	router.state.matches.at(-1)?.routeId;
 const h1 = () => screen.getByRole("heading", { level: 1 }).textContent ?? "";

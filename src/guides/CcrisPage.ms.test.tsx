@@ -3,8 +3,7 @@
 // left on the page. React Aria keeps the table it first reads for the page's life, so this file
 // gives it the Malay one first, as src/main.tsx does on a Malay page.
 
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
@@ -13,10 +12,11 @@ import {
 	CCRIS_REPORT,
 	ECCRIS_FAQ,
 } from "#/commitments/sources";
-import { getRouter } from "#/router";
+import { norm, text } from "#/design-system/test/text";
 import { malayTwins } from "#/seo/pages";
 import { supplyReactAriaStrings } from "#/site/react-aria-strings";
-import { pairs } from "#/site/test/wording-walk";
+import { englishIn } from "#/site/test/english-in";
+import { visit } from "#/site/test/visit";
 import * as siteMs from "#/site/wording.ms";
 import { NAMED_BUREAUS_AND_LENDERS } from "./test/names";
 import { CCRIS } from "./wording.ms";
@@ -24,34 +24,6 @@ import { CCRIS } from "./wording.ms";
 vi.mock("#/devtools", () => ({ default: () => null }));
 
 supplyReactAriaStrings("ms", siteMs.REACT_ARIA);
-
-const norm = (value: string) => value.replace(/\s+/g, " ").trim();
-/** A node's text as it reads, each block apart from the next. */
-const text = (node: Element | null) => {
-	if (!node) return "";
-	const copy = node.cloneNode(true) as Element;
-	for (const block of copy.querySelectorAll("p, li, div, h1, h2, h3"))
-		block.append(" ");
-	return norm(copy.textContent ?? "");
-};
-
-async function visit(path: string) {
-	const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
-	await act(() => router.load());
-	const view = render(<RouterProvider router={router} />);
-	await screen.findByRole("heading", { level: 1 });
-	return { router, ...view };
-}
-
-/** Every English string of two words or more that differs from its Malay one. */
-const ENGLISH = pairs.flatMap(([, en, ms]) =>
-	[...en]
-		.filter(
-			([path, words]) =>
-				ms.get(path) !== words && /\p{L}+\s+\p{L}+/u.test(words),
-		)
-		.map(([, words]) => norm(words)),
-);
 
 describe("Apa itu CCRIS? (#224)", () => {
 	it("reads in Malay, with no English left on the page", async () => {
@@ -82,8 +54,7 @@ describe("Apa itu CCRIS? (#224)", () => {
 		expect(main).toContain("Teks ini dikongsi di bawah CC BY 4.0");
 		// No English from the wording modules is left on the page.
 		const page = text(container);
-		expect(ENGLISH.length).toBeGreaterThan(400);
-		expect(ENGLISH.filter((words) => page.includes(words))).toEqual([]);
+		expect(englishIn(page)).toEqual([]);
 		expect(page).not.toMatch(
 			/\b(?:Checked|Source:|Page updated|What it|Guides|Deductions)\b/,
 		);
