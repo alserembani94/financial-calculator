@@ -599,6 +599,14 @@ describe("Salary screen: what it works out, before a breakdown (#36)", () => {
 		).toBeNull();
 	});
 
+	it("shares one row between the form and the empty card, with no empty rows below (#522)", () => {
+		renderInApp(<SalaryScreen />);
+		const spans = [...document.querySelectorAll("[data-span]")].map((el) =>
+			el.getAttribute("data-span"),
+		);
+		expect(spans).toEqual(["5", "7"]);
+	});
+
 	it("puts the explanation after the empty card's line, so the form still comes first", () => {
 		renderInApp(<SalaryScreen />);
 		const line = screen.getByText(EMPTY.line);
