@@ -743,7 +743,7 @@ test.describe("served by the Worker (wrangler dev)", () => {
 
 	test("/ answers 200 with the page at / and every security header, navigating or not (#109)", async () => {
 		// The build with the Malay pages: no rule sends / elsewhere (a build without them keeps
-		// _redirects' 302, tests/seo-shells.test.ts).
+		// _redirects' 302, tests/seo-shells.build.test.ts).
 		for (const headers of [navigate, {}]) {
 			const res = await get("/", headers);
 			expect(res.status).toBe(200);
