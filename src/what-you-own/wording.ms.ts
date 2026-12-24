@@ -94,7 +94,6 @@ const FSR = `${FSR_2025_H2.title.ms}, ${FSR_2025_H2.issue.ms}`;
 
 // Draf (§22) bertanda di bawah.
 export const MEASURES: Words<typeof en.MEASURES> = {
-	heading: "Berbanding komitmen anda",
 	monthsLabel: "Komitmen yang boleh ditampung",
 	months: (tenths) => `${formatTenths(tenths)} bulan`,
 	monthsWorking: (available, commitments) =>
@@ -212,7 +211,20 @@ export const LIST: Words<typeof en.LIST> = {
 	edit: "Ubah",
 	// Draf (§17).
 	editLabel: (name, value) => `Ubah ${name}, ${formatRinggit(value)}`,
-	asAt: (month) => `Pada ${formatMonth(month, "ms")}`,
+	// Draf (#521).
+	columns: {
+		item: "Item",
+		asAt: "Pada",
+		now: "Kini",
+		at: (age) => `Pada umur ${age}, dalam nilai wang hari ini`,
+		afterLoan: "Milik anda selepas pinjaman",
+	},
+	month: (month) => formatMonth(month, "ms"),
+	// Draf (#525).
+	noLoan: "Tiada pinjaman untuk ditolak",
+	loanUnread: "Pinjaman tidak dapat dibaca di sini",
+	owedNotGiven: "Baki pinjaman belum dimasukkan",
+	owed: (owed) => `(baki hutang ${formatRinggit(owed)})`,
 	stale: (month) =>
 		`Kemas kini terakhir ${formatMonth(month, "ms")}. Elok disemak.`,
 	// Draf (§24, #315).
@@ -256,8 +268,6 @@ export const LIST: Words<typeof en.LIST> = {
 	// Draf (§23, #314).
 	share: (share, value) =>
 		`Bahagian anda: ${formatShare(share)}% daripada ${formatRinggit(value)}`,
-	afterLoan: (after, owed) =>
-		`Milik anda selepas pinjaman: ${formatRinggit(after)} (baki hutang ${formatRinggit(owed)})`,
 	// Draf (§23, #314).
 	afterLoanNotGiven:
 		"Dipautkan kepada pinjaman di Komitmen. Masukkan baki hutangnya di sana untuk melihat milik anda selepas pinjaman.",
@@ -485,23 +495,26 @@ const aboutRange = (low: number, high: number) =>
 			? `${about(low)} hingga ${about(high)}`
 			: `kira-⁠kira ${formatRinggit(low, { whole: true })} hingga ${formatRinggit(high, { whole: true })}`;
 
+/** Frasa yang berdiri sendiri dalam satu petak jadual bermula dengan huruf besar. */
+const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
 /** Inflasi kepada satu tempat perpuluhan, "1.8%", seperti di Peta anda (CR316-5). */
 const inflationShown = (bp: number) =>
 	`${(Math.round(bp / 10) / 10).toFixed(1)}%`;
 
 // Unjuran di Harta anda (§5, §8, §10.1 hingga §10.3; #316). Yang bertanda draf ada dalam §25.
 export const PROJECTION: Words<typeof en.PROJECTION> = {
-	// Draf (§25).
-	atRange: (age, low, high, basis) =>
-		`Pada umur ${age}: ${aboutRange(low, high)} dalam nilai wang hari ini, berdasarkan ${basis}`,
-	atOwn: (age, amount, rate) =>
-		`Pada umur ${age}: ${about(amount)} dalam nilai wang hari ini, pada kadar anda ${formatBasisPoints(rate)} setahun`,
-	// Draf (§25).
-	atDeposit: (age, amount, rate) =>
-		`Pada umur ${age}: ${about(amount)} dalam nilai wang hari ini, pada kadar deposit ${formatBasisPoints(rate)} setahun, dengan andaian deposit itu diperbaharui pada kadar yang sama`,
-	// Draf (§25).
-	beyond: (age) =>
-		`Pada umur ${age}: lebih daripada ${formatRinggit(PROJECTION_MAX, { whole: true })} dalam nilai wang hari ini, iaitu had kiraan halaman ini`,
+	// Draf (#525).
+	range: (low, high) => sentence(aboutRange(low, high)),
+	beyond: `Lebih daripada ${formatRinggit(PROJECTION_MAX, { whole: true })}`,
+	beyondNote: "Unjuran ini melebihi had kiraan halaman ini.",
+	onRecord: (basis) => `Diunjurkan berdasarkan ${basis}`,
+	onOwn: (rate) =>
+		`Diunjurkan pada kadar anda ${formatBasisPoints(rate)} setahun`,
+	onDeposit: (rate) =>
+		`Diunjurkan pada kadar deposit ${formatBasisPoints(rate)} setahun, dengan andaian deposit itu diperbaharui pada kadar yang sama`,
+	needsAge: "Perlu umur anda",
+	reached: "Umur persaraan sudah dicapai",
 	// Draf (§25).
 	basis: (record, classB, years) =>
 		record === "epf"

@@ -19,12 +19,18 @@ projectionCases({
 		epf: "EPF",
 		fd: "Fixed deposit",
 	},
-	atRange: (age, low, high, basis) =>
-		`At ${age}: about ${low} to ${high} in today's money, on ${basis}`,
-	atOwn: (age, amount, rate) =>
-		`At ${age}: about ${amount} in today's money, at your rate of ${rate} a year`,
-	atDeposit: (age, amount, rate) =>
-		`At ${age}: about ${amount} in today's money, at the deposit's rate of ${rate} a year, renewed at it`,
+	atRange: (low, high, basis) => [
+		`About ${low} to ${high}`,
+		`Projected on ${basis}`,
+	],
+	atOwn: (amount, rate) => [
+		`About ${amount}`,
+		`Projected at your rate of ${rate} a year`,
+	],
+	atDeposit: (amount, rate) => [
+		`About ${amount}`,
+		`Projected at the deposit's rate of ${rate} a year, renewed at it`,
+	],
 	basis: {
 		asnb: "ASB's distributions and bonuses, 2017 to 2026",
 		asnbClassB:
@@ -64,14 +70,16 @@ projectionCases({
 	epfNoSalary:
 		"Without a salary saved, this leaves out the EPF contributions from your salary.",
 	epfInvest: "i\u2060-\u2060Invest units aren't in this projection.",
-	atOne: (age, amount, basis) =>
-		`At ${age}: about ${amount} in today's money, on ${basis}`,
-	atLess: (age, basis) =>
-		`At ${age}: less than RM 1,000 in today's money, on ${basis}`,
-	atLessOwn: (age, rate) =>
-		`At ${age}: less than RM 1,000 in today's money, at your rate of ${rate} a year`,
-	beyond: (age) =>
-		`At ${age}: more than RM 1,000,000,000,000 in today's money, past what this page works out`,
+	atOne: (amount, basis) => [`About ${amount}`, `Projected on ${basis}`],
+	atLess: (basis) => ["Less than RM 1,000", `Projected on ${basis}`],
+	atLessOwn: (rate) => [
+		"Less than RM 1,000",
+		`Projected at your rate of ${rate} a year`,
+	],
+	beyond: "More than RM 1,000,000,000,000",
+	beyondNote: "The projection is past what this page works out.",
+	needsAge: "Needs your age",
+	reached: "Retirement age reached",
 	ownRate: "Your rate a year (optional)",
 	ownRateHelp:
 		"Petawang doesn't suggest one. Without it, this isn't projected.",

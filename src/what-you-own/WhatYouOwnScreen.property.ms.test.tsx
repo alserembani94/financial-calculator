@@ -41,8 +41,8 @@ propertyCases({
 	removeConfirm: (name) => `Buang ${name}?`,
 	removeLabel: (name, value) => `Buang ${name}, ${value}`,
 	shareLine: (share, value) => `Bahagian anda: ${share}% daripada ${value}`,
-	afterLoanLine: (after, owed) =>
-		`Milik anda selepas pinjaman: ${after} (baki hutang ${owed})`,
+	edit: "Ubah",
+	owed: (owed) => `(baki hutang ${owed})`,
 	afterLoanNotGiven:
 		"Dipautkan kepada pinjaman di Komitmen. Masukkan baki hutangnya di sana untuk melihat milik anda selepas pinjaman.",
 	errorShareNotNumber: "Sila masukkan nombor, contohnya 50 atau 33.33.",

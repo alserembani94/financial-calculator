@@ -20,12 +20,18 @@ projectionCases({
 		epf: "KWSP",
 		fd: "Deposit tetap",
 	},
-	atRange: (age, low, high, basis) =>
-		`Pada umur ${age}: kira-kira ${low} hingga ${high} dalam nilai wang hari ini, berdasarkan ${basis}`,
-	atOwn: (age, amount, rate) =>
-		`Pada umur ${age}: kira-kira ${amount} dalam nilai wang hari ini, pada kadar anda ${rate} setahun`,
-	atDeposit: (age, amount, rate) =>
-		`Pada umur ${age}: kira-kira ${amount} dalam nilai wang hari ini, pada kadar deposit ${rate} setahun, dengan andaian deposit itu diperbaharui pada kadar yang sama`,
+	atRange: (low, high, basis) => [
+		`Kira-kira ${low} hingga ${high}`,
+		`Diunjurkan berdasarkan ${basis}`,
+	],
+	atOwn: (amount, rate) => [
+		`Kira-kira ${amount}`,
+		`Diunjurkan pada kadar anda ${rate} setahun`,
+	],
+	atDeposit: (amount, rate) => [
+		`Kira-kira ${amount}`,
+		`Diunjurkan pada kadar deposit ${rate} setahun, dengan andaian deposit itu diperbaharui pada kadar yang sama`,
+	],
 	basis: {
 		asnb: "rekod agihan dan bonus ASB dari 2017 hingga 2026",
 		asnbClassB:
@@ -66,14 +72,22 @@ projectionCases({
 	epfNoSalary:
 		"Tiada gaji yang disimpan, jadi unjuran ini tidak mengambil kira caruman KWSP daripada gaji.",
 	epfInvest: "Unit i\u2060-\u2060Invest tidak termasuk dalam unjuran ini.",
-	atOne: (age, amount, basis) =>
-		`Pada umur ${age}: kira-kira ${amount} dalam nilai wang hari ini, berdasarkan ${basis}`,
-	atLess: (age, basis) =>
-		`Pada umur ${age}: kurang daripada RM 1,000 dalam nilai wang hari ini, berdasarkan ${basis}`,
-	atLessOwn: (age, rate) =>
-		`Pada umur ${age}: kurang daripada RM 1,000 dalam nilai wang hari ini, pada kadar anda ${rate} setahun`,
-	beyond: (age) =>
-		`Pada umur ${age}: lebih daripada RM 1,000,000,000,000 dalam nilai wang hari ini, iaitu had kiraan halaman ini`,
+	atOne: (amount, basis) => [
+		`Kira-kira ${amount}`,
+		`Diunjurkan berdasarkan ${basis}`,
+	],
+	atLess: (basis) => [
+		"Kurang daripada RM 1,000",
+		`Diunjurkan berdasarkan ${basis}`,
+	],
+	atLessOwn: (rate) => [
+		"Kurang daripada RM 1,000",
+		`Diunjurkan pada kadar anda ${rate} setahun`,
+	],
+	beyond: "Lebih daripada RM 1,000,000,000,000",
+	beyondNote: "Unjuran ini melebihi had kiraan halaman ini.",
+	needsAge: "Perlu umur anda",
+	reached: "Umur persaraan sudah dicapai",
 	ownRate: "Kadar anda setahun (pilihan)",
 	ownRateHelp:
 		"Petawang tidak mencadangkan kadar. Tanpanya, item ini tidak diunjurkan.",

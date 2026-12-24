@@ -42,10 +42,6 @@ export function withFigures(text: string): ReactNode {
 	);
 }
 
-/** A list's row, as Commitments' rows. */
-export const ROW =
-	"flex flex-wrap items-start justify-between gap-x-3 border-t border-line-neutral py-2 first:border-t-0 first:pt-0";
-
 /** The "as at" years offered: this year and the ones before it, and a saved one older than those. */
 export function yearsFor(now: string, saved?: string): number[] {
 	const year = Number(now.slice(0, 4));
@@ -166,74 +162,70 @@ export function AsAtFields({
 	);
 }
 
-/**
- * An item's "as at" month (copy §5), or once it's 6 months old or more, "Last updated {month}.
- * Worth checking." in its place (#315, `isStale`). EPF's row uses it too.
- */
-export function AsAtLine({ asAt, month }: { asAt: string; month: string }) {
-	const { LIST } = useWords(WHAT_YOU_OWN_WORDS);
-	const stale = isStale(asAt, month);
-	return (
-		<span
-			className="text-small text-content-secondary"
-			data-as-at={asAt}
-			{...(stale && { "data-stale": "" })}
-		>
-			{stale ? LIST.stale(asAt) : LIST.asAt(asAt)}
-		</span>
-	);
+/** This page's words in one language. */
+export type OwnWords = (typeof WHAT_YOU_OWN_WORDS)["en" | "ms"];
+
+/** One line of a table row's notes (#525). Its figures are kept whole on a line (`withFigures`). */
+export interface Note {
+	/** Which line it is, once a row: its `data-line`. */
+	line: string;
+	text: string;
+	/** Other `data-` attributes, for tests and scripts that read the page. */
+	data?: Record<`data-${string}`, string | number>;
 }
 
 /**
- * The lines that keep an item current (#315): a fixed deposit's rate and its maturity, or, once
+ * The notes that keep an item current (#315): a fixed deposit's rate and its maturity, or, once
  * that's passed, that it's assumed renewed at the same rate; the year's amounts paid in and taken
- * out, each with its year; and in January, on an item with only an earlier year's, the prompt for
- * the new year's. EPF's row uses it too, for its voluntary contributions.
+ * out, each with its year; in January, on an item with only an earlier year's, the prompt for the
+ * new year's; and "Last updated {month}. Worth checking." once its month is 6 months old or more
+ * (`isStale`). EPF's row uses them too, for its voluntary contributions.
  */
-export function CurrentLines({ item, month }: { item: Item; month: string }) {
-	const { LIST } = useWords(WHAT_YOU_OWN_WORDS);
-	const line = "text-small text-content-secondary";
+export function currentNotes(
+	item: Item,
+	month: string,
+	LIST: OwnWords["LIST"],
+): Note[] {
+	const notes: Note[] = [];
 	const deposit = !isEpfItem(item) && "value" in item ? item : undefined;
 	const matured = maturedIn(item, month);
+	if (deposit?.rate !== undefined)
+		notes.push({ line: "rate", text: LIST.rate(deposit.rate) });
+	if (deposit?.maturity !== undefined)
+		notes.push(
+			matured === null
+				? { line: "matures", text: LIST.matures(deposit.maturity) }
+				: { line: "matured", text: LIST.matured(matured) },
+		);
 	const paid = "paidThisYear" in item ? item.paidThisYear : undefined;
+	if (paid)
+		notes.push({
+			line: "paid-in",
+			text: isEpfItem(item)
+				? LIST.paidInEpf(paid.year, paid.amount)
+				: LIST.paidIn(paid.year, paid.amount),
+			data: { "data-year": paid.year },
+		});
 	const taken = "takenOutThisYear" in item ? item.takenOutThisYear : undefined;
-	return (
-		<>
-			{deposit?.rate !== undefined ? (
-				<span className={line} data-line="rate">
-					{LIST.rate(deposit.rate)}
-				</span>
-			) : null}
-			{deposit?.maturity === undefined ? null : matured !== null ? (
-				<span className={line} data-line="matured">
-					{LIST.matured(matured)}
-				</span>
-			) : (
-				<span className={line} data-line="matures">
-					{LIST.matures(deposit.maturity)}
-				</span>
-			)}
-			{paid ? (
-				<span className={line} data-line="paid-in" data-year={paid.year}>
-					{withFigures(
-						isEpfItem(item)
-							? LIST.paidInEpf(paid.year, paid.amount)
-							: LIST.paidIn(paid.year, paid.amount),
-					)}
-				</span>
-			) : null}
-			{taken ? (
-				<span className={line} data-line="taken-out" data-year={taken.year}>
-					{withFigures(LIST.takenOut(taken.year, taken.amount))}
-				</span>
-			) : null}
-			{asksNewYear(item, month) ? (
-				<span className={line} data-note="new-year">
-					{LIST.newYear(Number(month.slice(0, 4)))}
-				</span>
-			) : null}
-		</>
-	);
+	if (taken)
+		notes.push({
+			line: "taken-out",
+			text: LIST.takenOut(taken.year, taken.amount),
+			data: { "data-year": taken.year },
+		});
+	if (asksNewYear(item, month))
+		notes.push({
+			line: "new-year",
+			text: LIST.newYear(Number(month.slice(0, 4))),
+			data: { "data-note": "new-year" },
+		});
+	if (isStale(item.asAt, month))
+		notes.push({
+			line: "stale",
+			text: LIST.stale(item.asAt),
+			data: { "data-stale": "" },
+		});
+	return notes;
 }
 
 /**

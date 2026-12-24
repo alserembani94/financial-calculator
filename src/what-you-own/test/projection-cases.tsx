@@ -26,13 +26,16 @@ import { PageLanguage } from "#/site/page-language";
 import { inEnglish } from "#/site/test/in-english";
 import { visit as openPage } from "#/site/test/visit";
 import type { Item, ValueItem } from "../index";
-import { ProjectionLines } from "../ProjectionLines";
+import { ProjectionCell } from "../Projection";
 import {
 	type EntryProjection,
 	entryProjection,
 	savedSettings,
 } from "../projections";
 import { clearWhatYouOwn, whatYouOwnStorageKey } from "../storage";
+
+/** A figure as its cell shows it, and the note that says what it rests on (#525). */
+type Shown = [figure: string, basis: string];
 
 /** The words a language's run expects, typed from the copy. */
 export interface ProjectionWords {
@@ -43,16 +46,17 @@ export interface ProjectionWords {
 	/** Kind names, as the list shows them (copy §9). */
 	names: Record<"asnb" | "th" | "prs" | "fd" | "epf", string>;
 	/** Copy §5 and §25. */
-	atRange: (age: number, low: string, high: string, basis: string) => string;
-	atOwn: (age: number, amount: string, rate: string) => string;
-	atDeposit: (age: number, amount: string, rate: string) => string;
+	atRange: (low: string, high: string, basis: string) => Shown;
+	atOwn: (amount: string, rate: string) => Shown;
+	atDeposit: (amount: string, rate: string) => Shown;
 	/** A record's range whose ends round alike: one figure (CR438-1, a draft). */
-	atOne: (age: number, amount: string, basis: string) => string;
+	atOne: (amount: string, basis: string) => Shown;
 	/** Rounded below RM1,000: "less than RM 1,000", on a record or at the person's rate (CR438-1). */
-	atLess: (age: number, basis: string) => string;
-	atLessOwn: (age: number, rate: string) => string;
+	atLess: (basis: string) => Shown;
+	atLessOwn: (rate: string) => Shown;
 	/** Past the cap in today's money (§25). */
-	beyond: (age: number) => string;
+	beyond: string;
+	beyondNote: string;
 	basis: {
 		asnb: string;
 		asnbClassB: string;
@@ -61,6 +65,9 @@ export interface ProjectionWords {
 		bank: string;
 		epf: string;
 	};
+	/** In place of a figure, with no age saved or the retirement age reached (#525). */
+	needsAge: string;
+	reached: string;
 	needsRate: (age: number) => string;
 	needsDepositRate: (age: number) => string;
 	latest: { asnb: string; th: string; sspn: string };
@@ -188,8 +195,18 @@ export function projectionCases(W: ProjectionWords) {
 	const visit = () => openPage(W.path);
 	const list = () => screen.getByRole("region", { name: W.listHeading });
 	const rowOf = (kind: string) =>
-		list().querySelector(`li[data-kind="${kind}"]`) as HTMLElement;
+		list().querySelector(`[data-row][data-kind="${kind}"]`) as HTMLElement;
 	const row = (kind: string) => read(rowOf(kind));
+	/** A row's figure in its cell, and what it rests on among its notes (#525). */
+	const shows = (kind: string, [figure, basis]: Shown) => {
+		expect(
+			read(rowOf(kind).querySelector('[data-line="projection"]')),
+			kind,
+		).toBe(norm(figure));
+		expect(read(rowOf(kind).querySelector('[data-line="basis"]')), kind).toBe(
+			norm(basis),
+		);
+	};
 	const sheet = () => screen.getByRole("dialog");
 	const note = () => document.querySelector('[data-note="projections"]');
 	async function edit(
@@ -221,12 +238,11 @@ export function projectionCases(W: ProjectionWords) {
 			] as const) {
 				if (!f) throw new Error(kind);
 				// BNM's record is narrow: RM 8,000 rounds to one figure at both ends (CR438-1).
-				expect(row(kind), kind).toContain(
-					norm(
-						f.low === f.high
-							? W.atOne(60, f.low, basis)
-							: W.atRange(60, f.low, f.high, basis),
-					),
+				shows(
+					kind,
+					f.low === f.high
+						? W.atOne(f.low, basis)
+						: W.atRange(f.low, f.high, basis),
 				);
 				expect(f.low === f.high, kind).toBe(kind === "bank");
 				// Ringgit of the year isn't on the row (PM316-1).
@@ -234,13 +250,9 @@ export function projectionCases(W: ProjectionWords) {
 				expect(row(kind), kind).not.toContain("2056");
 			}
 			// One figure typed by hand, not worked out with the page's own code.
-			expect(row("bank")).toContain(
-				norm(W.atOne(60, "RM 6,000", W.basis.bank)),
-			);
-			expect(list().querySelector('[data-line="nominal"]')).toBeNull();
+			shows("bank", W.atOne("RM 6,000", W.basis.bank));
 			// EPF on its dividend record, with the salary's contributions.
 			const epf = figures({ ...ITEMS[7] });
-			expect(row("epf")).toContain("60");
 			expect(
 				rowOf("epf").querySelector('[data-line="projection"]'),
 			).not.toBeNull();
@@ -267,9 +279,9 @@ export function projectionCases(W: ProjectionWords) {
 				expect([f.low, f.high, f.lowYear, f.highYear]).toEqual(
 					Array(4).fill("RM\u00a00"),
 				);
-				expect(row("bank")).toContain(norm(W.atLess(60, W.basis.bank)));
+				shows("bank", W.atLess(W.basis.bank));
 				expect(row("bank")).not.toContain(
-					norm(W.atRange(60, f.low, f.high, W.basis.bank)),
+					norm(W.atRange(f.low, f.high, W.basis.bank)[0]),
 				);
 				expect(rowOf("bank").querySelector('[data-line="below"]')).toBeNull();
 				expect(row("bank")).not.toContain(norm(W.belowRecord("1.04%", "1.8%")));
@@ -281,7 +293,7 @@ export function projectionCases(W: ProjectionWords) {
 			own(ITEMS);
 			await visit();
 			const fd = figures(ITEMS[5]);
-			expect(row("fd")).toContain(norm(W.atDeposit(60, fd.median, "3.85%")));
+			shows("fd", W.atDeposit(fd.median, "3.85%"));
 			expect(row("fd")).not.toContain(fd.medianYear);
 			expect(row("prs")).toContain(norm(W.needsRate(60)));
 			expect(
@@ -304,7 +316,7 @@ export function projectionCases(W: ProjectionWords) {
 			expect(row("asnb")).toContain(norm(W.latest.asnb));
 			expect(row("th")).toContain(norm(W.latest.th));
 			expect(row("sspn")).toContain(norm(W.latest.sspn));
-			const rows = within(list()).getAllByRole("listitem");
+			const rows = list().querySelectorAll("[data-row]");
 			for (const li of rows) {
 				const kind = li.getAttribute("data-kind");
 				const latest = li.querySelectorAll('[data-line="latest"]');
@@ -351,9 +363,7 @@ export function projectionCases(W: ProjectionWords) {
 			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 			expect(kept()?.items[0]).toMatchObject({ kind: "asnb", classB: true });
 			const f = figures({ ...ITEMS[0], classB: true } as Item);
-			expect(row("asnb")).toContain(
-				norm(W.atRange(60, f.low, f.high, W.basis.asnbClassB)),
-			);
+			shows("asnb", W.atRange(f.low, f.high, W.basis.asnbClassB));
 			// The declared rate is ASB's full one: on a Class B entry it says so (QA316-3).
 			expect(row("asnb")).toContain(norm(W.latestClassB));
 			expect(row("asnb")).not.toContain(norm(W.latest.asnb));
@@ -423,7 +433,7 @@ export function projectionCases(W: ProjectionWords) {
 			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 			expect(kept()?.items[1]).toMatchObject({ kind: "th", ownRate: 100 });
 			const f = figures({ ...ITEMS[1], ownRate: 100 } as Item);
-			expect(row("th")).toContain(norm(W.atOwn(60, f.median, "1.00%")));
+			shows("th", W.atOwn(f.median, "1.00%"));
 			expect(row("th")).not.toContain(f.medianYear);
 			expect(row("th")).toContain(norm(W.below("1.00%", "1.8%")));
 			expect(row("th")).not.toContain(norm(W.basis.th));
@@ -462,7 +472,7 @@ export function projectionCases(W: ProjectionWords) {
 			await user.click(within(form).getByRole("button", { name: W.save }));
 			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 			const f = figures({ ...ITEMS[4], ownRate: -300 } as Item);
-			expect(row("prs")).toContain(norm(W.atOwn(60, f.median, "-3.00%")));
+			shows("prs", W.atOwn(f.median, "-3.00%"));
 		});
 
 		it("a scheme's own rate is 0.00% to 15.00% (#444)", async () => {
@@ -562,6 +572,7 @@ export function projectionCases(W: ProjectionWords) {
 			own(ITEMS);
 			const { container } = await visit();
 			expect(read(note())).toBe(norm(`${W.noAge} ${W.noAgeLink}`));
+			expect(row("asnb")).toContain(norm(W.needsAge));
 			expect(
 				within(note() as HTMLElement).getByRole("link", { name: W.noAgeLink }),
 			).toHaveAttribute("href", expect.stringMatching(/\/salary#edit$/));
@@ -577,6 +588,7 @@ export function projectionCases(W: ProjectionWords) {
 			own(ITEMS);
 			const view = await visit();
 			expect(read(note())).toBe(norm(`${W.ageReached(60, 60)} ${W.changeAge}`));
+			expect(row("asnb")).toContain(norm(W.reached));
 			expect(list().querySelector('[data-line="projection"]')).toBeNull();
 			view.unmount();
 			saveSalary(65);
@@ -592,9 +604,7 @@ export function projectionCases(W: ProjectionWords) {
 				norm(`${W.uses(60)} ${W.todaysMoney} ${W.changeAge}`),
 			);
 			const asnb = figures(ITEMS[0], 23);
-			expect(row("asnb")).toContain(
-				norm(W.atRange(60, asnb.low, asnb.high, W.basis.asnb)),
-			);
+			shows("asnb", W.atRange(asnb.low, asnb.high, W.basis.asnb));
 			expect(
 				rowOf("epf").querySelector('[data-line="projection"]'),
 			).not.toBeNull();
@@ -614,9 +624,7 @@ export function projectionCases(W: ProjectionWords) {
 			expect(read(note())).toBe(
 				norm(`${W.uses(65)} ${W.todaysMoney} ${W.changeAge}`),
 			);
-			expect(row("asnb")).toContain(
-				norm(W.atRange(65, at65.low, at65.high, W.basis.asnb)),
-			);
+			shows("asnb", W.atRange(at65.low, at65.high, W.basis.asnb));
 			expect(
 				within(note() as HTMLElement).getByRole("link", { name: W.changeAge }),
 			).toHaveAttribute("href", W.path.replace("what-you-own", "simulator"));
@@ -637,9 +645,7 @@ export function projectionCases(W: ProjectionWords) {
 				),
 			);
 			const at50 = figures(ITEMS[0], 20);
-			expect(row("asnb")).toContain(
-				norm(W.atRange(50, at50.low, at50.high, W.basis.asnb)),
-			);
+			shows("asnb", W.atRange(at50.low, at50.high, W.basis.asnb));
 
 			// A retirement age at the person's age: nothing projected, and where to change it.
 			localStorage.setItem(
@@ -697,26 +703,31 @@ export function projectionCases(W: ProjectionWords) {
 		});
 
 		behaviour(
-			"shows the row's value and 'as at' first, then the projection, on screen and in reading order (PM316-2)",
+			"heads each figure with its column and its item for screen readers; things have what's left after the loan (#525)",
 			async () => {
 				saveSalary();
 				own(ITEMS);
 				await visit();
-				const follows = (a: Element, b: Element) =>
-					Boolean(
-						a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING,
-					);
-				for (const kind of ["asnb", "fd", "prs", "epf"]) {
-					const li = rowOf(kind);
-					const value = li.querySelector('[data-figure="value"]');
-					const asAt = li.querySelector("[data-as-at]");
-					const lines = li.querySelector("[data-projection]");
-					if (!value || !asAt || !lines) throw new Error(kind);
-					expect(follows(asAt, lines), kind).toBe(true);
-					expect(follows(value, lines), kind).toBe(true);
-					// The lines sit across the row, under its name and value.
-					expect(lines.parentElement, kind).toBe(li);
-				}
+				/** A figure's headers, as its cell names them. */
+				const headers = (kind: string, selector: string) =>
+					(rowOf(kind).querySelector(selector)?.closest("td")?.headers ?? "")
+						.split(" ")
+						.map((id) => read(document.getElementById(id)));
+				const money = ["Money and schemes", W.names.asnb];
+				expect(headers("asnb", "[data-as-at]")).toEqual(["As at", ...money]);
+				expect(headers("asnb", '[data-figure="value"]')).toEqual([
+					"Now",
+					...money,
+				]);
+				expect(headers("asnb", '[data-line="projection"]')).toEqual([
+					"At 60, in today's money",
+					...money,
+				]);
+				expect(headers("property", '[data-line="no-loan"]')).toEqual([
+					"Yours after the loan",
+					"Things",
+					"Property",
+				]);
 			},
 		);
 
@@ -728,8 +739,11 @@ export function projectionCases(W: ProjectionWords) {
 			const { container, unmount } = await visit();
 			const line = rowOf("epf").querySelector('[data-line="epf-invest"]');
 			expect(read(line)).toBe(norm(W.epfInvest));
-			// Among the projection's lines, after the figure it's about.
-			expect(line?.closest("[data-projection]")).not.toBeNull();
+			// After the line that says what the figure rests on.
+			expect(line?.previousElementSibling).toHaveAttribute(
+				"data-line",
+				"basis",
+			);
 			expect(await axe(container)).toHaveNoViolations();
 			unmount();
 			own([ITEMS[7]]);
@@ -770,8 +784,11 @@ export function projectionCases(W: ProjectionWords) {
 			own([big]);
 			await visit();
 			const line = rowOf("prs").querySelector('[data-line="projection"]');
-			expect(read(line)).toBe(norm(W.beyond(60)));
+			expect(read(line)).toBe(norm(W.beyond));
 			expect(read(line)).not.toContain(".00");
+			expect(read(rowOf("prs").querySelector('[data-line="beyond"]'))).toBe(
+				norm(W.beyondNote),
+			);
 		});
 
 		it("a figure that rounds below RM1,000 reads less than RM 1,000, never RM 0 (CR438-1)", async () => {
@@ -784,7 +801,7 @@ export function projectionCases(W: ProjectionWords) {
 			const view = await visit();
 			expect(figures(bank).low).toBe(figures(bank).high);
 			expect(figures(bank).high).toBe("RM\u00a00");
-			expect(row("bank")).toContain(norm(W.atLess(60, W.basis.bank)));
+			shows("bank", W.atLess(W.basis.bank));
 			expect(row("bank")).not.toMatch(/RM 0\b/);
 			view.unmount();
 			localStorage.clear();
@@ -792,7 +809,7 @@ export function projectionCases(W: ProjectionWords) {
 			own([asnb]);
 			await visit();
 			expect(figures(asnb, 1).median).toBe("RM\u00a00");
-			expect(row("asnb")).toContain(norm(W.atLessOwn(60, "1.00%")));
+			shows("asnb", W.atLessOwn("1.00%"));
 			expect(row("asnb")).not.toMatch(/RM 0\b/);
 		});
 
@@ -805,9 +822,9 @@ export function projectionCases(W: ProjectionWords) {
 				await visit();
 				const f = figures(th, 1);
 				expect(f.low).toBe(f.high);
-				expect(row("th")).toContain(norm(W.atOne(60, f.median, W.basis.th)));
+				shows("th", W.atOne(f.median, W.basis.th));
 				expect(row("th")).not.toContain(
-					norm(W.atRange(60, f.low, f.high, W.basis.th)),
+					norm(W.atRange(f.low, f.high, W.basis.th)[0]),
 				);
 			},
 		);
@@ -840,7 +857,7 @@ export function projectionCases(W: ProjectionWords) {
 				const lines = (median: number) =>
 					render(
 						<PageLanguage lang={W.path.startsWith("/ms") ? "ms" : "en"}>
-							<ProjectionLines
+							<ProjectionCell
 								item={ITEMS[0]}
 								entry={entry(median)}
 								settings={{ ...savedSettings(), retirementAge: 60 }}
@@ -851,7 +868,7 @@ export function projectionCases(W: ProjectionWords) {
 				const view = lines(500_000_000_000);
 				const line = view.container.querySelector('[data-line="projection"]');
 				expect(read(line)).toBe(
-					norm(W.atOne(60, "RM 5,000,000,000", W.basis.asnb)),
+					norm(W.atOne("RM 5,000,000,000", W.basis.asnb)[0]),
 				);
 				expect(line?.getAttribute("data-high")).toBe("500000000000");
 				view.unmount();
@@ -859,7 +876,7 @@ export function projectionCases(W: ProjectionWords) {
 				const capped = lines(PROJECTION_MAX);
 				expect(
 					read(capped.container.querySelector('[data-line="projection"]')),
-				).toBe(norm(W.beyond(60)));
+				).toBe(norm(W.beyond));
 			},
 		);
 
@@ -880,8 +897,8 @@ export function projectionCases(W: ProjectionWords) {
 				const f = figures(big, 23);
 				// RM 749,625,142,441.15, to RM1,000.
 				expect(f.median).toBe("RM\u00a0749,625,142,000");
-				expect(row("prs")).toContain(norm(W.atOwn(60, f.median, "50.00%")));
-				expect(row("prs")).not.toContain(norm(W.beyond(60)));
+				shows("prs", W.atOwn(f.median, "50.00%"));
+				expect(row("prs")).not.toContain(norm(W.beyond));
 			},
 		);
 	});

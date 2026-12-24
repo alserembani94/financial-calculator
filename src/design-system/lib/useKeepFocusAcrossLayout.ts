@@ -41,7 +41,7 @@ function ariaLabelOf(element: Element) {
  * A control's two keys: its tag, type, target and name, with the names of the labelled blocks
  * it's in (its radio group's question, its section's heading), first all of them, then the
  * innermost alone. They tell apart two alike controls in different places ("Add your salary" in
- * the list and in Against your commitments), whichever comes first in the page; the second finds
+ * two cards of one page), whichever comes first in the page; the second finds
  * a control whose block now sits in a labelled card (Commitments' guarantor question). Never its
  * generated `id` or radio `name` (`useId`'s, new on every mount): the same control drawn anew must
  * have the same keys.

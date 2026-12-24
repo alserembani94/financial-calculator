@@ -29,7 +29,6 @@ export interface CurrentWords {
 	year: string;
 	monthYear: (month: number, year: number) => string;
 	monthName: (month: number) => string;
-	asAtLine: (monthYear: string) => string;
 	/** Copy §5. */
 	staleLine: (monthYear: string) => string;
 	/** Kinds, as the picker names them and their lines (copy §9). */
@@ -118,7 +117,7 @@ export function currentCases(W: CurrentWords) {
 	const visit = () => openPage(W.path);
 	const list = () => screen.getByRole("region", { name: W.listHeading });
 	const row = (kind: string) =>
-		read(list().querySelector(`li[data-kind="${kind}"]`));
+		read(list().querySelector(`[data-row][data-kind="${kind}"]`));
 	const sheet = () => screen.getByRole("dialog");
 	async function choose(
 		user: ReturnType<typeof userEvent.setup>,
@@ -164,13 +163,12 @@ export function currentCases(W: CurrentWords) {
 				},
 			]);
 			await visit();
-			const rows = within(list())
-				.getAllByRole("listitem")
+			const rows = [...list().querySelectorAll("[data-row]")]
 				.filter((li) => li.getAttribute("data-kind") === "bank")
 				.map(read);
 			expect(rows[0]).toContain(norm(W.staleLine(W.monthYear(6, 2026))));
-			expect(rows[0]).not.toContain(norm(W.asAtLine(W.monthYear(6, 2026))));
-			expect(rows[1]).toContain(norm(W.asAtLine(W.monthYear(7, 2026))));
+			// The month itself is in its column either way (#525).
+			expect(rows[1]).toContain(norm(W.monthYear(7, 2026)));
 			expect(rows[1]).not.toContain(norm(W.staleLine(W.monthYear(7, 2026))));
 			expect(row("epf")).toContain(norm(W.staleLine(W.monthYear(11, 2025))));
 		});

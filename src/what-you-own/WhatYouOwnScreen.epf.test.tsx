@@ -43,7 +43,6 @@ epfCases({
 	notEntered: "Not entered yet",
 	editNotEntered: "Edit EPF, not entered yet",
 	editLabel: (value) => `Edit EPF, ${value}`,
-	asAtLine: (monthYear) => `As at ${monthYear}`,
 	monthYear: (month, year) => `${MONTHS[month - 1]} ${year}`,
 	total: "Total",
 	intro:
