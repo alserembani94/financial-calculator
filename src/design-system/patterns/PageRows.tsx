@@ -9,6 +9,8 @@ const styles = tv({
 		// Inside a side as tall as its row: a sticky grid item is held by the whole grid, not by its row,
 		// so on its own it would slide over the rows below.
 		held: "flex min-w-0 flex-col gap-6",
+		// What the held block moves within: the side down to what comes after it, so it never covers that.
+		room: "",
 		heading: "text-title-md wrap-break-word lg:col-span-12",
 	},
 	variants: {
@@ -22,7 +24,10 @@ const styles = tv({
 			12: { side: "lg:reading-paragraphs lg:col-span-12" },
 		},
 		sticky: { true: { side: "lg:self-stretch" }, false: {} },
-		sticks: { true: { held: "lg:sticky lg:top-8" }, false: {} },
+		sticks: {
+			true: { held: "lg:sticky lg:top-8", room: "lg:grow" },
+			false: {},
+		},
 	},
 });
 
@@ -89,6 +94,11 @@ export interface PageSideProps {
 	 * window with 2rem to spare (`data-sticks` while it does). One a page. @default false
 	 */
 	sticky?: boolean;
+	/**
+	 * With `sticky`: what follows the block and scrolls with the page. While the block sticks, this
+	 * waits at the foot of the row, so the block can't cover it; else it's right under the block (#528).
+	 */
+	after?: ReactNode;
 	/** Adds to its styles, such as the dimming of figures that are out of date. */
 	className?: string;
 }
@@ -101,21 +111,27 @@ export function PageSide({
 	children,
 	span,
 	sticky = false,
+	after,
 	className,
 }: PageSideProps) {
 	const { watch, sticks } = useSticksWhileFits(sticky);
-	const { side, held } = styles({ span, sticky, sticks });
+	const { side, held, room } = styles({ span, sticky, sticks });
 	return (
 		<div data-span={span} className={side({ className })}>
 			{sticky ? (
-				<div
-					ref={watch}
-					data-slot="page-side-held"
-					data-sticks={sticks ? "" : undefined}
-					className={held()}
-				>
-					{children}
-				</div>
+				<>
+					<div className={room()}>
+						<div
+							ref={watch}
+							data-slot="page-side-held"
+							data-sticks={sticks ? "" : undefined}
+							className={held()}
+						>
+							{children}
+						</div>
+					</div>
+					{after}
+				</>
 			) : (
 				children
 			)}

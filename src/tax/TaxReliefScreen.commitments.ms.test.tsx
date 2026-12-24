@@ -22,7 +22,7 @@ commitmentsCases({
 	checked: "Sudah disemak",
 	unanswered: "Tidak dikira sehingga anda memilih.",
 	countsAs: "Dikira sebagai",
-	yearFigure: (amount, year) => `${amount} pada tahun ${year}`,
+	columns: (year) => ["Baris", `Pada tahun ${year}`, "Dikira sebagai"],
 	monthly: (monthly) => `${monthly} sebulan × 12`,
 	change: (year) => `Tukar angka bagi tahun ${year}`,
 	changeField: (year) => `Dibayar pada tahun ${year}`,

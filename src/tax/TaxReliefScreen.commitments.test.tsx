@@ -15,7 +15,7 @@ commitmentsCases({
 	checked: "Checked",
 	unanswered: "Not counted until you choose.",
 	countsAs: "Counts as",
-	yearFigure: (amount, year) => `${amount} in ${year}`,
+	columns: (year) => ["Line", `In ${year}`, "Counts as"],
 	monthly: (monthly) => `${monthly} a month × 12`,
 	change: (year) => `Change the figure for ${year}`,
 	changeField: (year) => `Paid in ${year}`,

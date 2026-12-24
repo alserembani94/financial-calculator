@@ -129,13 +129,13 @@ export function prefillCases(W: PrefillWords) {
 			.closest("section") as HTMLElement;
 	const group = () =>
 		screen
-			.getByRole("heading", { level: 2, name: W.heading })
+			.getByRole("heading", { level: 3, name: W.heading })
 			.closest("section") as HTMLElement;
 	const row = (id: number) =>
-		document.querySelector(`[data-line="${id}"]`) as HTMLElement | null;
+		document.querySelector(`[data-row="${id}"]`) as HTMLElement | null;
 	const rowsIn = (list: string) =>
-		[...document.querySelectorAll(`[data-list="${list}"] [data-line]`)].map(
-			(el) => Number(el.getAttribute("data-line")),
+		[...document.querySelectorAll(`[data-list="${list}"] [data-row]`)].map(
+			(el) => Number(el.getAttribute("data-row")),
 		);
 	const countsAs = (id: number) =>
 		within(row(id) as HTMLElement).getByRole("button", {

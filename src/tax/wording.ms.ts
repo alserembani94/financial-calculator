@@ -17,6 +17,9 @@ export const PAGE: Words<typeof en.PAGE> = {
 	privacy:
 		"Apa yang anda masukkan kekal pada peranti ini. Petawang tidak menghantarnya ke mana-⁠mana.",
 	toGuide: "Memahami pelepasan cukai",
+	// Draf (#528).
+	whatCounts: (year) => `Yang dikira bagi tahun ${year}`,
+	howPaid: "Cara cukai anda dibayar",
 };
 
 export const YEAR: Words<typeof en.YEAR> = {
@@ -235,8 +238,9 @@ export const FROM_COMMITMENTS: Words<typeof en.FROM_COMMITMENTS> = {
 	toCheck: (n) => `${n} baris untuk disemak`,
 	checked: "Sudah disemak",
 	unanswered: "Tidak dikira sehingga anda memilih.",
+	// Draf (#529).
+	columns: { line: "Baris", year: (year) => `Pada tahun ${year}` },
 	countsAs: "Dikira sebagai",
-	yearFigure: (amount, year) => `${formatRinggit(amount)} pada tahun ${year}`,
 	monthly: (monthly) => `${formatRinggit(monthly)} sebulan × 12`,
 	yearly: (amount) => `${formatRinggit(amount)} setahun`,
 	change: (year) => `Tukar angka bagi tahun ${year}`,
@@ -317,6 +321,8 @@ export const FROM_COMMITMENTS: Words<typeof en.FROM_COMMITMENTS> = {
 		checkLink: "Semak butiran pinjaman dalam Komitmen",
 		neededEarlier: (year, thisYear) =>
 			`Untuk mengira pelepasan ini bagi tahun ${year}, masukkan faedah daripada penyata bank anda bagi tahun ${year}. Anggaran hanya dibuat bagi tahun ${thisYear}, daripada komitmen anda hari ini.`,
+		// Draf (#529).
+		noFigure: "Tiada angka faedah",
 		figureEstimate: (amount) => `Anggaran ${formatRinggit(amount)}`,
 		shared:
 			"Bagi pinjaman bersama, had dibahagi antara peminjam mengikut bahagian faedah yang dibayar oleh setiap orang.",

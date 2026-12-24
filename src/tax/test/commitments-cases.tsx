@@ -32,7 +32,8 @@ export interface CommitmentsWords {
 	checked: string;
 	unanswered: string;
 	countsAs: string;
-	yearFigure: (amount: string, year: number) => string;
+	/** The table's columns (#529). */
+	columns: (year: number) => string[];
 	monthly: (monthly: string) => string;
 	change: (year: number) => string;
 	changeField: (year: number) => string;
@@ -175,14 +176,20 @@ export function commitmentsCases(W: CommitmentsWords) {
 
 	const group = () =>
 		screen
-			.getByRole("heading", { level: 2, name: W.heading })
+			.getByRole("heading", { level: 3, name: W.heading })
 			.closest("section") as HTMLElement;
 	const row = (id: number) =>
-		document.querySelector(`[data-line="${id}"]`) as HTMLElement | null;
+		document.querySelector(`[data-row="${id}"]`) as HTMLElement | null;
 	const rowsIn = (list: string) =>
 		[
-			...(document.querySelectorAll(`[data-list="${list}"] [data-line]`) ?? []),
-		].map((el) => Number(el.getAttribute("data-line")));
+			...(document.querySelectorAll(`[data-list="${list}"] [data-row]`) ?? []),
+		].map((el) => Number(el.getAttribute("data-row")));
+	/** A row's own figure for the year, not an amount in its notes. */
+	const figure = (id: number) =>
+		nbsp(read(row(id)?.querySelector('[data-figure="line-year"]') ?? null));
+	/** A list's column headings. */
+	const columns = (list: string) =>
+		[...document.querySelectorAll(`[data-list="${list}"] thead th`)].map(read);
 	/** A row's "Counts as" button: named by the label and the line's name. */
 	const countsAs = (id: number) =>
 		within(row(id) as HTMLElement).getByRole("button", {
@@ -230,12 +237,10 @@ export function commitmentsCases(W: CommitmentsWords) {
 			const text = read(group());
 			expect(text).toContain(W.checked);
 			expect(text).toContain(W.noRelief);
-			expect(nbsp(read(row(5)))).toContain(
-				norm(
-					`Taska ${W.yearFigure("RM 5,400.00", 2026)} ${W.monthly("RM 450.00")}`,
-				),
-			);
-			expect(nbsp(read(row(4)))).toContain(W.yearFigure("RM 1,200.00", 2026));
+			expect(columns("checked")).toEqual(W.columns(2026));
+			expect(figure(5)).toBe("RM 5,400.00");
+			expect(nbsp(read(row(5)))).toContain(W.monthly("RM 450.00"));
+			expect(figure(4)).toBe("RM 1,200.00");
 			expect(read(countsAs(3))).toContain(W.lifeAnswer);
 			expect(read(countsAs(4))).toContain(W.insuranceNone);
 			// Limits used: each source under its relief, from Commitments or added here.
@@ -260,7 +265,7 @@ export function commitmentsCases(W: CommitmentsWords) {
 			saveCommitments(LINES);
 			const { container } = await visit();
 			expect(
-				within(group()).getByRole("heading", { level: 3, name: W.toCheck(5) }),
+				within(group()).getByRole("heading", { level: 4, name: W.toCheck(5) }),
 			).toBeTruthy();
 			expect(read(group())).toContain(W.unanswered);
 			expect(rowsIn("to-check")).toEqual([1, 3, 4, 5, 6]);
@@ -272,7 +277,7 @@ export function commitmentsCases(W: CommitmentsWords) {
 			await user.click(option(W.lifeAnswer));
 			await waitFor(() => expect(rowsIn("checked")).toEqual([3]));
 			expect(
-				within(group()).getByRole("heading", { level: 3, name: W.toCheck(4) }),
+				within(group()).getByRole("heading", { level: 4, name: W.toCheck(4) }),
 			).toBeTruthy();
 			// Its "Counts as" keeps focus in the row's new place.
 			await waitFor(() => expect(document.activeElement).toBe(countsAs(3)));
@@ -287,14 +292,14 @@ export function commitmentsCases(W: CommitmentsWords) {
 			await user.click(countsAs(5));
 			await user.click(option(W.childcareAnswer));
 			expect(
-				within(group()).getByRole("heading", { level: 3, name: W.toCheck(2) }),
+				within(group()).getByRole("heading", { level: 4, name: W.toCheck(2) }),
 			).toBeTruthy();
 			await user.click(countsAs(6));
 			await user.click(option(W.sportsAnswer));
 			// The house loan is left: "1 line to check" (#331).
 			await waitFor(() => expect(rowsIn("to-check")).toEqual([1]));
 			expect(
-				within(group()).getByRole("heading", { level: 3, name: W.toCheck(1) }),
+				within(group()).getByRole("heading", { level: 4, name: W.toCheck(1) }),
 			).toBeTruthy();
 			expect(await axe(container)).toHaveNoViolations();
 		});
@@ -337,7 +342,7 @@ export function commitmentsCases(W: CommitmentsWords) {
 			await user.click(
 				within(row(5) as HTMLElement).getByRole("button", { name: W.save }),
 			);
-			expect(nbsp(read(row(5)))).toContain(W.yearFigure("RM 2,100.00", 2026));
+			expect(figure(5)).toBe("RM 2,100.00");
 			expect(nbsp(read(row(5)))).toContain(W.changeDone("RM 450.00"));
 			expect(kept().years["2026"].overrides).toEqual([
 				{
@@ -352,12 +357,13 @@ export function commitmentsCases(W: CommitmentsWords) {
 			expect(Number(sen("refund"))).toBe(before - 8_150);
 			// 2025 still follows Commitments.
 			await user.click(screen.getByRole("radio", { name: "2025" }));
-			expect(nbsp(read(row(5)))).toContain(W.yearFigure("RM 5,400.00", 2025));
+			expect(columns("checked")).toEqual(W.columns(2025));
+			expect(figure(5)).toBe("RM 5,400.00");
 			await user.click(screen.getByRole("radio", { name: "2026" }));
 			await user.click(
 				within(row(5) as HTMLElement).getByRole("button", { name: W.reset }),
 			);
-			expect(nbsp(read(row(5)))).toContain(W.yearFigure("RM 5,400.00", 2026));
+			expect(figure(5)).toBe("RM 5,400.00");
 			expect(kept().years["2026"].overrides).toEqual([]);
 			expect(Number(sen("refund"))).toBe(before);
 		});
@@ -404,7 +410,7 @@ export function commitmentsCases(W: CommitmentsWords) {
 				});
 				await visit();
 				expect(rowsIn("to-check")).toEqual([3]);
-				expect(nbsp(read(row(3)))).toContain(W.yearFigure("RM 6,000.00", 2026));
+				expect(figure(3)).toBe("RM 6,000.00");
 				// Dropped from what's kept as the page opens.
 				expect(kept().lines).toEqual([]);
 				expect(kept().years["2026"].overrides).toEqual([]);
@@ -540,23 +546,26 @@ export function commitmentsCases(W: CommitmentsWords) {
 				});
 				await visit();
 				// Line 4 doesn't count: its yearly figure from Commitments, and no "Changed here".
-				expect(nbsp(read(row(4)))).toContain(W.yearFigure("RM 1,200.00", 2026));
+				expect(figure(4)).toBe("RM 1,200.00");
 				expect(nbsp(read(row(4)))).not.toContain(
 					W.changeDone("RM 1,200.00").split(".")[0],
 				);
 				// Line 3 counts: its change shows.
-				expect(nbsp(read(row(3)))).toContain(W.yearFigure("RM 2,800.00", 2026));
+				expect(figure(3)).toBe("RM 2,800.00");
 				expect(nbsp(read(row(3)))).toContain(W.changeDone("RM 250.00"));
 			},
 		);
 
-		it("the medical rider's note shows once, with the insurance lines (owner Q3)", async () => {
+		it("the medical rider's note shows once, under the life policy (owner Q3, #529)", async () => {
 			savedSalary();
-			saveCommitments(LINES);
+			// The car insurance first and not answered yet, so the note goes by the answer.
+			saveCommitments([LINES[3], LINES[2]]);
+			savedTax({ lines: [ANSWERS[1]] });
 			await visit();
 			const notes = document.querySelectorAll('[data-note="rider"]');
 			expect(notes).toHaveLength(1);
 			expect(read(notes[0])).toBe(W.rider);
+			expect(row(3)?.contains(notes[0])).toBe(true);
 			expect(read(group()).split(W.rider)).toHaveLength(2);
 			// The "Counts as" is read with its line first.
 			expect(countsAs(3)).toHaveAccessibleName(
