@@ -1,9 +1,13 @@
 // What you own (#307), the whole page in English: every expected word typed from
 // docs/research/what-you-own-copy.md (§2, §5, §9, §10, §14) and its §17 drafts. The cases are
-// ./test/page-cases.tsx; the Malay twin is WhatYouOwnScreen.ms.test.tsx.
+// in ./test, imported below; the Malay twin is WhatYouOwnScreen.ms.test.tsx.
 
 import { vi } from "vitest";
+import { keptCases } from "./test/kept-cases";
+import { notesCases } from "./test/notes-cases";
 import { pageCases } from "./test/page-cases";
+import type { PageWords } from "./test/page-setup";
+import { unitsCases } from "./test/units-cases";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
@@ -22,7 +26,7 @@ const MONTHS = [
 	"December",
 ];
 
-pageCases({
+const W: PageWords = {
 	path: "/what-you-own",
 	title: "What you own · Petawang",
 	heading: "What you own",
@@ -190,4 +194,9 @@ pageCases({
 		"The total is less than RM 0.01. Please check both numbers, or remove this item.",
 	errorTotalZeroAdding:
 		"The total is less than RM 0.01. Please check both numbers.",
-});
+};
+
+pageCases(W);
+keptCases(W);
+unitsCases(W);
+notesCases(W);

@@ -1,9 +1,11 @@
 // EPF on What you own, and the one figure it shares with Your map (#311), in English: every
 // expected word typed from docs/research/what-you-own-copy.md (§5, §10.2, §10.3, §14) and its §19
-// drafts. The cases are ./test/epf-cases.tsx; the Malay twin is WhatYouOwnScreen.epf.ms.test.tsx.
+// drafts. The cases are in ./test, imported below; the Malay twin is WhatYouOwnScreen.epf.ms.test.tsx.
 
 import { vi } from "vitest";
 import { epfCases } from "./test/epf-cases";
+import type { EpfWords } from "./test/epf-setup";
+import { epfSharedCases } from "./test/epf-shared-cases";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
@@ -22,7 +24,7 @@ const MONTHS = [
 	"December",
 ];
 
-epfCases({
+const W: EpfWords = {
 	path: "/what-you-own",
 	mapPath: "/map",
 	listHeading: "What you own",
@@ -95,4 +97,7 @@ epfCases({
 	dividends: "Dividends for",
 	conventional: "Conventional savings",
 	syariah: "Syariah savings",
-});
+};
+
+epfCases(W);
+epfSharedCases(W);
