@@ -5,8 +5,8 @@ import { LG_QUERY, useMediaQuery } from "./useMediaQuery";
 /**
  * Whether a block that may stay in view sticks: from `lg`, and only while it fits the window with
  * 2rem above and below it. Taller (large text, a short window, a long result), it scrolls with the
- * page, so none of it is out of reach for good (WCAG 2.4.11). For the page layouts alone
- * (`PageSide`, `TwoColumnResult`), which own the sticking. `watch` goes on the block's `ref`. (It
+ * page, so none of it is out of reach for good (WCAG 2.4.11). For the page layout alone
+ * (`PageSide`), which owns the sticking. `watch` goes on the block's `ref`. (It
  * isn't named `ref`: the React Compiler would take the whole object for a ref and not compile.)
  */
 export function useSticksWhileFits(sticky: boolean) {

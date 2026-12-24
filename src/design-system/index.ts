@@ -187,10 +187,3 @@ export {
 	type TileProps,
 	type TileVariant,
 } from "./patterns/Tile";
-export {
-	TwoColumnPage,
-	type TwoColumnPageProps,
-	TwoColumnResult,
-	type TwoColumnResultProps,
-	twoColumnPage,
-} from "./patterns/TwoColumnPage";

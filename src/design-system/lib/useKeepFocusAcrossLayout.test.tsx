@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { Radio, RadioGroup } from "../components/RadioGroup";
 import { useKeepFocusAcrossLayout } from "./useKeepFocusAcrossLayout";
 
-/** A block drawn in one place or another by `wide`, as a two-column page's result is. */
+/** A block drawn in one place or another by `wide`, as Tax relief's result is. */
 function Moving({ wide, keep = true }: { wide: boolean; keep?: boolean }) {
 	return keep ? <Kept wide={wide} /> : <Page wide={wide} />;
 }
