@@ -1,10 +1,10 @@
 // The language switch, the saved choice and the page at / (#109) in a real browser: the script at /
 // sending a person on, a choice changing no other address, whole page loads, and a new tab.
 //
-// What / makes of each saved value is in tests/seo-shells.test.ts, and the switch's names, links and
+// What / makes of each saved value is in tests/seo-shells.routes.test.ts, and the switch's names, links and
 // saving in src/site/LanguageSwitch.test.tsx. The header's rows and the Menu drawer that holds the
 // switch below lg are in site-menu.spec.ts. This build has the Malay pages (playwright.config.ts);
-// one without them is checked in tests/seo-shells.test.ts and LanguageSwitch.off.test.tsx.
+// one without them is checked in tests/seo-shells.build.test.ts and LanguageSwitch.off.test.tsx.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";

@@ -1,7 +1,7 @@
 // The calculator tool at /mcp (ADR-0010, spec #231): an MCP server with one read-only tool,
 // `salary_breakdown`. Stateless: a fresh server per request, nothing kept between requests.
 //
-// What it promises, each part tested in tests/calculator-tool.test.ts:
+// What it promises, each part tested in tests/calculator-tool*.test.ts:
 // - POST only (405 otherwise), so figures never travel in an address.
 // - A body over MAX_BODY bytes gets 413 before anything is read.
 // - A request that carries an Origin gets 403: no web page may call it (no CORS either), and one
