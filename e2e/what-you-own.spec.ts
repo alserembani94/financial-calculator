@@ -1,7 +1,6 @@
 // What you own in a real browser (#307), for what only one can check: contrast and names in light and
 // dark (axe), nothing sideways or clipped at 320px and 375px with 200% text, amounts wrapping only
-// after a comma, where the cards sit and the net worth card staying in view, typing where a click
-// lands, and two tabs at once. And one short journey through the page in each language.
+// after a comma, typing where a click lands, and two tabs at once. And one short journey through the page in each language.
 //
 // What the page says, works out and saves is checked in src/what-you-own: a figure, a form's rule or
 // a link's details belongs in the screen tests there (docs/testing.md). Elsewhere: the rows

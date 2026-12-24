@@ -93,6 +93,8 @@ No string names a platform, app, broker or fund house (owner's rule, 2026-12-12)
 
 ## 7. Against your commitments (measures)
 
+Superseded by #524: three cards, headed by the months, households and what's-left lines below. The card heading isn't shown any more.
+
 | Where | English | Malay |
 |---|---|---|
 | Card heading | Against your commitments | Berbanding komitmen anda |

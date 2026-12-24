@@ -98,7 +98,7 @@ export function EpfRow({
 	const total = shown ? epfTotal(shown.accounts) : null;
 	return (
 		<li id={EPF_ROW_ID} data-kind="epf" className={ROW}>
-			<div className="flex min-w-0 flex-[1_1_12rem] flex-col items-start py-2.5">
+			<div className="flex max-w-reading min-w-0 flex-[1_1_12rem] flex-col items-start py-2.5">
 				<span className="text-body wrap-break-word">{name}</span>
 				{item && shown ? (
 					<>

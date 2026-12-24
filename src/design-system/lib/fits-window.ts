@@ -1,5 +1,4 @@
-// Whether a card fits the window, so it can stick (Salary's details card, spec #13 §3; What you
-// own's net worth card, #312): a card taller than the window, at large text or in a short window,
+// Whether a card fits the window, so it can stick (Salary's details card, spec #13 §3): a card taller than the window, at large text or in a short window,
 // would hide what's under it and never show its own end, so it scrolls with the page instead
 // (WCAG 2.4.11).
 

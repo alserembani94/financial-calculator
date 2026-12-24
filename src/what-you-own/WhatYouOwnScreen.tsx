@@ -301,8 +301,8 @@ function WhatYouOwnPage({ arrival }: { arrival: Arrival }) {
 				`${window.location.pathname}${window.location.search}`,
 			);
 	}, [clearsHash, router]);
-	// Where focus goes once the sheet has closed, when what opened it is gone: Add once a removed
-	// item's row is gone, or the message once the list fills and Add is gone.
+	// Where focus goes once the sheet has closed, when what opened it is gone: the
+	// entry nearest a removed one (Add on phones), or the message once the list fills and Add is gone.
 	const setFocusTo = useFocusAfterClose(sheet.at === "closed", FOCUS_FALLBACKS);
 
 	// Another tab changed the list, or Clear saved details cleared it (CR307-2, QA307-2): show
@@ -1116,7 +1116,8 @@ function HowWorkedOut({
 	const { working } = PROJECTION;
 	return (
 		<Disclosure title={WORKING.heading} level={2}>
-			<ul className="flex list-disc flex-col gap-1 ps-5 text-body wrap-break-word">
+			{/* Across the page from `lg`, but its lines keep to the reading measure (#524). */}
+			<ul className="flex max-w-reading list-disc flex-col gap-1 ps-5 text-body wrap-break-word">
 				<li>{WORKING.values}</li>
 				<li>{WORKING.owe}</li>
 				<li>{WORKING.epf}</li>
@@ -1331,7 +1332,7 @@ function OwnList({
 											data-kind={item.kind}
 											className={ROW}
 										>
-											<div className="flex min-w-0 flex-[1_1_12rem] flex-col items-start py-2.5">
+											<div className="flex max-w-reading min-w-0 flex-[1_1_12rem] flex-col items-start py-2.5">
 												<span className="text-body wrap-break-word">
 													{name}
 												</span>
