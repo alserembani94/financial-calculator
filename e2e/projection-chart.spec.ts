@@ -9,7 +9,7 @@ import { startShowcase } from "./showcase";
 
 // One server for the file, so its tests share a worker process.
 test.describe.configure({ mode: "serial" });
-// Clear of E2E_PORT and of headers.spec.ts's wrangler (E2E_PORT + 100).
+// Clear of E2E_PORT and of worker.spec.ts's wrangler (E2E_PORT + 100).
 const port = Number(
 	process.env.E2E_DEV_PORT ?? Number(process.env.E2E_PORT ?? 4173) + 200,
 );

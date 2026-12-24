@@ -1,6 +1,6 @@
 // The Salary screen's own address (#29). A visit to / gets the page at / (#109), which sends a
-// person to their saved language's Salary page: language.spec.ts, and headers.spec.ts's wrangler
-// block (a build without the Malay pages keeps the host's 302 to /salary). Here: the app's own
+// person to their saved language's Salary page: language.spec.ts, and
+// worker-pages.spec.ts (a build without the Malay pages keeps the host's 302 to /salary). Here: the app's own
 // redirect, for a navigation to / inside the app.
 
 import type { Page } from "@playwright/test";
