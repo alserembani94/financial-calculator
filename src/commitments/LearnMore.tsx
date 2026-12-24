@@ -5,7 +5,7 @@
 // ./sources.ts: nothing the person entered is ever added to it.
 
 import { useId } from "react";
-import { Card, Link } from "#/design-system";
+import { Card, Link, ownLineLink } from "#/design-system";
 import { useLang, useWords } from "#/site/page-language";
 import { SITE_WORDS } from "#/site/words";
 import { LEARN_MORE, LEARN_MORE_IDS } from "./sources";
@@ -22,7 +22,7 @@ export function LearnMore() {
 				<h2 id={headingId} className="text-title-sm">
 					{WORDS.title}
 				</h2>
-				<ul className="flex flex-col gap-3">
+				<ul className="flex flex-col gap-2">
 					{LEARN_MORE_IDS.map((id) => {
 						const link = LEARN_MORE.links[id];
 						return (
@@ -32,6 +32,7 @@ export function LearnMore() {
 									href={link.href[lang]}
 									target="_blank"
 									newTabLabel={CONTROLS.newTab}
+									className={ownLineLink}
 								>
 									{WORDS.lines[id]}
 								</Link>
