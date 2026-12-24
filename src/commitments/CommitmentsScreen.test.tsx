@@ -830,6 +830,8 @@ describe("Commitments: the lists", () => {
 		// Add, which opened the sheet, is gone: focus goes to the message in its place.
 		const message = screen.getByText(/^You've added 20 lines/);
 		expect(message).toHaveAttribute("id", "commitment-full");
+		// A browser only focuses a paragraph with a tabindex; happy-dom focuses any element.
+		expect(message).toHaveAttribute("tabindex", "-1");
 		await waitFor(() => expect(message).toHaveFocus());
 		// Editing a line in the full list gives focus back to its row's button, as before.
 		const edit = screen.getAllByRole("button", { name: "Edit rent" })[19];
