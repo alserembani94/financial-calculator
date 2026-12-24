@@ -407,6 +407,7 @@ export function pageCases(W: PageWords) {
 			expect(read(card)).not.toContain(norm(W.benchmarkSource));
 			expect(card.querySelector("[data-benchmarks]")).toBeNull();
 			expect(read(card)).toContain(norm(W.benchmarkOnly60));
+			expect(read(card)).not.toContain(norm(W.key55));
 			const later = r.epf?.later;
 			if (!later) throw new Error("no EPF at 55 and 60");
 			expect(read(card)).toContain(

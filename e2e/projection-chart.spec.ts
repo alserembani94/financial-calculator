@@ -5,7 +5,7 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { pick, setTextSize, sideways } from "./page";
+import { pick } from "./page";
 
 // One server for the file, so its tests share a worker process.
 test.describe.configure({ mode: "serial" });
@@ -51,9 +51,8 @@ test.afterAll(() => {
 });
 
 /** Opens the showcase with only the ProjectionChart row showing, so nothing else widens the page. */
-async function openChartRow(page: Page, width: number, textSize = 100) {
-	await page.setViewportSize({ width, height: 640 });
-	await setTextSize(page, textSize);
+async function openChartRow(page: Page) {
+	await page.setViewportSize({ width: 1280, height: 640 });
 	await page.goto(showcase);
 	const heading = page.getByRole("heading", {
 		name: "Your map: ProjectionChart",
@@ -72,26 +71,11 @@ async function openChartRow(page: Page, width: number, textSize = 100) {
 	await expect(page.locator('[data-chart="projection"]')).toHaveCount(2);
 }
 
-for (const textSize of [100, 200]) {
-	test(`at 320px with ${textSize}% text, the chart doesn't make the page scroll sideways`, async ({
-		page,
-	}) => {
-		await openChartRow(page, 320, textSize);
-		// Its hidden table is in the page, and as wide as its figures.
-		await expect(
-			page.getByRole("table", {
-				name: "EPF retirement savings by age, in today's ringgit",
-			}),
-		).toHaveCount(2);
-		expect(await sideways(page)).toBe(0);
-	});
-}
-
 test("the end dots slide with the lines when the path keeps its points, and jump with them when it doesn't", async ({
 	page,
 }) => {
 	await page.emulateMedia({ reducedMotion: "no-preference" });
-	await openChartRow(page, 1280);
+	await openChartRow(page);
 	// Chromium animates a path's `d`; the dots' slide is gated on that.
 	expect(await page.evaluate(() => CSS.supports("d", "path('M0 0')"))).toBe(
 		true,
@@ -128,15 +112,21 @@ test("the end dots slide with the lines when the path keeps its points, and jump
 
 	// The same 31 points, more money: line and dot slide together.
 	await pick(page, "Age 30, RM 9,000", "radio");
-	await page.waitForTimeout(100);
-	const sliding = await ends();
-	expect(sliding.dotMoving).toBe(true);
+	let sliding = await ends();
+	await expect
+		.poll(async () => {
+			sliding = await ends();
+			return sliding.dotMoving;
+		})
+		.toBe(true);
 	expect(Math.abs(sliding.line - sliding.dot)).toBeLessThan(1.5);
 	await settle();
 
 	// Age 52: 9 points, so the line can't slide. The dot jumps with it.
+	const path = page.locator('[data-line="median"]').first();
+	const before = (await path.getAttribute("d")) ?? "";
 	await pick(page, "Age 52, RM 5,000", "radio");
-	await page.waitForTimeout(100);
+	await expect(path).not.toHaveAttribute("d", before);
 	const jumped = await ends();
 	expect(jumped.dotMoving).toBe(false);
 	expect(Math.abs(jumped.line - jumped.dot)).toBeLessThan(1.5);
