@@ -55,7 +55,9 @@ const WORDS = {
 		remove: (name: string) => `Remove ${name}`,
 		yes: "Remove",
 		errorEmpty: "Please enter the value.",
-		asAt: "As at December 2026",
+		asAt: "December 2026",
+		notProjected: "Not projected",
+		noLoan: "No loan linked",
 		empty: "Start with EPF, then add a bank account or anything else you own.",
 		notEntered: "Not entered yet",
 		epfEdit: "Edit EPF",
@@ -104,7 +106,9 @@ const WORDS = {
 		remove: (name: string) => `Buang ${name}`,
 		yes: "Buang",
 		errorEmpty: "Sila masukkan nilai.",
-		asAt: "Pada Disember 2026",
+		asAt: "Disember 2026",
+		notProjected: "Tidak diunjurkan",
+		noLoan: "Tiada pinjaman dipautkan",
 		empty:
 			"Mulakan dengan KWSP, kemudian tambah akaun bank atau apa-apa lagi milik anda.",
 		notEntered: "Belum dimasukkan",
@@ -179,13 +183,21 @@ const violations = (page: Page) => axeViolations(page, { labelInName: true });
 const total = (page: Page) =>
 	page.locator('[data-figure="own"]').getAttribute("data-sen");
 
+/** The table's rows as a screen reader has them: a value's own label in the stacked form is hidden. */
 const rows = (page: Page, list: string) =>
 	page
 		.getByRole("region", { name: list })
-		.getByRole("listitem")
+		.locator("[data-row]")
 		.evaluateAll((items) =>
-			items.map((li) =>
-				(li as HTMLElement).innerText
+			items.map((row) =>
+				[...row.querySelectorAll("th, td")]
+					.map((cell) => {
+						const copy = cell.cloneNode(true) as HTMLElement;
+						for (const hidden of copy.querySelectorAll('[aria-hidden="true"]'))
+							hidden.remove();
+						return copy.textContent;
+					})
+					.join(" ")
 					.replaceAll("\u2060", "")
 					.replace(/\s+/g, " ")
 					.trim(),
@@ -336,9 +348,9 @@ for (const [lang, width] of [
 		expect(await rows(page, W.list)).toEqual([
 			// EPF is always listed, first (#311).
 			`${W.epf} ${W.notEntered} ${W.edit("").trim()}`,
-			`Maybank ${W.bank} ${W.asAt} RM 12,500.50 ${W.edit("").trim()}`,
-			`${W.gold} ${W.goldLine} ${W.asAt} RM 10,248.00 ${W.edit("").trim()}`,
-			`${W.property} ${W.asAt} RM 450,000.00 ${W.edit("").trim()}`,
+			`Maybank ${W.bank} ${W.asAt} RM 12,500.50 ${W.notProjected} ${W.edit("").trim()}`,
+			`${W.gold} ${W.asAt} RM 10,248.00 ${W.notProjected} ${W.edit("").trim()} ${W.goldLine}`,
+			`${W.property} ${W.asAt} RM 450,000.00 ${W.noLoan} ${W.edit("").trim()}`,
 		]);
 		// Edit the bank account: focus comes back to its Edit.
 		await page.getByRole("button", { name: W.edit("Maybank") }).click();
@@ -374,8 +386,8 @@ for (const [lang, width] of [
 		await page.getByRole("heading", { level: 1 }).waitFor();
 		expect(await rows(page, W.list)).toEqual([
 			`${W.epf} ${W.notEntered} ${W.edit("").trim()}`,
-			`Maybank ${W.bank} ${W.asAt} RM 13,000.00 ${W.edit("").trim()}`,
-			`${W.gold} ${W.goldLine} ${W.asAt} RM 10,248.00 ${W.edit("").trim()}`,
+			`Maybank ${W.bank} ${W.asAt} RM 13,000.00 ${W.notProjected} ${W.edit("").trim()}`,
+			`${W.gold} ${W.asAt} RM 10,248.00 ${W.notProjected} ${W.edit("").trim()} ${W.goldLine}`,
 		]);
 		expect(await total(page)).toBe("2324800");
 		expect(await stored(page, KEY)).toEqual({
@@ -571,7 +583,11 @@ for (const width of [320, 375] as const)
 			// The total of all five, i-Invest's units once: RM 514,999,999.99.
 			expect(await total(page)).toBe("51499999999");
 			await check("list");
-			for (const run of await textPast(page, "main li", "li"))
+			for (const run of await textPast(
+				page,
+				"main li, main [data-row]",
+				"li, th, td",
+			))
 				wide.push(`${W.path} list: ${run}`);
 			// Positive control: the units lines as they were, with no break offered after a comma,
 			// run out of their row at 320px, and this check sees it (QA310-1). Reloaded below.
@@ -583,7 +599,7 @@ for (const width of [320, 375] as const)
 					}
 				});
 				expect(
-					await textPast(page, "main li", "li"),
+					await textPast(page, "main li, main [data-row]", "li, th, td"),
 					"the check sees a units line that can't wrap",
 				).not.toEqual([]);
 				await page.reload();
@@ -716,7 +732,11 @@ for (const width of [320, 375] as const)
 			await page.getByRole("region", { name: W.list, exact: true }).waitFor();
 			await expect(page.locator('[data-note="moved"]')).toBeVisible();
 			await check("list from 55");
-			for (const run of await textPast(page, "main li", "li"))
+			for (const run of await textPast(
+				page,
+				"main li, main [data-row]",
+				"li, th, td",
+			))
 				wide.push(`${W.path} list from 55: ${run}`);
 			await ageTo(page, 30);
 			await page.reload();
@@ -980,18 +1000,6 @@ test("the split's bar is to scale, and a row's projection is under its value (#3
 		expect(widths.map((w) => Math.round((w / whole) * 100))).toEqual([
 			3, 2, 10, 85,
 		]);
-		// The value typed and "as at" come first, the projection under them (#316).
-		for (const kind of ["bank", "epf"]) {
-			const row = page.locator(`main li[data-kind="${kind}"]`);
-			const lines = await row.locator("[data-projection]").boundingBox();
-			for (const above of ['[data-figure="value"]', "[data-as-at]"]) {
-				const first = await row.locator(above).boundingBox();
-				if (!first || !lines) throw new Error(`${kind} ${above}`);
-				expect(lines.y, `${width} ${kind} ${above}`).toBeGreaterThanOrEqual(
-					first.y + first.height - 1,
-				);
-			}
-		}
 		expect(await sideways(page)).toBe(0);
 	}
 });
@@ -1307,14 +1315,12 @@ for (const width of [320, 375] as const)
 const PW = {
 	en: {
 		loanQuestion: "Is there a loan on it?",
-		afterLoan: (after: string, owed: string) =>
-			`Yours after the loan: ${after} (owed ${owed})`,
+		owed: (owed: string) => `(owed ${owed})`,
 		edit: (name: string, value: string) => `Edit ${name}, ${value}`,
 	},
 	ms: {
 		loanQuestion: "Adakah terdapat pinjaman untuknya?",
-		afterLoan: (after: string, owed: string) =>
-			`Milik anda selepas pinjaman: ${after} (baki hutang ${owed})`,
+		owed: (owed: string) => `(baki hutang ${owed})`,
 		edit: (name: string, value: string) => `Ubah ${name}, ${value}`,
 	},
 } as const;
@@ -1372,11 +1378,9 @@ for (const lang of LANGS)
 				await seedShared(page, LINKED);
 				await seedCommitments(page, LINKED_LINES);
 				await page.goto(W.path);
-				await expect(
-					page.getByText(P.afterLoan("RM 23,330,000.00", "RM 10,000,000.00"), {
-						exact: true,
-					}),
-				).toBeVisible();
+				await expect(page.locator("[data-after-loan]")).toHaveText(
+					`RM 23,330,000.00 ${P.owed("RM 10,000,000.00")}`,
+				);
 				await atRest(page);
 				expect(await violations(page), `${theme} ${width} list`).toEqual([]);
 				await page
@@ -1422,7 +1426,11 @@ for (const width of [320, 375] as const)
 					wide.push(`${W.path} ${at}: clipped ${el}`);
 			};
 			await check("list");
-			for (const run of await textPast(page, "main li", "li"))
+			for (const run of await textPast(
+				page,
+				"main li, main [data-row]",
+				"li, th, td",
+			))
 				wide.push(`${W.path} list: ${run}`);
 			for (const wrap of (
 				await wrapsIn(page, "[data-share], [data-after-loan]")
@@ -1588,7 +1596,11 @@ for (const width of [320, 375] as const)
 					wide.push(`${W.path} ${at}: clipped ${el}`);
 			};
 			await check("list");
-			for (const run of await textPast(page, "main li", "li"))
+			for (const run of await textPast(
+				page,
+				"main li, main [data-row]",
+				"li, th, td",
+			))
 				wide.push(`${W.path} list: ${run}`);
 			for (const wrap of (await wrapsIn(page, '[data-line="paid-in"]')).filter(
 				midAmount,
@@ -1721,7 +1733,11 @@ for (const width of [320, 375] as const)
 					wide.push(`${W.path} ${at}: clipped ${el}`);
 			};
 			await check("list");
-			for (const run of await textPast(page, "main li", "li"))
+			for (const run of await textPast(
+				page,
+				"main li, main [data-row]",
+				"li, th, td",
+			))
 				wide.push(`${W.path} list: ${run}`);
 			for (const wrap of (
 				await wrapsIn(page, '[data-line="projection"]')

@@ -1,9 +1,9 @@
-// EPF on What you own (#311): its row in the list and its form, apart from the screen that holds
-// them (CR311-12). The item's rules are ./epf.ts; how it's kept and shared with Your map,
+// EPF on What you own (#311): its form, apart from the screen that holds it (CR311-12); its row
+// is in ./OwnTable.tsx. The item's rules are ./epf.ts; how it's kept and shared with Your map,
 // ./epf-store.ts.
 
 import { ArrowLeft } from "lucide-react";
-import { type FormEvent, type ReactNode, useState } from "react";
+import { type FormEvent, useState } from "react";
 import {
 	Button,
 	formatRinggit,
@@ -21,9 +21,6 @@ import { useFocusOnOpen } from "#/site/sheet/sheet";
 import { breakAfterCommas } from "./break-after-commas";
 import {
 	accountsAt,
-	type EpfAccounts,
-	epfTotal,
-	isFrom55,
 	pastYearLimit,
 	VOLUNTARY_ROUTES,
 	type VoluntaryRoute,
@@ -48,10 +45,7 @@ import {
 } from "./epf-form";
 import {
 	AsAtFields,
-	AsAtLine,
-	CurrentLines,
 	MONTH_ID,
-	ROW,
 	withFigures,
 	YEAR_ID,
 	YearAmountField,
@@ -62,128 +56,8 @@ import { yearOf } from "./own-form";
 import { OWN_RATE_ID, OwnRateField } from "./RateFields";
 import { WHAT_YOU_OWN_WORDS } from "./words";
 
-/** EPF's row and its Edit: one, there before anything is entered (#311). */
-export const EPF_ROW_ID = "own-epf";
+/** EPF's Edit: one, there before anything is entered (#311). */
 export const EPF_EDIT_ID = "own-epf-edit";
-
-/**
- * Each row's Edit, at the row's end: a 44px target however short its word (WCAG 2.5.8; "Edit" is
- * 30px wide on its own), its text kept against the row's end so every row's Edit still lines up (#322).
- */
-export const EDIT_CLASS = "min-w-11 justify-end px-0";
-
-/**
- * EPF's row (#311): its accounts as the age shows them, any note on them, the voluntary amount, the
- * i-Invest units on their own line outside the EPF total, the "as at" month, the EPF total and
- * Edit. Before anything is entered, "Not entered yet". It has no Remove (story 34).
- */
-export function EpfRow({
-	item,
-	age,
-	month,
-	projection,
-	onEdit,
-}: {
-	item: EpfItem | undefined;
-	age: number | null;
-	/** EPF's projection lines (#316), once it's entered. */
-	projection: ReactNode;
-	/** This month, "2026-12": how old the accounts are, and January's prompt (#315). */
-	month: string;
-	onEdit: () => void;
-}) {
-	const { LIST, KINDS, EPF } = useWords(WHAT_YOU_OWN_WORDS);
-	const name = KINDS.epf.name;
-	const shown = item ? accountsAt(item.epf, age, item.combined) : null;
-	const total = shown ? epfTotal(shown.accounts) : null;
-	return (
-		<li id={EPF_ROW_ID} data-kind="epf" className={ROW}>
-			<div className="flex max-w-reading min-w-0 flex-[1_1_12rem] flex-col items-start py-2.5">
-				<span className="text-body wrap-break-word">{name}</span>
-				{item && shown ? (
-					<>
-						<span
-							className="text-small text-content-secondary"
-							data-line="accounts"
-						>
-							{withFigures(accountsLine(LIST, shown.accounts))}
-						</span>
-						{shown.note ? (
-							<span
-								className="text-small text-content-secondary"
-								data-note={shown.note}
-							>
-								{shown.note === "moved" ? EPF.moved : EPF.combined}
-							</span>
-						) : null}
-						{item.monthly !== undefined && item.route !== undefined ? (
-							<span
-								className="text-small text-content-secondary"
-								data-line="voluntary"
-							>
-								{withFigures(LIST.voluntary(item.monthly, item.route))}
-							</span>
-						) : null}
-						{item.invest ? (
-							<span
-								className="text-small text-content-secondary"
-								data-line="invest"
-								data-sen={item.invest.value}
-							>
-								{withFigures(LIST.invest(item.invest.value, item.invest.asAt))}
-							</span>
-						) : null}
-						<CurrentLines item={item} month={month} />
-						<AsAtLine asAt={item.asAt} month={month} />
-					</>
-				) : null}
-			</div>
-			<div className="ms-auto flex min-w-0 flex-wrap items-baseline justify-end gap-x-3">
-				<span
-					className="min-w-0 py-2.5 tabular-nums wrap-anywhere"
-					data-figure="value"
-					data-sen={total ?? undefined}
-				>
-					{total === null
-						? LIST.notEntered
-						: breakAfterCommas(formatRinggit(total))}
-				</span>
-				<Button
-					id={EPF_EDIT_ID}
-					variant="tertiary"
-					aria-label={
-						total === null
-							? LIST.editNotEntered(name)
-							: LIST.editLabel(name, total)
-					}
-					className={EDIT_CLASS}
-					onPress={onEdit}
-				>
-					{LIST.edit}
-				</Button>
-			</div>
-			{/* Under the value, across the row (PM316-2, QA316-2). */}
-			{item && shown ? projection : null}
-		</li>
-	);
-}
-
-/** EPF's accounts as the list's line says them: three under 55, two from 55. */
-function accountsLine(
-	LIST: {
-		epfAccounts: (p: Sen, s: Sen, f: Sen) => string;
-		epfAccounts55: (a: Sen, e: Sen) => string;
-	},
-	accounts: EpfAccounts,
-) {
-	return isFrom55(accounts)
-		? LIST.epfAccounts55(accounts.akaun55, accounts.emas)
-		: LIST.epfAccounts(
-				accounts.persaraan,
-				accounts.sejahtera,
-				accounts.fleksibel,
-			);
-}
 
 /**
  * EPF's form's fields' ids (#311), where Save puts focus: English, as the other forms' and Salary's

@@ -53,6 +53,7 @@ import {
 } from "#/design-system";
 import { FinancePatterns } from "#/showcase/FinancePatterns";
 import { PageLayouts } from "#/showcase/PageLayouts";
+import { TablePatterns } from "#/showcase/TablePatterns";
 import { TilePatterns } from "#/showcase/TilePatterns";
 import { CONTROLS, DISPLAY } from "#/site/wording";
 
@@ -577,6 +578,13 @@ function Catalogue() {
 				intro="How a page places its parts from lg, the same on every page that uses it."
 			>
 				<PageLayouts />
+			</Section>
+			<Section
+				id="table"
+				title="Table"
+				intro="Similar things compared down columns, stacked on phones."
+			>
+				<TablePatterns />
 			</Section>
 		</div>
 	);

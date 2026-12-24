@@ -39,7 +39,6 @@ export interface EpfWords {
 	notEntered: string;
 	editNotEntered: string;
 	editLabel: (value: string) => string;
-	asAtLine: (monthYear: string) => string;
 	monthYear: (month: number, year: number) => string;
 	total: string;
 	/** EPF's form (copy §10.2). */
@@ -99,7 +98,7 @@ export interface EpfWords {
 /** Every projection line on a row (#316). */
 const PROJECTION_LINES = [
 	"projection",
-	"nominal",
+	"basis",
 	"below",
 	"epf-minimum",
 	"epf-no-salary",
@@ -121,7 +120,7 @@ const read = (node: Element | null) => {
 	// EPF's projection lines (#316) are projection-cases.tsx's to check.
 	for (const line of copy.querySelectorAll(PROJECTION_LINES)) line.remove();
 	for (const part of copy.querySelectorAll(
-		"span, p, li, div, h1, h2, h3, label, button, a, legend",
+		"caption, th, td, span, p, li, div, h1, h2, h3, label, button, a, legend",
 	))
 		part.append(" ");
 	return norm(copy.textContent ?? "");
@@ -272,7 +271,7 @@ export function epfCases(W: EpfWords) {
 			await waitFor(() => expect(editEpf()).toHaveFocus());
 			expect(read(epfRow())).toBe(
 				norm(
-					`${W.epfName} ${W.accountsLine("RM 0.00", "RM 0.00", "RM 0.00")} ${W.asAtLine(W.monthYear(12, 2026))} RM 0.00 ${W.edit}`,
+					`${W.epfName} ${W.monthYear(12, 2026)} RM 0.00 ${W.edit} ${W.accountsLine("RM 0.00", "RM 0.00", "RM 0.00")}`,
 				),
 			);
 			expect(keptEpf()).toEqual({
@@ -355,7 +354,7 @@ export function epfCases(W: EpfWords) {
 				expect(screen.getByRole("button", { name: W.add })).toHaveFocus(),
 			);
 			const row = norm(
-				`${W.epfName} ${W.accountsLine("RM 45,000.00", "RM 9,000.00", "RM 6,000.50")} ${W.voluntaryLine("RM 500.00", "i\u2060-\u2060Topup")} ${W.investLine("RM 10,000.00", W.monthYear(12, 2026))} ${W.asAtLine(W.monthYear(12, 2026))} RM 60,000.50 ${W.edit}`,
+				`${W.epfName} ${W.monthYear(12, 2026)} RM 60,000.50 ${W.edit} ${W.accountsLine("RM 45,000.00", "RM 9,000.00", "RM 6,000.50")} ${W.voluntaryLine("RM 500.00", "i\u2060-\u2060Topup")} ${W.investLine("RM 10,000.00", W.monthYear(12, 2026))}`,
 			);
 			expect(read(epfRow())).toBe(row);
 			// i-Invest counts once in what's owned, never in the EPF total.
@@ -628,7 +627,7 @@ export function epfCases(W: EpfWords) {
 			const { container } = await visit();
 			expect(read(epfRow())).toBe(
 				norm(
-					`${W.epfName} ${W.accounts55Line("RM 60,000.00", "RM 0.00")} ${W.moved} ${W.asAtLine(W.monthYear(11, 2026))} RM 60,000.00 ${W.edit}`,
+					`${W.epfName} ${W.monthYear(11, 2026)} RM 60,000.00 ${W.edit} ${W.accounts55Line("RM 60,000.00", "RM 0.00")} ${W.moved}`,
 				),
 			);
 			await userEvent.setup().click(editEpf());
@@ -660,7 +659,7 @@ export function epfCases(W: EpfWords) {
 			const { unmount } = await visit();
 			expect(read(epfRow())).toBe(
 				norm(
-					`${W.epfName} ${W.accountsLine("RM 45,000.00", "RM 0.00", "RM 0.00")} ${W.asAtLine(W.monthYear(10, 2026))} RM 45,000.00 ${W.edit}`,
+					`${W.epfName} ${W.monthYear(10, 2026)} RM 45,000.00 ${W.edit} ${W.accountsLine("RM 45,000.00", "RM 0.00", "RM 0.00")}`,
 				),
 			);
 			unmount();
@@ -677,7 +676,7 @@ export function epfCases(W: EpfWords) {
 			await visit();
 			expect(read(epfRow())).toBe(
 				norm(
-					`${W.epfName} ${W.accounts55Line("RM 300,000.00", "RM 0.00")} ${W.combined} ${W.asAtLine(W.monthYear(10, 2026))} RM 300,000.00 ${W.edit}`,
+					`${W.epfName} ${W.monthYear(10, 2026)} RM 300,000.00 ${W.edit} ${W.accounts55Line("RM 300,000.00", "RM 0.00")} ${W.combined}`,
 				),
 			);
 			expect(keptEpf()).toMatchObject({ combined: true });

@@ -59,7 +59,6 @@ epfCases({
 	notEntered: "Belum dimasukkan",
 	editNotEntered: "Ubah KWSP, belum dimasukkan",
 	editLabel: (value) => `Ubah KWSP, ${value}`,
-	asAtLine: (monthYear) => `Pada ${monthYear}`,
 	monthYear: (month, year) => `${MONTHS[month - 1]} ${year}`,
 	total: "Jumlah",
 	intro:

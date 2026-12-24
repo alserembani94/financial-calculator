@@ -34,7 +34,6 @@ currentCases({
 	year: "Tahun",
 	monthYear: (month, year) => `${MONTHS[month - 1]} ${year}`,
 	monthName: (month) => MONTHS[month - 1],
-	asAtLine: (monthYear) => `Pada ${monthYear}`,
 	staleLine: (monthYear) => `Kemas kini terakhir ${monthYear}. Elok disemak.`,
 	fd: ["Deposit tetap", "Wang disimpan untuk tempoh tetap"],
 	sspn: ["SSPN", "Simpanan pendidikan dengan PTPTN"],

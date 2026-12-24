@@ -122,6 +122,13 @@ export {
 	type BreakdownSegment,
 	type ChartSeries,
 } from "./patterns/BreakdownBar";
+export {
+	DataTable,
+	type DataTableColumn,
+	type DataTableGroup,
+	type DataTableProps,
+	type DataTableRow,
+} from "./patterns/DataTable";
 // Tile pictures (#420).
 export {
 	type KindBar,

@@ -1,6 +1,6 @@
-// Whether a card fits the window, so it can stick (Salary's details card, spec #13 §3): a card taller than the window, at large text or in a short window,
-// would hide what's under it and never show its own end, so it scrolls with the page instead
-// (WCAG 2.4.11).
+// Whether a card fits the window, so it can stick (Salary's details card, spec #13 §3): a card taller
+// than the window, at large text or in a short window, would hide what's under it and never show its
+// own end, so it scrolls with the page instead (WCAG 2.4.11).
 
 /**
  * Calls `onChange` with whether `card` fits the window with 2rem above and below it, now and

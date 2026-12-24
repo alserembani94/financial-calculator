@@ -282,8 +282,24 @@ export const LIST = {
 	 */
 	editLabel: (name: string, value: Sen) =>
 		`Edit ${name}, ${formatRinggit(value)}`,
-	asAt: (month: string) => `As at ${formatMonth(month, "en")}`,
-	/** In the "as at" line's place once it's 6 months old or more (copy §5, #315). */
+	/** The table's columns (#525, spec #521), "Edit" for screen readers alone. */
+	columns: {
+		item: "Item",
+		asAt: "As at",
+		now: "Now",
+		at: (age: number) => `At ${age}, in today's money`,
+		/** In place of `at` for the things group, which isn't projected. */
+		afterLoan: "Yours after the loan",
+	},
+	/** The month, under "As at". */
+	month: (month: string) => formatMonth(month, "en"),
+	/** Under "Yours after the loan", for a thing with no loan. Draft (#525). */
+	noLoan: "No loan linked",
+	/** There, for one whose loan has no amount owed, which `afterLoanNotGiven` explains. Draft. */
+	owedNotGiven: "Amount owed not given",
+	/** Under the figure there: what's still owed on the loan (#314). */
+	owed: (owed: Sen) => `(owed ${formatRinggit(owed)})`,
+	/** In the row's notes once its month is 6 months old or more (copy §5, #315). */
 	stale: (month: string) =>
 		`Last updated ${formatMonth(month, "en")}. Worth checking.`,
 	/** A fixed deposit's rate (#315). Draft (§24). */
@@ -337,9 +353,6 @@ export const LIST = {
 	 */
 	share: (share: number, value: Sen) =>
 		`Your share: ${formatShare(share)}% of ${formatRinggit(value)}`,
-	/** Linked to a loan on Commitments (copy §5): the share's value less what's still owed. */
-	afterLoan: (after: Sen, owed: Sen) =>
-		`Yours after the loan: ${formatRinggit(after)} (owed ${formatRinggit(owed)})`,
 	/**
 	 * Linked to a loan with no amount owed given, so nothing to take off, and where to give it (#314,
 	 * PM314-3). Draft (§23).
@@ -663,6 +676,9 @@ const aboutRange = (low: Sen, high: Sen) =>
 			? `${about(low)} to ${about(high)}`
 			: `about ${formatRinggit(low, { whole: true })} to ${formatRinggit(high, { whole: true })}`;
 
+/** A phrase standing alone in a cell, so it opens with a capital. */
+const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
 /**
  * Inflation to one decimal, "1.8%", as Your map's working showed it until #421 (DOSM publishes one
  * decimal, dosm-cpi-average.md). The arithmetic keeps the basis points (CR316-5).
@@ -677,21 +693,24 @@ const inflationShown = (bp: number) =>
  */
 export const PROJECTION = {
 	/**
-	 * A published record's range, with what it rests on (`basis`). Draft (§25): §5's "At {age}: about
-	 * {amount} in today's money" is one figure, and ADR-0003 asks for a range. A range whose ends
-	 * round alike is one figure, so an empty bank account reads "less than RM 1,000" (#450, CR438-1).
+	 * The table's figure at the retirement age (#525), under a heading that says the age and "in
+	 * today's money": a range, since ADR-0003 asks for one. A range whose ends round alike is one
+	 * figure, so an empty bank account reads "Less than RM 1,000" (#450, CR438-1). Drafts (#521).
 	 */
-	atRange: (age: number, low: Sen, high: Sen, basis: string) =>
-		`At ${age}: ${aboutRange(low, high)} in today's money, on ${basis}`,
-	/** The person's own rate (copy §5). */
-	atOwn: (age: number, amount: Sen, rate: number) =>
-		`At ${age}: ${about(amount)} in today's money, at your rate of ${formatBasisPoints(rate)} a year`,
-	/** A fixed deposit at its own rate, renewed at it once it matures (decision #278, 4). Draft (§25). */
-	atDeposit: (age: number, amount: Sen, rate: number) =>
-		`At ${age}: ${about(amount)} in today's money, at the deposit's rate of ${formatBasisPoints(rate)} a year, renewed at it`,
-	/** Past the most a figure shows. Draft (§25). */
-	beyond: (age: number) =>
-		`At ${age}: more than ${formatRinggit(PROJECTION_MAX, { whole: true })} in today's money, past what this page works out`,
+	range: (low: Sen, high: Sen) => sentence(aboutRange(low, high)),
+	/** Past the most a figure shows, with `beyondNote` in the row's notes. Drafts (#525). */
+	beyond: `More than ${formatRinggit(PROJECTION_MAX, { whole: true })}`,
+	beyondNote: "The projection is past what this page works out.",
+	/** What the figure rests on, in the row's notes (#525): a published record, with its `basis`. */
+	onRecord: (basis: string) => `Projected on ${basis}`,
+	/** The person's own rate. */
+	onOwn: (rate: number) =>
+		`Projected at your rate of ${formatBasisPoints(rate)} a year`,
+	/** A fixed deposit at its own rate, renewed at it once it matures (decision #278, 4). */
+	onDeposit: (rate: number) =>
+		`Projected at the deposit's rate of ${formatBasisPoints(rate)} a year, renewed at it`,
+	/** No age saved, or it's reached: the note under the table says which (#525). Draft. */
+	none: "Not projected",
 	/** What a range rests on, after "on". Drafts (§25), from §13's bases, with the years. */
 	basis: (record: RecordName, classB: boolean, years: Span) =>
 		record === "epf"

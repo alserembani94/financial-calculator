@@ -63,7 +63,11 @@ export interface PageWords {
 	removeConfirm: (name: string) => string;
 	keep: string;
 	/** "As at December 2026". */
-	asAtLine: (monthYear: string) => string;
+	/** The table's column headings, in order (spec #521, #525). */
+	tableHead: string;
+	/** In the projection's column with no age saved, and in a thing's with no loan (#525). */
+	notProjected: string;
+	noLoan: string;
 	/** The "as at" line once it's 6 months old or more (copy §5, #315). */
 	staleLine: (monthYear: string) => string;
 	/** "December 2026", as the list names a month. */
@@ -152,7 +156,7 @@ const read = (node: Element | null) => {
 	for (const hidden of copy.querySelectorAll('[aria-hidden="true"]'))
 		hidden.remove();
 	for (const part of copy.querySelectorAll(
-		"span, p, li, div, h1, h2, h3, label, button, a, legend",
+		"caption, th, td, span, p, li, div, h1, h2, h3, label, button, a, legend",
 	))
 		part.append(" ");
 	return norm(copy.textContent ?? "");
@@ -240,15 +244,12 @@ export function pageCases(W: PageWords) {
 	const sheet = () => screen.getByRole("dialog");
 	/** The list's rows but EPF's, which is always there (#311). */
 	const rows = () =>
-		within(list())
-			.queryAllByRole("listitem")
-			.filter((row) => row.getAttribute("data-kind") !== "epf")
-			.map(read);
+		[...list().querySelectorAll('[data-row]:not([data-kind="epf"])')].map(read);
 	/** EPF's row before anything is entered: first under Money and schemes (#311). */
 	const EPF_NONE = `${W.epfName} ${W.notEntered} ${W.edit}`;
 	/** The list with nothing added: copy §2's line, then EPF not entered. */
 	const EMPTY_LIST = norm(
-		`${W.listHeading} ${W.empty} ${W.groups[0][0]} ${EPF_NONE}`,
+		`${W.listHeading} ${W.empty} ${W.listHeading} ${W.tableHead} ${W.groups[0][0]} ${EPF_NONE}`,
 	);
 	const valueIn = (form: HTMLElement, label = W.value) =>
 		within(form).getByRole("textbox", { name: label });
@@ -431,7 +432,7 @@ export function pageCases(W: PageWords) {
 			await waitFor(() => expect(addButton()).toHaveFocus());
 			expect(read(list())).toBe(
 				norm(
-					`${W.listHeading} ${W.groups[0][0]} ${EPF_NONE} Salary account ${bank} ${W.asAtLine(W.monthYear(12, 2026))} RM 12,500.50 ${W.edit}`,
+					`${W.listHeading} ${W.listHeading} ${W.tableHead} ${W.groups[0][0]} ${EPF_NONE} Salary account ${bank} ${W.monthYear(12, 2026)} RM 12,500.50 ${W.notProjected} ${W.edit}`,
 				),
 			);
 			expect(figure("own")).toHaveAttribute("data-sen", "1250050");
@@ -456,7 +457,7 @@ export function pageCases(W: PageWords) {
 			await visit();
 			expect(rows()).toEqual([
 				norm(
-					`Salary account ${bank} ${W.asAtLine(W.monthYear(12, 2026))} RM 12,500.50 ${W.edit}`,
+					`Salary account ${bank} ${W.monthYear(12, 2026)} RM 12,500.50 ${W.notProjected} ${W.edit}`,
 				),
 			]);
 			expect(figure("own")).toHaveAttribute("data-sen", "1250050");
@@ -477,17 +478,13 @@ export function pageCases(W: PageWords) {
 			await user.click(within(form).getByRole("button", { name: W.save }));
 			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 			expect(
-				within(list())
-					.getAllByRole("heading", { level: 3 })
-					.map((h) => h.textContent),
+				[...list().querySelectorAll("th[data-group]")].map(
+					(heading) => heading.textContent,
+				),
 			).toEqual([W.groups[0][0], W.groups[2][0]]);
-			expect(
-				within(within(list()).getByRole("region", { name: W.groups[2][0] }))
-					.getAllByRole("listitem")
-					.map(read),
-			).toEqual([
+			expect(rows().slice(1)).toEqual([
 				norm(
-					`${property} ${W.asAtLine(W.monthYear(12, 2026))} RM 450,000.00 ${W.edit}`,
+					`${property} ${W.monthYear(12, 2026)} RM 450,000.00 ${W.noLoan} ${W.edit}`,
 				),
 			]);
 			// RM 10,000.00 + RM 450,000.00.
@@ -629,7 +626,7 @@ export function pageCases(W: PageWords) {
 			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 			expect(rows()).toEqual([
 				norm(
-					`${bank} ${W.staleLine(W.monthYear(7, 2025))} RM 500.00 ${W.edit}`,
+					`${bank} ${W.monthYear(7, 2025)} RM 500.00 ${W.notProjected} ${W.edit} ${W.staleLine(W.monthYear(7, 2025))}`,
 				),
 			]);
 		});
@@ -740,7 +737,7 @@ export function pageCases(W: PageWords) {
 			await waitFor(() => expect(addButton()).toHaveFocus());
 			expect(rows()).toEqual([
 				norm(
-					`${fd} ${W.asAtLine(W.monthYear(12, 2026))} RM 10,000.00 ${W.edit}`,
+					`${fd} ${W.monthYear(12, 2026)} RM 10,000.00 ${W.notProjected} ${W.edit}`,
 				),
 			]);
 			expect(figure("own")).toHaveAttribute("data-sen", "1000000");
@@ -1302,11 +1299,11 @@ export function pageCases(W: PageWords) {
 				await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 				await waitFor(() => expect(addButton()).toHaveFocus());
 				const row = norm(
-					`Index fund ${unitTrust} ${W.unitsLine("1,250.5", "RM 0.7321")} ${W.asAtLine(W.monthYear(12, 2026))} RM 915.49 ${W.edit}`,
+					`Index fund ${unitTrust} ${W.monthYear(12, 2026)} RM 915.49 ${W.notProjected} ${W.edit} ${W.unitsLine("1,250.5", "RM 0.7321")}`,
 				);
 				expect(read(list())).toBe(
 					norm(
-						`${W.listHeading} ${W.groups[0][0]} ${EPF_NONE} ${W.groups[1][0]} ${row}`,
+						`${W.listHeading} ${W.listHeading} ${W.tableHead} ${W.groups[0][0]} ${EPF_NONE} ${W.groups[1][0]} ${row}`,
 					),
 				);
 				expect(figure("own")).toHaveAttribute("data-sen", "91549");
@@ -1353,10 +1350,10 @@ export function pageCases(W: PageWords) {
 				await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 				expect(rows()).toEqual([
 					norm(
-						`${gold} ${W.gramsLine("20", "RM 512.40")} ${W.asAtLine(W.monthYear(12, 2026))} RM 10,248.00 ${W.edit}`,
+						`${gold} ${W.monthYear(12, 2026)} RM 10,248.00 ${W.notProjected} ${W.edit} ${W.gramsLine("20", "RM 512.40")}`,
 					),
 					norm(
-						`${shares} ${W.unitsLine("1", "RM 0.005")} ${W.asAtLine(W.monthYear(12, 2026))} RM 0.01 ${W.edit}`,
+						`${shares} ${W.monthYear(12, 2026)} RM 0.01 ${W.notProjected} ${W.edit} ${W.unitsLine("1", "RM 0.005")}`,
 					),
 				]);
 				expect(figure("own")).toHaveAttribute("data-sen", "1024801");
@@ -1521,7 +1518,7 @@ export function pageCases(W: PageWords) {
 					]);
 					expect(rows()).toEqual([
 						norm(
-							`Fund ${unitTrust} ${W.unitsLine("1,250.5", "RM 0.75")} ${W.asAtLine(W.monthYear(12, 2026))} RM 937.88 ${W.edit}`,
+							`Fund ${unitTrust} ${W.monthYear(12, 2026)} RM 937.88 ${W.notProjected} ${W.edit} ${W.unitsLine("1,250.5", "RM 0.75")}`,
 						),
 					]);
 				},
@@ -1535,10 +1532,10 @@ export function pageCases(W: PageWords) {
 				await visit();
 				expect(rows()).toEqual([
 					norm(
-						`${unitTrust} ${W.unitsLine("0.5", "RM 2.00")} ${W.asAtLine(W.monthYear(12, 2026))} RM 1.00 ${W.edit}`,
+						`${unitTrust} ${W.monthYear(12, 2026)} RM 1.00 ${W.notProjected} ${W.edit} ${W.unitsLine("0.5", "RM 2.00")}`,
 					),
 					norm(
-						`${unitTrust} ${W.unitsLine("1", "RM 2.00")} ${W.asAtLine(W.monthYear(12, 2026))} RM 2.00 ${W.edit}`,
+						`${unitTrust} ${W.monthYear(12, 2026)} RM 2.00 ${W.notProjected} ${W.edit} ${W.unitsLine("1", "RM 2.00")}`,
 					),
 				]);
 			});

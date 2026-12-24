@@ -59,17 +59,15 @@ import { breakAfterCommas } from "./break-after-commas";
 import {
 	ACCESS_ORDER,
 	type AccessGroup,
-	afterLoan,
-	countedValue,
 	LOAN_KIND,
 	linkedLoan,
 	type WhatYouOwn,
 } from "./calculate";
-import { EDIT_CLASS, EPF_EDIT_ID, EpfForm, EpfRow } from "./EpfForm";
+import { EPF_EDIT_ID, EpfForm } from "./EpfForm";
 import { EPF_HASH, editHashId } from "./epf";
 import { loadOwn, savedAge, saveEpf, syncAfter } from "./epf-store";
 import { ownFigures } from "./figures";
-import { AsAtLine, CurrentLines, ROW, withFigures } from "./form-parts";
+import { withFigures } from "./form-parts";
 import { linkFigure, shownItems } from "./from-link";
 import { dropHeldLoan, heldLoan } from "./from-loan";
 import {
@@ -90,7 +88,7 @@ import { KindNote } from "./KindNote";
 import { KIND_ICONS } from "./kind-icons";
 import type { Measures } from "./measures";
 import { OwnForm } from "./OwnForm";
-import { ProjectionLines } from "./ProjectionLines";
+import { editId, OwnList } from "./OwnTable";
 import {
 	type ProjectionPlan,
 	type ProjectionSettings,
@@ -155,11 +153,6 @@ const loansFor = (
 				line.assetId === item?.id ||
 				!items.some(({ id }) => id === line.assetId)),
 	);
-/** An item's row, by its id: unique in the list (#206). */
-const rowId = (item: Item) => `own-${item.id}`;
-/** An item's Edit button. */
-const editId = (item: Item) => `own-${item.id}-edit`;
-
 /**
  * What you own (spec #306, #307): what the person owns, added by kind through a sheet, as
  * Commitments' lines are (#288.6), listed under the picker's three groups, each with its value, its
@@ -563,7 +556,8 @@ function WhatYouOwnPage({ arrival }: { arrival: Arrival }) {
 						loans={loans}
 						month={month}
 						action={wide ? add : null}
-						onEdit={setSheet}
+						onEdit={(item) => setSheet({ at: "form", kind: item.kind, item })}
+						onEditEpf={() => setSheet({ at: "epf", picked: false })}
 					/>
 					{wide ? null : add}
 					<ProjectionNote plan={plan} />
@@ -794,6 +788,10 @@ function Split({ result }: { result: WhatYouOwn }) {
 		</section>
 	);
 }
+
+/** A row of what's owed, as Commitments' rows. */
+const ROW =
+	"flex flex-wrap items-start justify-between gap-x-3 border-t border-line-neutral py-2 first:border-t-0 first:pt-0";
 
 /** A waterfall row: its name, and its amount at the end of the line, breaking after a comma. */
 const WATER_ROW = "flex flex-wrap items-baseline justify-between gap-x-3";
@@ -1237,195 +1235,7 @@ function Owed({ result }: { result: WhatYouOwn }) {
 }
 
 /**
- * "What you own" (copy §5): the items under the picker's groups, in the order added, each with its
- * name (its kind's under it when it has its own), its "as at" month, its value and Edit. EPF is
- * always first under Money and schemes, "Not entered yet" until it is (#311). With nothing added,
- * the line that says to start there (copy §2).
- */
-function OwnList({
-	items,
-	plan,
-	age,
-	loans,
-	month,
-	action,
-	onEdit,
-}: {
-	items: readonly Item[];
-	/** Each entry's projection to the retirement age (#316). */
-	plan: ProjectionPlan;
-	/** Commitments' saved lines: a property's or vehicle's linked loan is among them (#314). */
-	loans: readonly Line[];
-	/** This month, "2026-12": a linked loan past its last month owes nothing more. */
-	month: string;
-	/**
-	 * The age EPF's accounts are shown for: Salary's saved one, else none (they show as saved). The
-	 * age EPF's form was given only fills that form again (CR311-11).
-	 */
-	age: number | null;
-	/** Beside the heading: Add, from `lg` (#524). */
-	action: ReactNode;
-	onEdit: (sheet: Sheet) => void;
-}) {
-	const { PAGE, LIST, GROUPS, KINDS, itemName } = useWords(WHAT_YOU_OWN_WORDS);
-	const headingId = useId();
-	const groupId = useId();
-	const epf = epfItemIn(items);
-	return (
-		<section aria-labelledby={headingId}>
-			<Card>
-				<div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-					<h2 id={headingId} className="text-title-sm">
-						{LIST.heading}
-					</h2>
-					{action}
-				</div>
-				{items.length === 0 ? <p className="text-body">{PAGE.empty}</p> : null}
-				{PICKER_ORDER.map((group) => {
-					const inGroup = items.filter(
-						(item): item is Exclude<Item, EpfItem> =>
-							!isEpfItem(item) && pickerGroupOf(item.kind) === group,
-					);
-					const withEpf = group === "money";
-					if (inGroup.length === 0 && !withEpf) return null;
-					return (
-						<section
-							key={group}
-							aria-labelledby={`${groupId}-${group}`}
-							className="flex flex-col gap-1"
-						>
-							<h3
-								id={`${groupId}-${group}`}
-								className="text-small font-semibold text-content-secondary"
-							>
-								{GROUPS[group]}
-							</h3>
-							<ul className="flex flex-col">
-								{withEpf ? (
-									<EpfRow
-										item={epf}
-										age={age}
-										month={month}
-										projection={
-											epf ? (
-												<ProjectionLines
-													item={epf}
-													entry={plan.entries.get(epf.id) ?? null}
-													settings={plan.settings}
-													years={plan.years}
-												/>
-											) : null
-										}
-										onEdit={() => onEdit({ at: "epf", picked: false })}
-									/>
-								) : null}
-								{inGroup.map((item) => {
-									const name = itemName(item.kind, item.name);
-									// A shared property's or vehicle's share of it (#314).
-									const value = countedValue(item);
-									const loan = linkedLoan(item, loans);
-									const after = loan ? afterLoan(item, loan, month) : null;
-									return (
-										<li
-											key={item.id}
-											id={rowId(item)}
-											data-kind={item.kind}
-											className={ROW}
-										>
-											<div className="flex max-w-reading min-w-0 flex-[1_1_12rem] flex-col items-start py-2.5">
-												<span className="text-body wrap-break-word">
-													{name}
-												</span>
-												{item.name ? (
-													<span className="text-small text-content-secondary">
-														{KINDS[item.kind].name}
-													</span>
-												) : null}
-												{"units" in item ? (
-													<span
-														className="text-small text-content-secondary"
-														data-units={item.units}
-														data-price={item.price}
-													>
-														{/* A long figure stays in its row at 320px with 200%
-															    text, breaking only after a comma (QA310-1). */}
-														{withFigures(
-															item.kind === "gold"
-																? LIST.grams(item.units, item.price)
-																: LIST.units(item.units, item.price),
-														)}
-													</span>
-												) : null}
-												{"share" in item && item.share !== undefined ? (
-													<span
-														className="text-small text-content-secondary"
-														data-share={item.share}
-													>
-														{withFigures(LIST.share(item.share, item.value))}
-													</span>
-												) : null}
-												{after === null ? null : after.after === null ||
-													after.owed === null ? (
-													<span
-														className="text-small text-content-secondary"
-														data-after-loan=""
-													>
-														{LIST.afterLoanNotGiven}
-													</span>
-												) : (
-													<span
-														className="text-small text-content-secondary"
-														data-after-loan={after.after}
-													>
-														{withFigures(
-															LIST.afterLoan(after.after, after.owed),
-														)}
-													</span>
-												)}
-												<CurrentLines item={item} month={month} />
-												<AsAtLine asAt={item.asAt} month={month} />
-											</div>
-											<div className="ms-auto flex min-w-0 flex-wrap items-baseline justify-end gap-x-3">
-												<span
-													className="min-w-0 py-2.5 tabular-nums wrap-anywhere"
-													data-figure="value"
-													data-sen={value}
-												>
-													{breakAfterCommas(formatRinggit(value))}
-												</span>
-												<Button
-													id={editId(item)}
-													variant="tertiary"
-													aria-label={LIST.editLabel(name, value)}
-													className={EDIT_CLASS}
-													onPress={() =>
-														onEdit({ at: "form", kind: item.kind, item })
-													}
-												>
-													{LIST.edit}
-												</Button>
-											</div>
-											{/* Under the value, across the row (PM316-2, QA316-2). */}
-											<ProjectionLines
-												item={item}
-												entry={plan.entries.get(item.id) ?? null}
-												settings={plan.settings}
-												years={plan.years}
-											/>
-										</li>
-									);
-								})}
-							</ul>
-						</section>
-					);
-				})}
-			</Card>
-		</section>
-	);
-}
-
-/**
- * Under the list (copy §5): the retirement age projections use; without an age saved, that they
+ * Right under the table (copy §5, #525): the retirement age projections use; without an age saved, that they
  * need one, with Salary's form linked; with the age reached, that nothing is projected (#316). With
  * an age, a link to the Simulator, where the retirement age is set (CR317-8).
  */
