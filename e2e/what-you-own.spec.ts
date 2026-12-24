@@ -7,20 +7,23 @@
 // a link's details belongs in the screen tests there (docs/testing.md). Elsewhere: the two columns
 // (two-column-pages.spec.ts). The way here from Tools is in SiteHeader.test.tsx and SiteMenu.test.tsx.
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { escapeRegExp } from "../src/escape-reg-exp";
+import { axeViolations } from "./axe";
 import { expect, test } from "./fixtures";
 import {
 	clippedIn,
+	fixClock,
 	forbidOffsite,
 	runsPast,
 	SALARY_KEY,
+	seedOnce,
 	setTextSize,
 	sideways,
+	stored,
 	THEME_KEY,
 } from "./page";
+import { atRest } from "./settle";
 
 const KEY = "petawang-what-you-own";
 
@@ -134,35 +137,15 @@ const LANGS = Object.keys(WORDS) as Lang[];
  */
 const tileName = (kind: string) => new RegExp(`^${escapeRegExp(kind)} `);
 
-/** The browser's clock, fixed: "as at" starts on this month. */
-const fixClock = (page: Page) =>
-	page.clock.setFixedTime(new Date("2026-12-10T09:00:00"));
-
 /** Saved items, on the first load only, so a reload reads what the page saved. */
 async function seedItems(page: Page, items: Record<string, unknown>[]) {
-	await page.addInitScript(
-		([key, value]) => {
-			if (!sessionStorage.getItem("own-seeded")) {
-				localStorage.setItem(key, value);
-				sessionStorage.setItem("own-seeded", "1");
-			}
-		},
-		[KEY, JSON.stringify({ version: 2, items })],
-	);
+	await seedOnce(page, KEY, JSON.stringify({ version: 2, items }));
 }
 
 /** Salary's saved details at an age, on the first load only, as the Salary screen keeps them. */
-async function seedSalary(page: Page, age: number) {
-	await page.addInitScript(
-		([key, value]) => {
-			if (!sessionStorage.getItem("salary-seeded")) {
-				localStorage.setItem(key, value);
-				sessionStorage.setItem("salary-seeded", "1");
-			}
-		},
-		[SALARY_KEY, JSON.stringify(salaryAt(age))],
-	);
-}
+const seedSalary = (page: Page, age: number) =>
+	seedOnce(page, SALARY_KEY, JSON.stringify(salaryAt(age)));
+
 /**
  * Salary's saved age changed, the rest of its record kept, as Salary's own save keeps it: its
  * savingsNow is EPF's figure written through (CR311-2), and a record without it reads as the
@@ -191,10 +174,12 @@ const salaryAt = (age: number) => ({
 	savedOn: "2026-12-01",
 });
 
+/** Every control's name holds the text it shows here, so axe checks that too. */
+const violations = (page: Page) => axeViolations(page, { labelInName: true });
+
 const total = (page: Page) =>
 	page.locator('[data-figure="own"]').getAttribute("data-sen");
-const stored = (page: Page) =>
-	page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "null"), KEY);
+
 const rows = (page: Page, list: string) =>
 	page
 		.getByRole("region", { name: list })
@@ -207,40 +192,6 @@ const rows = (page: Page, list: string) =>
 					.trim(),
 			),
 		);
-const AXE = readFileSync(
-	join(import.meta.dirname, "../node_modules/axe-core/axe.min.js"),
-	"utf8",
-);
-/**
- * axe's WCAG A and AA violations on the page as it stands, and its best practices, as "rule
- * (count)". The label-and-content rule is axe's experimental one, so it's turned on by name: a
- * control's name holds the text it shows (QA307-4).
- */
-const axeViolations = (page: Page) =>
-	page.evaluate(async () => {
-		const result = await (
-			window as unknown as {
-				axe: {
-					run: (options: object) => Promise<{
-						violations: { id: string; nodes: unknown[] }[];
-					}>;
-				};
-			}
-		).axe.run({
-			runOnly: {
-				type: "tag",
-				values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"],
-			},
-			rules: { "label-content-name-mismatch": { enabled: true } },
-		});
-		return result.violations.map((v) => `${v.id} (${v.nodes.length})`);
-	});
-const atRest = async (page: Page) => {
-	await page.mouse.move(0, 0);
-	await page.waitForFunction(() =>
-		document.getAnimations().every((a) => a.playState !== "running"),
-	);
-};
 
 /**
  * Where the text of each element matching `selector` wraps onto a new line: "before|after", four
@@ -423,7 +374,7 @@ for (const [lang, width] of [
 			`${W.gold} ${W.goldLine} ${W.asAt} RM 10,248.00 ${W.edit("").trim()}`,
 		]);
 		expect(await total(page)).toBe("2324800");
-		expect(await stored(page)).toEqual({
+		expect(await stored(page, KEY)).toEqual({
 			version: 5,
 			items: [
 				{
@@ -464,17 +415,16 @@ for (const lang of LANGS)
 			);
 			await page.goto(W.path);
 			await page.getByRole("heading", { level: 1 }).waitFor();
-			await page.addScriptTag({ content: AXE });
 			await atRest(page);
-			expect(await axeViolations(page), `${theme} empty`).toEqual([]);
+			expect(await violations(page), `${theme} empty`).toEqual([]);
 			await add(page, W, W.bank, "500", { name: "Maybank" });
 			await add(page, W, W.property, "450000", { label: W.valueThing });
 			await addGold(page, W, "20", "512.40", "RM\u00a010,248.00");
 			await atRest(page);
-			expect(await axeViolations(page), `${theme} items`).toEqual([]);
+			expect(await violations(page), `${theme} items`).toEqual([]);
 			await page.getByRole("button", { name: W.add }).click();
 			await atRest(page);
-			expect(await axeViolations(page), `${theme} picker`).toEqual([]);
+			expect(await violations(page), `${theme} picker`).toEqual([]);
 			// A note open, with its register and the guides link (#309).
 			await page
 				.getByRole("dialog")
@@ -484,9 +434,7 @@ for (const lang of LANGS)
 				page.getByRole("dialog").locator(`a[href="${W.guidesHref}"]`),
 			).toBeVisible();
 			await atRest(page);
-			expect(await axeViolations(page), `${theme} picker, note open`).toEqual(
-				[],
-			);
+			expect(await violations(page), `${theme} picker, note open`).toEqual([]);
 			await page
 				.getByRole("dialog")
 				.getByRole("button", { name: tileName(W.bank) })
@@ -499,7 +447,7 @@ for (const lang of LANGS)
 				page.getByRole("dialog").getByText(W.errorEmpty),
 			).toBeVisible();
 			await atRest(page);
-			expect(await axeViolations(page), `${theme} form`).toEqual([]);
+			expect(await violations(page), `${theme} form`).toEqual([]);
 			// Gold's form, with its errors (#310).
 			await page.keyboard.press("Escape");
 			await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -516,7 +464,7 @@ for (const lang of LANGS)
 				page.getByRole("dialog").getByText(W.errorNotNumber),
 			).toHaveCount(2);
 			await atRest(page);
-			expect(await axeViolations(page), `${theme} gold form`).toEqual([]);
+			expect(await violations(page), `${theme} gold form`).toEqual([]);
 			// EPF's form (#311): its age asked, then the route, each with its error.
 			await page.keyboard.press("Escape");
 			await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -525,13 +473,13 @@ for (const lang of LANGS)
 			await epf.getByRole("button", { name: W.save }).click();
 			await expect(epf.getByText(W.errorAge, { exact: true })).toBeVisible();
 			await atRest(page);
-			expect(await axeViolations(page), `${theme} EPF form, age`).toEqual([]);
+			expect(await violations(page), `${theme} EPF form, age`).toEqual([]);
 			await epf.getByRole("textbox", { name: W.age }).fill("30");
 			await epf.getByRole("textbox", { name: W.monthly }).fill("500");
 			await epf.getByRole("button", { name: W.save }).click();
 			await expect(epf.getByText(W.errorRoute)).toBeVisible();
 			await atRest(page);
-			expect(await axeViolations(page), `${theme} EPF form, route`).toEqual([]);
+			expect(await violations(page), `${theme} EPF form, route`).toEqual([]);
 			await context.close();
 		}
 	});
@@ -850,7 +798,7 @@ test("two tabs: what each adds is kept, and what Clear saved details cleared in 
 	await a.bringToFront();
 	await add(a, W, W.bank, "200", { name: "From A" });
 	expect(
-		(await stored(b)).items.map(
+		(await stored(b, KEY)).items.map(
 			({ id, name }: { id: number; name: string }) => [id, name],
 		),
 	).toEqual([
@@ -886,12 +834,12 @@ test("two tabs: what each adds is kept, and what Clear saved details cleared in 
 		})
 		.getByRole("button", { name: "Clear saved details" })
 		.click();
-	expect(await stored(b)).toBeNull();
+	expect(await stored(b, KEY)).toBeNull();
 	await expect(a.getByText(W.empty)).toBeVisible();
 	await a.bringToFront();
 	await add(a, W, W.property, "300", { name: "After", label: W.valueThing });
 	expect(
-		(await stored(a)).items.map(({ name }: { name: string }) => name),
+		(await stored(a, KEY)).items.map(({ name }: { name: string }) => name),
 	).toEqual(["After"]);
 });
 
@@ -988,17 +936,8 @@ const NW_LINES = [
 ];
 
 /** Commitments' saved lines, on the first load only. */
-async function seedCommitments(page: Page, lines: Record<string, unknown>[]) {
-	await page.addInitScript(
-		([key, value]) => {
-			if (!sessionStorage.getItem("lines-seeded")) {
-				localStorage.setItem(key, value);
-				sessionStorage.setItem("lines-seeded", "1");
-			}
-		},
-		[COMMITMENTS_KEY, JSON.stringify({ lines })],
-	);
-}
+const seedCommitments = (page: Page, lines: Record<string, unknown>[]) =>
+	seedOnce(page, COMMITMENTS_KEY, JSON.stringify({ lines }));
 const said = (text: string) =>
 	text.replaceAll("⁠", "").replace(/\s+/g, " ").trim();
 /** A region's text as it's heard: what's hidden from screen readers left out, each part apart. */
@@ -1330,9 +1269,8 @@ for (const lang of LANGS)
 				await expect(
 					page.getByRole("region", { name: N.hero }).getByText(N.negative),
 				).toBeVisible();
-				await page.addScriptTag({ content: AXE });
 				await atRest(page);
-				expect(await axeViolations(page), `${theme} ${width}`).toEqual([]);
+				expect(await violations(page), `${theme} ${width}`).toEqual([]);
 				await context.close();
 			}
 	});
@@ -1380,9 +1318,8 @@ for (const lang of LANGS)
 				await page.goto(W.path);
 				await page.getByRole("button", { name: M.working }).click();
 				await expect(page.getByText(M.firstWorking)).toBeVisible();
-				await page.addScriptTag({ content: AXE });
 				await atRest(page);
-				expect(await axeViolations(page), `${theme} ${width}`).toEqual([]);
+				expect(await violations(page), `${theme} ${width}`).toEqual([]);
 				await context.close();
 			}
 	});
@@ -1459,14 +1396,10 @@ for (const width of [320, 375] as const)
 		await page.setViewportSize({ width, height: 900 });
 		await setTextSize(page, 200);
 		// The smallest salary Salary takes: RM 1,700.00, the minimum wage.
-		await page.addInitScript(
-			([key, value]) => {
-				if (!sessionStorage.getItem("salary-seeded")) {
-					localStorage.setItem(key, value);
-					sessionStorage.setItem("salary-seeded", "1");
-				}
-			},
-			[SALARY_KEY, JSON.stringify({ ...salaryAt(30), salary: 170_000 })],
+		await seedOnce(
+			page,
+			SALARY_KEY,
+			JSON.stringify({ ...salaryAt(30), salary: 170_000 }),
 		);
 		// EPF's voluntary contribution at its most, RM 100,000.00 a month: saving's share at its longest.
 		await seedItems(page, [{ ...MW_ITEMS[0], monthly: 10_000_000 }]);
@@ -1516,15 +1449,7 @@ const PW = {
 
 /** What you own's items at version 3, with a share (#314), on the first load only. */
 async function seedShared(page: Page, items: Record<string, unknown>[]) {
-	await page.addInitScript(
-		([key, value]) => {
-			if (!sessionStorage.getItem("own-seeded")) {
-				localStorage.setItem(key, value);
-				sessionStorage.setItem("own-seeded", "1");
-			}
-		},
-		[KEY, JSON.stringify({ version: 3, items })],
-	);
+	await seedOnce(page, KEY, JSON.stringify({ version: 3, items }));
 }
 /** The longest a linked property's row and form get: RM 100,000,000.00 at 33.33%, long names. */
 const LINKED = [
@@ -1580,9 +1505,8 @@ for (const lang of LANGS)
 						exact: true,
 					}),
 				).toBeVisible();
-				await page.addScriptTag({ content: AXE });
 				await atRest(page);
-				expect(await axeViolations(page), `${theme} ${width} list`).toEqual([]);
+				expect(await violations(page), `${theme} ${width} list`).toEqual([]);
 				await page
 					.getByRole("button", {
 						name: P.edit(LINKED[0].name, "RM 33,330,000.00"),
@@ -1592,7 +1516,7 @@ for (const lang of LANGS)
 					page.getByRole("radiogroup", { name: P.loanQuestion }),
 				).toBeVisible();
 				await atRest(page);
-				expect(await axeViolations(page), `${theme} ${width} form`).toEqual([]);
+				expect(await violations(page), `${theme} ${width} form`).toEqual([]);
 				await context.close();
 			}
 	});
@@ -1715,15 +1639,7 @@ const CURRENT_ITEMS = [
 
 /** What you own's items at version 4 (#315), on the first load only. */
 async function seedCurrent(page: Page, items: Record<string, unknown>[]) {
-	await page.addInitScript(
-		([key, value]) => {
-			if (!sessionStorage.getItem("own-seeded")) {
-				localStorage.setItem(key, value);
-				sessionStorage.setItem("own-seeded", "1");
-			}
-		},
-		[KEY, JSON.stringify({ version: 4, items })],
-	);
+	await seedOnce(page, KEY, JSON.stringify({ version: 4, items }));
 }
 
 for (const lang of LANGS)
@@ -1744,9 +1660,8 @@ for (const lang of LANGS)
 			await seedSalary(page, 30);
 			await page.goto(W.path);
 			await page.getByRole("region", { name: W.list, exact: true }).waitFor();
-			await page.addScriptTag({ content: AXE });
 			await atRest(page);
-			expect(await axeViolations(page), `${theme} list`).toEqual([]);
+			expect(await violations(page), `${theme} list`).toEqual([]);
 			await page.getByRole("button", { name: W.add }).click();
 			await page
 				.getByRole("dialog")
@@ -1767,7 +1682,7 @@ for (const lang of LANGS)
 			await sheet.getByRole("button", { name: W.save }).click();
 			await expect(sheet.getByText(C.errorMatures)).toBeVisible();
 			await atRest(page);
-			expect(await axeViolations(page), `${theme} form`).toEqual([]);
+			expect(await violations(page), `${theme} form`).toEqual([]);
 			await context.close();
 		}
 	});
@@ -1868,15 +1783,7 @@ const PROJECTED_ITEMS = [
 
 /** What you own's items at version 5 (#316), on the first load only. */
 async function seedProjected(page: Page, items: Record<string, unknown>[]) {
-	await page.addInitScript(
-		([key, value]) => {
-			if (!sessionStorage.getItem("own-seeded")) {
-				localStorage.setItem(key, value);
-				sessionStorage.setItem("own-seeded", "1");
-			}
-		},
-		[KEY, JSON.stringify({ version: 5, items })],
-	);
+	await seedOnce(page, KEY, JSON.stringify({ version: 5, items }));
 }
 
 for (const lang of LANGS)
@@ -1897,9 +1804,8 @@ for (const lang of LANGS)
 			await seedSalary(page, 30);
 			await page.goto(W.path);
 			await page.getByRole("region", { name: W.list, exact: true }).waitFor();
-			await page.addScriptTag({ content: AXE });
 			await atRest(page);
-			expect(await axeViolations(page), `${theme} list`).toEqual([]);
+			expect(await violations(page), `${theme} list`).toEqual([]);
 			await page
 				.getByRole("button", { name: P.edit(P.asnb, "RM 20,000.00") })
 				.click();
@@ -1909,7 +1815,7 @@ for (const lang of LANGS)
 			await sheet.getByRole("button", { name: W.save }).click();
 			await expect(sheet.getByRole("button", { name: W.save })).toBeVisible();
 			await atRest(page);
-			expect(await axeViolations(page), `${theme} form`).toEqual([]);
+			expect(await violations(page), `${theme} form`).toEqual([]);
 			await context.close();
 		}
 	});
@@ -1992,12 +1898,12 @@ test("a click and typing in a new EPF item's account keeps every digit, and a mi
 	await expect(epf.getByText(W.errorNegative, { exact: true })).toBeVisible();
 	await expect(sejahtera).toBeFocused();
 	await expect(persaraan).toHaveValue("RM\u00a068,000.00");
-	expect(await stored(page)).toBeNull();
+	expect(await stored(page, KEY)).toBeNull();
 	// Put right, it saves every digit typed.
 	await sejahtera.fill("500");
 	await epf.getByRole("button", { name: W.save }).click();
 	await expect(page.getByRole("dialog")).toHaveCount(0);
-	const item = (await stored(page)).items.find(
+	const item = (await stored(page, KEY)).items.find(
 		(each: { kind: string }) => each.kind === "epf",
 	);
 	expect(item.epf).toEqual({

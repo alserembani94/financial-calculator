@@ -5,7 +5,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { savedRecord } from "./map";
-import { SALARY_KEY, setTextSize } from "./page";
+import { SALARY_KEY, scrollBy, setTextSize } from "./page";
 import { SALARY_LABELS } from "./words";
 
 const PATHS = ["/salary", "/ms/salary"] as const;
@@ -69,15 +69,6 @@ const SPLITS = [
 	["6", "6"],
 	["5", "7"],
 ];
-
-/** Scrolls by `y` with the wheel, as a person would, and waits until the page has moved. */
-async function scrollBy(page: Page, y: number) {
-	const from = await page.evaluate(() => window.scrollY);
-	await page.mouse.wheel(0, y);
-	await expect
-		.poll(() => page.evaluate(() => window.scrollY))
-		.toBeGreaterThan(from + y / 2);
-}
 
 for (const path of PATHS)
 	for (const width of [1160, 1440, 1920])

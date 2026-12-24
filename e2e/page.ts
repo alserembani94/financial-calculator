@@ -229,3 +229,45 @@ export async function newTabFrom(page: Page, act: () => Promise<void>) {
 	await browser.detach();
 	return asked[0];
 }
+
+/**
+ * Puts a value in the browser's storage before the page reads it, on the test's first load only, so
+ * a reload finds what the page saved since.
+ */
+export const seedOnce = (page: Page, key: string, value: string) =>
+	page.addInitScript(
+		([key, value]) => {
+			const seeded = `seeded:${key}`;
+			if (sessionStorage.getItem(seeded)) return;
+			localStorage.setItem(key, value);
+			sessionStorage.setItem(seeded, "1");
+		},
+		[key, value],
+	);
+
+/** What the page has saved under `key`, or null. */
+export const stored = (page: Page, key: string) =>
+	page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "null"), key);
+
+/** The browser's clock, fixed: the year a page opens on, and "as at", depend on the day (#290). */
+export const fixClock = (page: Page, iso = "2026-12-10T09:00:00") =>
+	page.clock.setFixedTime(new Date(iso));
+
+/** Scrolls by `y` with the wheel, as a person would, and waits until the page has moved and stopped. */
+export async function scrollBy(page: Page, y: number) {
+	const from = await page.evaluate(() => window.scrollY);
+	await page.mouse.wheel(0, y);
+	await expect
+		.poll(() => page.evaluate(() => window.scrollY))
+		.toBeGreaterThan(from + y / 2);
+	// Until it stops.
+	let last = -1;
+	await expect
+		.poll(async () => {
+			const now = await page.evaluate(() => window.scrollY);
+			const still = now === last;
+			last = now;
+			return still;
+		})
+		.toBe(true);
+}

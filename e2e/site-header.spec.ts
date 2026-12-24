@@ -9,26 +9,16 @@
 // (site-nav.spec.ts), the phone header (#122, site-menu.spec.ts). In a build with the Malay pages
 // (playwright.config.ts); a build without them has no language link (LanguageSwitch.off.test.tsx).
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import type { Locator, Page } from "@playwright/test";
+import { axeViolations } from "./axe";
 import { expect, test } from "./fixtures";
 import { savedRecord } from "./map";
-import { SALARY_KEY, setTextSize, sideways } from "./page";
+import { SALARY_KEY, seedOnce, setTextSize, sideways } from "./page";
 import { ready } from "./settle";
 import { exactly, pageWords, salaryLabels } from "./words";
 
 /** Saved details, so Salary shows a breakdown (and, below lg, its form starts closed). */
-const seed = (page: Page) =>
-	page.addInitScript(
-		([key, value]) => {
-			if (!sessionStorage.getItem("seeded")) {
-				localStorage.setItem(key, value);
-				sessionStorage.setItem("seeded", "1");
-			}
-		},
-		[SALARY_KEY, savedRecord()],
-	);
+const seed = (page: Page) => seedOnce(page, SALARY_KEY, savedRecord());
 
 // The site's header, by its role: an article's own `<header>` (inside its `<article>`, so not a
 // banner) is in the page's HTML before the app mounts, and a locator for any `header` could measure
@@ -563,30 +553,6 @@ test("Change display's panel is inside the window, each choice on one row", asyn
 	}
 });
 
-const AXE = readFileSync(
-	join(import.meta.dirname, "../node_modules/axe-core/axe.min.js"),
-	"utf8",
-);
-
-const axeViolations = (page: Page) =>
-	page.evaluate(async () => {
-		const result = await (
-			window as unknown as {
-				axe: {
-					run: (options: object) => Promise<{
-						violations: { id: string; nodes: unknown[] }[];
-					}>;
-				};
-			}
-		).axe.run({
-			runOnly: {
-				type: "tag",
-				values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"],
-			},
-		});
-		return result.violations.map((v) => `${v.id} (${v.nodes.length})`);
-	});
-
 test.describe("axe at 1280px", () => {
 	// Tools' panel is a11y.spec.ts's. Here Salary, whose header has its own end;
 	// a Malay page ticked in More; and an English one.
@@ -607,7 +573,6 @@ test.describe("axe at 1280px", () => {
 				);
 				await page.setViewportSize({ width: 1280, height: 800 });
 				await page.goto(path);
-				await page.addScriptTag({ content: AXE });
 				const atRest = () =>
 					page.waitForFunction(() =>
 						document.getAnimations().every((a) => a.playState !== "running"),

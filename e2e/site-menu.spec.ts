@@ -11,21 +11,12 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { savedRecord } from "./map";
-import { SALARY_KEY, setTextSize, sideways } from "./page";
-import { ready } from "./settle";
+import { SALARY_KEY, seedOnce, setTextSize, sideways } from "./page";
+import { ready, settle } from "./settle";
 import { exactly, siteWords } from "./words";
 
 /** Saved details, once per test, so Salary shows a breakdown and Edit details shows elsewhere. */
-const seed = (page: Page) =>
-	page.addInitScript(
-		([key, value]) => {
-			if (!sessionStorage.getItem("seeded")) {
-				localStorage.setItem(key, value);
-				sessionStorage.setItem("seeded", "1");
-			}
-		},
-		[SALARY_KEY, savedRecord()],
-	);
+const seed = (page: Page) => seedOnce(page, SALARY_KEY, savedRecord());
 
 const header = (page: Page) => page.locator("header");
 const menuButton = (page: Page) =>
@@ -82,12 +73,6 @@ const drawerFocusSettled = async (page: Page) => {
 		.poll(async () => (await focusLog(page)).filter((t) => t === tag).length)
 		.toBe(2);
 };
-
-/** Waits until no animation runs (the drawer's slide and fade). */
-const atRest = (page: Page) =>
-	page.waitForFunction(() =>
-		document.getAnimations().every((a) => a.playState !== "running"),
-	);
 
 /**
  * Every page has the one header, which differs only on Salary, by language and by saved details: so
@@ -189,7 +174,7 @@ test.describe("the phone header: one row from 360px", () => {
 			expect((await header(page).boundingBox())?.height, path).toBe(69);
 			// It's in the drawer instead, a 44px target there too.
 			await menuButton(page).click();
-			await atRest(page);
+			await settle(page);
 			const link = await drawer(page).locator("a[hreflang]").boundingBox();
 			expect(link?.height, path).toBeGreaterThanOrEqual(44);
 		}
@@ -221,7 +206,7 @@ test.describe("200% text", () => {
 			expect(await sideways(page)).toBe(0);
 			await menuButton(page).click();
 			await expect(drawer(page)).toBeVisible();
-			await atRest(page);
+			await settle(page);
 			const body = drawer(page).locator(":scope > div").last();
 			const fits = await body.evaluate((b) => b.scrollWidth <= b.clientWidth);
 			expect(fits).toBe(true);
@@ -253,7 +238,7 @@ test("Tab scrolls the drawer to the Motion choice it focuses, at 320x568", async
 	await page.goto("/epf");
 	await menuButton(page).click();
 	await expect(drawer(page)).toBeVisible();
-	await atRest(page);
+	await settle(page);
 	const motion = drawer(page).getByRole("radiogroup", { name: "Motion" });
 	let reached = false;
 	// Past every link in the drawer: 18 with How to check a firm or scheme and Your EPF
@@ -313,7 +298,7 @@ test.describe("the drawer", () => {
 				(window as unknown as { loadMark: boolean }).loadMark = true;
 			});
 			await menuButton(page).click();
-			await atRest(page);
+			await settle(page);
 			await drawerFocusSettled(page);
 			await clearFocusLog(page);
 			await drawer(page)

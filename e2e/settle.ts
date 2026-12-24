@@ -40,6 +40,12 @@ export async function settle(page: Page) {
 	}
 }
 
+/** `settle` with the mouse out of the way, so nothing is drawn as hovered. */
+export async function atRest(page: Page) {
+	await page.mouse.move(0, 0);
+	await settle(page);
+}
+
 /**
  * Waits until the page can be measured or clicked by position: its own fonts drawn, not the
  * fallbacks they replace, which are wider or narrower and move whatever stands beside them; then
