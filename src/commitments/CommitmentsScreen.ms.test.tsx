@@ -932,7 +932,7 @@ describe("Commitments in Malay: keeping the list current (#223)", () => {
 		]);
 		const { container } = await visit();
 		expect(rowsOf(LOANS)).toEqual([
-			"Myvi Pinjaman kereta atau motosikal Tamat Januari 2027 RM 706.70",
+			"Myvi Pinjaman kereta atau motosikal · Tamat Januari 2027 RM 706.70",
 			"PTPTN atau pinjaman pendidikan Dijadual tamat pada Ogos 2026 Tidak dikira dalam jumlah sejak itu. Buang Masih membayar RM 178.13",
 			// 4 payments left this month, paid in 2 months (#446).
 			"Beli sekarang, bayar kemudian Tinggal 4 bayaran RM 240.00",
@@ -1292,7 +1292,7 @@ describe("Commitments in Malay: where to learn more (#227)", () => {
 		["a phone", false],
 		["a laptop", true],
 	])(
-		"on %s: last in the results column, after DSR, NDI and (on a laptop) the CCRIS card, with no English left",
+		"on %s: before only the line to Tax relief, with no English left",
 		async (_, wide) => {
 			if (wide) stubResizableWidth(true);
 			savedSalary();
@@ -1303,32 +1303,11 @@ describe("Commitments in Malay: where to learn more (#227)", () => {
 			]);
 			const { container } = await visit();
 			const card = expectCard();
-			const column = card.parentElement as HTMLElement;
-			// Only the page's foot, the line to Tax relief, comes after it (#333): in a row of its own on
-			// a phone, last in the same column from lg (#418).
-			const foot = (
-				wide
-					? column.lastElementChild
-					: screen.getByRole("main").lastElementChild
-			) as HTMLElement;
-			if (wide) expect(foot.previousElementSibling).toBe(card);
-			else {
-				expect(column.lastElementChild).toBe(card);
-				expect(foot.previousElementSibling).toBe(column);
-			}
+			const foot = screen.getByRole("main").lastElementChild as HTMLElement;
+			expect(follows(card, foot)).toBe(true);
 			expect(
 				within(foot).getByRole("link", { name: "Pelepasan cukai" }),
 			).toHaveAttribute("href", "/ms/tax-relief");
-			const ndi = screen.getByRole("region", {
-				name: "Pendapatan boleh guna bersih (NDI)",
-			});
-			expect(ndi.parentElement).toBe(column);
-			expect(follows(ndi, card)).toBe(true);
-			const ccris = screen.queryByRole("region", {
-				name: "Apa yang pemberi pinjaman boleh lihat dalam CCRIS",
-			});
-			if (wide) expect(follows(ccris as HTMLElement, card)).toBe(true);
-			else expect(ccris).toBeNull();
 			expect(englishIn(read(container))).toEqual([]);
 			expect(await axe(container)).toHaveNoViolations();
 		},

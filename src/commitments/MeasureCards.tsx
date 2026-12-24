@@ -7,6 +7,7 @@ import { type ReactNode, useId } from "react";
 import {
 	BenchmarkScale,
 	Card,
+	Disclosure,
 	formatRinggit,
 	MeasureCard,
 	type SignalTone,
@@ -77,24 +78,30 @@ function Source({
 	);
 }
 
-/** A card's working: "How this is worked out", as a heading one level under the card's. */
+/**
+ * A card's working: "How this is worked out", closed at first, as a heading one level under the
+ * card's (#523). The figure, its signal and its dated sources stay outside it, always in view.
+ */
 function Working({
 	level,
 	title,
+	measure,
 	children,
 }: {
 	level: 2 | 3;
 	title: string;
+	/** The card's title: both cards have a working, so its button's name says whose it is. */
+	measure: string;
 	children: ReactNode;
 }) {
-	const Heading = `h${level + 1}` as "h3" | "h4";
 	return (
-		<div className="flex flex-col gap-1 text-small text-content-secondary">
-			<Heading className="text-small font-semibold text-content-primary">
-				{title}
-			</Heading>
-			{children}
-		</div>
+		<Disclosure
+			title={title}
+			triggerLabel={`${title}: ${measure}`}
+			level={level === 2 ? 3 : 4}
+		>
+			<div className="flex flex-col gap-1">{children}</div>
+		</Disclosure>
 	);
 }
 
@@ -164,7 +171,11 @@ export function DsrCard({ measures, headingLevel = 2 }: CardProps) {
 				) : null}
 				<p className="text-small text-content-secondary">{DSR.pidm}</p>
 				<p className="text-small text-content-secondary">{DSR.ccris}</p>
-				<Working level={headingLevel} title={DSR.workingTitle}>
+				<Working
+					level={headingLevel}
+					title={DSR.workingTitle}
+					measure={DSR.title}
+				>
 					<p>{DSR.working(loans, takeHome)}</p>
 				</Working>
 			</MeasureCard>
@@ -200,7 +211,11 @@ export function NdiCard({ measures, headingLevel = 2 }: CardProps) {
 				{side === "concern" ? (
 					<p className="text-small text-content-primary">{NDI.concern}</p>
 				) : null}
-				<Working level={headingLevel} title={NDI.workingTitle}>
+				<Working
+					level={headingLevel}
+					title={NDI.workingTitle}
+					measure={NDI.title}
+				>
 					<p>{NDI.working(takeHome, loans)}</p>
 					<p>{NDI.belanjawanku}</p>
 					<p>{NDI.lenders}</p>

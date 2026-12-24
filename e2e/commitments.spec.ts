@@ -4,8 +4,8 @@
 // new tabs, and two tabs at once. And one short journey through the page in each language.
 //
 // What the page says, works out and saves is checked in src/commitments: a form's rule, a figure, or
-// what a kind of line does belongs in the screen tests there (docs/testing.md). Elsewhere: the two
-// columns (two-column-pages.spec.ts), the figures on Salary and Your map
+// what a kind of line does belongs in the screen tests there (docs/testing.md). Elsewhere: the
+// rows (commitments-rows.spec.ts), the figures on Salary and Your map
 // (commitments-elsewhere.spec.ts), and the way here in the header (SiteHeader.test.tsx).
 
 import type { Page } from "@playwright/test";
@@ -91,6 +91,29 @@ const rowsOf = async (page: Page, name: string) =>
 				}),
 			)
 	).map((t) => t.replace(/\s+/g, " ").trim());
+
+/** The lists' facts where a "·" starts a line, apart from the word before it: none should. */
+const factsWithLooseDots = (page: Page) =>
+	page.locator("[data-fact]").evaluateAll((facts) =>
+		facts.flatMap((fact) => {
+			const found: string[] = [];
+			const texts = document.createTreeWalker(fact, NodeFilter.SHOW_TEXT);
+			while (texts.nextNode()) {
+				const text = texts.currentNode as Text;
+				const at = text.data.indexOf("·");
+				if (at < 0) continue;
+				const topOf = (i: number) => {
+					const range = document.createRange();
+					range.setStart(text, i);
+					range.setEnd(text, i + 1);
+					return range.getBoundingClientRect().top;
+				};
+				if (at === 0 || Math.abs(topOf(at) - topOf(at - 1)) > 2)
+					found.push(fact.textContent ?? "");
+			}
+			return found;
+		}),
+	);
 
 const WORDS = {
 	en: {
@@ -394,6 +417,8 @@ for (const path of ["/commitments", "/ms/commitments"])
 				await seedLines(page, SOME);
 				await page.goto(path);
 				await page.locator('[data-figure="left-after"]').waitFor();
+				for (const fold of await page.locator("[data-measure] h3 button").all())
+					await fold.click();
 				await settle(page);
 				expect(await axeViolations(page), `${theme} ${salary}`).toEqual([]);
 				await context.close();
@@ -499,6 +524,9 @@ for (const width of [314, 320, 375])
 				);
 				await page.reload();
 				await page.locator('[data-figure="dsr"]').waitFor();
+				// With how each is worked out open too (#523).
+				for (const fold of await page.locator("[data-measure] h3 button").all())
+					await fold.click();
 				await page.evaluate(() => document.fonts.ready);
 				const by = await sideways(page);
 				if (by > 0) wide.push(`${path} by ${by}px`);
@@ -620,25 +648,7 @@ for (const width of [314, 320, 375])
 			await expect(
 				page.locator("[data-fact]").filter({ hasText: "·" }),
 			).not.toHaveCount(0);
-			orphans.push(
-				...(await page.locator("[data-fact]").evaluateAll((els) =>
-					els.flatMap((el) => {
-						const text = el.firstChild as Text;
-						const at = (text.data ?? "").indexOf("·");
-						if (at < 1) return [];
-						const range = document.createRange();
-						range.setStart(text, at);
-						range.setEnd(text, at + 1);
-						const dot = range.getBoundingClientRect();
-						range.setStart(text, at - 1);
-						range.setEnd(text, at);
-						const before = range.getBoundingClientRect();
-						return Math.abs(dot.top - before.top) > 2
-							? [el.textContent ?? ""]
-							: [];
-					}),
-				)),
-			);
+			orphans.push(...(await factsWithLooseDots(page)));
 			for (const kind of [W.card, W.bnpl, W.insurance, W.other]) {
 				await page.locator("#commitment-add").click();
 				const dialog = page.getByRole("dialog");
@@ -1072,29 +1082,7 @@ for (const width of [314, 320, 375] as const)
 			await expect(
 				page.locator("[data-fact]").filter({ hasText: "·" }),
 			).not.toHaveCount(0);
-			orphans.push(
-				...(await page.locator("[data-fact]").evaluateAll((els) =>
-					els.flatMap((el) => {
-						const text = el.firstChild as Text;
-						const found: string[] = [];
-						for (
-							let at = text.data.indexOf("·");
-							at > 0;
-							at = text.data.indexOf("·", at + 1)
-						) {
-							const range = document.createRange();
-							range.setStart(text, at);
-							range.setEnd(text, at + 1);
-							const dot = range.getBoundingClientRect();
-							range.setStart(text, at - 1);
-							range.setEnd(text, at);
-							const before = range.getBoundingClientRect();
-							if (Math.abs(dot.top - before.top) > 2) found.push(text.data);
-						}
-						return found;
-					}),
-				)),
-			);
+			orphans.push(...(await factsWithLooseDots(page)));
 			await page
 				.getByRole("button", { name: W.remove, exact: true })
 				.first()
@@ -1348,145 +1336,12 @@ for (const lang of ["en", "ms"] as const) {
 	});
 }
 
-// #227: "Where to learn more", the last card before the page's foot, with the rest of the page's
-// places. Its words, links and order are in the screen tests; here, 200% text at 320 and 375px, and
-// axe in light and dark.
+// #227: "Where to learn more", the last card before the page's foot. Its words, links and order are
+// in the screen tests; here, 200% text at 320 and 375px, and axe in light and dark.
 const LEARN_227 = {
-	en: {
-		path: "/commitments",
-		title: "Where to learn more",
-		dsr: "Debt service ratio (DSR)",
-		ndi: "Net disposable income (NDI)",
-		hero: "Left after commitments a month",
-		noSalary: "Add your salary to compare",
-		loans: "Loans and credit",
-		payments: "Other monthly payments",
-		card: "What lenders can see in CCRIS",
-	},
-	ms: {
-		path: "/ms/commitments",
-		title: "Ketahui lebih lanjut",
-		dsr: "Nisbah khidmat hutang (DSR)",
-		ndi: "Pendapatan boleh guna bersih (NDI)",
-		hero: "Baki selepas komitmen sebulan",
-		noSalary: "Masukkan gaji untuk membandingkan",
-		loans: "Pinjaman dan kredit",
-		payments: "Bayaran bulanan lain",
-		card: "Apa yang pemberi pinjaman boleh lihat dalam CCRIS",
-	},
+	en: { path: "/commitments", title: "Where to learn more" },
+	ms: { path: "/ms/commitments", title: "Ketahui lebih lanjut" },
 } as const;
-
-type Box = { x: number; y: number; width: number; height: number };
-const boxOf = async (page: Page, name: string): Promise<Box> => {
-	const found = await page.getByRole("region", { name }).boundingBox();
-	if (!found) throw new Error(`${name} isn't on the page`);
-	return found;
-};
-
-test("the cards' places: one column on a phone; from laptop width, the rest under the lists, one gap below whichever column is taller (#227, #418)", async ({
-	page,
-}) => {
-	const W = LEARN_227.en;
-	const column = async (name: string): Promise<Box> => {
-		const at = await page
-			.locator(`main > [data-column='${name}']`)
-			.boundingBox();
-		if (!at) throw new Error(`no ${name} column`);
-		return at;
-	};
-	const bottom = (box: Box) => box.y + box.height;
-	/** The gap between rows, with half a pixel for rounding. */
-	const gap = async () =>
-		0.5 +
-		(await page
-			.locator("main")
-			.evaluate((main) => Number.parseFloat(getComputedStyle(main).rowGap)));
-
-	// Nothing saved: the card asking for a salary beside the empty list, this card under the list.
-	await page.setViewportSize({ width: 1440, height: 900 });
-	await page.goto(W.path);
-	await page.getByRole("heading", { level: 1 }).waitFor();
-	await page.evaluate(() => document.fonts.ready);
-	const empty = await column("inputs");
-	expect((await boxOf(page, W.noSalary)).x).toBeGreaterThan(
-		empty.x + empty.width,
-	);
-	const alone = await boxOf(page, W.title);
-	expect(Math.abs(alone.x - empty.x)).toBeLessThan(1);
-	expect(alone.y).toBeGreaterThanOrEqual(bottom(empty) - 1);
-	expect(alone.y - bottom(empty)).toBeLessThanOrEqual(await gap());
-
-	await seedSalary(page);
-	await seedLines(page, LINES_226);
-
-	// A phone: each under the one before it, then the page's foot.
-	await page.setViewportSize({ width: 375, height: 740 });
-	await page.goto(W.path);
-	await page.locator('[data-figure="dsr"]').waitFor();
-	const summary = await page.locator("#commitment-ccris-summary").boundingBox();
-	const foot = await page.locator("main > :last-child").boundingBox();
-	if (!summary || !foot) throw new Error("not on the page");
-	const order = [
-		await boxOf(page, W.hero),
-		await boxOf(page, W.loans),
-		summary,
-		await boxOf(page, W.payments),
-		await boxOf(page, W.dsr),
-		await boxOf(page, W.ndi),
-		await boxOf(page, W.title),
-		foot,
-	];
-	for (let i = 1; i < order.length; i++)
-		expect(order[i].y, `${i}`).toBeGreaterThan(order[i - 1].y);
-	// Each link is a whole target at least 24px high (WCAG 2.5.8), however its sentence wraps.
-	for (const link of await page
-		.getByRole("region", { name: W.title })
-		.getByRole("link")
-		.all()) {
-		const target = await link.boundingBox();
-		expect(target?.height).toBeGreaterThanOrEqual(24);
-		expect(target?.width).toBeGreaterThanOrEqual(24);
-	}
-
-	for (const width of [1160, 1440]) {
-		await page.setViewportSize({ width, height: 900 });
-		await page.goto(W.path);
-		await page.locator('[data-figure="dsr"]').waitFor();
-		await page.evaluate(() => document.fonts.ready);
-		// As it is, then with a result taller than everything on the left: the extra height goes
-		// under the rest, never between the page's top, the lists and the rest (#219, #417).
-		for (const tall of [false, true]) {
-			if (tall)
-				await page
-					.locator("main > [data-column='result']")
-					.evaluate((result) => {
-						(result as HTMLElement).style.minHeight = "4000px";
-					});
-			const at = `${width}${tall ? " tall" : ""}`;
-			const inputs = await column("inputs");
-			const more = await column("more");
-			const result = await column("result");
-			if (tall)
-				expect(result.height, at).toBeGreaterThan(inputs.height + more.height);
-			expect(result.x, at).toBeGreaterThan(inputs.x + inputs.width);
-			const [top, lists] = await page
-				.locator("main > [data-column='inputs'] > div")
-				.evaluateAll((parts) =>
-					parts.map((part) => part.getBoundingClientRect().toJSON() as DOMRect),
-				);
-			expect(lists.top - top.bottom, at).toBeLessThanOrEqual(await gap());
-			expect(more.y - bottom(inputs), at).toBeLessThanOrEqual(await gap());
-			const loans = await boxOf(page, W.loans);
-			let above = await boxOf(page, W.payments);
-			for (const name of [W.dsr, W.ndi, W.card, W.title]) {
-				const box = await boxOf(page, name);
-				expect(Math.abs(box.x - loans.x), `${at} ${name}`).toBeLessThan(1);
-				expect(box.y, `${at} ${name}`).toBeGreaterThanOrEqual(bottom(above));
-				above = box;
-			}
-		}
-	}
-});
 
 for (const lang of ["en", "ms"] as const) {
 	const W = LEARN_227[lang];

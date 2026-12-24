@@ -1,6 +1,6 @@
 // "Where to learn more" (#227, spec #205 stories 61 and 62, copy §10): the public bodies that
-// explain or help with loans and credit, each saying what it offers. Always shown, at the end of
-// the results, whatever the person has entered: no signal, no figure and no salary decides it, so it
+// explain or help with loans and credit, each saying what it offers. Always shown, last before the page's
+// foot, whatever the person has entered: no signal, no figure and no salary decides it, so it
 // never reads as a reply to their numbers (ADR-0001). Every link is a plain address from
 // ./sources.ts: nothing the person entered is ever added to it.
 
@@ -26,7 +26,8 @@ export function LearnMore() {
 					{LEARN_MORE_IDS.map((id) => {
 						const link = LEARN_MORE.links[id];
 						return (
-							<li key={id} className="text-body">
+							// Alone in its row (nothing listed yet), the card is wider than a line should be.
+							<li key={id} className="max-w-reading text-body">
 								<Link
 									href={link.href[lang]}
 									target="_blank"
