@@ -380,6 +380,8 @@ export function mapDragCases(W: DragWords) {
 			expect(kept()).toBeNull();
 			expect(status()).toHaveTextContent(W.cancelled(W.titles.buffer));
 			await waitFor(() => expect(titleButton(W.titles.buffer)).toHaveFocus());
+			// Nothing left of the drag's own movement: it's drawn in its place again.
+			expect(tile("buffer")?.style.transform).toBe("");
 		});
 
 		it("onto Hidden tiles: said, the tile shown there in place of under it, let go to hide it; dragged out, it comes back where it's let go; taken back over Hidden tiles, it stays hidden", async () => {
@@ -410,6 +412,17 @@ export function mapDragCases(W: DragWords) {
 				name: W.addBack(W.titles.networth),
 			});
 			await waitFor(() => expect(addBack).toHaveFocus());
+			// Another tile dragged: what's hidden stays listed (on a phone it isn't, #426).
+			pointer(card("owe"), "pointerdown", 10, 10);
+			pointer(window, "pointermove", 40, 40);
+			expect(spot()).not.toBeNull();
+			expect(
+				within(tray()).getByRole("button", {
+					name: W.addBack(W.titles.networth),
+				}),
+			).toBeInTheDocument();
+			await userEvent.setup().keyboard("{Escape}");
+			pointer(window, "pointerup", 40, 40);
 			// Out again, held 24px from its corner, onto the grid's first cell.
 			boxed(tray(), { left: 0, top: -200, width: 400, height: 100 });
 			const chip = tray().querySelector('[data-hidden-chip="networth"]');
@@ -584,6 +597,8 @@ export function mapDragCases(W: DragWords) {
 			pointer(window, "pointerup", 150, 150);
 			expect(kept()).toBeNull();
 			expect(status()).toHaveTextContent(W.dragStopped(W.titles.buffer));
+			expect(tile("buffer")?.style.transform).toBe("");
+			await waitFor(() => expect(titleButton(W.titles.buffer)).toHaveFocus());
 		});
 
 		behaviour(
