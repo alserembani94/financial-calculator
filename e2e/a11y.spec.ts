@@ -451,9 +451,9 @@ test("first visit on a phone: the take-home line shows under age, and See your b
 	).toBeFocused();
 });
 
-test("a touch tap on See your breakdown with a field to fix moves focus to that field", async ({
-	browser,
-}) => {
+test("a touch tap on See your breakdown with a field to fix moves focus to that field", {
+	tag: "@safari",
+}, async ({ browser }) => {
 	const context = await browser.newContext({
 		viewport: { width: 375, height: 740 },
 		hasTouch: true,

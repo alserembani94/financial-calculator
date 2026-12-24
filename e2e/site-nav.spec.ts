@@ -166,9 +166,9 @@ test("NavMenu with a mouse: opens after a rest, stays open on the way to a page,
 	await expect(trigger).toHaveAttribute("aria-expanded", "false");
 });
 
-test("NavMenu on a touch screen: a tap opens and closes it, and hover does nothing", async ({
-	browser,
-}) => {
+test("NavMenu on a touch screen: a tap opens and closes it, and hover does nothing", {
+	tag: "@safari",
+}, async ({ browser }) => {
 	const context = await browser.newContext({ hasTouch: true });
 	const page = await context.newPage();
 	await openShowcase(page);
@@ -320,9 +320,9 @@ async function openDrawer(page: Page) {
 	return { trigger, drawer };
 }
 
-test("Drawer: focus goes round both ways inside, Escape and the dimmed page close it", async ({
-	page,
-}) => {
+test("Drawer: focus goes round both ways inside, Escape and the dimmed page close it", {
+	tag: "@safari",
+}, async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 800 });
 	await openShowcase(page);
 	const { trigger, drawer } = await openDrawer(page);

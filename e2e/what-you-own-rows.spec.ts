@@ -163,9 +163,9 @@ const table = (page: Page) =>
 		};
 	});
 
-test("/what-you-own: a table from 1160px, amounts in line at the right; stacked below, focus kept (#525)", async ({
-	page,
-}) => {
+test("/what-you-own: a table from 1160px, amounts in line at the right; stacked below, focus kept (#525)", {
+	tag: "@safari",
+}, async ({ page }) => {
 	await open(page, "/what-you-own", 1160);
 	const wide = await table(page);
 	for (const { name, cells } of wide.rows) {

@@ -54,9 +54,9 @@ for (const [lang, width] of [
 	["en", 1280],
 	["ms", 390],
 ] as const)
-	test(`${WORDS[lang].path} at ${width}px: add, edit and remove, and a reload keeps the list`, async ({
-		page,
-	}) => {
+	test(`${WORDS[lang].path} at ${width}px: add, edit and remove, and a reload keeps the list`, {
+		tag: "@safari",
+	}, async ({ page }) => {
 		const W = WORDS[lang];
 		const offsite = forbidOffsite(page);
 		await fixClock(page);

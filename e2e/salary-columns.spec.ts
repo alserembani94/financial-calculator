@@ -23,7 +23,8 @@ async function open(
 	}: { width: number; height: number; textSize?: number },
 ) {
 	await page.setViewportSize({ width, height });
-	await setTextSize(page, textSize);
+	// Only Chromium can set the text size, and the @safari tests keep the usual one.
+	if (textSize !== 100) await setTextSize(page, textSize);
 	await seedOnce(page, SALARY_KEY, savedRecord());
 	await page.goto(path);
 	await page.getByRole("contentinfo").waitFor();
@@ -62,9 +63,9 @@ const SPLITS = [
 
 // 1160px is where the rows start, so where their sides are narrowest: in both languages.
 for (const path of PATHS)
-	test(`${path} at 1160px: four rows, their sides level, in reading order`, async ({
-		page,
-	}) => {
+	test(`${path} at 1160px: four rows, their sides level, in reading order`, {
+		tag: "@safari",
+	}, async ({ page }) => {
 		await open(page, path, { width: 1160, height: 900 });
 		const all = await sides(page);
 		expect(all.map((s) => s.span)).toEqual(SPLITS.flat());
@@ -82,9 +83,9 @@ for (const path of PATHS)
 		expect(await sideways(page)).toBe(0);
 	});
 
-test("the Details stay in view while the breakdown scrolls, then go with their row", async ({
-	page,
-}) => {
+test("the Details stay in view while the breakdown scrolls, then go with their row", {
+	tag: "@safari",
+}, async ({ page }) => {
 	await open(page, "/salary", { width: 1440, height: 900 });
 	const field = page.getByRole("textbox", { name: "Monthly salary" });
 	expect(await position(page)).toBe("sticky");
@@ -167,9 +168,9 @@ test("at 1159px it's one column in the same order, and nothing sticks", async ({
 	expect(await position(page)).not.toBe("sticky");
 });
 
-test("crossing 1160px keeps the field in use, what's typed in it and the open year picker", async ({
-	page,
-}) => {
+test("crossing 1160px keeps the field in use, what's typed in it and the open year picker", {
+	tag: "@safari",
+}, async ({ page }) => {
 	await open(page, "/salary", { width: 1440, height: 900 });
 	const year = page.getByRole("button", { name: /change the year/ });
 	await year.click();

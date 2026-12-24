@@ -127,9 +127,9 @@ test("on a laptop: from Tools, an age and an include box kept after a reload, a 
 	expect(offsite).toEqual([]);
 });
 
-test("in Malay on a phone: an age kept after a reload, and one not above the person's own gives no projection", async ({
-	page,
-}) => {
+test("in Malay on a phone: an age kept after a reload, and one not above the person's own gives no projection", {
+	tag: "@safari",
+}, async ({ page }) => {
 	const W = WORDS.ms;
 	await fixClock(page);
 	await seedSimulator(page);
@@ -152,9 +152,9 @@ test("in Malay on a phone: an age kept after a reload, and one not above the per
 	expect(await sideways(page)).toBe(0);
 });
 
-test("the settings stay in view beside the result on a laptop, whatever its height, and come first on a phone", async ({
-	page,
-}) => {
+test("the settings stay in view beside the result on a laptop, whatever its height, and come first on a phone", {
+	tag: "@safari",
+}, async ({ page }) => {
 	const W = WORDS.en;
 	await fixClock(page);
 	await seedSimulator(page);

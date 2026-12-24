@@ -132,9 +132,9 @@ for (const [path, width] of [
 	});
 
 for (const path of ["/tax-relief", "/ms/tax-relief"])
-	test(`${path} at 1440×900: the refund stays in view and never covers Limits used`, async ({
-		page,
-	}) => {
+	test(`${path} at 1440×900: the refund stays in view and never covers Limits used`, {
+		tag: "@safari",
+	}, async ({ page }) => {
 		await open(page, path, 1440);
 		expect(await stuck(page)).toBe(1);
 		const { bottom } = (await sides(page))[3];

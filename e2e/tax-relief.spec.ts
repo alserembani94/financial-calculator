@@ -73,9 +73,9 @@ const LINK_WORDS = {
 	},
 } satisfies Record<Path, unknown>;
 
-test("the sheet by keyboard: Other reliefs, Back to its button and Escape to Add, with focus never passing through anything else (#328)", async ({
-	page,
-}) => {
+test("the sheet by keyboard: Other reliefs, Back to its button and Escape to Add, with focus never passing through anything else (#328)", {
+	tag: "@safari",
+}, async ({ page }) => {
 	const P = PAID["/tax-relief"];
 	const O = OTHER["/tax-relief"];
 	await fixClock(page);
