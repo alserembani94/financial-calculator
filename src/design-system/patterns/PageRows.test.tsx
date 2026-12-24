@@ -131,6 +131,31 @@ describe("PageRows (#522)", () => {
 		expect(kept()).toEqual([]);
 	});
 
+	it("brings the focused control back into view when a side stops sticking with the focus in it", () => {
+		stubResizableWidth(true);
+		vi.stubGlobal("innerHeight", 900);
+		const resize = stubHeights(400);
+		const scrolled = vi
+			.spyOn(Element.prototype, "scrollIntoView")
+			.mockImplementation(() => {});
+		renderInApp(stickyRow);
+		// With the focus elsewhere, the page stays where it is.
+		screen.getByRole("button", { name: "Breakdown" }).focus();
+		resize(837);
+		expect(kept()).toEqual([]);
+		resize(400);
+		// And while the side goes on sticking.
+		const details = screen.getByRole("button", { name: "Details" });
+		details.focus();
+		resize(500);
+		expect(scrolled).not.toHaveBeenCalled();
+		// Opening something in it makes it too tall: back to its place, maybe far above the window.
+		resize(837);
+		expect(kept()).toEqual([]);
+		expect(scrolled.mock.contexts).toEqual([details]);
+		expect(scrolled).toHaveBeenCalledWith({ block: "nearest" });
+	});
+
 	it("keeps the focused control and its element when the window crosses lg", () => {
 		const width = stubResizableWidth(true);
 		renderInApp(stickyRow);
