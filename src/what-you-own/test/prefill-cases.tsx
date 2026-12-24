@@ -407,7 +407,7 @@ export function prefillCases(w: PrefillWords) {
 		);
 
 		behaviour(
-			"a link of Salary's keys with epf and an age says nothing of What you own on Salary (CR320-4)",
+			"a link of Salary's keys with epf and an age says nothing of What you own on Salary or the Simulator (#320)",
 			async () => {
 				localStorage.removeItem(salaryStorageKey);
 				savedOwn([
@@ -420,9 +420,12 @@ export function prefillCases(w: PrefillWords) {
 						enteredOn: "2026-11-02",
 					},
 				]);
-				await visit(`${w.salaryPath}#gross=8000&age=30&epf=85000`);
+				const view = await visit(`${w.salaryPath}#gross=8000&age=30&epf=85000`);
 				// As before #320: no link to What you own, and Save, with no saved details to replace.
 				expect(bandLines()).toEqual([w.title, w.lineNew, w.save, w.discard]);
+				view.unmount();
+				await visit(w.simulatorPath);
+				expect(document.querySelector('[data-note="from-link"]')).toBeNull();
 			},
 		);
 	});

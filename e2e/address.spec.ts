@@ -6,6 +6,7 @@
 import type { Page } from "@playwright/test";
 import { malayTwins } from "../src/seo/pages";
 import { expect, test } from "./fixtures";
+import { forbidOffsite } from "./page";
 import { MALAY_HEADINGS, salaryLabels, siteWords } from "./words";
 
 const salary = { name: "Monthly salary" } as const;
@@ -117,9 +118,10 @@ const MALAY_TITLE: Record<string, string> = Object.fromEntries(
 	malayTwins().map((t) => [t.id.replace(/^ms-/, ""), t.title]),
 );
 
-test("every page's Malay twin at /ms/<slug> opens the same screen, in ms-MY, with its links under /ms", async ({
+test("every page's Malay twin at /ms/<slug> opens the same screen, in ms-MY, with its links under /ms, and neither asks another site for anything", async ({
 	page,
 }) => {
+	const offsite = forbidOffsite(page);
 	for (const slug of SLUGS) {
 		await page.goto(`/${slug}`);
 		const heading = await page.getByRole("heading", { level: 1 }).textContent();
@@ -146,6 +148,7 @@ test("every page's Malay twin at /ms/<slug> opens the same screen, in ms-MY, wit
 			`/${slug}`,
 		);
 	}
+	expect(offsite).toEqual([]);
 });
 
 test("a link on a Malay page moves inside the app and stays in Malay", async ({
