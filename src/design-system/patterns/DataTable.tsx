@@ -27,14 +27,23 @@ const dataTable = tv({
 		value: "min-w-0",
 		detailRow: "block",
 		detail: "block py-1",
+		openRow: "block",
+		open: "block py-2",
 	},
 	variants: {
 		align: {
 			start: {},
 			end: { value: "tabular-nums" },
 		},
-		hideLabel: { true: { cell: "ms-auto flex-none basis-auto self-end" } },
+		hideLabel: {
+			true: { cell: "ms-auto max-w-full flex-none basis-auto self-end" },
+		},
+		// Beside the name when stacked, not under it: the box that chooses the row.
+		besideName: { true: { cell: "-me-4 flex-none basis-auto" } },
+		nameAfter: { true: { rowHeader: "grow basis-1/2 self-center pt-0" } },
 		nameFirst: { true: {} },
+		detailsAcross: { true: {}, false: {} },
+		wraps: { true: {} },
 		// Stacked below `lg` and a table from it, or stacked at every width.
 		layout: {
 			auto: {
@@ -54,17 +63,35 @@ const dataTable = tv({
 				item: "lg:table-row-group",
 				row: "lg:table-row",
 				rowHeader:
-					"lg:table-cell lg:w-full lg:min-w-48 lg:px-3 lg:pt-2 lg:pb-0 lg:align-baseline lg:first:ps-0",
+					"lg:table-cell lg:w-full lg:px-3 lg:pt-2 lg:pb-0 lg:align-baseline lg:first:ps-0",
 				cell: "lg:table-cell lg:px-3 lg:py-2 lg:align-baseline lg:whitespace-nowrap lg:first:ps-0 lg:last:pe-0 lg:[&_wbr]:hidden",
 				label: "lg:hidden",
 				detailRow: "lg:table-row",
 				// Under the row's name: its other cells run down beside both rows.
 				detail: "lg:table-cell lg:px-3 lg:pt-0 lg:pb-2 lg:align-top",
+				openRow: "lg:table-row",
+				open: "lg:table-cell lg:px-0 lg:pt-0 lg:pb-3",
 			},
 			stacked: {},
 		},
 	},
 	compoundVariants: [
+		// Room for the notes under the name, or for the name alone.
+		{
+			layout: "auto",
+			detailsAcross: false,
+			class: { rowHeader: "lg:min-w-48" },
+		},
+		{
+			layout: "auto",
+			detailsAcross: true,
+			class: { rowHeader: "lg:min-w-24" },
+		},
+		{
+			layout: "auto",
+			wraps: true,
+			class: { columnHeader: "lg:min-w-20 lg:whitespace-normal" },
+		},
 		// In line with the names when they start the row.
 		{ layout: "auto", nameFirst: true, class: { detail: "lg:ps-0" } },
 		{
@@ -78,7 +105,7 @@ const dataTable = tv({
 			class: { columnHeader: "lg:text-end", cell: "lg:text-end" },
 		},
 	],
-	defaultVariants: { align: "start", layout: "auto" },
+	defaultVariants: { align: "start", layout: "auto", detailsAcross: false },
 });
 
 export interface DataTableColumn {
@@ -90,6 +117,13 @@ export interface DataTableColumn {
 	align?: "start" | "end";
 	/** Keeps the heading for screen readers alone: a column of buttons that say what they do. */
 	hideLabel?: boolean;
+	/** Lets a heading much longer than its values take more than one line in the table. */
+	wraps?: boolean;
+	/**
+	 * Keeps its cell beside the row's name in the stacked form, without its label: a checkbox before
+	 * the name, which says itself what it does. For a column before the `rowHeader` one.
+	 */
+	besideName?: boolean;
 }
 
 export interface DataTableRow {
@@ -106,6 +140,8 @@ export interface DataTableRow {
 	across?: { from: string; to: string; content: ReactNode };
 	/** The row's own details, under its name: notes, one a line. Leave it out when there are none. */
 	details?: ReactNode;
+	/** What a button in the row has opened, under it across the table's width. Nothing when closed. */
+	open?: ReactNode;
 }
 
 export interface DataTableGroup {
@@ -131,6 +167,11 @@ export interface DataTableProps {
 	rowHeader: string;
 	/** The rows, in one group or several. */
 	groups: readonly DataTableGroup[];
+	/**
+	 * In the table, runs each row's details from its name across to the last column, in place of under
+	 * the name alone: for a table with little room for the names (#527).
+	 */
+	detailsAcross?: boolean;
 	/** `auto`, the default, is a table from `lg` and stacked below it. `stacked` is stacked always. */
 	layout?: "auto" | "stacked";
 	/** Adds to the outer container's styles. */
@@ -139,8 +180,8 @@ export interface DataTableProps {
 
 /**
  * Similar things compared down columns, whatever their cells hold: text, links, buttons, a
- * checkbox, amounts and ranges, with group headings between rows and room for a row's own details
- * under it. From `lg` it's a table. Below it the same elements stack: each row's name, then each
+ * checkbox, amounts and ranges, with group headings between rows, room for a row's own details under
+ * its name, and for what a button in the row opens, across the table (#527). From `lg` it's a table. Below it the same elements stack: each row's name, then each
  * value under its column's label, then its details, so focus, open details and typed values
  * survive crossing `lg`.
  *
@@ -170,6 +211,7 @@ export function DataTable({
 	columns,
 	rowHeader,
 	groups,
+	detailsAcross = false,
 	layout = "auto",
 	className,
 }: DataTableProps) {
@@ -194,7 +236,10 @@ export function DataTable({
 								{...ROLE.columnheader}
 								id={columnId(column.id)}
 								scope="col"
-								className={s.columnHeader({ align: column.align })}
+								className={s.columnHeader({
+									align: column.align,
+									wraps: column.wraps,
+								})}
 							>
 								{column.hideLabel ? (
 									<span className="sr-only">{column.label}</span>
@@ -213,6 +258,7 @@ export function DataTable({
 						columns={columns}
 						columnId={columnId}
 						rowHeader={rowHeader}
+						detailsAcross={detailsAcross}
 						layout={layout}
 					/>
 				))}
@@ -241,6 +287,7 @@ function Group({
 	columns,
 	columnId,
 	rowHeader,
+	detailsAcross,
 	layout,
 }: {
 	id: string;
@@ -248,9 +295,12 @@ function Group({
 	columns: readonly DataTableColumn[];
 	columnId: (column: string) => string;
 	rowHeader: string;
+	detailsAcross: boolean;
 	layout: "auto" | "stacked";
 }) {
 	const s = dataTable({ layout });
+	const nameAfter = columns.some((column) => column.besideName);
+	const nameAt = columns.findIndex((column) => column.id === rowHeader);
 	const own = group.columnLabels ?? {};
 	// The heading runs up to the first column that this group names itself.
 	const firstOwn = columns.findIndex((column) => column.id in own);
@@ -299,8 +349,10 @@ function Group({
 				const named = group.label === undefined ? rowId : `${id} ${rowId}`;
 				const from = columns.findIndex((each) => each.id === row.across?.from);
 				const to = columns.findIndex((each) => each.id === row.across?.to);
-				// From `lg` the details sit under the name, in its column, beside the other cells.
-				const rowSpan = row.details ? 2 : undefined;
+				// From `lg` the details sit under the name, beside the cells that run down both rows: all
+				// the others, or with `detailsAcross` only those before the name.
+				const rowSpanAt = (at: number) =>
+					row.details && !(detailsAcross && at > nameAt) ? 2 : undefined;
 				return (
 					<tbody
 						key={row.id}
@@ -319,7 +371,7 @@ function Group({
 											{...ROLE.rowheader}
 											id={rowId}
 											scope="row"
-											className={s.rowHeader()}
+											className={s.rowHeader({ nameAfter, detailsAcross })}
 										>
 											{row.cells[column.id]}
 										</th>
@@ -331,7 +383,7 @@ function Group({
 											{...ROLE.cell}
 											headers={named}
 											colSpan={to - from + 1}
-											rowSpan={rowSpan}
+											rowSpan={rowSpanAt(at)}
 											className={s.cell({ align: "end" })}
 										>
 											<div className={s.value()}>{row.across.content}</div>
@@ -342,13 +394,14 @@ function Group({
 										key={column.id}
 										{...ROLE.cell}
 										headers={`${headerOf(column)} ${named}`}
-										rowSpan={rowSpan}
+										rowSpan={rowSpanAt(at)}
 										className={s.cell({
 											align: column.align,
 											hideLabel: column.hideLabel,
+											besideName: column.besideName,
 										})}
 									>
-										{column.hideLabel ? null : (
+										{column.hideLabel || column.besideName ? null : (
 											<span aria-hidden="true" className={s.label()}>
 												{labelOf(column)}
 											</span>
@@ -365,11 +418,24 @@ function Group({
 								<td
 									{...ROLE.cell}
 									headers={named}
+									colSpan={detailsAcross ? columns.length - nameAt : undefined}
 									className={s.detail({
 										nameFirst: columns[0]?.id === rowHeader,
 									})}
 								>
 									{row.details}
+								</td>
+							</tr>
+						) : null}
+						{row.open ? (
+							<tr {...ROLE.row} className={s.openRow()}>
+								<td
+									{...ROLE.cell}
+									headers={named}
+									colSpan={columns.length}
+									className={s.open()}
+								>
+									{row.open}
 								</td>
 							</tr>
 						) : null}

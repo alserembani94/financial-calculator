@@ -27,6 +27,7 @@ pageCases({
 	inflation: "Inflation a year",
 	inflationHelp:
 		"Used to show everything in today's money. Starts at 1.77%: the average of DOSM's yearly inflation rates from 2016 to 2025.",
+	sources: "About DOSM's figures",
 	rules:
 		"Assumes today's EPF rules for every year. Nothing is taken out before the retirement age.",
 	at: (age) => `At ${age}, in today's money`,
@@ -110,13 +111,16 @@ pageCases({
 	parts: {
 		heading: "What's in it",
 		include: (name) => `Include ${name}`,
-		now: (value) => `Now ${value}`,
-		monthly: (amount) => `, adding ${amount} a month`,
-		extra: (amount) => `, and a what-if ${amount} a month`,
-		at: (age, amount) => `At ${age}, middle estimate: about ${amount}`,
-		atLess: (age) => `At ${age}, middle estimate: less than RM 1,000`,
-		atBeyond: (age) =>
-			`At ${age}, middle estimate: more than RM 1,000,000,000,000`,
+		columns: {
+			include: "Counted in the total",
+			now: "Now",
+			at: (age) => `At ${age}, middle estimate`,
+		},
+		monthly: (amount) => `Adding ${amount} a month`,
+		extra: (amount) => `Plus a what-if ${amount} a month`,
+		less: "Less than RM 1,000",
+		beyond: "More than RM 1,000,000,000,000",
+		noRate: "No rate yet",
 		epfInvest: "i\u2060-\u2060Invest units aren't in this projection.",
 		out: "Not in the total.",
 		epfBasis: "Based on EPF's dividends, 2016 to 2025",
@@ -124,7 +128,7 @@ pageCases({
 			"Based on commercial banks' average conventional savings rate (BNM), 2016 to 2025",
 		whatIf: (rate) => `At a what-if rate of ${rate} a year`,
 		noRecord: "No public record: add a rate here or on What you own",
-		thing: "Not projected: a thing you own",
+		notProjected: (names) => `Not projected: ${names}`,
 		sspn: "SSPN savings are usually taken out for a child's education.",
 		edit: "Edit on What you own",
 		editLabel: (name) => `Edit on What you own: ${name}`,

@@ -255,6 +255,8 @@ Each choice: name · line, then its "What is this?" note.
 
 ## 11. Simulator: top and settings
 
+Since #526 DOSM's sources are in one fold ("About DOSM's figures" / "Tentang angka DOSM"), and the rules line is under the chart with the estimate line.
+
 | Where | English | Malay |
 |---|---|---|
 | Page title (h1) | Simulator | Simulator |
@@ -300,6 +302,8 @@ Each choice: name · line, then its "What is this?" note.
 | Future ringgit line | In ringgit of that year: about {amount} | Dalam ringgit tahun tersebut: kira-kira {amount} |
 
 ## 13. Simulator: what's in it
+
+Superseded in part by #527: the list is a table. The "Now" line is a column (Now / Kini) and the figure's line another (At {age}, middle estimate / Anggaran pertengahan pada umur {age}); the monthly part is its own line ("Adding {amount} a month" / "Ditambah {amount} sebulan"); "Not projected: a thing you own" on each thing is one line under the table ("Not projected: {names}" / "Tidak diunjurkan: {nama}"); and one "Edit on What you own" serves the list, with a row's own only where it has no rate. The live strings are in `src/simulator/wording.ts` and its Malay twin.
 
 | Where | English | Malay |
 |---|---|---|

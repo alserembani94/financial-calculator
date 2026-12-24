@@ -82,6 +82,61 @@ const TABLE: Omit<DataTableProps, "caption"> = {
 	],
 };
 
+/** A row with its box beside its name, notes across the table, and what its button opened (#527). */
+const OPEN: Omit<DataTableProps, "caption"> = {
+	rowHeader: "item",
+	detailsAcross: true,
+	columns: [
+		{
+			id: "counted",
+			label: "Counted in the total",
+			wraps: true,
+			besideName: true,
+		},
+		{ id: "item", label: "Item" },
+		{ id: "now", label: "Now", align: "end" },
+		{ id: "try", label: "Try other numbers", hideLabel: true },
+	],
+	groups: [
+		{
+			id: "all",
+			rows: [
+				{
+					id: "bank",
+					cells: {
+						counted: (
+							<Checkbox
+								defaultSelected
+								aria-label="Include Everyday account"
+								className="min-w-11 gap-0"
+							>
+								{null}
+							</Checkbox>
+						),
+						item: "Everyday account",
+						now: formatRinggit(920_000),
+						try: (
+							<Button variant="tertiary" aria-expanded>
+								Try other numbers here
+							</Button>
+						),
+					},
+					details: (
+						<p className="text-small text-content-secondary">
+							Notes run from the name across to the last column.
+						</p>
+					),
+					open: (
+						<p className="rounded-card bg-surface-neutral p-4 text-small">
+							What the button opens, across the table's width.
+						</p>
+					),
+				},
+			],
+		},
+	],
+};
+
 /** The table in both forms: as the page's width gives it, and stacked at every width. */
 export function TablePatterns() {
 	return (
@@ -97,6 +152,9 @@ export function TablePatterns() {
 			</div>
 			<Card>
 				<DataTable caption="Sample table" {...TABLE} />
+			</Card>
+			<Card>
+				<DataTable caption="Sample table with an open row" {...OPEN} />
 			</Card>
 			<Card className="max-w-md">
 				<DataTable

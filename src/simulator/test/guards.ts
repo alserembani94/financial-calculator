@@ -32,6 +32,8 @@ export const ALLOWED: Record<string, readonly string[]> = {
 	// "Less than RM 1,000", before a figure that rounds below it (CR438-1): an amount's size, never
 	// "kurang" as short of something.
 	"simulator.RESULT.lessThan": ["Kurang daripada"],
+	// The same in the table's column (#527).
+	"simulator.PARTS.at": ["Kurang daripada"],
 	// KWSP's own name for its Adequate Savings tier.
 	"simulator.RESULT.benchmarks.adequate": ["Simpanan Mencukupi"],
 	"simulator.CHART.tiers.adequate": ["Simpanan Mencukupi"],

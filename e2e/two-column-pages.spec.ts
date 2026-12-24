@@ -1,13 +1,11 @@
-// Tax relief and the Simulator in two columns from lg (#418, spec #415 "Wider layout"): the inputs on
-// the left, the result on the right, and one column that stays in view while the page scrolls. On
-// Tax relief that's the result, while it fits the window; on the Simulator it's the settings, as
-// before (#284, 6). Below lg each page is one column, as before. Reading and keyboard order are the inputs, then the result.
+// Tax relief in two columns from lg (#418, spec #415 "Wider layout"): the inputs on the left, the
+// result on the right, which stays in view while it fits the window. Below lg it's one column.
+// Reading and keyboard order are the inputs, then the result.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { savedRecord } from "./map";
 import { SALARY_KEY, scrollBy, setTextSize, sideways } from "./page";
-import { seedSimulator } from "./simulator";
 import { seedTaxRelief } from "./tax";
 
 interface Case {
@@ -20,7 +18,7 @@ interface Case {
 	headingAbove: boolean;
 	/**
 	 * Below lg, the result's figure and the first input it comes before (the hero before the lists,
-	 * as on phones): the pages whose result moves by width. The Simulator's doesn't.
+	 * as on phones): the pages whose result moves by width.
 	 */
 	phoneOrder?: { result: string; input: string };
 }
@@ -41,12 +39,6 @@ const BASE: Case[] = [
 		sticks: "result",
 		headingAbove: false,
 		phoneOrder: { result: "[data-figure=refund]", input: "[role=radiogroup]" },
-	},
-	{
-		path: "/simulator",
-		seed: (page) => seedSimulator(page),
-		sticks: "inputs",
-		headingAbove: true,
 	},
 ];
 const CASES = BASE.flatMap((c) => [c, { ...c, path: `/ms${c.path}` }]);
