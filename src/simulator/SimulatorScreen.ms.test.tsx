@@ -1,5 +1,5 @@
 // Simulator (#317) dalam bahasa Melayu: setiap perkataan yang dijangka ditaip daripada
-// docs/research/what-you-own-copy.md (§11, §12 dan draf §27). Kesnya dalam ./test/page-cases.tsx;
+// docs/research/what-you-own-copy.md (§11, §12 dan draf §27). Kesnya dalam ./test;
 // kembarnya dalam bahasa Inggeris ialah SimulatorScreen.test.tsx. Tiada bahasa Inggeris daripada
 // modul kata-kata yang tinggal di halaman. React Aria keeps the table it first reads for the page's
 // life, so this file gives it the Malay one first, as src/main.tsx does.
@@ -10,12 +10,14 @@ import { englishIn } from "#/site/test/english-in";
 import * as siteMs from "#/site/wording.ms";
 import { GOAL_SEEKING_MS } from "./test/guards";
 import { pageCases } from "./test/page-cases";
+import type { PageWords } from "./test/page-setup";
+import { whatIfCases } from "./test/what-if-cases";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
 supplyReactAriaStrings("ms", siteMs.REACT_ARIA);
 
-pageCases({
+const W: PageWords = {
 	path: "/ms/simulator",
 	heading: "Simulator",
 	intro:
@@ -176,4 +178,7 @@ pageCases({
 		);
 		return englishIn(own);
 	},
-});
+};
+
+pageCases(W);
+whatIfCases(W);

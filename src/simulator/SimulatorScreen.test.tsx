@@ -1,14 +1,16 @@
 // The Simulator (#317) in English: every expected word typed from docs/research/what-you-own-copy.md
-// (§11, §12 and §27's drafts). The cases are ./test/page-cases.tsx; the Malay twin is
+// (§11, §12 and §27's drafts). The cases are in ./test, imported below; the Malay twin is
 // SimulatorScreen.ms.test.tsx.
 
 import { vi } from "vitest";
 import { GOAL_SEEKING_EN } from "./test/guards";
 import { pageCases } from "./test/page-cases";
+import type { PageWords } from "./test/page-setup";
+import { whatIfCases } from "./test/what-if-cases";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
-pageCases({
+const W: PageWords = {
 	path: "/simulator",
 	heading: "Simulator",
 	intro:
@@ -154,4 +156,7 @@ pageCases({
 	},
 	// Words a goal-seeking or signalling line would use: none is on the page (ADR-0011).
 	forbidden: GOAL_SEEKING_EN,
-});
+};
+
+pageCases(W);
+whatIfCases(W);
