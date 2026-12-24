@@ -110,8 +110,8 @@ function findAgain({ element, id, by }: Focused): HTMLElement | null {
 
 /**
  * Keeps the keyboard focus where it was when a page's layout changes and a block it was in is
- * drawn in another place (a two-column page crossing `lg` as the window is resized or the text
- * zoomed: its result moves between the columns). React draws the moved block anew, so the focused
+ * drawn in another place (Tax relief crossing `lg` as the window is resized or the text zoomed: its
+ * result moves beside the lists, or above them). React draws the moved block anew, so the focused
  * control is gone and focus would fall to the page's body; this focuses the same control in the
  * block's new place, before the frame is drawn. "The same" is the same fixed `id`, or else the
  * same kind of control with the same name and target, in blocks of the same names (`keysOf`).
