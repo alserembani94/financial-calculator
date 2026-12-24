@@ -133,12 +133,11 @@ export const OWE = {
 const FSR = `${FSR_2025_H2.title.en}, ${FSR_2025_H2.issue.en}`;
 
 /**
- * "Against your commitments" (copy §7, #313): months covered, the ratios beside Malaysian
+ * The three comparison cards (copy §7, #313, #524): months covered, the ratios beside Malaysian
  * households', and the month from take-home to what's left after saving and investing. Arithmetic
  * and dated references only: no signal (#281, 1). Drafts are in the copy's §22.
  */
 export const MEASURES = {
-	heading: "Against your commitments",
 	monthsLabel: "Months of commitments covered",
 	/** "4.6 months"; "0.0 months" with nothing available now (#281, 12). */
 	months: (tenths: number) => `${formatTenths(tenths)} months`,

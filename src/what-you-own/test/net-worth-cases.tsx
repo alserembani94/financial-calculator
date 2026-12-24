@@ -10,12 +10,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import type { Line } from "#/commitments";
 import { commitmentsStorageKey } from "#/commitments/storage";
-import { stubResizableWidth } from "#/design-system/test/width";
 import { NO_VALUES } from "#/prefill/link";
 import { dropUnsaved, keepUnsaved } from "#/prefill/unsaved";
 import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
-import { describeInEnglish, inEnglish } from "#/site/test/in-english";
+import { inEnglish } from "#/site/test/in-english";
 import { clearWhatYouOwn, whatYouOwnStorageKey } from "../storage";
 
 /** The words a language's run expects, typed from the copy. */
@@ -42,9 +41,6 @@ export interface NetWorthWords {
 	/** Commitments' kind names (its copy), as What you owe names a line with no name of its own. */
 	kinds: { house: string; card: string; personal: string; bnpl: string };
 	listHeading: string;
-	/** "Against your commitments" and "How it's worked out" (copy §8, §22): they move at lg. */
-	againstHeading: string;
-	workingHeading: string;
 }
 
 const norm = (value: string) =>
@@ -142,7 +138,6 @@ const SIGNAL =
 
 export function netWorthCases(W: NetWorthWords) {
 	const behaviour = inEnglish(W.path);
-	const behaviours = describeInEnglish(W.path);
 	beforeEach(() => {
 		vi.useFakeTimers({ toFake: ["Date"] });
 		vi.setSystemTime(new Date("2026-12-10T09:00:00"));
@@ -563,148 +558,6 @@ export function netWorthCases(W: NetWorthWords) {
 				expect(sen("owe")).toBe("70000");
 			},
 		);
-
-		// From lg the card heads the page's result column (#418, spec #415): the column, the card and
-		// the split under it ("By when you can use it"), stays in view while it fits the window, so
-		// nothing scrolls under the card and none of the column is hidden (#322, WCAG 2.4.11).
-		behaviours("the net worth card on a laptop", () => {
-			const column = () =>
-				hero().closest<HTMLElement>("[data-column='result']");
-			const sticks = () => hero().closest("[data-sticks]");
-			/** The column's height in the browser, which jsdom doesn't lay out. */
-			const tall = (px: number) =>
-				vi
-					.spyOn(HTMLElement.prototype, "offsetHeight", "get")
-					.mockImplementation(function (this: HTMLElement) {
-						return this.querySelector?.('[data-figure="net-worth"]') ? px : 0;
-					});
-			let observed: (() => void)[] = [];
-			beforeEach(() => {
-				observed = [];
-				vi.stubGlobal(
-					"ResizeObserver",
-					class {
-						constructor(callback: () => void) {
-							observed.push(callback);
-						}
-						observe() {}
-						disconnect() {}
-					},
-				);
-			});
-			afterEach(() => vi.restoreAllMocks());
-
-			it("stays in view from laptop width with the split under it, while it fits the window, and not on a phone", async () => {
-				const width = stubResizableWidth(true);
-				tall(300);
-				own(ITEMS.slice(1));
-				await visit();
-				expect(column()).toHaveAttribute("data-sticks");
-				expect(column()?.className).toMatch(/(^| )lg:sticky( |$)/);
-				// One sticky column: the card and the split in it, and nothing else sticks.
-				expect(split()?.closest("[data-column='result']")).toBe(column());
-				expect(document.querySelectorAll("[data-sticks]")).toHaveLength(1);
-				width.resize(false);
-				expect(sticks()).toBeNull();
-				expect(column()).toBeNull();
-				width.resize(true);
-				expect(column()).toHaveAttribute("data-sticks");
-			});
-
-			it("scrolls with the page when it's taller than the window with 2rem above and below", async () => {
-				stubResizableWidth(true);
-				vi.stubGlobal("innerHeight", 800);
-				const height = tall(800 - 64 + 1);
-				own(ITEMS.slice(1));
-				await visit();
-				expect(column()).not.toHaveAttribute("data-sticks");
-				expect(column()?.className).not.toMatch(/sticky/);
-				// At the edge it fits: 2rem of 16px above and below.
-				height.mockImplementation(function (this: HTMLElement) {
-					return this.querySelector?.('[data-figure="net-worth"]')
-						? 800 - 64
-						: 0;
-				});
-				act(() => {
-					for (const callback of observed) callback();
-				});
-				expect(column()).toHaveAttribute("data-sticks");
-			});
-
-			it("loaded narrow, then widened into a window too short for it, scrolls with the page (QA312-5)", async () => {
-				const width = stubResizableWidth(false);
-				vi.stubGlobal("innerHeight", 300);
-				tall(400);
-				own(ITEMS.slice(1));
-				await visit();
-				expect(sticks()).toBeNull();
-				width.resize(true);
-				// The fit is watched from the moment it's wide, and it doesn't fit.
-				expect(observed.length).toBeGreaterThanOrEqual(1);
-				expect(column()).not.toBeNull();
-				expect(column()).not.toHaveAttribute("data-sticks");
-			});
-
-			it("keeps the list, and the focus in it, when the window crosses lg; the results move", async () => {
-				const width = stubResizableWidth(true);
-				tall(300);
-				own(ITEMS.slice(1));
-				await visit();
-				const list = screen.getByRole("region", { name: W.listHeading });
-				expect(list.closest("[data-column]")).toBe(
-					document.querySelector("[data-column='inputs']"),
-				);
-				const [button] = within(list).getAllByRole("button");
-				act(() => button.focus());
-				width.resize(false);
-				expect(column()).toBeNull();
-				expect(button.isConnected).toBe(true);
-				expect(button).toHaveFocus();
-				width.resize(true);
-				expect(column()).not.toBeNull();
-				expect(button).toHaveFocus();
-			});
-
-			it("keeps How it's worked out open and focused, and a link's focus in Against your commitments, both ways (CR418-1)", async () => {
-				const width = stubResizableWidth(true);
-				tall(300);
-				own(ITEMS.slice(1));
-				await visit();
-				const working = () =>
-					screen.getByRole("button", { name: W.workingHeading });
-				act(() => working().click());
-				act(() => working().focus());
-				expect(working()).toHaveAttribute("aria-expanded", "true");
-				width.resize(false);
-				expect(column()).toBeNull();
-				expect(working()).toHaveAttribute("aria-expanded", "true");
-				expect(working()).toHaveFocus();
-				width.resize(true);
-				expect(
-					document.querySelector("[data-column='more']")?.contains(working()),
-				).toBe(true);
-				expect(working()).toHaveAttribute("aria-expanded", "true");
-				expect(working()).toHaveFocus();
-				const link = () =>
-					within(
-						screen.getByRole("region", { name: W.againstHeading }),
-					).getAllByRole("link")[0];
-				act(() => link().focus());
-				width.resize(false);
-				expect(link()).toHaveFocus();
-				width.resize(true);
-				expect(link()).toHaveFocus();
-			});
-
-			it("never sticks on a phone, whatever its height", async () => {
-				stubResizableWidth(false);
-				tall(100);
-				own(ITEMS.slice(1));
-				await visit();
-				expect(sticks()).toBeNull();
-				expect(observed).toEqual([]);
-			});
-		});
 
 		behaviour(
 			"names the list and the results apart: what's owned is the list, what's owed its own card",

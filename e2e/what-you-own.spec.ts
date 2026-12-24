@@ -4,8 +4,8 @@
 // lands, and two tabs at once. And one short journey through the page in each language.
 //
 // What the page says, works out and saves is checked in src/what-you-own: a figure, a form's rule or
-// a link's details belongs in the screen tests there (docs/testing.md). Elsewhere: the two columns
-// (two-column-pages.spec.ts). The way here from Tools is in SiteHeader.test.tsx and SiteMenu.test.tsx.
+// a link's details belongs in the screen tests there (docs/testing.md). Elsewhere: the rows
+// (what-you-own-rows.spec.ts). The way here from Tools is in SiteHeader.test.tsx and SiteMenu.test.tsx.
 
 import type { Page } from "@playwright/test";
 import { escapeRegExp } from "../src/escape-reg-exp";
@@ -953,37 +953,7 @@ const readRegion = (page: Page, name: string) =>
 			part.append(" ");
 		return copy.textContent ?? "";
 	});
-/** The net worth card's box and whether it sticks, after scrolling to the foot of the page. */
-const heroAtFoot = async (page: Page, name: string) => {
-	await page.evaluate(() =>
-		window.scrollTo(0, document.documentElement.scrollHeight),
-	);
-	await page.waitForFunction(
-		() =>
-			Math.abs(
-				window.scrollY +
-					window.innerHeight -
-					document.documentElement.scrollHeight,
-			) < 2,
-	);
-	const region = page.getByRole("region", { name, exact: true });
-	// Crossing lg moves the card to the other column (#418), so for a moment after a resize there
-	// is none: wait for it rather than read its box mid-move.
-	await region.waitFor();
-	// One read, so the card can't move between its box and its position. If it moved just before,
-	// there is no position, and the poll round this asks again.
-	return region.evaluate((el) => {
-		const { top, bottom } = el.getBoundingClientRect();
-		const column = el.isConnected ? el.parentElement : null;
-		return {
-			top,
-			bottom,
-			position: column ? getComputedStyle(column).position : "",
-		};
-	});
-};
-
-test("the cards' order on a phone and beside each other on a laptop, the split's bar to scale, and a row's projection under its value (#312, #313, #316)", async ({
+test("the split's bar is to scale, and a row's projection is under its value (#312, #313, #316)", async ({
 	page,
 }) => {
 	const N = NW.en;
@@ -991,34 +961,10 @@ test("the cards' order on a phone and beside each other on a laptop, the split's
 	await seedSalary(page, 30);
 	await seedItems(page, NW_ITEMS);
 	await seedCommitments(page, NW_LINES);
-	const box = async (name: string) => {
-		const b = await page
-			.getByRole("region", { name, exact: true })
-			.boundingBox();
-		if (!b) throw new Error(`no ${name}`);
-		return b;
-	};
 	for (const width of [390, 1280] as const) {
 		await page.setViewportSize({ width, height: 900 });
 		await page.goto(WORDS.en.path);
 		await page.getByRole("heading", { level: 1 }).waitFor();
-		const [hero, split, against, list, owe] = await Promise.all(
-			[N.hero, N.split, MW.en.heading, WORDS.en.list, N.owe].map(box),
-		);
-		if (width === 390) {
-			// One column: the results first, then the list and what's owed.
-			const tops = [hero, split, against, list, owe].map(({ y }) => y);
-			expect(tops).toEqual([...tops].sort((a, b) => a - b));
-		} else {
-			// The list, then the measures and what's owed under it; net worth and the split beside them.
-			expect(against.y).toBeGreaterThan(list.y + list.height);
-			expect(owe.y).toBeGreaterThan(list.y + list.height);
-			expect(split.y).toBeGreaterThan(hero.y + hero.height);
-			for (const left of [list, against, owe]) {
-				expect(Math.abs(left.x - list.x)).toBeLessThan(1);
-				expect(left.x + left.width).toBeLessThan(hero.x);
-			}
-		}
 		// The bar's segments, each as wide as its share.
 		const widths = await page
 			.getByRole("region", { name: N.split })
@@ -1044,84 +990,6 @@ test("the cards' order on a phone and beside each other on a laptop, the split's
 		}
 		expect(await sideways(page)).toBe(0);
 	}
-});
-
-test("the net worth card stays in view on a laptop while the list scrolls, only while it fits the window, and never on a phone (#312)", async ({
-	page,
-}) => {
-	const W = WORDS.en;
-	const N = NW.en;
-	await fixClock(page);
-	// A list far taller than the window.
-	await seedItems(page, [
-		...NW_ITEMS,
-		...Array.from({ length: 30 }, (_, i) => ({
-			id: 10 + i,
-			kind: "bank",
-			name: `Account ${i + 1}`,
-			asAt: "2026-12",
-			value: 100_000,
-		})),
-	]);
-	await seedCommitments(page, NW_LINES);
-	await page.setViewportSize({ width: 1280, height: 800 });
-	await page.goto(W.path);
-	await page.getByRole("heading", { level: 1 }).waitFor();
-	await page.evaluate(() => document.fonts.ready);
-	// Laptop: 2rem from the top of the window, far down the list. Since #418 the card heads the
-	// result column, which sticks whole: the split stays in view under it. (At the very foot the
-	// end of the page's main takes the column up with it, as any sticky column's end does.)
-	await page.evaluate(() => window.scrollTo(0, 1500));
-	await page.waitForFunction(() => Math.abs(window.scrollY - 1500) < 2);
-	const hero = page.getByRole("region", { name: N.hero, exact: true });
-	const heroBox = await hero.boundingBox();
-	if (!heroBox) throw new Error("no net worth card");
-	let at = {
-		top: heroBox.y,
-		bottom: heroBox.y + heroBox.height,
-		position: await hero.evaluate(
-			(el) => getComputedStyle(el.parentElement as HTMLElement).position,
-		),
-	};
-	expect(at.position).toBe("sticky");
-	expect(Math.abs(at.top - 32)).toBeLessThan(1);
-	const split = await page.getByRole("region", { name: N.split }).boundingBox();
-	if (!split) throw new Error("no split");
-	expect(split.y).toBeGreaterThanOrEqual(at.bottom);
-	expect(split.y + split.height).toBeLessThanOrEqual(800);
-	// The list's last Edit, beside it, is never under it.
-	const lastEdit = await page
-		.getByRole("region", { name: W.list, exact: true })
-		.getByRole("button")
-		.last()
-		.boundingBox();
-	if (!lastEdit) throw new Error("no Edit");
-	expect(lastEdit.x + lastEdit.width).toBeLessThan(
-		(await page.getByRole("region", { name: N.hero }).boundingBox())?.x ?? 0,
-	);
-	// A window a pixel too short for it with 2rem above and below: it scrolls with the page.
-	// The column's height (the card's parent, #418) in whole pixels, as the page measures it.
-	const height = await page
-		.getByRole("region", { name: N.hero })
-		.evaluate((el) => (el.parentElement as HTMLElement).offsetHeight);
-	await page.setViewportSize({ width: 1280, height: height + 64 - 1 });
-	await expect
-		.poll(async () => (await heroAtFoot(page, N.hero)).position)
-		.toBe("static");
-	at = await heroAtFoot(page, N.hero);
-	expect(at.bottom).toBeLessThan(0);
-	// Just tall enough: it sticks again, without a reload.
-	await page.setViewportSize({ width: 1280, height: height + 64 });
-	await expect
-		.poll(async () => (await heroAtFoot(page, N.hero)).position)
-		.toBe("sticky");
-	// Phone: it scrolls away with the page.
-	await page.setViewportSize({ width: 390, height: 844 });
-	await expect
-		.poll(async () => (await heroAtFoot(page, N.hero)).position)
-		.toBe("static");
-	at = await heroAtFoot(page, N.hero);
-	expect(at.bottom).toBeLessThan(0);
 });
 
 test("two tabs: a card saved on Commitments in one shows at once in what's owed and net worth in the other, which then adds to its list (#312)", async ({
@@ -1278,13 +1146,13 @@ for (const lang of LANGS)
 /** #313's words, typed from the copy (§3, §7, §8, §22). */
 const MW = {
 	en: {
-		heading: "Against your commitments",
+		months: "Months of commitments covered",
 		working: "How it's worked out",
 		firstWorking:
 			"Each value is the one you typed, at its own date. Petawang doesn't grow it to today or look up prices.",
 	},
 	ms: {
-		heading: "Berbanding komitmen anda",
+		months: "Komitmen yang boleh ditampung",
 		working: "Cara ia dikira",
 		firstWorking:
 			"Setiap nilai ialah angka yang anda masukkan, pada tarikh angka itu. Petawang tidak menyelaraskannya kepada nilai hari ini dan tidak mencari harga semasa.",
@@ -1334,7 +1202,7 @@ async function measuresPast(page: Page) {
 		const W = WORDS[lang];
 		const M = MW[lang];
 		await page.goto(W.path);
-		await page.getByRole("region", { name: M.heading }).waitFor();
+		await page.getByRole("region", { name: M.months }).waitFor();
 		await page.getByRole("button", { name: M.working }).click();
 		await page.evaluate(() => document.fonts.ready);
 		const by = await sideways(page);
@@ -1363,7 +1231,7 @@ async function measuresPast(page: Page) {
 }
 
 for (const width of [320, 375] as const)
-	test(`at ${width}px with 200% text: against your commitments and How it's worked out stay in view at their longest, amounts breaking only after a comma, in both languages (#313)`, async ({
+	test(`at ${width}px with 200% text: the comparison cards and How it's worked out stay in view at their longest, amounts breaking only after a comma, in both languages (#313)`, async ({
 		page,
 	}) => {
 		await fixClock(page);

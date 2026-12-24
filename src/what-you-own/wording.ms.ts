@@ -94,7 +94,6 @@ const FSR = `${FSR_2025_H2.title.ms}, ${FSR_2025_H2.issue.ms}`;
 
 // Draf (§22) bertanda di bawah.
 export const MEASURES: Words<typeof en.MEASURES> = {
-	heading: "Berbanding komitmen anda",
 	monthsLabel: "Komitmen yang boleh ditampung",
 	months: (tenths) => `${formatTenths(tenths)} bulan`,
 	monthsWorking: (available, commitments) =>

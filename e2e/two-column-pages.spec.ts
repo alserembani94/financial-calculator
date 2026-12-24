@@ -1,6 +1,6 @@
-// Tax relief, What you own and the Simulator in two columns from lg (#418, spec #415
+// Tax relief and the Simulator in two columns from lg (#418, spec #415
 // "Wider layout"): the inputs on the left, the result on the right, and one column that stays in
-// view while the page scrolls. On Tax relief and What you own that's the result, while
+// view while the page scrolls. On Tax relief that's the result, while
 // it fits the window; on the Simulator it's the settings, as before (#284, 6). Below lg each page is
 // one column, as before. Reading and keyboard order are the inputs, then the result.
 
@@ -42,13 +42,6 @@ const BASE: Case[] = [
 		sticks: "result",
 		headingAbove: false,
 		phoneOrder: { result: "[data-figure=refund]", input: "[role=radiogroup]" },
-	},
-	{
-		path: "/what-you-own",
-		seed: (page) => seedSimulator(page),
-		sticks: "result",
-		headingAbove: false,
-		phoneOrder: { result: "[data-figure=net-worth]", input: "#own-add" },
 	},
 	{
 		path: "/simulator",
@@ -221,8 +214,6 @@ for (const c of CASES.filter((c) => c.sticks === "result"))
 const WORKED_OUT: Record<string, string> = {
 	"/tax-relief": "How this is worked out",
 	"/ms/tax-relief": "Cara ia dikira",
-	"/what-you-own": "How it's worked out",
-	"/ms/what-you-own": "Cara ia dikira",
 };
 
 /**
