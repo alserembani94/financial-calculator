@@ -22,6 +22,7 @@ firstHomeCases({
 	yes: "Faedah pinjaman rumah pertama: rumah pertama saya, yang saya diami dan tidak disewakan, dengan perjanjian jual beli ditandatangani pada atau selepas 1 Januari 2025",
 	none: "Tidak dikira",
 	who: "Untuk warganegara Malaysia, bagi satu rumah sahaja.",
+	noFigure: "Tiada angka faedah",
 	before:
 		"Pinjaman rumah yang perjanjiannya ditandatangani sebelum 1 Januari 2025 tidak mempunyai pelepasan.",
 	priceQuestion: "Harga dalam perjanjian jual beli",

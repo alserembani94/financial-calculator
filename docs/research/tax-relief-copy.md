@@ -127,7 +127,7 @@ Folded into one line (#288). Every row is hidden without a salary (#295), never 
 
 Asked on this page only; unanswered lines count nothing (#291).
 
-Superseded in part by #529: the lines are a table, with columns Line / Baris, In {year} / Pada tahun {year} and Counts as / Dikira sebagai, so a line's figure no longer says its year. A house loan with no interest counted says "No interest figure" / "Tiada angka faedah" (drafts). The live strings are in `src/tax/wording.ts` and its Malay twin.
+Superseded in part by #529: the lines are a table, with columns Line / Baris, In {year} / Pada tahun {year} and Counts as / Dikira sebagai, so a line's figure no longer says its year. A house loan says "No interest figure" / "Tiada angka faedah" until its interest is known, and "Doesn't count" / "Tidak dikira" where it has no relief (drafts). The live strings are in `src/tax/wording.ts` and its Malay twin.
 
 ### 6.1 The group
 
@@ -139,7 +139,7 @@ Superseded in part by #529: the lines are a table, with columns Line / Baris, In
 | commitments.checked | Checked | Sudah disemak |
 | commitments.unanswered | Not counted until you choose. | Tidak dikira sehingga anda memilih. |
 | commitments.countsAs (select label; read "{line}: Counts as", the line's name unseen before it, QA330-4) | Counts as | Dikira sebagai |
-| commitments.yearFigure | {amount} in {year} | {amount} pada tahun {year} |
+| commitments.yearFigure (gone since #529) | {amount} in {year} | {amount} pada tahun {year} |
 | commitments.yearFigure.monthly | {monthly} a month × 12 | {monthly} sebulan × 12 |
 | commitments.yearFigure.yearly (draft, owner Q2) | {amount} a year | {amount} setahun |
 | commitments.change | Change the figure for {year} | Tukar angka bagi tahun {year} |

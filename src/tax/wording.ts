@@ -437,7 +437,7 @@ export const FROM_COMMITMENTS = {
 		 */
 		neededEarlier: (year: number, thisYear: number) =>
 			`To count this for ${year}, enter the interest from your bank's statement for ${year}. The estimate is only for ${thisYear}, from your commitments today.`,
-		/** In the figure's place while no interest counts for the loan (#529). Draft. */
+		/** In the figure's place until the loan's interest is known (#529). Draft. */
 		noFigure: "No interest figure",
 		/** Draft (CR331-4, PM331-2): the row's figure when it's the estimate. */
 		figureEstimate: (amount: Sen) =>

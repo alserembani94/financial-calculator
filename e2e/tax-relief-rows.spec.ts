@@ -176,3 +176,41 @@ test("at 1159px: one column, the refund before the sections, nothing sticks", as
 	expect(refund.bottom).toBeLessThanOrEqual(all[1].top);
 	expect(await sideways(page)).toBe(0);
 });
+
+test("crossing lg and back keeps the focus, what's typed and what's open", async ({
+	page,
+}) => {
+	await open(page, "/tax-relief", 1440);
+	const cross = async (check: () => Promise<void>) => {
+		for (const [width, held] of [
+			[1100, 0],
+			[1440, 1],
+		]) {
+			await page.setViewportSize({ width, height: 900 });
+			// The result has moved to its other place.
+			await expect(page.locator("[data-slot=page-side-held]")).toHaveCount(
+				held,
+			);
+			await check();
+		}
+	};
+	// In the table, which stays in place but stacks.
+	await page
+		.locator('[data-row="2"] button:not([aria-haspopup])')
+		.first()
+		.click();
+	const field = page.locator('[data-row="2"] form input').first();
+	await expect(field).toBeFocused();
+	await field.fill("1234");
+	await cross(async () => {
+		await expect(field).toBeFocused();
+		await expect(field).toHaveValue("1234");
+	});
+	// In the result, which moves.
+	const working = page.getByRole("button", { name: "How this is worked out" });
+	await working.click();
+	await cross(async () => {
+		await expect(working).toBeFocused();
+		await expect(working).toHaveAttribute("aria-expanded", "true");
+	});
+});

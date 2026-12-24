@@ -257,18 +257,21 @@ export function FromCommitments({
 /**
  * A line's figure for the year. While it doesn't count, Commitments' shows, with no "Changed here" it
  * couldn't be put back from (PM330-1); a change kept stays for when it counts again. A house loan has
- * one only once its interest counts, and until then its cell says there's none.
+ * one only once its interest counts; until then its cell says there's none, or that the loan doesn't
+ * count.
  */
 function YearFigure({ each }: { each: AskedLine }) {
 	const { FROM_COMMITMENTS: W } = useWords(TAX_WORDS);
-	const { house, figure } = each;
+	const { house, figure, answer } = each;
+	// No relief for the loan, whatever its interest: answered so, or a price above the bands.
+	const none = answer?.countsAs === "none" || house?.price === "high";
 	if (house && !interestCounts(each))
 		return (
 			<span
 				className="text-small text-content-secondary lg:whitespace-normal"
 				data-note="no-interest"
 			>
-				{W.house.noFigure}
+				{none ? W.none.plain : W.house.noFigure}
 			</span>
 		);
 	const sen = house || lineCounts(each) ? figure : each.fromCommitments;

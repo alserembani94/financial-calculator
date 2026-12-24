@@ -4,7 +4,7 @@
 // languages (#335), and two tabs at once (#351).
 //
 // What the page says, works out and saves is checked in src/tax: a figure, an answer or a link's
-// details belongs in the screen tests there (docs/testing.md). Elsewhere: the two columns
+// details belongs in the screen tests there (docs/testing.md). Elsewhere: the rows
 // (tax-relief-rows.spec.ts) and the Tools menu's cards (SiteHeader.test.tsx).
 
 import type { Page } from "@playwright/test";

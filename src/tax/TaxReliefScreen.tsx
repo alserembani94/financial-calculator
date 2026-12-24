@@ -162,8 +162,8 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 	const lineRecord = fromLink ? withLineParts(record, linkParts) : record;
 	const [sheet, setSheet] = useState<Sheet>({ at: "closed" });
 	const wide = useMediaQuery(LG_QUERY);
-	// The result moves between the columns as the page crosses `lg` (a window resized, text
-	// zoomed): its focus and its open working-out are kept through the move (CR418-1).
+	// The result moves between its places under the title and beside the sections as the page
+	// crosses `lg` (a window resized, text zoomed): its focus and its open working-out are kept through the move (CR418-1).
 	useKeepFocusAcrossLayout(wide);
 	const [workingOpen, setWorkingOpen] = useState(false);
 	// Where focus goes once the sheet has closed, when what opened it is gone or has moved: a

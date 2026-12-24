@@ -184,6 +184,9 @@ export function commitmentsCases(W: CommitmentsWords) {
 		[
 			...(document.querySelectorAll(`[data-list="${list}"] [data-row]`) ?? []),
 		].map((el) => Number(el.getAttribute("data-row")));
+	/** A row's own figure for the year, not an amount in its notes. */
+	const figure = (id: number) =>
+		nbsp(read(row(id)?.querySelector('[data-figure="line-year"]') ?? null));
 	/** A list's column headings. */
 	const columns = (list: string) =>
 		[...document.querySelectorAll(`[data-list="${list}"] thead th`)].map(read);
@@ -235,9 +238,9 @@ export function commitmentsCases(W: CommitmentsWords) {
 			expect(text).toContain(W.checked);
 			expect(text).toContain(W.noRelief);
 			expect(columns("checked")).toEqual(W.columns(2026));
-			expect(nbsp(read(row(5)))).toMatch(/^Taska RM 5,400\.00 /);
+			expect(figure(5)).toBe("RM 5,400.00");
 			expect(nbsp(read(row(5)))).toContain(W.monthly("RM 450.00"));
-			expect(nbsp(read(row(4)))).toContain("RM 1,200.00");
+			expect(figure(4)).toBe("RM 1,200.00");
 			expect(read(countsAs(3))).toContain(W.lifeAnswer);
 			expect(read(countsAs(4))).toContain(W.insuranceNone);
 			// Limits used: each source under its relief, from Commitments or added here.
@@ -339,7 +342,7 @@ export function commitmentsCases(W: CommitmentsWords) {
 			await user.click(
 				within(row(5) as HTMLElement).getByRole("button", { name: W.save }),
 			);
-			expect(nbsp(read(row(5)))).toContain("RM 2,100.00");
+			expect(figure(5)).toBe("RM 2,100.00");
 			expect(nbsp(read(row(5)))).toContain(W.changeDone("RM 450.00"));
 			expect(kept().years["2026"].overrides).toEqual([
 				{
@@ -355,12 +358,12 @@ export function commitmentsCases(W: CommitmentsWords) {
 			// 2025 still follows Commitments.
 			await user.click(screen.getByRole("radio", { name: "2025" }));
 			expect(columns("checked")).toEqual(W.columns(2025));
-			expect(nbsp(read(row(5)))).toContain("RM 5,400.00");
+			expect(figure(5)).toBe("RM 5,400.00");
 			await user.click(screen.getByRole("radio", { name: "2026" }));
 			await user.click(
 				within(row(5) as HTMLElement).getByRole("button", { name: W.reset }),
 			);
-			expect(nbsp(read(row(5)))).toContain("RM 5,400.00");
+			expect(figure(5)).toBe("RM 5,400.00");
 			expect(kept().years["2026"].overrides).toEqual([]);
 			expect(Number(sen("refund"))).toBe(before);
 		});
@@ -407,7 +410,7 @@ export function commitmentsCases(W: CommitmentsWords) {
 				});
 				await visit();
 				expect(rowsIn("to-check")).toEqual([3]);
-				expect(nbsp(read(row(3)))).toContain("RM 6,000.00");
+				expect(figure(3)).toBe("RM 6,000.00");
 				// Dropped from what's kept as the page opens.
 				expect(kept().lines).toEqual([]);
 				expect(kept().years["2026"].overrides).toEqual([]);
@@ -543,23 +546,26 @@ export function commitmentsCases(W: CommitmentsWords) {
 				});
 				await visit();
 				// Line 4 doesn't count: its yearly figure from Commitments, and no "Changed here".
-				expect(nbsp(read(row(4)))).toContain("RM 1,200.00");
+				expect(figure(4)).toBe("RM 1,200.00");
 				expect(nbsp(read(row(4)))).not.toContain(
 					W.changeDone("RM 1,200.00").split(".")[0],
 				);
 				// Line 3 counts: its change shows.
-				expect(nbsp(read(row(3)))).toContain("RM 2,800.00");
+				expect(figure(3)).toBe("RM 2,800.00");
 				expect(nbsp(read(row(3)))).toContain(W.changeDone("RM 250.00"));
 			},
 		);
 
-		it("the medical rider's note shows once, with the insurance lines (owner Q3)", async () => {
+		it("the medical rider's note shows once, under the life policy (owner Q3, #529)", async () => {
 			savedSalary();
-			saveCommitments(LINES);
+			// The car insurance first and not answered yet, so the note goes by the answer.
+			saveCommitments([LINES[3], LINES[2]]);
+			savedTax({ lines: [ANSWERS[1]] });
 			await visit();
 			const notes = document.querySelectorAll('[data-note="rider"]');
 			expect(notes).toHaveLength(1);
 			expect(read(notes[0])).toBe(W.rider);
+			expect(row(3)?.contains(notes[0])).toBe(true);
 			expect(read(group()).split(W.rider)).toHaveLength(2);
 			// The "Counts as" is read with its line first.
 			expect(countsAs(3)).toHaveAccessibleName(
