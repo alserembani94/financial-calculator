@@ -412,9 +412,9 @@ for (const theme of ["light", "dark"] as const)
 		}
 	});
 
-test("Tab goes through the tiles in the order they're seen, a ring around the whole of each, and Enter opens its page", async ({
-	page,
-}) => {
+test("Tab goes through the tiles in the order they're seen, a ring around the whole of each, and Enter opens its page", {
+	tag: "@safari",
+}, async ({ page }) => {
 	await seedTiles(page, { lines: SOME });
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await openMap(page);
@@ -440,7 +440,9 @@ test("Tab goes through the tiles in the order they're seen, a ring around the wh
 	await expect(page).toHaveURL(/\/tax-relief$/);
 });
 
-test("a tile opens its page when pressed anywhere on it", async ({ page }) => {
+test("a tile opens its page when pressed anywhere on it", {
+	tag: "@safari",
+}, async ({ page }) => {
 	await seedTiles(page, { lines: SOME });
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await openMap(page);

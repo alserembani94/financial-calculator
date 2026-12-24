@@ -17,6 +17,7 @@ bun run dev        # http://localhost:3000
 |---|---|
 | `bun run test` | Unit and component tests |
 | `bun run test:e2e` | Browser tests on a production build. Once first: `bunx playwright install chromium` |
+| `bun run test:e2e:safari` | The few of them tagged `@safari`, in Safari's engine. Once first: `bunx playwright install webkit` |
 | `bun run check` | Lint and format check |
 | `bunx tsc -b` | Type check |
 | `bun run build` | The site, then the Worker |

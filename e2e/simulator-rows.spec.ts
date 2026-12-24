@@ -105,9 +105,9 @@ test("/simulator at 1440px, retiring at 55: no benchmarks, so By age takes the f
 	expect((await sides(page)).map((s) => s.span)).toEqual([12, 4, 8, 12]);
 });
 
-test("/simulator: other numbers open across the table under their row, and stay open and focused across 1160px (#527)", async ({
-	page,
-}) => {
+test("/simulator: other numbers open across the table under their row, and stay open and focused across 1160px (#527)", {
+	tag: "@safari",
+}, async ({ page }) => {
 	await open(page, "/simulator", 1160);
 	const row = page.locator('[data-row="2"]');
 	const button = row.getByRole("button");

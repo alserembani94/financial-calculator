@@ -89,9 +89,9 @@ for (const [lang, width] of [
 	["ms", 390],
 ] as const) {
 	const W = WORDS[lang];
-	test(`${W.path} at ${width}px: add, edit and remove a line, and a reload keeps the list`, async ({
-		page,
-	}) => {
+	test(`${W.path} at ${width}px: add, edit and remove a line, and a reload keeps the list`, {
+		tag: "@safari",
+	}, async ({ page }) => {
 		const offsite = forbidOffsite(page);
 		await page.setViewportSize({ width, height: 844 });
 		await page.goto(W.path);
@@ -163,9 +163,9 @@ for (const [lang, width] of [
 	});
 }
 
-test("the keyboard: the picker, Back, Escape, and focus back where it was", async ({
-	page,
-}) => {
+test("the keyboard: the picker, Back, Escape, and focus back where it was", {
+	tag: "@safari",
+}, async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 800 });
 	await page.goto("/commitments");
 	const add = page.getByRole("button", { name: "Add a commitment" });
@@ -238,9 +238,9 @@ test("at 1280px, a click on a footer link right after Clear goes through (#454)"
 	await expect(page).toHaveURL(/\/about$/);
 });
 
-test("on a phone, Done appearing after a clear doesn't move the form (#454)", async ({
-	page,
-}) => {
+test("on a phone, Done appearing after a clear doesn't move the form (#454)", {
+	tag: "@safari",
+}, async ({ page }) => {
 	const W = WORDS_223.en;
 	await page.setViewportSize({ width: 390, height: 900 });
 	await seedSalary(page);

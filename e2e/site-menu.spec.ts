@@ -228,9 +228,9 @@ test.describe("200% text", () => {
 
 // React Aria's radio input is positioned absolutely; with the drawer's scrolling body (#122)
 // unpositioned, Tab could focus a choice below the window without scrolling to it.
-test("Tab scrolls the drawer to the Motion choice it focuses, at 320x568", async ({
-	page,
-}) => {
+test("Tab scrolls the drawer to the Motion choice it focuses, at 320x568", {
+	tag: "@safari",
+}, async ({ page }) => {
 	const height = 568;
 	await seed(page);
 	await page.emulateMedia({ reducedMotion: "reduce" });
@@ -288,9 +288,9 @@ test.describe("the drawer", () => {
 		["/salary", "Your map", "/map"],
 		["/ms/eis", "PCB", "/ms/pcb"],
 	] as const)
-		test(`${from}: following ${link} closes the drawer and lands on ${to}, its h1 focused`, async ({
-			page,
-		}) => {
+		test(`${from}: following ${link} closes the drawer and lands on ${to}, its h1 focused`, {
+			tag: "@safari",
+		}, async ({ page }) => {
 			await recordFocus(page);
 			await page.setViewportSize({ width: 375, height: 760 });
 			await page.goto(from);

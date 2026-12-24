@@ -57,9 +57,9 @@ for (const [width, columns] of [
 	[1000, 3],
 	[1440, 4],
 ] as const)
-	test(`${columns} columns: a dragged tile follows the pointer and lands where "Drops here" shows, with focus on it`, async ({
-		page,
-	}) => {
+	test(`${columns} columns: a dragged tile follows the pointer and lands where "Drops here" shows, with focus on it`, {
+		tag: "@safari",
+	}, async ({ page }) => {
 		await page.setViewportSize({ width, height: 1700 });
 		await seedTiles(page, { lines: SOME });
 		await openArranging(page);

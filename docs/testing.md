@@ -15,6 +15,7 @@ How tests are written here, on one page. It comes from the [test suite audit](re
 - A screen test shows that a rule reaches the page, with one or two cases. It doesn't repeat the rule's cases.
 - A browser test that would pass the same way as a screen test belongs there instead.
 - Work out expected figures by hand or from a public source, and write them in the test. A figure taken from the app's own code agrees with its mistakes.
+- **Safari's engine runs a few of the browser tests,** the ones tagged `@safari`: touch, sticky parts, focus, dragging with a mouse, and a journey on a phone. Tag a test when it checks something Safari does differently, not to run everything twice. A tagged test can't use `setTextSize` or `newTabFrom`, which only work in Chromium. Holding and swiping can't be tested there, so check Your map's press and hold on a real iPhone.
 - For sizes and widths, test the cases that lay out differently, not every value. Digits are all the same width, so a figure's layout changes with how many it has.
 
 ## English and Malay
