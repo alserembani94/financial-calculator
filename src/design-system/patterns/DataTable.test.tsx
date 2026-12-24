@@ -154,7 +154,7 @@ describe("DataTable (#525)", () => {
 				}),
 		);
 		renderInApp(sample());
-		expect(screen.queryByRole("region")).toBeNull();
+		expect(screen.queryByRole("group")).toBeNull();
 		const resize = (to: number) => {
 			width = to;
 			act(() => {
@@ -163,10 +163,11 @@ describe("DataTable (#525)", () => {
 			});
 		};
 		resize(1200);
-		expect(
-			screen.getByRole("region", { name: "What you own" }),
-		).toHaveAttribute("tabindex", "0");
+		expect(screen.getByRole("group", { name: "What you own" })).toHaveAttribute(
+			"tabindex",
+			"0",
+		);
 		resize(900);
-		expect(screen.queryByRole("region")).toBeNull();
+		expect(screen.queryByRole("group")).toBeNull();
 	});
 });

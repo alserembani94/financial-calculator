@@ -221,7 +221,8 @@ export const LIST: Words<typeof en.LIST> = {
 	},
 	month: (month) => formatMonth(month, "ms"),
 	// Draf (#525).
-	noLoan: "Tiada pinjaman dipautkan",
+	noLoan: "Tiada pinjaman untuk ditolak",
+	loanUnread: "Pinjaman tidak dapat dibaca di sini",
 	owedNotGiven: "Baki pinjaman belum dimasukkan",
 	owed: (owed) => `(baki hutang ${formatRinggit(owed)})`,
 	stale: (month) =>
@@ -512,7 +513,8 @@ export const PROJECTION: Words<typeof en.PROJECTION> = {
 		`Diunjurkan pada kadar anda ${formatBasisPoints(rate)} setahun`,
 	onDeposit: (rate) =>
 		`Diunjurkan pada kadar deposit ${formatBasisPoints(rate)} setahun, dengan andaian deposit itu diperbaharui pada kadar yang sama`,
-	none: "Tidak diunjurkan",
+	needsAge: "Perlu umur anda",
+	reached: "Umur persaraan sudah dicapai",
 	// Draf (§25).
 	basis: (record, classB, years) =>
 		record === "epf"

@@ -123,7 +123,7 @@ export interface DataTableGroup {
 }
 
 export interface DataTableProps {
-	/** What the table shows, for screen readers; also the scrolling area's name. */
+	/** What the table shows, for screen readers; also the scrolling box's name. */
 	caption: string;
 	/** The columns, in reading order. */
 	columns: readonly DataTableColumn[];
@@ -182,7 +182,7 @@ export function DataTable({
 		<div
 			ref={box}
 			className={s.base({ class: className })}
-			{...(scrolls && { role: "region", "aria-label": caption, tabIndex: 0 })}
+			{...(scrolls && { role: "group", "aria-label": caption, tabIndex: 0 })}
 		>
 			<table {...ROLE.table} className={s.root()}>
 				<caption className="sr-only">{caption}</caption>

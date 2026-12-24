@@ -26,7 +26,7 @@ import {
 	PICKER_ORDER,
 	pickerGroupOf,
 } from "./index";
-import { ProjectionCell, projectionNotes } from "./Projection";
+import { ProjectionCell, projectionNotes, REASON } from "./Projection";
 import type { ProjectionPlan } from "./projections";
 import { epfItemIn } from "./storage";
 import { WHAT_YOU_OWN_WORDS } from "./words";
@@ -56,6 +56,7 @@ export function OwnList({
 	plan,
 	age,
 	loans,
+	loansRead,
 	month,
 	action,
 	onEdit,
@@ -66,11 +67,13 @@ export function OwnList({
 	plan: ProjectionPlan;
 	/** Commitments' saved lines: a property's or vehicle's linked loan is among them (#314). */
 	loans: readonly Line[];
+	/** Whether Commitments' saved lines all read: if not, a loan may be missing from them (#314). */
+	loansRead: boolean;
 	/** This month, "2026-12": a linked loan past its last month owes nothing more. */
 	month: string;
 	/**
 	 * The age EPF's accounts are shown for: Salary's saved one, else none (they show as saved). The
-	 * age EPF's form was given only fills that form again (CR311-11).
+	 * age EPF's form was given only fills that form again (#311).
 	 */
 	age: number | null;
 	/** Beside the heading: Add, from `lg` (#524). */
@@ -82,7 +85,7 @@ export function OwnList({
 	const { PAGE, LIST, GROUPS } = words;
 	const headingId = useId();
 	const epf = epfItemIn(items);
-	const context = { words, plan, loans, month };
+	const context = { words, plan, loans, loansRead, month };
 	const groups = PICKER_ORDER.map((group) => ({
 		id: group,
 		label: GROUPS[group],
@@ -134,6 +137,7 @@ interface RowContext {
 	words: OwnWords;
 	plan: ProjectionPlan;
 	loans: readonly Line[];
+	loansRead: boolean;
 	month: string;
 }
 
@@ -141,7 +145,7 @@ interface RowContext {
 function itemRow(
 	item: Exclude<Item, EpfItem>,
 	onEdit: () => void,
-	{ words, plan, loans, month }: RowContext,
+	{ words, plan, loans, loansRead, month }: RowContext,
 ): DataTableRow {
 	const { LIST, KINDS, itemName } = words;
 	const name = itemName(item.kind, item.name);
@@ -171,7 +175,10 @@ function itemRow(
 			now: <Value sen={value} />,
 			at:
 				pickerGroupOf(item.kind) === "things" ? (
-					<AfterLoan after={after} />
+					<AfterLoan
+						after={after}
+						unread={!loansRead && item.kind !== "other"}
+					/>
 				) : (
 					<ProjectionCell {...projection} />
 				),
@@ -332,7 +339,7 @@ function epfNotes(
 /**
  * A row's notes, one a line, or nothing when it has none. Held to the reading measure: stacked, a row
  * is as wide as the page's one column. A long figure stays in its row at 320px with 200% text,
- * breaking only after a comma (QA310-1).
+ * breaking only after a comma (#310).
  */
 function notesUnder(notes: readonly Note[]): ReactNode {
 	return notes.length === 0 ? undefined : (
@@ -359,11 +366,27 @@ function Value({ sen }: { sen: Sen }) {
 }
 
 /** What's the person's after the loan, with what's owed under it; or why there's no figure (#525). */
-function AfterLoan({ after }: { after: ReturnType<typeof afterLoan> | null }) {
+function AfterLoan({
+	after,
+	unread,
+}: {
+	after: ReturnType<typeof afterLoan> | null;
+	/** Commitments holds a line this build can't read, so whether there's a loan isn't known. */
+	unread: boolean;
+}) {
 	const { LIST } = useWords(WHAT_YOU_OWN_WORDS);
-	if (after === null) return <span data-line="no-loan">{LIST.noLoan}</span>;
+	if (after === null)
+		return (
+			<span className={REASON} data-line="no-loan">
+				{unread ? LIST.loanUnread : LIST.noLoan}
+			</span>
+		);
 	if (after.after === null || after.owed === null)
-		return <span data-after-loan="">{LIST.owedNotGiven}</span>;
+		return (
+			<span className={REASON} data-after-loan="">
+				{LIST.owedNotGiven}
+			</span>
+		);
 	return (
 		<span data-after-loan={after.after}>
 			{withFigures(formatRinggit(after.after))}{" "}
@@ -380,7 +403,7 @@ function EditButton({
 	onPress,
 }: {
 	id: string;
-	/** Its name for screen readers: the item, and its value, so two alike are told apart (PM307-7). */
+	/** Its name for screen readers: the item, and its value, so two alike are told apart (#307). */
 	label: string;
 	onPress: () => void;
 }) {

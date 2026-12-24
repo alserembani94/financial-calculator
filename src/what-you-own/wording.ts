@@ -294,7 +294,9 @@ export const LIST = {
 	/** The month, under "As at". */
 	month: (month: string) => formatMonth(month, "en"),
 	/** Under "Yours after the loan", for a thing with no loan. Draft (#525). */
-	noLoan: "No loan linked",
+	noLoan: "No loan to take off",
+	/** There, while Commitments holds a line this build can't read. Draft (#525). */
+	loanUnread: "Loan can't be read here",
 	/** There, for one whose loan has no amount owed, which `afterLoanNotGiven` explains. Draft. */
 	owedNotGiven: "Amount owed not given",
 	/** Under the figure there: what's still owed on the loan (#314). */
@@ -695,7 +697,7 @@ export const PROJECTION = {
 	/**
 	 * The table's figure at the retirement age (#525), under a heading that says the age and "in
 	 * today's money": a range, since ADR-0003 asks for one. A range whose ends round alike is one
-	 * figure, so an empty bank account reads "Less than RM 1,000" (#450, CR438-1). Drafts (#521).
+	 * figure, so an empty bank account reads "Less than RM 1,000" (#450). Drafts (#521).
 	 */
 	range: (low: Sen, high: Sen) => sentence(aboutRange(low, high)),
 	/** Past the most a figure shows, with `beyondNote` in the row's notes. Drafts (#525). */
@@ -709,8 +711,9 @@ export const PROJECTION = {
 	/** A fixed deposit at its own rate, renewed at it once it matures (decision #278, 4). */
 	onDeposit: (rate: number) =>
 		`Projected at the deposit's rate of ${formatBasisPoints(rate)} a year, renewed at it`,
-	/** No age saved, or it's reached: the note under the table says which (#525). Draft. */
-	none: "Not projected",
+	/** In place of a figure with no age saved, or it's reached; the note under the table says more (#525). Drafts. */
+	needsAge: "Needs your age",
+	reached: "Retirement age reached",
 	/** What a range rests on, after "on". Drafts (§25), from §13's bases, with the years. */
 	basis: (record: RecordName, classB: boolean, years: Span) =>
 		record === "epf"

@@ -4,6 +4,7 @@
 // src/what-you-own/WhatYouOwnScreen.order.test.tsx checks.
 
 import type { Page } from "@playwright/test";
+import { axeViolations } from "./axe";
 import { expect, test } from "./fixtures";
 import {
 	fixClock,
@@ -197,8 +198,10 @@ test("/what-you-own: a table from 1160px, amounts in line at the right; stacked 
 });
 
 test("/ms/what-you-own: a table too wide for its box scrolls in it, by keyboard, under its name (#525)", async ({
-	page,
+	browser,
 }) => {
+	const context = await browser.newContext({ bypassCSP: true });
+	const page = await context.newPage();
 	await setTextSize(page, 150);
 	await open(page, "/ms/what-you-own", 1920);
 	const box = page.locator("main table").locator("..");
@@ -208,7 +211,7 @@ test("/ms/what-you-own: a table too wide for its box scrolls in it, by keyboard,
 		el.style.maxWidth = "40rem";
 	});
 	await expect(box).toHaveAttribute("tabindex", "0");
-	await expect(box).toHaveRole("region");
+	await expect(box).toHaveRole("group");
 	await expect(box).toHaveAccessibleName("Harta anda");
 	await box.focus();
 	await page.keyboard.press("ArrowRight");
@@ -216,4 +219,6 @@ test("/ms/what-you-own: a table too wide for its box scrolls in it, by keyboard,
 		.poll(() => box.evaluate((el) => el.scrollLeft))
 		.toBeGreaterThan(0);
 	expect(await sideways(page)).toBe(0);
+	expect(await axeViolations(page)).toEqual([]);
+	await context.close();
 });

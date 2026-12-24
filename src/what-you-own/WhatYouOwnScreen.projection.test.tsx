@@ -77,6 +77,9 @@ projectionCases({
 		`Projected at your rate of ${rate} a year`,
 	],
 	beyond: "More than RM 1,000,000,000,000",
+	beyondNote: "The projection is past what this page works out.",
+	needsAge: "Needs your age",
+	reached: "Retirement age reached",
 	ownRate: "Your rate a year (optional)",
 	ownRateHelp:
 		"Petawang doesn't suggest one. Without it, this isn't projected.",

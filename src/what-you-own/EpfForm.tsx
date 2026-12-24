@@ -1,4 +1,4 @@
-// EPF on What you own (#311): its form, apart from the screen that holds it (CR311-12); its row
+// EPF on What you own (#311): its form, apart from the screen that holds it; its row
 // is in ./OwnTable.tsx. The item's rules are ./epf.ts; how it's kept and shared with Your map,
 // ./epf-store.ts.
 

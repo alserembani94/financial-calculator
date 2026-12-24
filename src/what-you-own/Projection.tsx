@@ -6,6 +6,9 @@ import type { Item } from "./index";
 import type { EntryProjection, ProjectionSettings } from "./projections";
 import { WHAT_YOU_OWN_WORDS } from "./words";
 
+/** Words in place of a figure: they wrap, where a table's cell keeps a figure on one line (#525). */
+export const REASON = "lg:whitespace-normal";
+
 /** The kinds with a declared rate of their own (#281, 6): EPF's isn't shown on What you own. */
 const DECLARING: readonly Scheme[] = ["asnb", "th", "sspn"];
 
@@ -16,8 +19,9 @@ const EPF_MINIMUM = 250;
  * An entry's figure at the retirement age, in its row's cell (#316, #525; copy §5, §10.3; spec #306
  * stories 61 to 65): a range on its published record, or one figure on the person's own rate, in
  * today's money as the column's heading says. Without a rate, a market item or a deposit says how to
- * see it; with nothing to project, that it isn't. Ringgit of the year isn't here: the note under the
- * table says what today's money means (PM316-1); the Simulator (#317) shows both.
+ * see it; with no age saved, or the retirement age reached, that's what it says (#525). Ringgit of
+ * the year isn't here: the note under the table says what today's money means; the Simulator (#317)
+ * shows both.
  */
 export function ProjectionCell({
 	item,
@@ -26,19 +30,24 @@ export function ProjectionCell({
 	years,
 }: ProjectionProps) {
 	const { PROJECTION } = useWords(WHAT_YOU_OWN_WORDS);
-	if (entry === null || years === null) return PROJECTION.none;
+	if (entry === null || years === null)
+		return (
+			<span className={REASON} data-line="none">
+				{settings.age === null ? PROJECTION.needsAge : PROJECTION.reached}
+			</span>
+		);
 	if (entry.state === "needs-rate")
 		return (
-			<span data-line="needs-rate">
+			<span className={REASON} data-line="needs-rate">
 				{item.kind === "fd"
 					? PROJECTION.needsDepositRate(settings.retirementAge)
 					: PROJECTION.needsRate(settings.retirementAge)}
 			</span>
 		);
 	const { on, projection: p } = entry;
-	// Today's money only: ringgit of the year past the cap doesn't make it so (CR316-1). "More than"
+	// Today's money only: ringgit of the year past the cap doesn't make it so (#316). "More than"
 	// only when the middle estimate stopped at the cap; when only the high one did, the middle figure
-	// shows alone, without the range, as on the Simulator (CR438-2).
+	// shows alone, without the range, as on the Simulator (#438).
 	const beyond = p.median.beyondToday;
 	const oneFigure = on.basis !== "record" || p.high.beyondToday;
 	// Years out, to RM1,000, as Your map and the Simulator show a projection (W1, #438); the values
@@ -78,7 +87,7 @@ export function projectionNotes(
 ): Note[] {
 	const scheme = DECLARING.find((each) => each === item.kind);
 	const latest = scheme ? SCHEME_RECORDS[scheme].latest : null;
-	// On a Class B entry, ASB's declared rate says it's before zakat (QA316-3).
+	// On a Class B entry, ASB's declared rate says it's before zakat (#316).
 	const classB =
 		item.kind === "asnb" && "classB" in item && item.classB === true;
 	const declared: Note[] =
@@ -122,7 +131,7 @@ export function projectionNotes(
 	];
 	if (p.median.beyondToday)
 		notes.push({ line: "beyond", text: PROJECTION.beyondNote });
-	// RM 0.00 doesn't fall: an empty bank account says nothing of inflation (#450, PM450-2).
+	// RM 0.00 doesn't fall: an empty bank account says nothing of inflation (#450).
 	if (p.belowInflation && p.high.todaysMoney > 0)
 		notes.push({
 			line: "below",

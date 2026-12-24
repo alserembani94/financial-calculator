@@ -56,8 +56,8 @@ const WORDS = {
 		yes: "Remove",
 		errorEmpty: "Please enter the value.",
 		asAt: "December 2026",
-		notProjected: "Not projected",
-		noLoan: "No loan linked",
+		needsAge: "Needs your age",
+		noLoan: "No loan to take off",
 		empty: "Start with EPF, then add a bank account or anything else you own.",
 		notEntered: "Not entered yet",
 		epfEdit: "Edit EPF",
@@ -107,8 +107,8 @@ const WORDS = {
 		yes: "Buang",
 		errorEmpty: "Sila masukkan nilai.",
 		asAt: "Disember 2026",
-		notProjected: "Tidak diunjurkan",
-		noLoan: "Tiada pinjaman dipautkan",
+		needsAge: "Perlu umur anda",
+		noLoan: "Tiada pinjaman untuk ditolak",
 		empty:
 			"Mulakan dengan KWSP, kemudian tambah akaun bank atau apa-apa lagi milik anda.",
 		notEntered: "Belum dimasukkan",
@@ -348,8 +348,8 @@ for (const [lang, width] of [
 		expect(await rows(page, W.list)).toEqual([
 			// EPF is always listed, first (#311).
 			`${W.epf} ${W.notEntered} ${W.edit("").trim()}`,
-			`Maybank ${W.bank} ${W.asAt} RM 12,500.50 ${W.notProjected} ${W.edit("").trim()}`,
-			`${W.gold} ${W.asAt} RM 10,248.00 ${W.notProjected} ${W.edit("").trim()} ${W.goldLine}`,
+			`Maybank ${W.bank} ${W.asAt} RM 12,500.50 ${W.needsAge} ${W.edit("").trim()}`,
+			`${W.gold} ${W.asAt} RM 10,248.00 ${W.needsAge} ${W.edit("").trim()} ${W.goldLine}`,
 			`${W.property} ${W.asAt} RM 450,000.00 ${W.noLoan} ${W.edit("").trim()}`,
 		]);
 		// Edit the bank account: focus comes back to its Edit.
@@ -386,8 +386,8 @@ for (const [lang, width] of [
 		await page.getByRole("heading", { level: 1 }).waitFor();
 		expect(await rows(page, W.list)).toEqual([
 			`${W.epf} ${W.notEntered} ${W.edit("").trim()}`,
-			`Maybank ${W.bank} ${W.asAt} RM 13,000.00 ${W.notProjected} ${W.edit("").trim()}`,
-			`${W.gold} ${W.asAt} RM 10,248.00 ${W.notProjected} ${W.edit("").trim()} ${W.goldLine}`,
+			`Maybank ${W.bank} ${W.asAt} RM 13,000.00 ${W.needsAge} ${W.edit("").trim()}`,
+			`${W.gold} ${W.asAt} RM 10,248.00 ${W.needsAge} ${W.edit("").trim()} ${W.goldLine}`,
 		]);
 		expect(await total(page)).toBe("2324800");
 		expect(await stored(page, KEY)).toEqual({
@@ -977,9 +977,7 @@ const readRegion = (page: Page, name: string) =>
 			part.append(" ");
 		return copy.textContent ?? "";
 	});
-test("the split's bar is to scale, and a row's projection is under its value (#312, #313, #316)", async ({
-	page,
-}) => {
+test("the split's bar is to scale (#312)", async ({ page }) => {
 	const N = NW.en;
 	await fixClock(page);
 	await seedSalary(page, 30);

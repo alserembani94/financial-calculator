@@ -62,11 +62,10 @@ export interface PageWords {
 	removeLabel: (name: string, value: string) => string;
 	removeConfirm: (name: string) => string;
 	keep: string;
-	/** "As at December 2026". */
 	/** The table's column headings, in order (spec #521, #525). */
 	tableHead: string;
-	/** In the projection's column with no age saved, and in a thing's with no loan (#525). */
-	notProjected: string;
+	/** In place of a projection with no age saved, and of what's left after a thing's loan with no loan (#525). */
+	needsAge: string;
 	noLoan: string;
 	/** The "as at" line once it's 6 months old or more (copy §5, #315). */
 	staleLine: (monthYear: string) => string;
@@ -432,7 +431,7 @@ export function pageCases(W: PageWords) {
 			await waitFor(() => expect(addButton()).toHaveFocus());
 			expect(read(list())).toBe(
 				norm(
-					`${W.listHeading} ${W.listHeading} ${W.tableHead} ${W.groups[0][0]} ${EPF_NONE} Salary account ${bank} ${W.monthYear(12, 2026)} RM 12,500.50 ${W.notProjected} ${W.edit}`,
+					`${W.listHeading} ${W.listHeading} ${W.tableHead} ${W.groups[0][0]} ${EPF_NONE} Salary account ${bank} ${W.monthYear(12, 2026)} RM 12,500.50 ${W.needsAge} ${W.edit}`,
 				),
 			);
 			expect(figure("own")).toHaveAttribute("data-sen", "1250050");
@@ -457,7 +456,7 @@ export function pageCases(W: PageWords) {
 			await visit();
 			expect(rows()).toEqual([
 				norm(
-					`Salary account ${bank} ${W.monthYear(12, 2026)} RM 12,500.50 ${W.notProjected} ${W.edit}`,
+					`Salary account ${bank} ${W.monthYear(12, 2026)} RM 12,500.50 ${W.needsAge} ${W.edit}`,
 				),
 			]);
 			expect(figure("own")).toHaveAttribute("data-sen", "1250050");
@@ -626,7 +625,7 @@ export function pageCases(W: PageWords) {
 			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 			expect(rows()).toEqual([
 				norm(
-					`${bank} ${W.monthYear(7, 2025)} RM 500.00 ${W.notProjected} ${W.edit} ${W.staleLine(W.monthYear(7, 2025))}`,
+					`${bank} ${W.monthYear(7, 2025)} RM 500.00 ${W.needsAge} ${W.edit} ${W.staleLine(W.monthYear(7, 2025))}`,
 				),
 			]);
 		});
@@ -737,7 +736,7 @@ export function pageCases(W: PageWords) {
 			await waitFor(() => expect(addButton()).toHaveFocus());
 			expect(rows()).toEqual([
 				norm(
-					`${fd} ${W.monthYear(12, 2026)} RM 10,000.00 ${W.notProjected} ${W.edit}`,
+					`${fd} ${W.monthYear(12, 2026)} RM 10,000.00 ${W.needsAge} ${W.edit}`,
 				),
 			]);
 			expect(figure("own")).toHaveAttribute("data-sen", "1000000");
@@ -1299,7 +1298,7 @@ export function pageCases(W: PageWords) {
 				await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 				await waitFor(() => expect(addButton()).toHaveFocus());
 				const row = norm(
-					`Index fund ${unitTrust} ${W.monthYear(12, 2026)} RM 915.49 ${W.notProjected} ${W.edit} ${W.unitsLine("1,250.5", "RM 0.7321")}`,
+					`Index fund ${unitTrust} ${W.monthYear(12, 2026)} RM 915.49 ${W.needsAge} ${W.edit} ${W.unitsLine("1,250.5", "RM 0.7321")}`,
 				);
 				expect(read(list())).toBe(
 					norm(
@@ -1350,10 +1349,10 @@ export function pageCases(W: PageWords) {
 				await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 				expect(rows()).toEqual([
 					norm(
-						`${gold} ${W.monthYear(12, 2026)} RM 10,248.00 ${W.notProjected} ${W.edit} ${W.gramsLine("20", "RM 512.40")}`,
+						`${gold} ${W.monthYear(12, 2026)} RM 10,248.00 ${W.needsAge} ${W.edit} ${W.gramsLine("20", "RM 512.40")}`,
 					),
 					norm(
-						`${shares} ${W.monthYear(12, 2026)} RM 0.01 ${W.notProjected} ${W.edit} ${W.unitsLine("1", "RM 0.005")}`,
+						`${shares} ${W.monthYear(12, 2026)} RM 0.01 ${W.needsAge} ${W.edit} ${W.unitsLine("1", "RM 0.005")}`,
 					),
 				]);
 				expect(figure("own")).toHaveAttribute("data-sen", "1024801");
@@ -1518,7 +1517,7 @@ export function pageCases(W: PageWords) {
 					]);
 					expect(rows()).toEqual([
 						norm(
-							`Fund ${unitTrust} ${W.monthYear(12, 2026)} RM 937.88 ${W.notProjected} ${W.edit} ${W.unitsLine("1,250.5", "RM 0.75")}`,
+							`Fund ${unitTrust} ${W.monthYear(12, 2026)} RM 937.88 ${W.needsAge} ${W.edit} ${W.unitsLine("1,250.5", "RM 0.75")}`,
 						),
 					]);
 				},
@@ -1532,10 +1531,10 @@ export function pageCases(W: PageWords) {
 				await visit();
 				expect(rows()).toEqual([
 					norm(
-						`${unitTrust} ${W.monthYear(12, 2026)} RM 1.00 ${W.notProjected} ${W.edit} ${W.unitsLine("0.5", "RM 2.00")}`,
+						`${unitTrust} ${W.monthYear(12, 2026)} RM 1.00 ${W.needsAge} ${W.edit} ${W.unitsLine("0.5", "RM 2.00")}`,
 					),
 					norm(
-						`${unitTrust} ${W.monthYear(12, 2026)} RM 2.00 ${W.notProjected} ${W.edit} ${W.unitsLine("1", "RM 2.00")}`,
+						`${unitTrust} ${W.monthYear(12, 2026)} RM 2.00 ${W.needsAge} ${W.edit} ${W.unitsLine("1", "RM 2.00")}`,
 					),
 				]);
 			});

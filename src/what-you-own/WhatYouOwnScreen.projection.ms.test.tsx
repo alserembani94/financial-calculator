@@ -85,6 +85,9 @@ projectionCases({
 		`Diunjurkan pada kadar anda ${rate} setahun`,
 	],
 	beyond: "Lebih daripada RM 1,000,000,000,000",
+	beyondNote: "Unjuran ini melebihi had kiraan halaman ini.",
+	needsAge: "Perlu umur anda",
+	reached: "Umur persaraan sudah dicapai",
 	ownRate: "Kadar anda setahun (pilihan)",
 	ownRateHelp:
 		"Petawang tidak mencadangkan kadar. Tanpanya, item ini tidak diunjurkan.",

@@ -554,13 +554,14 @@ function WhatYouOwnPage({ arrival }: { arrival: Arrival }) {
 						plan={plan}
 						age={age}
 						loans={loans}
+						loansRead={linkable}
 						month={month}
 						action={wide ? add : null}
 						onEdit={(item) => setSheet({ at: "form", kind: item.kind, item })}
 						onEditEpf={() => setSheet({ at: "epf", picked: false })}
 					/>
-					{wide ? null : add}
 					<ProjectionNote plan={plan} />
+					{wide ? null : add}
 					{blocked ? (
 						<p
 							className="border-t border-line-neutral pt-(--gap-stack) text-small text-content-secondary"

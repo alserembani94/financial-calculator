@@ -54,6 +54,7 @@ export interface ProjectionWords {
 	atLessOwn: (rate: string) => Shown;
 	/** Past the cap in today's money (§25). */
 	beyond: string;
+	beyondNote: string;
 	basis: {
 		asnb: string;
 		asnbClassB: string;
@@ -62,6 +63,9 @@ export interface ProjectionWords {
 		bank: string;
 		epf: string;
 	};
+	/** In place of a figure, with no age saved or the retirement age reached (#525). */
+	needsAge: string;
+	reached: string;
 	needsRate: (age: number) => string;
 	needsDepositRate: (age: number) => string;
 	latest: { asnb: string; th: string; sspn: string };
@@ -378,9 +382,7 @@ export function projectionCases(W: ProjectionWords) {
 			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 			expect(kept()?.items[0]).toMatchObject({ kind: "asnb", classB: true });
 			const f = figures({ ...ITEMS[0], classB: true } as Item);
-			expect(row("asnb")).toContain(
-				norm(W.atRange(f.low, f.high, W.basis.asnbClassB)[0]),
-			);
+			shows("asnb", W.atRange(f.low, f.high, W.basis.asnbClassB));
 			// The declared rate is ASB's full one: on a Class B entry it says so (QA316-3).
 			expect(row("asnb")).toContain(norm(W.latestClassB));
 			expect(row("asnb")).not.toContain(norm(W.latest.asnb));
@@ -589,6 +591,7 @@ export function projectionCases(W: ProjectionWords) {
 			own(ITEMS);
 			const { container } = await visit();
 			expect(read(note())).toBe(norm(`${W.noAge} ${W.noAgeLink}`));
+			expect(row("asnb")).toContain(norm(W.needsAge));
 			expect(
 				within(note() as HTMLElement).getByRole("link", { name: W.noAgeLink }),
 			).toHaveAttribute("href", expect.stringMatching(/\/salary#edit$/));
@@ -604,6 +607,7 @@ export function projectionCases(W: ProjectionWords) {
 			own(ITEMS);
 			const view = await visit();
 			expect(read(note())).toBe(norm(`${W.ageReached(60, 60)} ${W.changeAge}`));
+			expect(row("asnb")).toContain(norm(W.reached));
 			expect(list().querySelector('[data-line="projection"]')).toBeNull();
 			view.unmount();
 			saveSalary(65);
@@ -619,9 +623,7 @@ export function projectionCases(W: ProjectionWords) {
 				norm(`${W.uses(60)} ${W.todaysMoney} ${W.changeAge}`),
 			);
 			const asnb = figures(ITEMS[0], 23);
-			expect(row("asnb")).toContain(
-				norm(W.atRange(asnb.low, asnb.high, W.basis.asnb)[0]),
-			);
+			shows("asnb", W.atRange(asnb.low, asnb.high, W.basis.asnb));
 			expect(
 				rowOf("epf").querySelector('[data-line="projection"]'),
 			).not.toBeNull();
@@ -641,9 +643,7 @@ export function projectionCases(W: ProjectionWords) {
 			expect(read(note())).toBe(
 				norm(`${W.uses(65)} ${W.todaysMoney} ${W.changeAge}`),
 			);
-			expect(row("asnb")).toContain(
-				norm(W.atRange(at65.low, at65.high, W.basis.asnb)[0]),
-			);
+			shows("asnb", W.atRange(at65.low, at65.high, W.basis.asnb));
 			expect(
 				within(note() as HTMLElement).getByRole("link", { name: W.changeAge }),
 			).toHaveAttribute("href", W.path.replace("what-you-own", "simulator"));
@@ -664,9 +664,7 @@ export function projectionCases(W: ProjectionWords) {
 				),
 			);
 			const at50 = figures(ITEMS[0], 20);
-			expect(row("asnb")).toContain(
-				norm(W.atRange(at50.low, at50.high, W.basis.asnb)[0]),
-			);
+			shows("asnb", W.atRange(at50.low, at50.high, W.basis.asnb));
 
 			// A retirement age at the person's age: nothing projected, and where to change it.
 			localStorage.setItem(
@@ -807,6 +805,9 @@ export function projectionCases(W: ProjectionWords) {
 			const line = rowOf("prs").querySelector('[data-line="projection"]');
 			expect(read(line)).toBe(norm(W.beyond));
 			expect(read(line)).not.toContain(".00");
+			expect(read(rowOf("prs").querySelector('[data-line="beyond"]'))).toBe(
+				norm(W.beyondNote),
+			);
 		});
 
 		it("a figure that rounds below RM1,000 reads less than RM 1,000, never RM 0 (CR438-1)", async () => {
