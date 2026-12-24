@@ -23,7 +23,8 @@ async function open(
 	}: { width: number; height: number; textSize?: number },
 ) {
 	await page.setViewportSize({ width, height });
-	await setTextSize(page, textSize);
+	// Only Chromium can set the text size, and the @safari tests keep the usual one.
+	if (textSize !== 100) await setTextSize(page, textSize);
 	await seedOnce(page, SALARY_KEY, savedRecord());
 	await page.goto(path);
 	await page.getByRole("contentinfo").waitFor();
