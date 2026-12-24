@@ -1,4 +1,4 @@
-// The calculator, loaded in Node for the stress test's expected figures. Vite's module runner
+// The calculator, loaded in Node for the stress test's cases. Vite's module runner
 // loads it with the json-pick plugin, so the test runs the same `src/breakdown` the screen does,
 // not a copy.
 
