@@ -5,15 +5,15 @@
 // docs/research/tax-relief-copy.md (§7, §8, §9, §13) in its language. Every figure is worked by
 // hand (../calculate.test.ts has the working).
 
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
+import { norm, read } from "#/design-system/test/text";
 import { recordState, TELLS_THE_PERSON } from "#/guides/test/names";
-import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
 import { inEnglish } from "#/site/test/in-english";
+import { visit as openPage } from "#/site/test/visit";
 import { clearTax, taxStorageKey } from "../storage";
 
 /** The words a language's run expects, typed from the copy. */
@@ -72,20 +72,6 @@ export interface PaidWords {
 	englishIn?: (text: string) => string[];
 }
 
-const norm = (value: string) => value.replace(/\s+/g, " ").trim();
-/** A node's text as it reads, each part apart from the next, without the word joiners. */
-const read = (node: Element | null) => {
-	if (!node) return "";
-	const copy = node.cloneNode(true) as Element;
-	for (const hidden of copy.querySelectorAll('[aria-hidden="true"]'))
-		hidden.remove();
-	for (const part of copy.querySelectorAll(
-		"span, p, li, div, h1, h2, h3, label, button, a, legend",
-	))
-		part.append(" ");
-	return norm(copy.textContent ?? "").replaceAll("⁠", "");
-};
-
 const savedSalary = () =>
 	localStorage.setItem(
 		salaryStorageKey,
@@ -127,14 +113,7 @@ export function paidCases(W: PaidWords) {
 		localStorage.clear();
 	});
 
-	async function visit() {
-		const router = getRouter(createMemoryHistory({ initialEntries: [W.path] }));
-		await act(() => router.load());
-		const view = render(<RouterProvider router={router} />);
-		await screen.findByRole("heading", { level: 1 });
-		await act(async () => {});
-		return view;
-	}
+	const visit = () => openPage(W.path);
 
 	const paidList = (year = 2026) =>
 		screen.getByRole("region", { name: W.heading(year) });

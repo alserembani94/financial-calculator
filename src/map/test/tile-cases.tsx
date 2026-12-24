@@ -5,16 +5,16 @@
 // against What you own's own page, rendered from the same storage in the same tab (the Net worth
 // tile's are in ./net-worth-cases.tsx).
 
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import type { Line } from "#/commitments";
 import { commitmentsStorageKey } from "#/commitments/storage";
+import { norm, text } from "#/design-system/test/text";
 import { dropUnsaved } from "#/prefill/unsaved";
-import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
 import { inEnglish } from "#/site/test/in-english";
+import { visit } from "#/site/test/visit";
 import { whatYouOwnStorageKey } from "#/what-you-own/storage";
 
 /** The words a language's run expects, typed from the copy. */
@@ -50,17 +50,6 @@ export interface MapTileWords {
 	};
 	see: { commitments: string; whatYouOwn: string };
 }
-
-const norm = (value: string) =>
-	value.replace(/\s+/g, " ").replaceAll("\u2060", "").trim();
-/** A node's text as it reads, each part apart from the next. */
-const read = (node: Element | null | undefined) => {
-	if (!node) return "";
-	const copy = node.cloneNode(true) as Element;
-	for (const part of copy.querySelectorAll("p, li, div, h2, a, span"))
-		part.append(" ");
-	return norm(copy.textContent ?? "");
-};
 
 const salary = (more: Record<string, unknown> = {}) =>
 	localStorage.setItem(
@@ -161,13 +150,6 @@ export function mapTileCases(W: MapTileWords) {
 	const link = (id: string) =>
 		within(tile(id) as HTMLElement).getByRole("link");
 
-	async function visit(at: string) {
-		const router = getRouter(createMemoryHistory({ initialEntries: [at] }));
-		await act(() => router.load());
-		const view = render(<RouterProvider router={router} />);
-		await screen.findByRole("heading", { level: 1 });
-		return view;
-	}
 	/** What you own's own figures, from the same storage and tab, in place of what's rendered. */
 	async function onWhatYouOwn() {
 		cleanup();
@@ -215,7 +197,7 @@ export function mapTileCases(W: MapTileWords) {
 			);
 			// Only the available-now group: RM 11,000.00 of RM 1,011,000.00 owned.
 			expect(available?.getAttribute("data-sen")).toBe("1100000");
-			expect(read(tile("buffer"))).toBe(
+			expect(text(tile("buffer"))).toBe(
 				`${W.buffer.title} 2.5 ${W.buffer.unit} ${W.buffer.covers("2.5")} ${W.buffer.working("RM 11,000.00", "RM 4,400.00")} ${W.buffer.cellsEnd} ${W.see.whatYouOwn} →`,
 			);
 			const picture = tile("buffer")?.querySelector(
@@ -241,7 +223,7 @@ export function mapTileCases(W: MapTileWords) {
 			);
 			expect(link("buffer")).toHaveAccessibleDescription(W.see.whatYouOwn);
 			// Months only: no band, signal, target or AKPK line (#403, 3).
-			const words = read(tile("buffer"));
+			const words = text(tile("buffer"));
 			expect(words).not.toMatch(/AKPK|3 to 6|3 hingga 6|enough|cukup baik/i);
 			expect(tile("buffer")?.querySelector('[data-slot="signal"]')).toBeNull();
 			expect(await axe(tile("buffer") as HTMLElement)).toHaveNoViolations();
@@ -272,7 +254,7 @@ export function mapTileCases(W: MapTileWords) {
 				expect(
 					figure("buffer", "available")?.getAttribute("data-commitments"),
 				).toBe(expected.commitments);
-				expect(read(tile("buffer"))).toContain(W.buffer.covers("2.2"));
+				expect(text(tile("buffer"))).toContain(W.buffer.covers("2.2"));
 			},
 		);
 
@@ -282,8 +264,8 @@ export function mapTileCases(W: MapTileWords) {
 			commitments(COMMITTED);
 			await visit(path);
 			expect(figure("buffer", "months")?.getAttribute("data-tenths")).toBe("0");
-			expect(read(tile("buffer"))).toContain(W.buffer.covers("0.0"));
-			expect(read(tile("buffer"))).not.toContain(W.buffer.nothingNow);
+			expect(text(tile("buffer"))).toContain(W.buffer.covers("0.0"));
+			expect(text(tile("buffer"))).not.toContain(W.buffer.nothingNow);
 		});
 
 		it("past 12 months: every cell full, and the text alternative says there's more", async () => {
@@ -295,7 +277,7 @@ export function mapTileCases(W: MapTileWords) {
 			expect(figure("buffer", "months")?.getAttribute("data-tenths")).toBe(
 				"153",
 			);
-			expect(read(tile("buffer"))).toContain(W.buffer.covers("15.3"));
+			expect(text(tile("buffer"))).toContain(W.buffer.covers("15.3"));
 			const cells = tile("buffer")?.querySelector('[role="img"]');
 			expect(norm(cells?.getAttribute("aria-label") ?? "")).toBe(
 				W.buffer.cellsPast("15.3"),
@@ -374,7 +356,7 @@ export function mapTileCases(W: MapTileWords) {
 				expect(figure("buffer", "months")?.getAttribute("data-tenths")).toBe(
 					"0",
 				);
-				expect(read(tile("buffer"))).toBe(
+				expect(text(tile("buffer"))).toBe(
 					`${W.buffer.title} 0.0 ${W.buffer.unit} ${W.buffer.nothingNow} ${W.buffer.working("RM 0.00", "RM 4,400.00")} ${W.buffer.cellsEnd} ${W.see.whatYouOwn} →`,
 				);
 				expect(
@@ -397,7 +379,7 @@ export function mapTileCases(W: MapTileWords) {
 				setUp();
 				const { unmount } = await visit(path);
 				expect(variant("buffer")).toBe("prompt");
-				expect(read(tile("buffer"))).toBe(
+				expect(text(tile("buffer"))).toBe(
 					`${W.buffer.title} ${W.buffer.addCommitments} ${W.see.commitments} →`,
 				);
 				expect(figure("buffer", "months")).toBeNull();
@@ -421,11 +403,11 @@ export function mapTileCases(W: MapTileWords) {
 				commitments(lines);
 				const { unmount } = await visit(path);
 				expect(variant("buffer")).toBe("plain");
-				expect(read(tile("buffer"))).toBe(
+				expect(text(tile("buffer"))).toBe(
 					`${W.buffer.title} ${W.buffer.noCommitments} ${W.see.whatYouOwn} →`,
 				);
 				expect(figure("buffer", "months")).toBeNull();
-				expect(read(tile("buffer"))).not.toMatch(/∞|Infinity|NaN/);
+				expect(text(tile("buffer"))).not.toMatch(/∞|Infinity|NaN/);
 				unmount();
 				// What you own has no months either.
 				expect((await onWhatYouOwn()).tenths).toBeNull();
@@ -475,7 +457,7 @@ export function mapTileCases(W: MapTileWords) {
 			await visit(path);
 			expect(variant("owe")).toBe("plain");
 			expect(figure("owe", "owe")?.getAttribute("data-sen")).toBe(expected.owe);
-			expect(read(tile("owe"))).toBe(
+			expect(text(tile("owe"))).toBe(
 				`${W.owe.title} RM 156,200.00 ${W.owe.from(3)} ${W.owe.uncounted(1)} ${W.owe.house} RM 150,000.00 ${W.owe.card} RM 6,200.00 ${W.see.commitments} →`,
 			);
 			const kinds = within(tile("owe") as HTMLElement).getByRole("list", {
@@ -502,7 +484,7 @@ export function mapTileCases(W: MapTileWords) {
 			salary();
 			commitments([{ kind: "car", amount: 90_000, owed: 2_850_000 }]);
 			await visit(path);
-			expect(read(tile("owe"))).toBe(
+			expect(text(tile("owe"))).toBe(
 				`${W.owe.title} RM 28,500.00 ${W.owe.from(1)} ${W.owe.car} RM 28,500.00 ${W.see.commitments} →`,
 			);
 		});
@@ -526,7 +508,7 @@ export function mapTileCases(W: MapTileWords) {
 				const { unmount } = await visit(path);
 				expect(variant("owe")).toBe("plain");
 				expect(figure("owe", "owe")?.getAttribute("data-sen")).toBe("0");
-				expect(read(tile("owe"))).toBe(
+				expect(text(tile("owe"))).toBe(
 					`${W.owe.title} RM 0.00 ${W.owe.none} ${W.see.commitments} →`,
 				);
 				expect(tile("owe")?.querySelector('[data-picture="kinds"]')).toBeNull();
@@ -544,7 +526,7 @@ export function mapTileCases(W: MapTileWords) {
 					{ kind: "otherLoan", amount: 10_000 },
 				]);
 				await visit(path);
-				expect(read(tile("owe"))).toBe(
+				expect(text(tile("owe"))).toBe(
 					`${W.owe.title} RM 0.00 ${W.owe.uncounted(2)} ${W.see.commitments} →`,
 				);
 			},
@@ -555,7 +537,7 @@ export function mapTileCases(W: MapTileWords) {
 			own(OWNED);
 			await visit(path);
 			expect(variant("owe")).toBe("prompt");
-			expect(read(tile("owe"))).toBe(
+			expect(text(tile("owe"))).toBe(
 				`${W.owe.title} ${W.owe.prompt} ${W.see.commitments} →`,
 			);
 			expect(link("owe")).toHaveAttribute("href", `${W.prefix}/commitments`);

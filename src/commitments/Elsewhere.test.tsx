@@ -4,12 +4,11 @@
 // they show is compared. The cases reach each input Commitments counts with: Salary's zakat, an
 // ended line (the month), a card's minimum, a yearly payment, and commitments over take-home.
 
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { arrive, dropUnsaved } from "#/prefill/unsaved";
-import { getRouter } from "#/router";
 import { clear, load, salaryStorageKey } from "#/salary/storage";
+import { visit } from "#/site/test/visit";
 import type { Line } from "./index";
 import { clearCommitments, commitmentsStorageKey } from "./storage";
 
@@ -27,14 +26,6 @@ afterEach(() => {
 	localStorage.clear();
 	sessionStorage.clear();
 });
-
-async function visit(path: string) {
-	const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
-	await act(() => router.load());
-	const view = render(<RouterProvider router={router} />);
-	await screen.findByRole("heading", { level: 1 });
-	return view;
-}
 
 function save(salary: Record<string, unknown>, lines: Partial<Line>[]) {
 	localStorage.setItem(

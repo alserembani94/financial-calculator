@@ -3,23 +3,16 @@
 // word is typed here from "What does the unsaved details banner say?" (#180), never imported from
 // the wording module, so a change of wording fails a test.
 
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import {
-	act,
-	cleanup,
-	render,
-	screen,
-	waitFor,
-	within,
-} from "@testing-library/react";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { formatRinggit } from "#/design-system";
+import { norm, text } from "#/design-system/test/text";
 import { dropUnsaved } from "#/prefill/unsaved";
-import { getRouter } from "#/router";
 import { clearSaved } from "#/salary/shared/test/clear-saved";
 import { clear, salaryStorageKey } from "#/salary/storage";
+import { visit } from "#/site/test/visit";
 import { withEpfFigure } from "#/what-you-own/test/epf-figure";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
@@ -60,25 +53,6 @@ afterEach(() => {
 	localStorage.clear();
 	sessionStorage.clear();
 });
-
-const norm = (value: string) => value.replace(/\s+/g, " ").trim();
-const text = (node: Element | null) => {
-	if (!node) return "";
-	const copy = node.cloneNode(true) as Element;
-	for (const block of copy.querySelectorAll(
-		"p, li, div, h1, h2, h3, button, a",
-	))
-		block.append(" ");
-	return norm(copy.textContent ?? "");
-};
-
-async function visit(path: string) {
-	const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
-	await act(() => router.load());
-	const view = render(<RouterProvider router={router} />);
-	await screen.findByRole("heading", { level: 1 });
-	return { router, ...view };
-}
 
 const TITLE = "These details came from a link";
 const LINE_NEW =

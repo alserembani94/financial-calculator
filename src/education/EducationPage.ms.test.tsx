@@ -3,16 +3,16 @@
 // the table it first reads for the page's life, so this file gives it the Malay one first, as
 // src/main.tsx does on a Malay page.
 
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
-import { getRouter } from "#/router";
+import { norm, text } from "#/design-system/test/text";
 import { TERMS } from "#/salary/shared/wording.ms";
 import { SCHEMES, type SchemeId } from "#/seo/pages";
 import { supplyReactAriaStrings } from "#/site/react-aria-strings";
-import { pairs } from "#/site/test/wording-walk";
+import { englishIn } from "#/site/test/english-in";
+import { visit } from "#/site/test/visit";
 import * as siteMs from "#/site/wording.ms";
 import { MALAY_HEADINGS } from "../../e2e/words";
 import { PAGE_TEXT, WHAT_IT_IS } from "./wording.ms";
@@ -20,36 +20,6 @@ import { PAGE_TEXT, WHAT_IT_IS } from "./wording.ms";
 vi.mock("#/devtools", () => ({ default: () => null }));
 
 supplyReactAriaStrings("ms", siteMs.REACT_ARIA);
-
-const norm = (value: string) => value.replace(/\s+/g, " ").trim();
-/** A node's text as it reads, each block apart from the next. */
-const text = (node: Element | null) => {
-	if (!node) return "";
-	const copy = node.cloneNode(true) as Element;
-	for (const block of copy.querySelectorAll(
-		"p, li, div, h1, h2, h3, th, td, caption, dt, dd",
-	))
-		block.append(" ");
-	return norm(copy.textContent ?? "");
-};
-
-async function visit(path: string) {
-	const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
-	await act(() => router.load());
-	const view = render(<RouterProvider router={router} />);
-	await screen.findByRole("heading", { level: 1 });
-	return view;
-}
-
-/** Every English string of two words or more that differs from its Malay one. */
-const ENGLISH = pairs.flatMap(([, en, ms]) =>
-	[...en]
-		.filter(
-			([path, words]) =>
-				ms.get(path) !== words && /\p{L}+\s+\p{L}+/u.test(words),
-		)
-		.map(([, words]) => norm(words)),
-);
 
 /** Each page's source line, in Malay: the Malay acronym, the Malay title and a Malay day. */
 const SOURCE: Record<SchemeId, RegExp> = {
@@ -93,8 +63,7 @@ describe("the education pages in Malay (#111)", () => {
 		expect(main).toMatch(/Halaman dikemas kini \d+ \p{L}+ \d{4}\./u);
 		// No English from the wording modules is left on the page.
 		const page = text(container);
-		expect(ENGLISH.length).toBeGreaterThan(400);
-		expect(ENGLISH.filter((words) => page.includes(words))).toEqual([]);
+		expect(englishIn(page)).toEqual([]);
 		expect(page).not.toMatch(/\b(?:Checked|Source:|Page updated|You pay)\b/);
 		expect(await axe(container)).toHaveNoViolations();
 	});
@@ -158,7 +127,7 @@ describe("the education pages in Malay (#111)", () => {
 		expect(main).toContain("Untuk diri sendiri");
 		expect(main).toContain("pendapatan bercukai");
 		expect(main).toContain(
-			"Dicadangkan dalam Belanjawan 2027, belum menjadi undang-\u2060undang",
+			"Dicadangkan dalam Belanjawan 2027, belum menjadi undang-undang",
 		);
 		expect(main).toContain("Tidak digunakan dalam angka Petawang.");
 		// The note ends with its one link, to the Malay article (#169).

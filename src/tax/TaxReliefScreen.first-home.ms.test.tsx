@@ -4,25 +4,15 @@
 // the page. React Aria keeps the table it first reads for the page's life, so this file gives it
 // the Malay one first, as src/main.tsx does.
 
-import { expect, vi } from "vitest";
+import { vi } from "vitest";
 import { supplyReactAriaStrings } from "#/site/react-aria-strings";
-import { pairs } from "#/site/test/wording-walk";
+import { englishIn } from "#/site/test/english-in";
 import * as siteMs from "#/site/wording.ms";
 import { firstHomeCases } from "./test/first-home-cases";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
 supplyReactAriaStrings("ms", siteMs.REACT_ARIA);
-
-const norm = (value: string) => value.replace(/\s+/g, " ").trim();
-const ENGLISH = pairs.flatMap(([, en, ms]) =>
-	[...en]
-		.filter(
-			([path, words]) =>
-				ms.get(path) !== words && /\p{L}+\s+\p{L}+/u.test(words),
-		)
-		.map(([, words]) => norm(words)),
-);
 
 firstHomeCases({
 	path: "/ms/tax-relief",
@@ -68,8 +58,5 @@ firstHomeCases({
 	limitsCommitments: (name, amount) => `Daripada Komitmen: ${name}, ${amount}`,
 	advice:
 		/\b(?:tambah lagi|baki had|gunakan baki|masih boleh dituntut|top up|anda patut)\b/i,
-	englishIn: (text) => {
-		expect(ENGLISH.length).toBeGreaterThan(500);
-		return ENGLISH.filter((words) => text.includes(words));
-	},
+	englishIn,
 });

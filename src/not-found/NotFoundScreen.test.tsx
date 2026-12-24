@@ -1,21 +1,12 @@
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
-import { getRouter } from "#/router";
+import { visit } from "#/site/test/visit";
 import { NOT_FOUND } from "#/site/wording";
 
 // The root route loads the devtools in development, which tests are; they aren't under test.
 vi.mock("#/devtools", () => ({ default: () => null }));
-
-/** The whole app at an address, as a visit to it would load it. */
-async function visit(path: string) {
-	const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
-	await act(() => router.load());
-	const view = render(<RouterProvider router={router} />);
-	return { router, ...view };
-}
 
 const heading = () =>
 	screen.queryByRole("heading", { name: NOT_FOUND.heading, level: 1 });

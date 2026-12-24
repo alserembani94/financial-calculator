@@ -4,9 +4,9 @@
 // modul kata-kata yang tinggal di halaman. React Aria keeps the table it first reads for the page's
 // life, so this file gives it the Malay one first, as src/main.tsx does.
 
-import { expect, vi } from "vitest";
+import { vi } from "vitest";
 import { supplyReactAriaStrings } from "#/site/react-aria-strings";
-import { pairs } from "#/site/test/wording-walk";
+import { englishIn } from "#/site/test/english-in";
 import * as siteMs from "#/site/wording.ms";
 import { GOAL_SEEKING_MS } from "./test/guards";
 import { pageCases } from "./test/page-cases";
@@ -14,17 +14,6 @@ import { pageCases } from "./test/page-cases";
 vi.mock("#/devtools", () => ({ default: () => null }));
 
 supplyReactAriaStrings("ms", siteMs.REACT_ARIA);
-
-const norm = (value: string) =>
-	value.replace(/\s+/g, " ").replaceAll("\u2060", "").trim();
-const ENGLISH = pairs.flatMap(([, en, ms]) =>
-	[...en]
-		.filter(
-			([path, words]) =>
-				ms.get(path) !== words && /\p{L}+\s+\p{L}+/u.test(words),
-		)
-		.map(([, words]) => norm(words)),
-);
 
 pageCases({
 	path: "/ms/simulator",
@@ -178,12 +167,11 @@ pageCases({
 	// Perkataan yang digunakan untuk mencari matlamat atau memberi isyarat: tiada di halaman (ADR-0011).
 	forbidden: GOAL_SEEKING_MS,
 	englishIn: (text) => {
-		expect(ENGLISH.length).toBeGreaterThan(500);
 		// A source's own English title, marked as in English, as the guides cite them (CR317-6).
 		const own = text.replaceAll(
 			'"Salaries and Wages Survey Report, 2025" (dalam bahasa Inggeris)',
 			"",
 		);
-		return ENGLISH.filter((words) => own.includes(words));
+		return englishIn(own);
 	},
 });

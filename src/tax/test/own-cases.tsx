@@ -4,17 +4,17 @@
 // never both), and the line under the result once zakat alone brings the tax to RM 0.
 // TaxReliefScreen.own.test.tsx runs it in English and TaxReliefScreen.own.ms.test.tsx in Malay.
 
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { clearCommitments, saveCommitments } from "#/commitments/storage";
+import { norm } from "#/design-system/test/text";
 import { NO_VALUES } from "#/prefill/link";
 import { dropUnsaved, keepUnsaved, unsavedStorageKey } from "#/prefill/unsaved";
-import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
 import { inEnglish } from "#/site/test/in-english";
+import { visit as openPage } from "#/site/test/visit";
 import type { EpfItem, ValueItem } from "#/what-you-own/index";
 import { clearWhatYouOwn, saveWhatYouOwn } from "#/what-you-own/storage";
 import { clearTax, taxStorageKey } from "../storage";
@@ -54,9 +54,6 @@ export interface OwnWords {
 	saved: string;
 	discarded: string;
 }
-
-const norm = (value: string) =>
-	value.replace(/\s+/g, " ").replaceAll("⁠", "").trim();
 
 const savedSalary = (record: Record<string, unknown> = {}) =>
 	localStorage.setItem(
@@ -129,14 +126,7 @@ export function ownCases(W: OwnWords) {
 		sessionStorage.clear();
 	});
 
-	async function visit() {
-		const router = getRouter(createMemoryHistory({ initialEntries: [W.path] }));
-		await act(() => router.load());
-		const view = render(<RouterProvider router={router} />);
-		await screen.findByRole("heading", { level: 1 });
-		await act(async () => {});
-		return view;
-	}
+	const visit = () => openPage(W.path);
 	const block = () =>
 		screen
 			.queryByRole("heading", { level: 2, name: W.heading })

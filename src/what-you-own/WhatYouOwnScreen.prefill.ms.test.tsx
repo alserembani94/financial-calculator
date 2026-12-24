@@ -5,23 +5,13 @@
 
 import { vi } from "vitest";
 import { supplyReactAriaStrings } from "#/site/react-aria-strings";
-import { pairs } from "#/site/test/wording-walk";
+import { englishIn } from "#/site/test/english-in";
 import * as siteMs from "#/site/wording.ms";
 import { prefillCases } from "./test/prefill-cases";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
 supplyReactAriaStrings("ms", siteMs.REACT_ARIA);
-
-const norm = (value: string) => value.replace(/\s+/g, " ").trim();
-const ENGLISH = pairs.flatMap(([, en, ms]) =>
-	[...en]
-		.filter(
-			([path, words]) =>
-				ms.get(path) !== words && /\p{L}+\s+\p{L}+/u.test(words),
-		)
-		.map(([, words]) => norm(words)),
-);
 
 prefillCases({
 	path: "/ms/what-you-own",
@@ -60,5 +50,5 @@ prefillCases({
 	simulatorLine:
 		"Halaman ini menggunakan senarai harta anda daripada pautan. Senarai ini belum disimpan.",
 	simulatorLink: "Simpan atau buang senarai ini di halaman Harta anda",
-	english: ENGLISH,
+	englishIn,
 });

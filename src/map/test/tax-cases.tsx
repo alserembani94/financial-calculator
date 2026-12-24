@@ -7,25 +7,18 @@
 // (its Limits used rows with a bar, donations' included, of those with a bar, and no "Limit
 // reached").
 
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import {
-	act,
-	cleanup,
-	render,
-	screen,
-	waitFor,
-	within,
-} from "@testing-library/react";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import type { Line } from "#/commitments";
 import { commitmentsStorageKey } from "#/commitments/storage";
+import { text } from "#/design-system/test/text";
 import { dropUnsaved, editUnsavedTax } from "#/prefill/unsaved";
-import { getRouter } from "#/router";
 import { clearSaved } from "#/salary/shared/test/clear-saved";
 import { clear, salaryStorageKey } from "#/salary/storage";
 import { inEnglish } from "#/site/test/in-english";
+import { visit } from "#/site/test/visit";
 import { taxStorageKey } from "#/tax/storage";
 
 /** The words a language's run expects, typed from the copy. */
@@ -80,16 +73,6 @@ export interface MapTaxWords {
 	never: RegExp;
 }
 
-const norm = (value: string) =>
-	value.replace(/\s+/g, " ").replaceAll("\u2060", "").trim();
-/** A node's text as it reads, each part apart from the next. */
-const read = (node: Element | null) => {
-	if (!node) return "";
-	const copy = node.cloneNode(true) as Element;
-	for (const part of copy.querySelectorAll("p, li, div, h1, h2, h3, a"))
-		part.append(" ");
-	return norm(copy.textContent ?? "");
-};
 /** Sets the device's clock, Date only: timers and typing keep real time. */
 const clock = (iso: string) => {
 	vi.useFakeTimers({ toFake: ["Date"] });
@@ -172,13 +155,6 @@ export function mapTaxCases(W: MapTaxWords) {
 			(mark) => mark.dataset.mark,
 		);
 
-	async function visit(at: string) {
-		const router = getRouter(createMemoryHistory({ initialEntries: [at] }));
-		await act(() => router.load());
-		const view = render(<RouterProvider router={router} />);
-		await screen.findByRole("heading", { level: 1 });
-		return view;
-	}
 	/**
 	 * The Tax relief page from the same storage (and link, if any): its refund, its reliefs counted,
 	 * and how many of its Limits used reliefs have a bar (a limit to fill) without "Limit reached".
@@ -200,7 +176,7 @@ export function mapTaxCases(W: MapTaxWords) {
 		const limits = all.filter(
 			(row) => row.querySelector('[aria-hidden="true"] > div[style]') !== null,
 		);
-		const room = limits.filter((row) => !read(row).includes(W.reached));
+		const room = limits.filter((row) => !text(row).includes(W.reached));
 		const shown = {
 			refund: figure("refund"),
 			reliefs: figure("reliefs"),
@@ -238,7 +214,7 @@ export function mapTaxCases(W: MapTaxWords) {
 			expect(room?.getAttribute("data-room")).toBe(String(expected.room));
 			expect(room?.getAttribute("data-of")).toBe(String(expected.limits));
 			// The amounts shown are the page's, to the sen.
-			expect(read(tile())).toBe(
+			expect(text(tile())).toBe(
 				`${W.heading} ${ringgit(expected.refund)} ${W.refund(2026)} ${W.reliefs(
 					ringgit(expected.reliefs),
 				)} ${W.room.twoOfThree} ${W.link} →`,
@@ -254,7 +230,7 @@ export function mapTaxCases(W: MapTaxWords) {
 					.className,
 			).toContain("@tile-sm/tile:block");
 			// No relief's name, no product or scheme, no advice (ADR-0001, story 38).
-			expect(read(tile())).not.toMatch(W.never);
+			expect(text(tile())).not.toMatch(W.never);
 			// The tile opens Tax relief, described by "See Tax relief".
 			expect(
 				within(tile()).getByRole("link", {
@@ -309,7 +285,7 @@ export function mapTaxCases(W: MapTaxWords) {
 				await visit(path);
 				expect(sen("refund")).toBe(expected.refund);
 				expect(sen("reliefs")).toBe(expected.reliefs);
-				expect(read(tile().querySelector('[data-figure="room"]'))).toBe(
+				expect(text(tile().querySelector('[data-figure="room"]'))).toBe(
 					W.room.oneOfThree,
 				);
 				expect(marks()).toEqual(["filled", "filled", "hollow"]);
@@ -353,7 +329,7 @@ export function mapTaxCases(W: MapTaxWords) {
 				saveTax({ years: { 2026: { entries } } });
 				const expected = await page();
 				const { unmount } = await visit(path);
-				expect(read(tile().querySelector('[data-figure="room"]')), words).toBe(
+				expect(text(tile().querySelector('[data-figure="room"]')), words).toBe(
 					words,
 				);
 				expect(
@@ -385,7 +361,7 @@ export function mapTaxCases(W: MapTaxWords) {
 			expect(variant()).toBe("plain");
 			expect(sen("refund")).toBe(expected.refund);
 			expect(sen("reliefs")).toBe(expected.reliefs);
-			expect(read(tile().querySelector('[data-note="nothing-added"]'))).toBe(
+			expect(text(tile().querySelector('[data-note="nothing-added"]'))).toBe(
 				W.nothingAdded(2026),
 			);
 			expect(tile().querySelector('[data-figure="room"]')).toBeNull();
@@ -396,7 +372,7 @@ export function mapTaxCases(W: MapTaxWords) {
 			commitments([line({ id: 1, kind: "car", amount: 65_000 })]);
 			await visit(path);
 			expect(variant()).toBe("prompt");
-			expect(read(tile())).toBe(`${W.heading} ${W.noSalary} ${W.salaryLink} →`);
+			expect(text(tile())).toBe(`${W.heading} ${W.noSalary} ${W.salaryLink} →`);
 			expect(within(tile()).getByRole("link")).toHaveAttribute(
 				"href",
 				`${W.prefix}/salary`,
@@ -415,7 +391,7 @@ export function mapTaxCases(W: MapTaxWords) {
 			await visit(path);
 			expect(variant()).toBe("plain");
 			expect(tile().querySelector("[data-figure='refund']")).toBeNull();
-			expect(read(tile())).toBe(
+			expect(text(tile())).toBe(
 				`${W.heading} ${W.room.twoOfThree} ${W.needsSalary} ${W.link} →`,
 			);
 			expect(within(tile()).getByRole("link")).toHaveAttribute(
@@ -442,7 +418,7 @@ export function mapTaxCases(W: MapTaxWords) {
 				await visit(path);
 				expect(sen("refund")).toBe(filing.refund);
 				expect(sen("reliefs")).toBe(filing.reliefs);
-				expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
+				expect(text(tile().querySelector('[data-note="refund"]'))).toBe(
 					W.refund(2025),
 				);
 				expect(marks()).toEqual(["filled"]);
@@ -456,7 +432,7 @@ export function mapTaxCases(W: MapTaxWords) {
 					expect(variant()).toBe("plain");
 					expect(sen("refund")).toBe(later.refund);
 					expect(sen("reliefs")).toBe(later.reliefs);
-					expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
+					expect(text(tile().querySelector('[data-note="refund"]'))).toBe(
 						W.refund(2026),
 					);
 					cleanup();
@@ -546,7 +522,7 @@ export function mapTaxCases(W: MapTaxWords) {
 					taxStorageKey,
 					tax({ years: { 2026: { entries: ENTRIES } } }),
 				);
-				expect(read(tile().querySelector('[data-figure="room"]'))).toBe(
+				expect(text(tile().querySelector('[data-figure="room"]'))).toBe(
 					W.room.twoOfThree,
 				);
 				const shown = sen("refund");
@@ -614,14 +590,14 @@ export function mapTaxCases(W: MapTaxWords) {
 				expect(expected).toMatchObject({ rows: 1, limits: 1, room: 0 });
 				await visit(path);
 				expect(sen("refund")).toBe(expected.refund);
-				expect(read(tile().querySelector('[data-figure="room"]'))).toBe(
+				expect(text(tile().querySelector('[data-figure="room"]'))).toBe(
 					W.room.oneFull,
 				);
 				// Saved: the lines and their answers are what's kept now, and the tile reads them there.
 				await act(async () =>
 					screen.getByRole("button", { name: W.save }).click(),
 				);
-				expect(read(tile().querySelector('[data-figure="room"]'))).toBe(
+				expect(text(tile().querySelector('[data-figure="room"]'))).toBe(
 					W.room.oneFull,
 				);
 				expect(
@@ -646,7 +622,7 @@ export function mapTaxCases(W: MapTaxWords) {
 				expect(sen("refund")).toBe(expected.refund);
 				expect(sen("reliefs")).toBe(expected.reliefs);
 				// The line says the estimate is from the link's salary, not from what's saved (PM422-3).
-				expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
+				expect(text(tile().querySelector('[data-note="refund"]'))).toBe(
 					W.refund(2026, true),
 				);
 			},
@@ -657,7 +633,7 @@ export function mapTaxCases(W: MapTaxWords) {
 			async () => {
 				await visit(`${path}#gross=8000&age=40`);
 				expect(sen("refund")).not.toBeNull();
-				expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
+				expect(text(tile().querySelector('[data-note="refund"]'))).toBe(
 					W.refund(2026, true),
 				);
 			},
@@ -675,7 +651,7 @@ export function mapTaxCases(W: MapTaxWords) {
 				const first = await visit(path);
 				expect(sen("refund")).toBe(expected.refund);
 				expect(sen("reliefs")).toBe(expected.reliefs);
-				expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
+				expect(text(tile().querySelector('[data-note="refund"]'))).toBe(
 					W.refund(2025, true),
 				);
 				expect(
@@ -684,10 +660,10 @@ export function mapTaxCases(W: MapTaxWords) {
 				await act(async () =>
 					screen.getByRole("button", { name: W.discard }).click(),
 				);
-				expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
+				expect(text(tile().querySelector('[data-note="refund"]'))).toBe(
 					W.refund(2026),
 				);
-				expect(read(tile().querySelector('[data-note="nothing-added"]'))).toBe(
+				expect(text(tile().querySelector('[data-note="nothing-added"]'))).toBe(
 					W.nothingAdded(2026),
 				);
 				first.unmount();
@@ -698,28 +674,28 @@ export function mapTaxCases(W: MapTaxWords) {
 				await act(async () =>
 					screen.getByRole("button", { name: W.save }).click(),
 				);
-				expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
+				expect(text(tile().querySelector('[data-note="refund"]'))).toBe(
 					W.refund(2026),
 				);
 				cleanup();
 				await visit(path);
-				expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
+				expect(text(tile().querySelector('[data-note="refund"]'))).toBe(
 					W.refund(2026),
 				);
 			},
 		);
 
 		it("a link's year: the About line names it beside Take-home's rules while the tiles use it, and not after Save (PM423-2, PM423-3)", async () => {
-			const about = () => read(document.querySelector("[data-about]")).trim();
+			const about = () => text(document.querySelector("[data-about]")).trim();
 			await visit(`${path}#gross=8000&age=35&year=2025`);
-			expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
+			expect(text(tile().querySelector('[data-note="refund"]'))).toBe(
 				W.refund(2025, true),
 			);
 			expect(about().endsWith(W.aboutYears.link2025)).toBe(true);
 			await act(async () =>
 				screen.getByRole("button", { name: W.save }).click(),
 			);
-			expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
+			expect(text(tile().querySelector('[data-note="refund"]'))).toBe(
 				W.refund(2026),
 			);
 			expect(about().endsWith(W.aboutYears.latest)).toBe(true);
@@ -733,7 +709,7 @@ export function mapTaxCases(W: MapTaxWords) {
 			"a link's year %s: the About line names one year, with no second year beside it (PM423-2, RE423-2)",
 			async (_, year) => {
 				await visit(`${path}#gross=8000&age=35&year=${year}`);
-				const about = read(document.querySelector("[data-about]")).trim();
+				const about = text(document.querySelector("[data-about]")).trim();
 				expect(about.endsWith(W.aboutYears.latest)).toBe(true);
 				expect(about).not.toContain("(");
 			},
@@ -744,7 +720,7 @@ export function mapTaxCases(W: MapTaxWords) {
 			async () => {
 				salary();
 				await visit(`${path}#gross=8000&age=35&year=2027`);
-				expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
+				expect(text(tile().querySelector('[data-note="refund"]'))).toBe(
 					W.refund(2026, true),
 				);
 			},
@@ -771,7 +747,7 @@ export function mapTaxCases(W: MapTaxWords) {
 				expect(tile().querySelector('[data-figure="room"]')).toBeNull();
 				expect(tile().querySelector('[data-note="nothing-added"]')).toBeNull();
 				expect(marks()).toEqual([]);
-				expect(read(tile())).not.toContain(W.room.oneFull);
+				expect(text(tile())).not.toContain(W.room.oneFull);
 			},
 		);
 
@@ -802,7 +778,7 @@ export function mapTaxCases(W: MapTaxWords) {
 				await visit(path);
 				expect(sen("refund")).toBe(expected.refund);
 				expect(tile().querySelector('[data-note="nothing-added"]')).toBeNull();
-				expect(read(tile().querySelector('[data-figure="room"]'))).toBe(
+				expect(text(tile().querySelector('[data-figure="room"]'))).toBe(
 					W.room.oneWithRoom,
 				);
 				expect(marks()).toEqual(["hollow"]);
@@ -813,7 +789,7 @@ export function mapTaxCases(W: MapTaxWords) {
 				saveTax({ years: { 2026: { entries: [donations[1]] } } });
 				await visit(path);
 				expect(variant()).toBe("plain");
-				expect(read(tile())).toBe(`${W.heading} ${W.needsSalary} ${W.link} →`);
+				expect(text(tile())).toBe(`${W.heading} ${W.needsSalary} ${W.link} →`);
 			},
 		);
 
@@ -842,7 +818,7 @@ export function mapTaxCases(W: MapTaxWords) {
 				expect(under).toMatchObject({ rows: 1, limits: 2, room: 1 });
 				let view = await visit(path);
 				expect(sen("refund")).toBe(under.refund);
-				expect(read(tile().querySelector('[data-figure="room"]'))).toBe(
+				expect(text(tile().querySelector('[data-figure="room"]'))).toBe(
 					W.room.oneOfTwo,
 				);
 				expect(marks()).toEqual(["filled", "hollow"]);
@@ -855,7 +831,7 @@ export function mapTaxCases(W: MapTaxWords) {
 				expect(over).toMatchObject({ rows: 1, limits: 2, room: 0 });
 				view = await visit(path);
 				expect(sen("refund")).toBe(over.refund);
-				expect(read(tile().querySelector('[data-figure="room"]'))).toBe(
+				expect(text(tile().querySelector('[data-figure="room"]'))).toBe(
 					W.room.noneOfTwo,
 				);
 				expect(marks()).toEqual(["filled", "filled"]);
@@ -865,7 +841,7 @@ export function mapTaxCases(W: MapTaxWords) {
 				const none = await page();
 				expect(none).toMatchObject({ rows: 1, limits: 1, room: 0 });
 				await visit(path);
-				expect(read(tile().querySelector('[data-figure="room"]'))).toBe(
+				expect(text(tile().querySelector('[data-figure="room"]'))).toBe(
 					W.room.oneFull,
 				);
 			},
@@ -890,7 +866,7 @@ export function mapTaxCases(W: MapTaxWords) {
 				const room = tile().querySelector('[data-figure="room"]');
 				expect(room?.getAttribute("data-of")).toBe("2");
 				expect(room?.getAttribute("data-room")).toBe(String(expected.room));
-				expect(read(room)).toBe(W.room.oneOfTwo);
+				expect(text(room)).toBe(W.room.oneOfTwo);
 			},
 		);
 
@@ -908,7 +884,7 @@ export function mapTaxCases(W: MapTaxWords) {
 			expect(low.refund).toBe("0");
 			await visit(path);
 			expect(sen("refund")).toBe("0");
-			expect(read(tile().querySelector('[data-note="none"]'))).toBe(W.none);
+			expect(text(tile().querySelector('[data-note="none"]'))).toBe(W.none);
 			expect(tile().querySelector('[data-note="tp1-yes"]')).toBeNull();
 			cleanup();
 			// TP1 Yes: the reliefs are already in PCB, so the page's TP1 line, not "No refund".
@@ -925,7 +901,7 @@ export function mapTaxCases(W: MapTaxWords) {
 			expect(tp1.refund).toBe("0");
 			await visit(path);
 			expect(sen("refund")).toBe("0");
-			expect(read(tile().querySelector('[data-note="tp1-yes"]'))).toBe(
+			expect(text(tile().querySelector('[data-note="tp1-yes"]'))).toBe(
 				W.tp1Yes,
 			);
 			expect(tile().querySelector('[data-note="none"]')).toBeNull();

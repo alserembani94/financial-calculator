@@ -41,5 +41,5 @@ prefillCases({
 	simulatorPath: "/simulator",
 	simulatorLine: "This page uses what you own from a link. It isn't saved yet.",
 	simulatorLink: "Save or discard it on What you own",
-	english: [],
+	englishIn: () => [],
 });

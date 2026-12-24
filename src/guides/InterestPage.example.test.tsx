@@ -5,6 +5,7 @@
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { act, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { norm } from "#/design-system/test/text";
 import { getRouter } from "#/router";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
@@ -24,8 +25,6 @@ vi.mock("#/commitments", async (actual) => {
 		}),
 	};
 });
-
-const norm = (value: string) => value.replace(/\s+/g, " ").trim();
 
 describe("the worked example (#225)", () => {
 	it.each([

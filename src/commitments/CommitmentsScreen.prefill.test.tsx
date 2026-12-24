@@ -3,14 +3,14 @@
 // expected word is typed here from docs/research/commitments-copy.md §13 and the band's words
 // (#180), never imported from the wording modules, so a change of wording fails a test.
 
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
+import { norm } from "#/design-system/test/text";
 import { dropUnsaved, readUnsaved } from "#/prefill/unsaved";
-import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
+import { visit } from "#/site/test/visit";
 import type { Line } from "./index";
 import { clearCommitments, commitmentsStorageKey } from "./storage";
 
@@ -29,16 +29,6 @@ afterEach(() => {
 	localStorage.clear();
 	sessionStorage.clear();
 });
-
-const norm = (value: string) => value.replace(/\s+/g, " ").trim();
-
-async function visit(path: string) {
-	const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
-	await act(() => router.load());
-	const view = render(<RouterProvider router={router} />);
-	await screen.findByRole("heading", { level: 1 });
-	return { router, ...view };
-}
 
 /** Saved Salary details: RM 5,000.00 at 30, single: RM 4,268.20 take-home on 2026 rules. */
 const SALARY = {

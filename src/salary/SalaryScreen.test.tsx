@@ -11,6 +11,7 @@ import {
 	YEARS,
 } from "#/breakdown";
 import { renderInApp } from "#/design-system/test/render";
+import { text } from "#/design-system/test/text";
 import { stubResizableWidth } from "#/design-system/test/width";
 import { rulesFile } from "#/seo/rules-file";
 import { escapeRegExp } from "../escape-reg-exp";
@@ -672,21 +673,13 @@ describe("Salary screen: the commitments card (#228, copy §12)", () => {
 	const card = () =>
 		screen.queryByRole("heading", { name: "Your commitments", level: 3 })
 			?.parentElement ?? null;
-	/** A node's text as it reads, each block apart from the next. */
-	const read = (node: Element | null) => {
-		if (!node) return "";
-		const copy = node.cloneNode(true) as Element;
-		for (const block of copy.querySelectorAll("p, h3, div, a"))
-			block.append(" ");
-		return (copy.textContent ?? "").replace(/\s+/g, " ").trim();
-	};
 	const figure = (name: string) =>
 		card()?.querySelector(`[data-figure="${name}"]`)?.getAttribute("data-sen");
 
 	it("with none saved, says what Commitments adds, with the way there, before Your map's card", () => {
 		saved();
 		renderInApp(<SalaryScreen />);
-		expect(read(card())).toBe(
+		expect(text(card())).toBe(
 			"Your commitments Add your commitments to see what's left after them. Add your commitments",
 		);
 		expect(
@@ -734,7 +727,7 @@ describe("Salary screen: the commitments card (#228, copy §12)", () => {
 		lines({ kind: "car", amount: 115_483 }, { kind: "rent", amount: 100_000 });
 		const { container } = renderInApp(<SalaryScreen />);
 		// RM 5,000, age 30, single: take-home RM 4,268.20.
-		expect(read(card())).toBe(
+		expect(text(card())).toBe(
 			"Your commitments RM 1,154.83 a month goes to loans and credit and RM 1,000.00 to other monthly payments, leaving RM 2,113.37. Take-home uses 2026 rules, from your saved salary. See your commitments",
 		);
 		expect(figure("loans-total")).toBe("115483");
@@ -757,7 +750,7 @@ describe("Salary screen: the commitments card (#228, copy §12)", () => {
 			{ kind: "insurance", amount: 120_000, often: "yearly" },
 		);
 		renderInApp(<SalaryScreen />);
-		expect(read(card())).toBe(
+		expect(text(card())).toBe(
 			"Your commitments RM 150.00 a month goes to loans and credit and RM 186.25 to other monthly payments, leaving RM 3,931.95. Take-home uses 2026 rules, from your saved salary. See your commitments",
 		);
 	});
@@ -770,7 +763,7 @@ describe("Salary screen: the commitments card (#228, copy §12)", () => {
 		);
 		renderInApp(<SalaryScreen />);
 		// RM 3,000: take-home RM 2,627.20, so RM 372.80 over.
-		expect(read(card())).toBe(
+		expect(text(card())).toBe(
 			"Your commitments RM 1,800.00 a month goes to loans and credit and RM 1,200.00 to other monthly payments. Your commitments are RM 372.80 a month more than your take-home. Take-home uses 2026 rules, from your saved salary. See your commitments",
 		);
 		expect(figure("over")).toBe("37280");
@@ -830,7 +823,7 @@ describe("Salary screen: the commitments card (#228, copy §12)", () => {
 		await user.type(salaryBox(), "5000");
 		await user.type(ageBox(), "30");
 		await waitFor(() =>
-			expect(read(card())).toBe(
+			expect(text(card())).toBe(
 				"Your commitments Add your commitments to see what's left after them. Add your commitments",
 			),
 		);

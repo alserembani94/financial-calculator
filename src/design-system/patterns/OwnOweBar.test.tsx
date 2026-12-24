@@ -3,11 +3,9 @@
 
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { norm } from "#/design-system/test/text";
 import { renderInApp } from "../test/render";
 import { OwnOweBar } from "./OwnOweBar";
-
-const norm = (value: string | null | undefined) =>
-	(value ?? "").replace(/\s+/g, " ").trim();
 
 describe("OwnOweBar", () => {
 	it("is a list named by its sentence, each side's name and amount as text, the longer bar full width", () => {
