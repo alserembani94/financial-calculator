@@ -1,13 +1,15 @@
 // Projections on What you own (#316) in English: every expected word typed from
 // docs/research/what-you-own-copy.md (§5, §10 and §25's drafts). The cases are
-// ./test/projection-cases.tsx; the Malay twin is WhatYouOwnScreen.projection.ms.test.tsx.
+// in ./test, imported below; the Malay twin is WhatYouOwnScreen.projection.ms.test.tsx.
 
 import { vi } from "vitest";
 import { projectionCases } from "./test/projection-cases";
+import type { ProjectionWords } from "./test/projection-setup";
+import { rateCases } from "./test/rate-cases";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
-projectionCases({
+const W: ProjectionWords = {
 	path: "/what-you-own",
 	listHeading: "What you own",
 	save: "Save",
@@ -92,4 +94,7 @@ projectionCases({
 	no: "No",
 	rateMarket: "Please enter a rate from −50.00% to 50.00% a year.",
 	rateScheme: "Please enter a rate from 0.00% to 15.00% a year.",
-});
+};
+
+projectionCases(W);
+rateCases(W);

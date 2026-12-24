@@ -635,7 +635,7 @@ test("Your map in Malay at 314px, 200%: the EPF tile's figures stay whole and in
 // Commitments (#230, spec #205) with a salary and lines saved, the longest names and amounts
 // included. Nothing runs past the page, the results don't scroll inside themselves, the hero's
 // legend puts each figure under its name and each total its figure under its words, when they
-// don't fit beside them. commitments.spec.ts checks the forms and the lists in more states.
+// don't fit beside them. commitments-large-text.spec.ts checks the forms and the lists in more states.
 const COMMITMENTS_KEY = "petawang-commitments";
 const SECTION_LINES = [
 	["house", 99_999_999, "Pinjaman koperasi untuk ubah suai rumah"],
