@@ -3,25 +3,16 @@
 // the page's language, its description, and "Read the article" linking to it.
 
 import { LIST } from "virtual:article-list";
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
-import { getRouter } from "#/router";
 import { PageLanguage } from "#/site/page-language";
+import { visit } from "#/site/test/visit";
 import { articleList, loadArticles } from "../../articles";
 import { ArticleCards } from "./ArticlesPage";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
-
-async function visit(path: string) {
-	const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
-	await act(() => router.load());
-	const view = render(<RouterProvider router={router} />);
-	await act(async () => {});
-	return { router, ...view };
-}
 
 /** Each article's entry in `<main>`: the box round its h2, from "Latest" to its link. */
 const entries = () =>

@@ -4,15 +4,15 @@
 // the table it first reads for the page's life, so this file gives it the Malay one first, as
 // src/main.tsx does on a Malay page.
 
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
-import { getRouter } from "#/router";
+import { norm, text } from "#/design-system/test/text";
 import { malayTwins } from "#/seo/pages";
 import { supplyReactAriaStrings } from "#/site/react-aria-strings";
-import { pairs } from "#/site/test/wording-walk";
+import { ENGLISH } from "#/site/test/english-in";
+import { visit } from "#/site/test/visit";
 import * as siteMs from "#/site/wording.ms";
 import { languageNoted } from "./SourceLink";
 import {
@@ -43,16 +43,6 @@ vi.mock("#/devtools", () => ({ default: () => null }));
 supplyReactAriaStrings("ms", siteMs.REACT_ARIA);
 
 const GUIDE = "savings-and-investments";
-const norm = (value: string) =>
-	value.replace(/⁠/g, "").replace(/ /g, " ").replace(/\s+/g, " ").trim();
-/** A node's text as it reads, each block apart from the next. */
-const text = (node: Element | null) => {
-	if (!node) return "";
-	const copy = node.cloneNode(true) as Element;
-	for (const block of copy.querySelectorAll("p, li, div, dt, dd, h1, h2, h3"))
-		block.append(" ");
-	return norm(copy.textContent ?? "");
-};
 /** A fact as the Malay page reads it: a link to an English-only page says so (PM308-7). */
 const fact = (value: Fact, source?: SavingsSource) =>
 	norm(
@@ -60,24 +50,6 @@ const fact = (value: Fact, source?: SavingsSource) =>
 			? value
 			: `${value.text} ${languageNoted(source as SavingsSource, value.link, GUIDE_TEXT)} ${siteMs.CONTROLS.newTab}`,
 	);
-
-async function visit(path: string) {
-	const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
-	await act(() => router.load());
-	const view = render(<RouterProvider router={router} />);
-	await screen.findByRole("heading", { level: 1 });
-	return { router, ...view };
-}
-
-/** Every English string of two words or more that differs from its Malay one. */
-const ENGLISH = pairs.flatMap(([, en, ms]) =>
-	[...en]
-		.filter(
-			([path, words]) =>
-				ms.get(path) !== words && /\p{L}+\s+\p{L}+/u.test(words),
-		)
-		.map(([path, words]) => [path, norm(words)] as const),
-);
 
 describe("Jenis simpanan dan pelaburan (#308)", () => {
 	it("reads in Malay, with no English left on the page", async () => {
@@ -121,7 +93,6 @@ describe("Jenis simpanan dan pelaburan (#308)", () => {
 		// Malay pages): each kind's own link says it in Malay.
 		const page = text(container);
 		const sourceTitles = new Set(SAVINGS_GUIDE_SOURCES.map((s) => s.title.ms));
-		expect(ENGLISH.length).toBeGreaterThan(400);
 		const left = ENGLISH.filter(([, words]) => page.includes(words));
 		expect(
 			left

@@ -3,15 +3,15 @@
 // §11, §12), and every figure is worked by hand (./calculate.test.ts has the working). Its Malay
 // twin is TaxReliefScreen.ms.test.tsx.
 
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
+import { norm, read } from "#/design-system/test/text";
 import { stubResizableWidth } from "#/design-system/test/width";
 import { recordState, TELLS_THE_PERSON } from "#/guides/test/names";
-import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
+import { visit as openPage } from "#/site/test/visit";
 import { escapeRegExp } from "../escape-reg-exp";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
@@ -26,30 +26,7 @@ afterEach(() => {
 	localStorage.clear();
 });
 
-const norm = (value: string) => value.replace(/\s+/g, " ").trim();
-/** A node's text as it reads, each part apart from the next, without the word joiners. */
-const read = (node: Element | null) => {
-	if (!node) return "";
-	const copy = node.cloneNode(true) as Element;
-	// What screen readers skip: the result's characters, which it reads once, whole.
-	for (const hidden of copy.querySelectorAll('[aria-hidden="true"]'))
-		hidden.remove();
-	for (const part of copy.querySelectorAll(
-		"span, p, li, div, h1, h2, h3, label, button, a",
-	))
-		part.append(" ");
-	return norm(copy.textContent ?? "").replaceAll("⁠", "");
-};
-
-async function visit(path = "/tax-relief") {
-	const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
-	await act(() => router.load());
-	const view = render(<RouterProvider router={router} />);
-	await screen.findByRole("heading", { level: 1 });
-	// The root sets the title in an effect, after the render.
-	await act(async () => {});
-	return { router, ...view };
-}
+const visit = (path = "/tax-relief") => openPage(path);
 
 /** Saved Salary details: RM 6,000.00 at 30, single, unless the record says otherwise. */
 const savedSalary = (record: Record<string, unknown> = {}) =>

@@ -38,7 +38,7 @@ measuresCases({
 		`Tidak dipaparkan kerana baki hutang bagi ${count} pinjaman belum dimasukkan.`,
 	addOn: () => "Tambah di Komitmen",
 	sourceNote:
-		"Sumber: BNM, Tinjauan Kestabilan Kewangan, separuh kedua tahun 2025, Tambahan, Jadual A.1 (dibuka dalam tab baharu) . Disemak 12 Disember 2026.",
+		"Sumber: BNM, Tinjauan Kestabilan Kewangan, separuh kedua tahun 2025, Tambahan, Jadual A.1 (dibuka dalam tab baharu). Disemak 12 Disember 2026.",
 	takeHome: "Gaji bersih",
 	commitments: "Komitmen",
 	saving: (share) => `Simpanan dan pelaburan (${share} daripada gaji bersih)`,

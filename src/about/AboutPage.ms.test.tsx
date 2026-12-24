@@ -2,18 +2,18 @@
 // no English from the wording modules left on the page, and "Who's behind it" showing the
 // placeholder until the owner has written it in Malay (./who.ts).
 
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { LATEST_YEAR, sources } from "#/breakdown";
 import { renderInLang } from "#/design-system/test/render";
+import { norm, text } from "#/design-system/test/text";
 import * as educationMs from "#/education/wording.ms";
-import { getRouter } from "#/router";
 import { SCHEMES } from "#/seo/pages";
 import type { Lang } from "#/site/language";
 import { supplyReactAriaStrings } from "#/site/react-aria-strings";
-import { pairs } from "#/site/test/wording-walk";
+import { englishIn } from "#/site/test/english-in";
+import { visit } from "#/site/test/visit";
 import * as siteMs from "#/site/wording.ms";
 import { WhoSection } from "./AboutPage";
 import { type InEachLanguage, WHO, type Who } from "./who";
@@ -29,33 +29,7 @@ vi.mock("#/devtools", () => ({ default: () => null }));
 
 supplyReactAriaStrings("ms", siteMs.REACT_ARIA);
 
-const norm = (value: string) => value.replace(/\s+/g, " ").trim();
-const text = (node: Element | null) => {
-	if (!node) return "";
-	const copy = node.cloneNode(true) as Element;
-	for (const block of copy.querySelectorAll("p, li, div, h1, h2, h3"))
-		block.append(" ");
-	return norm(copy.textContent ?? "");
-};
 const region = (name: string) => screen.getByRole("region", { name });
-
-async function visit(path: string) {
-	const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
-	await act(() => router.load());
-	const view = render(<RouterProvider router={router} />);
-	await screen.findByRole("heading", { level: 1 });
-	return view;
-}
-
-/** Every English string of two words or more that differs from its Malay one. */
-const ENGLISH = pairs.flatMap(([, en, ms]) =>
-	[...en]
-		.filter(
-			([path, words]) =>
-				ms.get(path) !== words && /\p{L}+\s+\p{L}+/u.test(words),
-		)
-		.map(([, words]) => norm(words)),
-);
 
 describe("/ms/about (#111)", () => {
 	it("reads in Malay, with the brand's Malay lines", async () => {
@@ -70,17 +44,18 @@ describe("/ms/about (#111)", () => {
 			expect(
 				screen.getByRole("heading", { level: 2, name: heading }),
 			).toBeInTheDocument();
-		expect(text(region(ABOUT_TEXT.sections.what))).toContain(LONG_ABOUT);
+		expect(text(region(ABOUT_TEXT.sections.what))).toContain(norm(LONG_ABOUT));
 		// The Malay about text doesn't explain the name (brand.md, "Malay voice").
 		expect(LONG_ABOUT).not.toContain("peta wang");
 		const isNot = text(region(ABOUT_TEXT.sections.isNot));
 		for (const [lead, rest] of IS_NOT)
 			expect(isNot).toContain(`${lead} ${rest}`);
 		expect(isNot).toContain(siteMs.FOOTER.disclaimer);
-		expect(text(region(ABOUT_TEXT.sections.data))).toContain(PRIVACY_LINE);
+		expect(text(region(ABOUT_TEXT.sections.data))).toContain(
+			norm(PRIVACY_LINE),
+		);
 		const page = text(container);
-		expect(ENGLISH.length).toBeGreaterThan(400);
-		expect(ENGLISH.filter((words) => page.includes(words))).toEqual([]);
+		expect(englishIn(page)).toEqual([]);
 		expect(page).not.toMatch(/\b(?:Checked|Source:|Page updated)\b/);
 		expect(await axe(container)).toHaveNoViolations();
 	});
@@ -114,11 +89,13 @@ describe("/ms/about (#111)", () => {
 		await visit("/ms/about");
 		const who = text(region(ABOUT_TEXT.sections.who));
 		if (WHO && WHO.paragraphs.ms.length > 0) {
-			expect(who).not.toContain(ABOUT_TEXT.placeholder.title);
+			expect(who).not.toContain(norm(ABOUT_TEXT.placeholder.title));
 			for (const p of WHO.paragraphs.ms) expect(who).toContain(norm(p));
 		} else {
 			expect(who).toBe(
-				`${ABOUT_TEXT.sections.who} ${ABOUT_TEXT.placeholder.title} ${ABOUT_TEXT.placeholder.body}`,
+				norm(
+					`${ABOUT_TEXT.sections.who} ${ABOUT_TEXT.placeholder.title} ${ABOUT_TEXT.placeholder.body}`,
+				),
 			);
 			// And none of the owner's English stands in for it.
 			for (const p of WHO?.paragraphs.en ?? [])
@@ -157,7 +134,7 @@ describe("/ms/about (#111)", () => {
 				}}
 			/>,
 		);
-		expect(text(half.container)).toContain(ABOUT_TEXT.placeholder.title);
+		expect(text(half.container)).toContain(norm(ABOUT_TEXT.placeholder.title));
 		expect(text(half.container)).not.toContain("Fixture on GitHub");
 	});
 
@@ -223,7 +200,9 @@ describe("/ms/about (#111)", () => {
 	])("shows only the placeholder with %s", (_, who) => {
 		const { container } = renderInLang("ms", <WhoSection who={who} />);
 		expect(text(container)).toBe(
-			`${ABOUT_TEXT.sections.who} ${ABOUT_TEXT.placeholder.title} ${ABOUT_TEXT.placeholder.body}`,
+			norm(
+				`${ABOUT_TEXT.sections.who} ${ABOUT_TEXT.placeholder.title} ${ABOUT_TEXT.placeholder.body}`,
+			),
 		);
 		expect(text(container)).not.toMatch(/English fixture|Fixture on GitHub/);
 		expect(container.querySelector("a")).toBeNull();

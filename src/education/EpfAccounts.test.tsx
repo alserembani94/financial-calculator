@@ -5,11 +5,12 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
+import { norm, text } from "#/design-system/test/text";
 import { copyRow, copyRows } from "#/guides/test/copy";
 import { TELLS_THE_PERSON } from "#/guides/test/names";
-import { norm, text, visit } from "#/guides/test/page";
 import { namesAFirm, RANKS } from "#/guides/test/savings-guards";
 import { guideWarnings, isRealDay } from "#/seo/pages";
+import { visit } from "#/site/test/visit";
 import * as siteEn from "#/site/wording";
 import * as siteMs from "#/site/wording.ms";
 import { EPF_ACCOUNTS_SOURCES, EPF_AGES, EPF_SPLIT } from "./epf-accounts";

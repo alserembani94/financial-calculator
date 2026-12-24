@@ -5,6 +5,7 @@
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { act, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { norm } from "#/design-system/test/text";
 import { getRouter } from "#/router";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
@@ -97,8 +98,6 @@ vi.mock("#/guides/tax-walkthrough", async (actual) => {
 	};
 });
 
-const norm = (value: string) =>
-	value.replace(/ /g, " ").replace(/\s+/g, " ").trim();
 const page = () => norm(document.querySelector("main")?.textContent ?? "");
 
 describe("the guide's figures (#334)", () => {

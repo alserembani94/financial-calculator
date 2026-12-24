@@ -1,14 +1,14 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { LATEST_YEAR, sources, yearFacts } from "#/breakdown";
 import { formatRinggit } from "#/design-system";
 import { renderInApp } from "#/design-system/test/render";
-import { getRouter } from "#/router";
+import { norm, text } from "#/design-system/test/text";
+import type { getRouter } from "#/router";
 import { ASSUMPTIONS } from "#/salary/wording";
 import { IS_NOT, LONG_ABOUT, ONE_LINE, PRIVACY_LINE } from "#/seo/brand";
 import {
@@ -22,6 +22,7 @@ import {
 } from "#/seo/pages";
 import { avoidedWords, unlawfulYear } from "#/seo/wording-check";
 import { SiteFooter } from "#/site/SiteFooter";
+import { visit } from "#/site/test/visit";
 import { FOOTER } from "#/site/wording";
 import { WhoSection } from "./AboutPage";
 import { GOLDEN_CASES } from "./golden";
@@ -35,26 +36,9 @@ const ROOT = join(import.meta.dirname, "../..");
 const BRAND = readFileSync(join(ROOT, "docs/brand.md"), "utf8");
 const entry = (id: string) => PAGES.find((p) => p.id === id) as PageEntry;
 const about = entry("about");
-/** One space for any run of white space, the no-break space after "RM" included. */
-const norm = (value: string) => value.replace(/\s+/g, " ").trim();
-/** A node's text as it reads, each block apart from the next. */
-const text = (node: Element | null) => {
-	if (!node) return "";
-	const copy = node.cloneNode(true) as Element;
-	for (const block of copy.querySelectorAll("p, li, div, h1, h2, h3"))
-		block.append(" ");
-	return norm(copy.textContent ?? "");
-};
 /** Everything a person reads in the page's main column, without the footer. */
 const mainText = () => text(document.querySelector("main"));
 
-async function visit(path: string) {
-	const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
-	await act(() => router.load());
-	const view = render(<RouterProvider router={router} />);
-	await screen.findByRole("heading", { level: 1 });
-	return { router, ...view };
-}
 const routeId = (router: ReturnType<typeof getRouter>) =>
 	router.state.matches.at(-1)?.routeId;
 const region = (name: string) => screen.getByRole("region", { name });

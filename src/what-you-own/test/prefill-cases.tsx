@@ -4,17 +4,17 @@
 // WhatYouOwnScreen.prefill.test.tsx runs it in English and WhatYouOwnScreen.prefill.ms.test.tsx in
 // Malay, with every expected word typed from the copy (§30's drafts), never imported.
 
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { clearCommitments } from "#/commitments/storage";
+import { norm, text } from "#/design-system/test/text";
 import { dropUnsaved, readUnsaved, unsavedStorageKey } from "#/prefill/unsaved";
-import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
 import { simulatorStorageKey } from "#/simulator/storage";
 import { inEnglish } from "#/site/test/in-english";
+import { visit } from "#/site/test/visit";
 import { clearWhatYouOwn, whatYouOwnStorageKey } from "../storage";
 
 export interface PrefillWords {
@@ -58,18 +58,8 @@ export interface PrefillWords {
 	/** The Simulator's line while a link's list shows, and its link to What you own (§30). */
 	simulatorLine: string;
 	simulatorLink: string;
-	/** English left on the page, for the Malay run; none for the English one. */
-	english: string[];
-}
-
-const norm = (value: string) => value.replace(/\s+/g, " ").trim();
-
-async function visit(path: string) {
-	const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
-	await act(() => router.load());
-	const view = render(<RouterProvider router={router} />);
-	await screen.findByRole("heading", { level: 1 });
-	return { router, ...view };
+	/** The English left in a page's text, for the Malay run; none for the English one. */
+	englishIn: (page: string) => string[];
 }
 
 const SALARY = {
@@ -145,8 +135,7 @@ export function prefillCases(w: PrefillWords) {
 			// Read and cleared from the address; nothing saved.
 			expect(router.history.location.hash).toBe("");
 			expect(kept()).toBeNull();
-			for (const words of w.english)
-				expect(norm(container.textContent ?? "")).not.toContain(words);
+			expect(w.englishIn(text(container))).toEqual([]);
 			expect(await axe(container)).toHaveNoViolations();
 		});
 

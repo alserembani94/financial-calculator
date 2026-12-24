@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { LATEST_YEAR } from "#/breakdown";
 import { renderInLang } from "#/design-system/test/render";
+import { text } from "#/design-system/test/text";
 import { stubResizableWidth } from "#/design-system/test/width";
 import { supplyReactAriaStrings } from "#/site/react-aria-strings";
 import { pairs } from "#/site/test/wording-walk";
@@ -39,7 +40,6 @@ const saved = (more: Record<string, unknown> = {}) =>
 const salaryBox = () => screen.getByRole("textbox", { name: "Gaji bulanan" });
 const ageBox = () => screen.getByRole("textbox", { name: "Umur" });
 const nbsp = /\u00a0/g;
-const text = (el: Element) => (el.textContent ?? "").replace(nbsp, " ");
 
 /** The line to Tax relief (#333), whole, with its link to /ms/tax-relief. */
 function expectTaxReliefLine(year: number) {
@@ -319,12 +319,6 @@ describe("Salary screen in Malay: the commitments card (#228, copy §12)", () =>
 	const card = () =>
 		screen.getByRole("heading", { name: "Komitmen anda", level: 3 })
 			.parentElement as HTMLElement;
-	const read = (node: Element) => {
-		const copy = node.cloneNode(true) as Element;
-		for (const block of copy.querySelectorAll("p, h3, div, a"))
-			block.append(" ");
-		return text(copy).replace(/\s+/g, " ").trim();
-	};
 	/** English from the wording modules left in the card: none. */
 	const english = (node: Element) => {
 		const shown = text(node);
@@ -343,7 +337,7 @@ describe("Salary screen in Malay: the commitments card (#228, copy §12)", () =>
 	it("with none saved, in Malay, with the way to /ms/commitments", async () => {
 		saved();
 		const { container } = renderInLang("ms", <SalaryScreen />);
-		expect(read(card())).toBe(
+		expect(text(card())).toBe(
 			"Komitmen anda Masukkan komitmen anda untuk melihat baki selepas semuanya dibayar. Masukkan komitmen",
 		);
 		expect(
@@ -357,7 +351,7 @@ describe("Salary screen in Malay: the commitments card (#228, copy §12)", () =>
 		saved();
 		lines({ kind: "car", amount: 115_483 }, { kind: "rent", amount: 100_000 });
 		const { container, unmount } = renderInLang("ms", <SalaryScreen />);
-		expect(read(card())).toBe(
+		expect(text(card())).toBe(
 			"Komitmen anda RM 1,154.83 sebulan digunakan untuk pinjaman dan kredit dan RM 1,000.00 untuk bayaran bulanan lain, dengan baki RM 2,113.37. Gaji bersih menggunakan peraturan tahun 2026, daripada gaji yang anda simpan. Lihat komitmen anda",
 		);
 		expect(
@@ -373,7 +367,7 @@ describe("Salary screen in Malay: the commitments card (#228, copy §12)", () =>
 			{ kind: "rent", amount: 120_000 },
 		);
 		renderInLang("ms", <SalaryScreen />);
-		expect(read(card())).toBe(
+		expect(text(card())).toBe(
 			"Komitmen anda RM 1,800.00 sebulan digunakan untuk pinjaman dan kredit dan RM 1,200.00 untuk bayaran bulanan lain. Komitmen anda RM 372.80 sebulan lebih daripada gaji bersih. Gaji bersih menggunakan peraturan tahun 2026, daripada gaji yang anda simpan. Lihat komitmen anda",
 		);
 		expect(english(card())).toEqual([]);

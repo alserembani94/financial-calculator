@@ -8,18 +8,9 @@ import userEvent from "@testing-library/user-event";
 import { Briefcase, Wallet } from "lucide-react";
 import { describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
+import { text } from "#/design-system/test/text";
 import { renderInApp } from "../test/render";
 import { Tile, TileFigure } from "./Tile";
-
-const norm = (value: string | null | undefined) =>
-	(value ?? "").replace(/\s+/g, " ").trim();
-/** A node's text as it reads, each block and span apart from the next. */
-const read = (node: Element | null) => {
-	const copy = node?.cloneNode(true) as Element | undefined;
-	for (const part of copy?.querySelectorAll("p, div, span, h2, a") ?? [])
-		part.append(" ");
-	return norm(copy?.textContent);
-};
 
 describe("Tile", () => {
 	it("is a heading whose link opens the page, described by its See line, with the figure, unit and line", async () => {
@@ -161,7 +152,7 @@ describe("Tile", () => {
 			"href",
 			"/what-you-own",
 		);
-		expect(read(root)).toBe(
+		expect(text(root)).toBe(
 			"Net worth Add what you own to see this. See What you own →",
 		);
 		expect(await axe(container)).toHaveNoViolations();

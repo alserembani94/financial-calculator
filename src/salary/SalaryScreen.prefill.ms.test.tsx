@@ -2,16 +2,16 @@
 // spouse question and the confirmations in Malay, and no English from the wording modules left on
 // the page. Every expected word is typed here, so a change of wording fails a test.
 
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
+import { text } from "#/design-system/test/text";
 import { dropUnsaved } from "#/prefill/unsaved";
-import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
 import { supplyReactAriaStrings } from "#/site/react-aria-strings";
-import { pairs } from "#/site/test/wording-walk";
+import { englishIn } from "#/site/test/english-in";
+import { visit } from "#/site/test/visit";
 import * as siteMs from "#/site/wording.ms";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
@@ -44,36 +44,6 @@ afterEach(() => {
 	localStorage.clear();
 	sessionStorage.clear();
 });
-
-const norm = (value: string) => value.replace(/\s+/g, " ").trim();
-const text = (node: Element | null) => {
-	if (!node) return "";
-	const copy = node.cloneNode(true) as Element;
-	for (const block of copy.querySelectorAll(
-		"p, li, div, h1, h2, h3, button, a",
-	))
-		block.append(" ");
-	return norm(copy.textContent ?? "");
-};
-
-async function visit(path: string) {
-	const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
-	await act(() => router.load());
-	const view = render(<RouterProvider router={router} />);
-	await screen.findByRole("heading", { level: 1 });
-	return view;
-}
-
-const ENGLISH = pairs.flatMap(([, en, ms]) =>
-	[...en]
-		.filter(
-			([path, words]) =>
-				ms.get(path) !== words && /\p{L}+\s+\p{L}+/u.test(words),
-		)
-		.map(([, words]) => norm(words)),
-);
-const englishIn = (page: string) =>
-	ENGLISH.filter((words) => page.includes(words));
 
 const TITLE = "Butiran ini daripada pautan";
 const band = () => screen.queryByRole("region", { name: TITLE });

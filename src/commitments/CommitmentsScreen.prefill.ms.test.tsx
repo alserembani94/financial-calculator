@@ -2,16 +2,16 @@
 // CommitmentsScreen.prefill.test.tsx. The band's commitment lines are copy §13's Malay, the rest
 // the band's own (#180); every word is typed here, never imported, so a change of wording fails.
 
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
+import { norm, text } from "#/design-system/test/text";
 import { dropUnsaved } from "#/prefill/unsaved";
-import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
 import { supplyReactAriaStrings } from "#/site/react-aria-strings";
-import { pairs } from "#/site/test/wording-walk";
+import { englishIn } from "#/site/test/english-in";
+import { visit } from "#/site/test/visit";
 import * as siteMs from "#/site/wording.ms";
 import { clearCommitments, commitmentsStorageKey } from "./storage";
 
@@ -31,38 +31,6 @@ afterEach(() => {
 	localStorage.clear();
 	sessionStorage.clear();
 });
-
-const norm = (value: string) => value.replace(/\s+/g, " ").trim();
-const read = (node: Element | null) => {
-	if (!node) return "";
-	const copy = node.cloneNode(true) as Element;
-	for (const part of copy.querySelectorAll(
-		"span, p, li, div, h1, h2, h3, label, button, a",
-	))
-		part.append(" ");
-	return norm(copy.textContent ?? "").replaceAll("⁠", "");
-};
-
-async function visit(path: string) {
-	const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
-	await act(() => router.load());
-	const view = render(<RouterProvider router={router} />);
-	await screen.findByRole("heading", { level: 1 });
-	return { router, ...view };
-}
-
-/** PIDM's English title, quoted as it is on the Malay DSR card (CommitmentsScreen.ms.test). */
-const QUOTED_IN_ENGLISH = new Set(["commitments.DSR.sources.pidm"]);
-const ENGLISH = pairs.flatMap(([, en, ms]) =>
-	[...en]
-		.filter(
-			([path, words]) =>
-				ms.get(path) !== words &&
-				!QUOTED_IN_ENGLISH.has(path) &&
-				/\p{L}+\s+\p{L}+/u.test(words),
-		)
-		.map(([, words]) => norm(words)),
-);
 
 const savedSalary = () =>
 	localStorage.setItem(
@@ -118,7 +86,7 @@ const rows = (name: string) => {
 		.map((row) => {
 			const copy = row.cloneNode(true) as Element;
 			for (const tag of copy.querySelectorAll("[data-ccris-tag]")) tag.remove();
-			return read(copy);
+			return text(copy);
 		});
 };
 
@@ -146,8 +114,8 @@ describe("Commitments from a prefilled link, in Malay (#229)", () => {
 		expect(screen.queryByText("Disimpan pada peranti ini.")).toBeNull();
 		await waitFor(() => expect(router.state.location.hash).toBe(""));
 		expect(router.state.location.pathname).toBe("/ms/commitments");
-		const page = read(container);
-		expect(ENGLISH.filter((words) => page.includes(words))).toEqual([]);
+		const page = text(container);
+		expect(englishIn(page)).toEqual([]);
 		expect(await axe(container)).toHaveNoViolations();
 	});
 
@@ -170,8 +138,8 @@ describe("Commitments from a prefilled link, in Malay (#229)", () => {
 			"Gantikan butiran saya",
 			"Buang",
 		]);
-		const page = read(container);
-		expect(ENGLISH.filter((words) => page.includes(words))).toEqual([]);
+		const page = text(container);
+		expect(englishIn(page)).toEqual([]);
 		await userEvent
 			.setup()
 			.click(screen.getByRole("button", { name: "Gantikan butiran saya" }));

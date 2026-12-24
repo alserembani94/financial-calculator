@@ -10,19 +10,19 @@
 // imported from the wording modules. The figures come from ../project.ts, whose arithmetic
 // ../project.test.ts checks.
 
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { formatRinggit, type Sen } from "#/design-system";
+import { norm, read } from "#/design-system/test/text";
 import { arrive, dropUnsaved, readUnsaved } from "#/prefill/unsaved";
 import { projection, shownAmount } from "#/projection";
 import { PROJECTION_MAX } from "#/projection/item";
-import { getRouter } from "#/router";
 import { shownDetails } from "#/salary/shown";
 import { clear, salaryStorageKey } from "#/salary/storage";
 import { describeInEnglish, inEnglish } from "#/site/test/in-english";
+import { visit as openPage } from "#/site/test/visit";
 import type { Item } from "#/what-you-own/index";
 import { savedSettings, withEpfAge } from "#/what-you-own/projections";
 import { clearWhatYouOwn, whatYouOwnStorageKey } from "#/what-you-own/storage";
@@ -151,20 +151,6 @@ export interface PageWords {
 	englishIn?: (text: string) => string[];
 }
 
-const norm = (value: string) =>
-	value.replace(/\s+/g, " ").replaceAll("⁠", "").trim();
-/** A node's text as it reads, each part apart from the next, hidden parts left out. */
-const read = (node: Element | null) => {
-	if (!node) return "";
-	const copy = node.cloneNode(true) as Element;
-	for (const hidden of copy.querySelectorAll('[aria-hidden="true"]'))
-		hidden.remove();
-	for (const part of copy.querySelectorAll(
-		"span, p, li, div, button, a, dt, dd, th, td, h2, h3",
-	))
-		part.append(" ");
-	return norm(copy.textContent ?? "");
-};
 const named = (text: string) => (name: string) => norm(name) === norm(text);
 /** A field's description as it reads, spaces made plain. */
 const described = (element: HTMLElement) =>
@@ -279,14 +265,7 @@ export function pageCases(W: PageWords) {
 		localStorage.clear();
 	});
 
-	async function visit() {
-		const router = getRouter(createMemoryHistory({ initialEntries: [W.path] }));
-		await act(() => router.load());
-		const view = render(<RouterProvider router={router} />);
-		await screen.findByRole("heading", { level: 1, name: W.heading });
-		await act(async () => {});
-		return view;
-	}
+	const visit = () => openPage(W.path);
 	const field = (label: string) =>
 		screen.getByRole("textbox", { name: named(label) });
 	const page = () => read(document.querySelector("main"));

@@ -3,13 +3,12 @@
 // through the router: every marker must show where the English used to, and the English must not
 // show at all. A caller that typed its own words, or a component that kept a default, fails here.
 
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { stubResizableWidth } from "#/design-system/test/width";
-import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
+import { visit } from "#/site/test/visit";
 
 // The root route loads the devtools in development, which tests are; they aren't under test.
 vi.mock("#/devtools", () => ({ default: () => null }));
@@ -67,15 +66,6 @@ afterEach(() => {
 	clear();
 	localStorage.clear();
 });
-
-/** The whole app at an address, as a visit to it would load it. */
-async function visit(path: string) {
-	const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
-	await act(() => router.load());
-	const view = render(<RouterProvider router={router} />);
-	await screen.findByRole("heading", { level: 1 });
-	return view;
-}
 
 /** The English each marker replaced: none of it may show. */
 const ENGLISH = [
