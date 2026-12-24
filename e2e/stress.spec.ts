@@ -796,9 +796,9 @@ test("the Simulator at 314px, 200%, in both languages: its chart and entries sta
 			await page.reload();
 			await page.locator('[data-chart="projection"]').waitFor();
 			// What's in it, with the bank account's what-ifs open (#318).
-			await page.locator('[data-part="2"] button[slot="trigger"]').click();
+			await page.locator('[data-row="2"] button').click();
 			await page
-				.locator('[data-part="2"] [data-what-if="rate"]')
+				.locator('[data-row="2"] [data-what-if="rate"]')
 				.first()
 				.waitFor();
 			// The state each age is here for: the benchmarks at 60, EPF at 55 and 60 from 50, and

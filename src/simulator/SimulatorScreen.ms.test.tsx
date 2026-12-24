@@ -34,6 +34,7 @@ pageCases({
 	inflation: "Inflasi setahun",
 	inflationHelp:
 		"Digunakan untuk memaparkan semua angka dalam nilai wang hari ini. Kadar asalnya 1.77%, iaitu purata kadar inflasi tahunan DOSM dari 2016 hingga 2025.",
+	sources: "Tentang angka DOSM",
 	rules:
 		"Peraturan KWSP hari ini dianggap kekal setiap tahun, dan tiada pengeluaran dibuat sebelum umur persaraan.",
 	at: (age) => `Pada umur ${age}, dalam nilai wang hari ini`,
@@ -122,15 +123,16 @@ pageCases({
 	parts: {
 		heading: "Kandungannya",
 		include: (name) => `Sertakan ${name}`,
-		now: (value) => `Kini ${value}`,
-		monthly: (amount) => `, ditambah ${amount} sebulan`,
-		extra: (amount) => `, serta tambahan ${amount} sebulan sebagai andaian`,
-		at: (age, amount) =>
-			`Anggaran pertengahan pada umur ${age}: kira-kira ${amount}`,
-		atLess: (age) =>
-			`Anggaran pertengahan pada umur ${age}: kurang daripada RM 1,000`,
-		atBeyond: (age) =>
-			`Anggaran pertengahan pada umur ${age}: lebih daripada RM 1,000,000,000,000`,
+		columns: {
+			include: "Dikira dalam jumlah",
+			now: "Kini",
+			at: (age) => `Anggaran pertengahan pada umur ${age}`,
+		},
+		monthly: (amount) => `Ditambah ${amount} sebulan`,
+		extra: (amount) => `Andaian: tambahan ${amount} sebulan`,
+		less: "Kurang daripada RM 1,000",
+		beyond: "Lebih daripada RM 1,000,000,000,000",
+		noRate: "Belum ada kadar",
 		epfInvest: "Unit i\u2060-\u2060Invest tidak termasuk dalam unjuran ini.",
 		out: "Tidak disertakan dalam jumlah.",
 		epfBasis: "Berdasarkan dividen KWSP dari 2016 hingga 2025",
@@ -138,7 +140,7 @@ pageCases({
 			"Berdasarkan kadar simpanan purata bank perdagangan konvensional (BNM) dari 2016 hingga 2025",
 		whatIf: (rate) => `Pada kadar andaian ${rate} setahun`,
 		noRecord: "Tiada rekod awam: masukkan kadar di sini atau di Harta anda",
-		thing: "Tidak diunjurkan: barang milik anda",
+		notProjected: (names) => `Tidak diunjurkan: ${names}`,
 		sspn: "Simpanan SSPN biasanya dikeluarkan untuk pendidikan anak.",
 		edit: "Ubah di Harta anda",
 		editLabel: (name) => `Ubah di Harta anda: ${name}`,

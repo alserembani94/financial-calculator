@@ -356,7 +356,7 @@ for (const width of [1440, 1920] as const)
 			// What's folded too: "How it's worked out" is as wide as the page (#524). Each fold clicked
 			// leaves the list, so it's always the first that's next.
 			const folds = page.locator(
-				"main :is(h2, h3) > button[aria-expanded=false]",
+				"main :is(h2, h3) > button[aria-expanded=false], [data-parts] button[aria-expanded=false]",
 			);
 			for (let left = await folds.count(); left > 0; left--)
 				await folds.first().click();

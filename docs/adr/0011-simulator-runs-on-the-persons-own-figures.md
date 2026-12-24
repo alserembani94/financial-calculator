@@ -12,7 +12,7 @@ Because every one of those is the person's own figure, the Simulator never turns
 - **No goal-seeking.** Petawang never works out what the person would need to pay, earn or change to reach that amount. Analysing someone's circumstances and providing a plan can be licensed financial planning (ADR-0001); the person moves the inputs and sees the result instead.
 - **No drawdown.** The Simulator stops at the retirement age (or 55 and 60 for EPF when earlier). How long money lasts after retirement isn't modelled.
 - **A combined total** at the retirement age labels each part's basis (published record, own rate or what-if rate). Every projected item has its own include box (#284), so the person chooses what the total and chart cover.
-- **What-if figures stay in the Simulator** (#284): per item, an extra amount a month and a rate; for everything, inflation (starting at DOSM's average). They are never saved back to What you own, which keeps one source for the person's details; each item links to What you own to change the real figure, and one button returns to What you own's figures.
+- **What-if figures stay in the Simulator** (#284): per item, an extra amount a month and a rate; for everything, inflation (starting at DOSM's average). They are never saved back to What you own, which keeps one source for the person's details; the list links to What you own to change the real figures, and one button returns to What you own's figures.
 - **Settings are saved on the device** with the person's details and cleared with them (ADR-0002). Without a saved salary it asks for one first, as Your map does; items that don't depend on salary still project.
 
 ## Considered options

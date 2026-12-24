@@ -7,7 +7,8 @@ import {
 	Button,
 	Card,
 	Checkbox,
-	Disclosure,
+	DataTable,
+	formatRinggit,
 	Link,
 	MoneyField,
 	NumberField,
@@ -36,13 +37,14 @@ function rateLimits(part: Part): readonly [min: number, max: number] {
 }
 
 /**
- * What's in it (copy §13; spec #306 stories 73 to 75; #284, 7 and 9): every entry on What you own,
- * and EPF from the salary alone, in What you own's order. A projected entry has its include box;
- * each shows its value now, its amount a month, its basis and its figure at the retirement age,
- * with a link to change it on What you own. Each entry that can be projected has "Try other numbers
- * here": an extra amount a month and a rate, for this page only, never saved (ADR-0011). Things are
- * listed, never projected. While any what-if is set, "Go back to What you own's figures" heads the
- * list, where the what-ifs are typed (QA318-1; owner question 1).
+ * What's in it (copy §13; spec #306 stories 73 to 75; #284, 7 and 9), as a table (#527): every entry
+ * on What you own that can be projected, and EPF from the salary alone, in What you own's order,
+ * each with its include box, its value now, its middle estimate at the retirement age and, under its
+ * name, what that rests on. "Try other numbers here" opens under its row: an extra amount a month and
+ * a rate, for this page only, never saved (ADR-0011). An entry with no rate yet has its box off and
+ * its own link to What you own; one link under the table serves the rest. Things are never projected,
+ * so a line under the table names them. While any what-if is set, "Go back to What you own's figures"
+ * heads the card, where the what-ifs are typed (QA318-1; owner question 1).
  */
 export function Parts({
 	parts,
@@ -65,10 +67,28 @@ export function Parts({
 	onBack: () => void;
 }) {
 	const { PARTS } = useWords(SIMULATOR_WORDS);
+	const { itemName } = useWords(WHAT_YOU_OWN_WORDS);
+	const href = usePageHref();
 	const headingId = useId();
+	const panelId = useId();
+	const nameOf = ({ item }: Part) =>
+		itemName(item?.kind ?? "epf", item?.name ?? "");
+	// Whose "Try other numbers here" is open: at first, those with a what-if.
+	const [open, setOpen] = useState<readonly PartKey[]>(() =>
+		parts
+			.map((part) => part.key)
+			.filter((key) => whatIfs[String(key)] !== undefined),
+	);
+	const toggle = (key: PartKey) =>
+		setOpen((was) =>
+			was.includes(key) ? was.filter((each) => each !== key) : [...was, key],
+		);
+	const counted = parts.filter((part) => part.state !== "thing");
+	const things = parts.filter((part) => part.state === "thing");
+	const { columns } = PARTS;
 	return (
 		<section aria-labelledby={headingId} data-parts="">
-			<Card className="flex flex-col gap-2">
+			<Card className="flex flex-col gap-3">
 				<h2
 					id={headingId}
 					ref={headingRef}
@@ -87,70 +107,186 @@ export function Parts({
 						{PARTS.reset}
 					</Button>
 				) : null}
-				<ul className="flex flex-col">
-					{parts.map((part) => (
-						<PartRow
-							key={String(part.key)}
-							part={part}
-							retire={retire}
-							savings={savings}
-							whatIf={whatIfs[String(part.key)] ?? {}}
-							onInclude={onInclude}
-							onTry={onTry}
-						/>
-					))}
-				</ul>
+				{counted.length > 0 ? (
+					<DataTable
+						caption={PARTS.heading}
+						rowHeader="item"
+						detailsAcross
+						columns={[
+							{
+								id: "include",
+								label: columns.include,
+								wraps: true,
+								besideName: true,
+							},
+							{ id: "item", label: columns.item },
+							{ id: "now", label: columns.now, align: "end" },
+							{
+								id: "at",
+								label: columns.at(retire),
+								align: "end",
+								wraps: true,
+							},
+							{ id: "try", label: columns.tryOther, hideLabel: true },
+						]}
+						groups={[
+							{
+								id: "parts",
+								rows: counted.map((part) => {
+									const { key } = part;
+									const name = nameOf(part);
+									const isOpen = open.includes(key);
+									const id = `${panelId}-${key}`;
+									const projected = part.state === "projected";
+									return {
+										id: String(key),
+										kind: part.state,
+										cells: {
+											include: (
+												<Checkbox
+													id={`${panelId}-box-${key}`}
+													isSelected={projected && part.included}
+													// Nothing to count until it has a rate, which its row asks for.
+													isDisabled={!projected}
+													onChange={(on) => onInclude(key, on)}
+													aria-label={PARTS.include(name)}
+													className="min-w-11 gap-0"
+												>
+													{null}
+												</Checkbox>
+											),
+											item: projected ? (
+												// Ticks its box too, as a bigger place to press than the box alone.
+												<label htmlFor={`${panelId}-box-${key}`}>{name}</label>
+											) : (
+												name
+											),
+											now: withFigures(formatRinggit(part.now)),
+											at: <AtRetirement part={part} />,
+											try: (
+												<Button
+													variant="tertiary"
+													className="px-0 text-start lg:whitespace-nowrap"
+													aria-label={PARTS.tryOtherLabel(name)}
+													aria-expanded={isOpen}
+													aria-controls={isOpen ? id : undefined}
+													onPress={() => toggle(key)}
+												>
+													{PARTS.tryOther}
+												</Button>
+											),
+										},
+										details: (
+											<Notes part={part} name={name} savings={savings} />
+										),
+										open: isOpen ? (
+											<WhatIfFields
+												id={id}
+												part={part}
+												name={name}
+												whatIf={whatIfs[String(key)] ?? {}}
+												onTry={(next) => onTry(key, next)}
+											/>
+										) : undefined,
+									};
+								}),
+							},
+						]}
+					/>
+				) : null}
+				{things.length > 0 ? (
+					<p className={NOTE} data-line="things">
+						<span className="wrap-anywhere">
+							{PARTS.notProjected(things.map(nameOf).join(", "))}
+						</span>
+					</p>
+				) : null}
+				<Link
+					href={href("/what-you-own")}
+					className="min-h-11 items-center self-start"
+				>
+					{PARTS.edit}
+				</Link>
 			</Card>
 		</section>
 	);
 }
 
-/** One entry on the list (see `Parts`). */
-function PartRow({
+/**
+ * An entry's middle estimate at the retirement age, under the column that says so: in the total, in
+ * the primary text colour; left out, muted, with the words for it (never a signal). Without a rate
+ * there's none, and the cell says what it needs.
+ */
+function AtRetirement({ part }: { part: Part }) {
+	const { PARTS } = useWords(SIMULATOR_WORDS);
+	if (!part.at)
+		return (
+			<span className="lg:whitespace-normal" data-line="needs-rate">
+				{PARTS.noRate}
+			</span>
+		);
+	const sen = shown(part.at.median);
+	return (
+		<>
+			<span
+				className={part.included ? undefined : "text-content-secondary"}
+				data-line="at"
+				data-sen={sen}
+			>
+				{withFigures(
+					PARTS.at(part.at.median >= PROJECTION_MAX ? part.at.median : sen),
+				)}
+			</span>
+			{part.included ? null : (
+				<span
+					className="block text-small text-content-secondary lg:whitespace-normal"
+					data-line="out"
+				>
+					{PARTS.out}
+				</span>
+			)}
+		</>
+	);
+}
+
+/** What an entry's figure rests on, and what else holds for it, one line each under its name. */
+function Notes({
 	part,
-	retire,
+	name,
 	savings,
-	whatIf,
-	onInclude,
-	onTry,
 }: {
 	part: Part;
-	retire: number;
+	/** The entry's name, as the row shows it. */
+	name: string;
 	savings: Savings;
-	whatIf: WhatIf;
-	onInclude: (key: PartKey, on: boolean) => void;
-	onTry: (key: PartKey, next: WhatIf) => void;
 }) {
 	const { PARTS } = useWords(SIMULATOR_WORDS);
-	const { itemName, PROJECTION, EPF } = useWords(WHAT_YOU_OWN_WORDS);
+	const { PROJECTION, EPF } = useWords(WHAT_YOU_OWN_WORDS);
 	const href = usePageHref();
 	const { key, item, state, basis } = part;
-	const name = itemName(item?.kind ?? "epf", item?.name ?? "");
 	const hash = item === null || key === "epf" ? EPF_HASH : editHash(item.id);
 	const basisLine =
-		state === "thing"
-			? PARTS.thing
-			: state === "needs-rate"
-				? item?.kind === "fd"
-					? PARTS.noDepositRate
-					: PARTS.noRecord
-				: basis === null
-					? null
-					: basis.basis === "record"
-						? PARTS.record(
-								PROJECTION.basis(
-									basis.record,
-									basis.classB,
-									basis.record === "epf"
-										? DIVIDEND_YEARS[savings]
-										: SCHEME_RECORDS[basis.record].years,
-								),
-							)
-						: basis.basis === "what-if"
-							? PARTS.whatIf(basis.rate)
-							: basis.basis === "deposit"
-								? PARTS.deposit(basis.rate)
-								: PARTS.own(basis.rate);
+		state === "needs-rate"
+			? item?.kind === "fd"
+				? PARTS.noDepositRate
+				: PARTS.noRecord
+			: basis === null
+				? null
+				: basis.basis === "record"
+					? PARTS.record(
+							PROJECTION.basis(
+								basis.record,
+								basis.classB,
+								basis.record === "epf"
+									? DIVIDEND_YEARS[savings]
+									: SCHEME_RECORDS[basis.record].years,
+							),
+						)
+					: basis.basis === "what-if"
+						? PARTS.whatIf(basis.rate)
+						: basis.basis === "deposit"
+							? PARTS.deposit(basis.rate)
+							: PARTS.own(basis.rate);
 	// EPF Konvensional at a rate below its legal minimum, a what-if's or the person's own: the
 	// line What you own shows (spec #306, Limits; QA318-5).
 	const belowMinimum =
@@ -170,28 +306,18 @@ function PartRow({
 		part.extra > 0 &&
 		!part.yearCapped &&
 		pastYearLimit(part.monthly + part.extra, route);
-	const nowLine = `${PARTS.now(part.now)}${part.monthly > 0 ? PARTS.monthly(part.monthly) : ""}${part.extra > 0 ? PARTS.extra(part.extra) : ""}`;
 	return (
-		<li
-			className="flex flex-col gap-1 border-b border-line-neutral py-3 last:border-b-0"
-			data-part={String(key)}
-			data-state={state}
-			data-included={part.included ? "" : undefined}
-		>
-			{state === "projected" ? (
-				<Checkbox
-					isSelected={part.included}
-					onChange={(on) => onInclude(key, on)}
-					aria-label={PARTS.include(name)}
-				>
-					<span className="wrap-anywhere">{name}</span>
-				</Checkbox>
-			) : (
-				<p className="text-body wrap-anywhere">{name}</p>
-			)}
-			<p className={NOTE} data-line="now">
-				{withFigures(nowLine)}
-			</p>
+		<div className="flex flex-col gap-1">
+			{part.monthly > 0 ? (
+				<p className={NOTE} data-line="monthly">
+					{withFigures(PARTS.monthly(part.monthly))}
+				</p>
+			) : null}
+			{part.extra > 0 ? (
+				<p className={NOTE} data-line="extra">
+					{withFigures(PARTS.extra(part.extra))}
+				</p>
+			) : null}
 			{basisLine ? (
 				<p className={NOTE} data-line="basis">
 					{withFigures(basisLine)}
@@ -223,39 +349,17 @@ function PartRow({
 					{PROJECTION.epfInvest}
 				</p>
 			) : null}
-			{part.at ? (
-				// In the total, in the primary text colour; left out, muted, as the prototype has it
-				// (PM318): a neutral text colour, never a signal.
-				<p
-					className={part.included ? "text-small text-content-primary" : NOTE}
-					data-line="at"
-					data-sen={shown(part.at.median)}
+			{/* The way to give it a rate for good; the table's one link serves the others (#527). */}
+			{state === "needs-rate" ? (
+				<Link
+					href={`${href("/what-you-own")}${hash}`}
+					aria-label={PARTS.editLabel(name)}
+					className="min-h-11 items-center self-start"
 				>
-					{withFigures(
-						// Past the cap, "more than" rather than the cap as an estimate (#438).
-						part.at.median >= PROJECTION_MAX
-							? PARTS.atBeyond(retire)
-							: PARTS.at(retire, shown(part.at.median)),
-					)}
-					{part.included ? null : ` ${PARTS.out}`}
-				</p>
+					{PARTS.edit}
+				</Link>
 			) : null}
-			<Link
-				href={`${href("/what-you-own")}${hash}`}
-				aria-label={PARTS.editLabel(name)}
-				className="min-h-11 items-center self-start"
-			>
-				{PARTS.edit}
-			</Link>
-			{state === "thing" ? null : (
-				<WhatIfFields
-					part={part}
-					name={name}
-					whatIf={whatIf}
-					onTry={(next) => onTry(key, next)}
-				/>
-			)}
-		</li>
+		</div>
 	);
 }
 
@@ -267,11 +371,14 @@ function PartRow({
  * where they fit, as the prototype has them, and stack on a phone (QA318-8).
  */
 function WhatIfFields({
+	id,
 	part,
 	name,
 	whatIf,
 	onTry,
 }: {
+	/** What the button that opens it controls. */
+	id: string;
 	part: Part;
 	/** The entry's name, as the row shows it. */
 	name: string;
@@ -284,9 +391,6 @@ function WhatIfFields({
 	const most = extraMax(part.key, part.monthly);
 	const [wrong, setWrong] = useState<Partial<Record<"extra" | "rate", true>>>(
 		{},
-	);
-	const [open, setOpen] = useState(
-		() => whatIf.extra !== undefined || whatIf.rate !== undefined,
 	);
 	const extra = (sen: number | null, live = false) => {
 		if (sen === null) {
@@ -316,54 +420,41 @@ function WhatIfFields({
 		} else if (!live || bp > max || bp < min)
 			setWrong((was) => ({ ...was, rate: true }));
 	};
-	const label = PARTS.tryOtherLabel(name);
 	return (
-		<Disclosure
-			title={PARTS.tryOther}
-			triggerLabel={label}
-			className="mt-1"
-			isExpanded={open}
-			onExpandedChange={setOpen}
+		<fieldset
+			id={id}
+			aria-label={PARTS.tryOtherLabel(name)}
+			className="flex min-w-0 flex-col gap-3 rounded-card bg-surface-neutral p-4"
 		>
-			{/* Only while open, as Commitments' fields in a panel: a closed panel's fields would be
-			    hidden but focusable to some browsers (axe's aria-hidden-focus). The figures are the
-			    page's, so closing and opening again loses none. */}
-			{open ? (
-				<fieldset
-					aria-label={label}
-					className="flex min-w-0 flex-col gap-3 pt-1"
-				>
-					<div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
-						{/* No room left under EPF's voluntary limit (RE318-6): no extra to try. */}
-						{most > 0 ? (
-							<MoneyField
-								label={PARTS.extraLabel}
-								defaultValue={whatIf.extra}
-								maxValue={most}
-								onLiveChange={(sen) => extra(sen, true)}
-								onChange={(sen) => extra(sen)}
-								isInvalid={wrong.extra === true}
-								errorMessage={PARTS.extraError(most)}
-								data-what-if="extra"
-							/>
-						) : null}
-						<NumberField
-							label={PARTS.rateLabel}
-							defaultValue={
-								whatIf.rate === undefined ? undefined : whatIf.rate / 10_000
-							}
-							formatOptions={PERCENT}
-							minValue={min / 10_000}
-							onLiveChange={(n) => rate(toBasisPoints(n), true)}
-							onChange={(n) => rate(toBasisPoints(n))}
-							isInvalid={wrong.rate === true}
-							errorMessage={PARTS.rateError(min, max)}
-							data-what-if="rate"
-						/>
-					</div>
-					<p className={NOTE}>{PARTS.note}</p>
-				</fieldset>
-			) : null}
-		</Disclosure>
+			<div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
+				{/* No room left under EPF's voluntary limit (RE318-6): no extra to try. */}
+				{most > 0 ? (
+					<MoneyField
+						label={PARTS.extraLabel}
+						defaultValue={whatIf.extra}
+						maxValue={most}
+						onLiveChange={(sen) => extra(sen, true)}
+						onChange={(sen) => extra(sen)}
+						isInvalid={wrong.extra === true}
+						errorMessage={PARTS.extraError(most)}
+						data-what-if="extra"
+					/>
+				) : null}
+				<NumberField
+					label={PARTS.rateLabel}
+					defaultValue={
+						whatIf.rate === undefined ? undefined : whatIf.rate / 10_000
+					}
+					formatOptions={PERCENT}
+					minValue={min / 10_000}
+					onLiveChange={(n) => rate(toBasisPoints(n), true)}
+					onChange={(n) => rate(toBasisPoints(n))}
+					isInvalid={wrong.rate === true}
+					errorMessage={PARTS.rateError(min, max)}
+					data-what-if="rate"
+				/>
+			</div>
+			<p className={NOTE}>{PARTS.note}</p>
+		</fieldset>
 	);
 }

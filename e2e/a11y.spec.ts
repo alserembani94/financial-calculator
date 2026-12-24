@@ -270,8 +270,8 @@ async function openSimulator(page: Page) {
 	await seedSimulator(page, { settings: { compare: 30_000_000 } });
 	await page.goto("/simulator");
 	await page.locator('[data-chart="projection"]').waitFor();
-	await page.locator('[data-part="2"] button[slot="trigger"]').click();
-	await page.locator('[data-part="2"] [data-what-if="rate"] input').fill("5");
+	await page.locator('[data-row="2"] button').click();
+	await page.locator('[data-row="2"] [data-what-if="rate"] input').fill("5");
 	await page.keyboard.press("Tab");
 	await page.locator("[data-reset]").waitFor();
 }
