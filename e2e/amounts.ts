@@ -1,5 +1,5 @@
-// What the stress test reads from a rendered page. Both functions run inside the page through
-// `page.evaluate`, so each is self-contained: no imports, no outside variables.
+// What the stress test reads from a rendered page. The function runs inside the page through
+// `page.evaluate`, so it is self-contained: no imports, no outside variables.
 
 /** One amount as laid out on the page. */
 export interface MeasuredAmount {
@@ -150,58 +150,5 @@ export function measureAmounts(): PageMeasure {
 		sideways: Math.max(0, scroller.scrollWidth - scroller.clientWidth),
 		boxesPast,
 		unparsed: [...new Set(unparsed)],
-	};
-}
-
-/** The figures the breakdown shows, by label, with plain spaces: "RM 4,268.20". */
-export interface ShownFigures {
-	takeHome: string;
-	/** AmountRow title to amount. */
-	rows: Record<string, string>;
-	/** Employer table row ("EPF") to [you, your employer], from whichever layout is showing. */
-	table: Record<string, [string, string]>;
-	/** Legend label ("Take-home") to amount. */
-	legend: Record<string, string>;
-	/** The employer card's sentences that carry amounts, as shown (QA4-3). */
-	sentences: string[];
-}
-
-export function readFigures(): ShownFigures {
-	const text = (el: Element | null | undefined) =>
-		(el?.textContent ?? "").replace(/\s/g, " ").trim();
-	const shown = (el: Element) => el.getClientRects().length > 0;
-	const rows: Record<string, string> = {};
-	for (const row of document.querySelectorAll('[data-slot="amount-row"]')) {
-		if (!shown(row)) continue;
-		rows[text(row.children[0])] = text(row.children[1]);
-	}
-	const table: Record<string, [string, string]> = {};
-	for (const tr of document.querySelectorAll("table tbody tr")) {
-		if (!shown(tr)) continue;
-		const cells = tr.querySelectorAll("td");
-		table[text(tr.querySelector("th"))] = [text(cells[0]), text(cells[1])];
-	}
-	for (const li of document.querySelectorAll("ul[aria-label] > li")) {
-		const pairs = li.querySelectorAll("dd");
-		if (!shown(li) || pairs.length !== 2) continue;
-		table[text(li.querySelector("p"))] = [text(pairs[0]), text(pairs[1])];
-	}
-	const legend: Record<string, string> = {};
-	for (const value of document.querySelectorAll('[data-slot="legend-value"]')) {
-		const amount = text(value).match(/RM [\d,]+\.\d{2}/);
-		legend[text(value.previousElementSibling)] = amount ? amount[0] : "";
-	}
-	const sentences = [...document.querySelectorAll("p")]
-		.filter((p) => shown(p))
-		.map((p) => text(p))
-		.filter((t) => /goes into your EPF account|employer's total cost/.test(t));
-	return {
-		sentences,
-		takeHome: text(
-			document.querySelector('[data-slot="result-amount"] .sr-only'),
-		),
-		rows,
-		table,
-		legend,
 	};
 }

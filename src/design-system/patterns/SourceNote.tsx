@@ -75,7 +75,7 @@ export function SourceNote({
 			<FileText aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
 			{/* It may shrink, and breaks a word only when the word is longer than the line: a long title
 			    (#308's "…cryptocurrencies") stays on the page at 320px with 200% text. Pinned by
-			    e2e/stress.spec.ts, "Kinds of savings and investments". */}
+			    e2e/stress.spec.ts, "the reading pages". */}
 			<span className="min-w-0 wrap-anywhere">
 				{sourceLabel}:{" "}
 				{href ? (

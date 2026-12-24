@@ -138,6 +138,72 @@ describe.each(["/salary", "/ms/salary"])("Salary's fields at %s", (path) => {
 	});
 });
 
+describe("Salary's figures beside their words", () => {
+	it("shows each amount beside its own name, in the rows, the bar's legend and the employer's table", async () => {
+		// Zakat above the year's tax, so the row for what isn't refunded shows too, and no two parts
+		// the same, so a figure in another's place is seen.
+		const b = breakdown(
+			{
+				salary: 500000,
+				age: 30,
+				status: "married-spouse-not-working",
+				children: 1,
+			},
+			{ ...DEFAULT_OPTIONS, zakat: true },
+		);
+		const zakat = b.zakat as NonNullable<typeof b.zakat>;
+		expect(zakat.notRefunded).toBeGreaterThan(0);
+		const { container } = await visit(
+			"/salary#gross=5000&age=30&status=married&spouse=not-working&kids=1&zakat=1",
+		);
+		const text = (el: Element | null | undefined) =>
+			(el?.textContent ?? "").replace(/\s/g, " ").trim();
+		const rm = (sen: number) => formatRinggit(sen).replace(/\s/g, " ");
+
+		const rows = [...container.querySelectorAll('[data-slot="amount-row"]')];
+		expect(
+			rows.map((row) => [text(row.children[0]), text(row.children[1])]),
+		).toEqual([
+			["Gross salary", rm(b.grossSalary)],
+			["Employees Provident Fund (EPF)", rm(b.epf.employee)],
+			["Social Security (SOCSO)", rm(b.socso.employee)],
+			["Employment Insurance (EIS)", rm(b.eis.employee)],
+			["Income tax (PCB)", rm(b.pcb.amount)],
+			["Total deductions", rm(b.totalDeductions)],
+			["Zakat a month", rm(zakat.monthly)],
+			["Left after paying zakat, a month", rm(zakat.leftAfterZakat)],
+			["Zakat for the year", rm(zakat.annual)],
+			["Claimable as a tax rebate, for the year", rm(zakat.rebate)],
+			["Not refunded, for the year", rm(zakat.notRefunded)],
+		]);
+
+		const legend = [
+			...container.querySelectorAll('[data-slot="legend-value"]'),
+		];
+		expect(
+			legend.map((value) => [
+				text(value.previousElementSibling),
+				text(value).split(" ·")[0],
+			]),
+		).toEqual([
+			["Take-home", rm(b.takeHome)],
+			["EPF", rm(b.epf.employee)],
+			["SOCSO", rm(b.socso.employee)],
+			["EIS", rm(b.eis.employee)],
+			["PCB", rm(b.pcb.amount)],
+		]);
+
+		const table = [...container.querySelectorAll("table tbody tr")];
+		expect(
+			table.map((row) => [...row.children].map((cell) => text(cell))),
+		).toEqual([
+			["EPF", rm(b.epf.employee), rm(b.epf.employer)],
+			["SOCSO", rm(b.socso.employee), rm(b.socso.employer)],
+			["EIS", rm(b.eis.employee), rm(b.eis.employer)],
+		]);
+	});
+});
+
 describe("Salary's zakat figures below nisab", () => {
 	it("say zakat a month is 0 and carry no other zakat figure", async () => {
 		const { container } = await visit(

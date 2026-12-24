@@ -768,6 +768,22 @@ test("Tools' panel spans the header row as More's does, its cards in one row ins
 		.evaluateAll((cards) => cards.map((c) => c.getBoundingClientRect().top));
 	expect(tops).toHaveLength(4);
 	expect(new Set(tops.map(Math.round)).size).toBe(1);
+	// No card's words cut short or past it. Words for screen readers only are clipped on purpose.
+	const cut = await page
+		.getByRole("menuitem")
+		.evaluateAll((cards) =>
+			cards.flatMap((card) =>
+				[...card.querySelectorAll<HTMLElement>("*:not(.sr-only)")]
+					.filter(
+						(el) =>
+							el.scrollWidth > el.clientWidth + 1 ||
+							el.getBoundingClientRect().right >
+								card.getBoundingClientRect().right + 0.5,
+					)
+					.map((el) => el.textContent),
+			),
+		);
+	expect(cut).toEqual([]);
 	expect(await sideways(page)).toBe(0);
 });
 
