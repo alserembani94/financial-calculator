@@ -1544,7 +1544,7 @@ test.describe("the Simulator (#317)", () => {
 // and the loan choice in it; Your map with its Net worth tile (the card until #420); Kinds of
 // savings and investments, How to check a firm or scheme and EPF's page with Your EPF accounts in
 // Malay (their English pages are the education pages' above). axe on What you own is
-// what-you-own.spec.ts's, on the tile map-net-worth.spec.ts's and map-overview.spec.ts's.
+// what-you-own.spec.ts's, on the tile map-layout.spec.ts's.
 test.describe("What you own, Your map's Net worth tile and the Malay guides (#322)", () => {
 	/** A house loan to link, so the property's form asks about it. */
 	const seedLoan = (page: Page) =>

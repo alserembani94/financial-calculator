@@ -1,8 +1,8 @@
-// Helpers for driving Your map (/map) in a real browser: the stored record it reads, a browser
-// that won't keep it, and what the stress run measures on the page.
+// Helpers for driving Your map (/map) in a real browser: what it reads from storage, a browser
+// that won't keep it, its tiles, and what the stress run measures on the page.
 
-import type { Page } from "@playwright/test";
-import { SALARY_KEY } from "./page";
+import { expect, type Page } from "@playwright/test";
+import { SALARY_KEY, THEME_KEY, WHAT_YOU_OWN_KEY } from "./page";
 
 /** Ringgit to sen, as the app stores and passes money. */
 export const rm = (ringgit: number) => Math.round(ringgit * 100);
@@ -75,6 +75,147 @@ export const blockStorage = (page: Page) =>
 				throw new DOMException("Storage is blocked", "SecurityError");
 			},
 		});
+	});
+
+export const COMMITMENTS_KEY = "petawang-commitments";
+const TAX_KEY = "petawang-tax";
+export const LAYOUT_KEY = "petawang-map-layout";
+
+/** This month as What you own and Commitments keep it: "2026-12". */
+const MONTH = isoToday().slice(0, 7);
+
+/** What `seedTiles` saves; whatever is left out isn't saved. Amounts in sen. */
+export interface Saved {
+	/** RM 5,000 at 30, or this. */
+	salary?: number;
+	/** Commitments' lines, each dated to `month` unless it says. */
+	lines?: Record<string, unknown>[];
+	/** What you own's items. */
+	items?: Record<string, unknown>[];
+	/** Tax relief's entries for `month`'s year. */
+	tax?: Record<string, unknown>[];
+	/** The kept arrangement of the tiles. */
+	layout?: object;
+	theme?: "light" | "dark";
+	/** The month everything is entered in: this one, or the one the test's clock is set to. */
+	month?: string;
+}
+
+let seeds = 0;
+/**
+ * Saves what Your map's tiles read before the app does, once: a later load keeps what the page has
+ * since saved. Called again, it replaces everything at the next load.
+ */
+export const seedTiles = (page: Page, saved: Saved = {}) => {
+	const { month = MONTH, salary = rm(5000) } = saved;
+	const numbered = (list: Record<string, unknown>[], more: object) =>
+		list.map((each, i) => ({ id: i + 1, name: "", ...more, ...each }));
+	const record = {
+		[SALARY_KEY]: savedRecord({ salary, zakat: false }),
+		[COMMITMENTS_KEY]:
+			saved.lines &&
+			JSON.stringify({ lines: numbered(saved.lines, { enteredIn: month }) }),
+		[WHAT_YOU_OWN_KEY]:
+			saved.items &&
+			JSON.stringify({
+				version: 5,
+				items: numbered(saved.items, { asAt: month }),
+			}),
+		[TAX_KEY]:
+			saved.tax &&
+			JSON.stringify({
+				version: 1,
+				years: { [month.slice(0, 4)]: { entries: numbered(saved.tax, {}) } },
+			}),
+		[LAYOUT_KEY]: saved.layout && JSON.stringify(saved.layout),
+		[THEME_KEY]: saved.theme,
+	};
+	seeds += 1;
+	return page.addInitScript(
+		([once, entries]) => {
+			if (sessionStorage.getItem(once)) return;
+			localStorage.clear();
+			sessionStorage.setItem(once, "1");
+			// What was left out arrives as null, not undefined.
+			for (const [key, value] of entries)
+				if (value) localStorage.setItem(key, value);
+		},
+		[`seeded-${seeds}`, Object.entries(record)] as const,
+	);
+};
+
+/** A car loan and rent on RM 5,000 at 30: RM 2,113.37 left. */
+export const SOME = [
+	{ kind: "car", amount: 115_483 },
+	{ kind: "rent", amount: 100_000 },
+];
+/** Loans of three kinds owing RM 220,000.00, the card's statement amount among it. */
+export const OWING = [
+	{ kind: "house", amount: 185_000, owed: 18_000_000 },
+	{ kind: "car", amount: 105_000, owed: 3_850_000 },
+	{ kind: "card", amount: 150_000 },
+];
+/**
+ * What you own, RM 535,000.00: a bank account of RM 5,000.00 and EPF's Fleksibel of RM 6,000.00
+ * available now; the rest of EPF, a fixed deposit and a house that aren't.
+ */
+export const OWNED = [
+	{ kind: "bank", value: 500_000 },
+	{
+		kind: "epf",
+		epf: { persaraan: 4_500_000, sejahtera: 900_000, fleksibel: 600_000 },
+		enteredOn: `${MONTH}-01`,
+	},
+	{ kind: "fd", value: 1_000_000 },
+	{ kind: "property", value: 46_000_000 },
+];
+/** Every relief type the page takes, each part used: the most marks the tax tile can show. */
+export const EVERY_RELIEF = [
+	"medical",
+	"parentsMedical",
+	"educationSelf",
+	"lifestyle",
+	"sports",
+	"childcare",
+	"lifeInsurance",
+	"educationMedicalInsurance",
+	"sspn",
+	"prsDeferredAnnuity",
+	"voluntaryEpf",
+	"supportingEquipment",
+	"breastfeeding",
+	"evChargingCompost",
+	"tourismAdmission",
+	"alimony",
+].map((relief) => ({ relief, amount: 50_000 }));
+
+export const grid = (page: Page) => page.locator("ul:has(> li[data-tile])");
+export const tile = (page: Page, id: string) =>
+	page.locator(`li[data-tile="${id}"]`);
+
+/** Opens Your map and waits until its grid is measured and drawn in the app's own fonts. */
+export async function openMap(page: Page, prefix: "" | "/ms" = "") {
+	await page.goto(`${prefix}/map`);
+	await page.getByRole("contentinfo").waitFor();
+	await expect(grid(page)).toHaveAttribute("data-columns", /^[1-4]$/);
+	await page.evaluate(() => document.fonts.ready);
+}
+
+/** The tiles in the page's order (Tab's), and in the order they're seen (row, then column). */
+export const orders = (page: Page) =>
+	grid(page).evaluate((ul) => {
+		const tiles = [
+			...ul.querySelectorAll<HTMLElement>(":scope > li[data-tile]"),
+		];
+		const seen = tiles
+			.map((li) => ({ id: li.dataset.tile, box: li.getBoundingClientRect() }))
+			.sort(
+				(a, b) =>
+					Math.round(a.box.top) - Math.round(b.box.top) ||
+					a.box.left - b.box.left,
+			)
+			.map((t) => t.id);
+		return { dom: tiles.map((li) => li.dataset.tile), seen };
 	});
 
 /**
