@@ -5,7 +5,7 @@
 // grid, the page scrolls near the window's edges, and it never runs off sideways.
 //
 // What a hold does, says and keeps, and everything that stops one, is checked in src/map
-// (MapScreen.drag.test.tsx). A real phone was tried by hand (#426).
+// (MapScreen.hold.test.tsx). A real phone was tried by hand (#426).
 
 import type { CDPSession, Page } from "@playwright/test";
 import { axeViolations } from "./axe";

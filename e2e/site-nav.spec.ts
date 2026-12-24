@@ -11,7 +11,7 @@ import { startShowcase } from "./showcase";
 
 // One server for the file, so its tests share a worker process.
 test.describe.configure({ mode: "serial" });
-// Clear of E2E_PORT, headers.spec.ts's wrangler (+100) and projection-chart.spec.ts (+200).
+// Clear of E2E_PORT, worker.spec.ts's wrangler (+100) and projection-chart.spec.ts (+200).
 const port = Number(process.env.E2E_PORT ?? 4173) + 300;
 const showcase = `http://localhost:${port}/showcase`;
 
