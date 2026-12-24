@@ -154,7 +154,8 @@ test.describe("the phone header: one row from 360px", () => {
 					const expected = hasEdit ? 3 : 2;
 					if (seen.count !== expected || seen.sideways !== 0)
 						problems.push(`${saved} ${width}px: ${JSON.stringify(seen)}`);
-					else if (seen.spread > 1 && width >= ONE_ROW_FROM)
+					// With no Edit or Add details, the wordmark and Menu are one row at every width.
+					else if (seen.spread > 1 && (!hasEdit || width >= ONE_ROW_FROM))
 						problems.push(`${saved} ${width}px wraps`);
 				}
 			}
@@ -162,7 +163,7 @@ test.describe("the phone header: one row from 360px", () => {
 		});
 	}
 
-	test("the separate language link and Change display aren't in the phone header", async ({
+	test("the separate language link and Change display are in the drawer, not the phone header", async ({
 		page,
 	}) => {
 		await seed(page);
@@ -186,6 +187,11 @@ test.describe("the phone header: one row from 360px", () => {
 			expect(names.slice(1), path).toEqual([NAV.edit, NAV.menu]);
 			// As tall on Salary as elsewhere: its own Edit details is 44px, as the link is.
 			expect((await header(page).boundingBox())?.height, path).toBe(69);
+			// It's in the drawer instead, a 44px target there too.
+			await menuButton(page).click();
+			await atRest(page);
+			const link = await drawer(page).locator("a[hreflang]").boundingBox();
+			expect(link?.height, path).toBeGreaterThanOrEqual(44);
 		}
 	});
 });
