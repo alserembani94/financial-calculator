@@ -206,7 +206,7 @@ describe("MeasureCard", () => {
 		const figure = screen.getByText("About RM 39,214,000 to RM 68,591,000");
 		expect(figure.className).toContain("text-measure-fit");
 		expect(figure.parentElement?.className).toContain("@container");
-		// The cap that keeps the largest range inside 320px at 200% text (#88, e2e a11y.spec).
+		// The cap that keeps the largest range inside 320px at 200% text (#88, e2e map-layout.spec).
 		const css = readFileSync(
 			join(import.meta.dirname, "../../styles.css"),
 			"utf8",

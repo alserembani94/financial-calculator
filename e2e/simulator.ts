@@ -8,7 +8,7 @@ import { SALARY_KEY, WHAT_YOU_OWN_KEY } from "./page";
 const SIMULATOR_KEY = "petawang-simulator";
 
 /** What you own with EPF and a bank account, both projected, and a house, which isn't. */
-export const SIMULATOR_ITEMS = [
+const SIMULATOR_ITEMS = [
 	{
 		id: 1,
 		kind: "epf",
