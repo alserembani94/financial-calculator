@@ -488,7 +488,7 @@ test.describe("targets and reflow (§8)", () => {
 });
 
 test.describe("Change display in the header (#22)", () => {
-	// From 1160px only: below that, the choices are in the Menu drawer (#122, site-menu.spec.ts).
+	// From 1160px only: below that, the choices are in the Menu drawer (#122, SiteMenu.test.tsx).
 	for (const [width, height] of [
 		[1160, 800],
 		[1280, 800],
@@ -528,37 +528,6 @@ test.describe("Change display in the header (#22)", () => {
 				"data-motion",
 				"reduced",
 			);
-		});
-
-	// With a breakdown on a phone (#122): the wordmark, Edit details and Menu on one row; the
-	// language switch and Change display are in the Menu drawer. Every width from 320 to 1159px, in
-	// both languages, is in site-menu.spec.ts; these are the common phones.
-	for (const width of [360, 375, 414])
-		test(`with a breakdown, the wordmark, Edit details and Menu share one row: ${width}px`, async ({
-			page,
-		}) => {
-			await open(page, { width, height: 740, details: savedRecord() });
-			const header = page.locator("header");
-			const boxes = await Promise.all(
-				[
-					header.locator(":scope > div > :first-child"),
-					header.getByRole("button", { name: "Edit details" }),
-					header.getByRole("button", { name: "Menu", exact: true }),
-				].map(async (l) => {
-					const b = await l.boundingBox();
-					if (!b) throw new Error("not shown");
-					return b;
-				}),
-			);
-			const middles = boxes.map((b) => Math.round(b.y + b.height / 2));
-			// Centred on one line, give or take a pixel.
-			expect(Math.max(...middles) - Math.min(...middles)).toBeLessThanOrEqual(
-				1,
-			);
-			await expect(header.locator("a[hreflang]")).toBeHidden();
-			await expect(
-				header.getByRole("button", { name: "Change display" }),
-			).toBeHidden();
 		});
 });
 

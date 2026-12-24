@@ -380,7 +380,7 @@ describe("the drawer", () => {
 		});
 
 	for (const path of ["/about", "/epf", "/commitments"])
-		it(`${path}: the page shown's own link closes the drawer too, and stays`, async () => {
+		it(`${path}: the page shown's own link closes the drawer too, stays, and focus goes back to Menu`, async () => {
 			const { router } = await visit(path);
 			const user = await openMenu();
 			await user.click(
@@ -389,6 +389,7 @@ describe("the drawer", () => {
 					.find((a) => a.getAttribute("aria-current")) as HTMLElement,
 			);
 			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			await waitFor(() => expect(menuButton()).toHaveFocus());
 			expect(router.state.location.pathname).toBe(path);
 		});
 

@@ -5,7 +5,7 @@
 //
 // What the page says, works out and saves is checked in src/what-you-own: a figure, a form's rule or
 // a link's details belongs in the screen tests there (docs/testing.md). Elsewhere: the two columns
-// (two-column-pages.spec.ts), and the way here from Tools (site-header.spec.ts, site-menu.spec.ts).
+// (two-column-pages.spec.ts). The way here from Tools is in SiteHeader.test.tsx and SiteMenu.test.tsx.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
