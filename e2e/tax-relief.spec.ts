@@ -4,8 +4,8 @@
 // languages (#335), and two tabs at once (#351).
 //
 // What the page says, works out and saves is checked in src/tax: a figure, an answer or a link's
-// details belongs in the screen tests there (docs/testing.md). Elsewhere: the two columns
-// (two-column-pages.spec.ts) and the Tools menu's cards (SiteHeader.test.tsx).
+// details belongs in the screen tests there (docs/testing.md). Elsewhere: the rows
+// (tax-relief-rows.spec.ts) and the Tools menu's cards (SiteHeader.test.tsx).
 
 import type { Page } from "@playwright/test";
 import { axeViolations } from "./axe";
@@ -550,7 +550,7 @@ const LINES_WORDS = {
 	},
 } satisfies Record<Path, unknown>;
 
-const lineRow = (page: Page, id: number) => page.locator(`[data-line="${id}"]`);
+const lineRow = (page: Page, id: number) => page.locator(`[data-row="${id}"]`);
 
 for (const path of PATHS)
 	test(`${path}: no axe violations in light and dark with Commitments lines, What you own's figures, a Counts as list open and a figure being changed (#330)`, async ({
@@ -1123,7 +1123,7 @@ for (const path of PATHS)
 		// for that, or the focus below is pulled back into the closing list and Space lands there.
 		await expect(countsAs).toBeFocused();
 		await expect(
-			page.locator('[data-list="checked"] [data-line="1"]'),
+			page.locator('[data-list="checked"] [data-row="1"]'),
 		).toHaveCount(1);
 		// RM55,150.00 chargeable: RM1,500 + 11% of RM5,150.00 = RM2,066.50, so RM423.50 back.
 		await refundIs("42350");
@@ -1151,7 +1151,7 @@ for (const path of PATHS)
 		expect(await paidRows(page, P.heading(2025))).toEqual([]);
 		await expect(tp1Yes).not.toBeChecked();
 		await expect(
-			page.locator('[data-list="checked"] [data-line="1"]'),
+			page.locator('[data-list="checked"] [data-row="1"]'),
 		).toHaveCount(1);
 		await page.keyboard.press("ArrowRight");
 		await expect(years.getByRole("radio", { name: "2026" })).toBeChecked();
@@ -1179,7 +1179,7 @@ for (const path of PATHS)
 		const band = page.getByRole("region", { name: K.band });
 		await expect(band).toBeVisible();
 		await expect(
-			page.locator('[data-list="checked"] [data-line="1"]'),
+			page.locator('[data-list="checked"] [data-row="1"]'),
 		).toHaveCount(0);
 		expect(await stored(page, TAX_KEY)).toEqual(saved);
 		await band.getByRole("button", { name: K.discard }).focus();
@@ -1187,7 +1187,7 @@ for (const path of PATHS)
 		await expect(page.getByText(K.discarded)).toBeVisible();
 		await expect(band).toHaveCount(0);
 		await expect(
-			page.locator('[data-list="checked"] [data-line="1"]'),
+			page.locator('[data-list="checked"] [data-row="1"]'),
 		).toHaveCount(1);
 		await refundIs("0");
 		expect(offsite).toEqual([]);

@@ -129,7 +129,7 @@ export function ownCases(W: OwnWords) {
 	const visit = () => openPage(W.path);
 	const block = () =>
 		screen
-			.queryByRole("heading", { level: 2, name: W.heading })
+			.queryByRole("heading", { level: 3, name: W.heading })
 			?.closest("section") ?? null;
 	const row = (scheme: string) =>
 		document.querySelector(`[data-own="${scheme}"]`) as HTMLElement;
@@ -346,7 +346,7 @@ export function ownCases(W: OwnWords) {
 						{ line: 1, kind: "otherPayment", countsAs: "prsDeferredAnnuity" },
 					],
 				});
-				const line = () => document.querySelector('[data-line="1"]');
+				const line = () => document.querySelector('[data-row="1"]');
 				// Without What you own's PRS, the line counts, with no line under it.
 				const first = await visit();
 				expect(line()?.textContent).not.toContain(W.setAside);

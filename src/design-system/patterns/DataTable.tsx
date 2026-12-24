@@ -40,6 +40,8 @@ const dataTable = tv({
 		},
 		// Beside the name when stacked, not under it: the box that chooses the row.
 		besideName: { true: { cell: "-me-4 flex-none basis-auto" } },
+		// A field needs the row's width on a phone.
+		ownLine: { true: { cell: "basis-full" } },
 		nameAfter: { true: { rowHeader: "grow basis-1/2 self-center pt-0" } },
 		nameFirst: { true: {} },
 		detailsAcross: { true: {}, false: {} },
@@ -92,6 +94,8 @@ const dataTable = tv({
 			wraps: true,
 			class: { columnHeader: "lg:min-w-16 lg:whitespace-normal" },
 		},
+		// By its top: a field taller than the name, lined up by its words, would run past the row.
+		{ layout: "auto", ownLine: true, class: { cell: "lg:align-top" } },
 		// In line with the names when they start the row.
 		{ layout: "auto", nameFirst: true, class: { detail: "lg:ps-0" } },
 		{
@@ -124,6 +128,8 @@ export interface DataTableColumn {
 	 * the name, which says itself what it does. For a column before the `rowHeader` one.
 	 */
 	besideName?: boolean;
+	/** Gives its cell a line of its own in the stacked form: a field, whose words need the width. */
+	ownLine?: boolean;
 }
 
 export interface DataTableRow {
@@ -399,6 +405,7 @@ function Group({
 											align: column.align,
 											hideLabel: column.hideLabel,
 											besideName: column.besideName,
+											ownLine: column.ownLine,
 										})}
 									>
 										{column.hideLabel || column.besideName ? null : (

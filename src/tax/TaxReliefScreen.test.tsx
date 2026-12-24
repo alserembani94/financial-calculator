@@ -74,6 +74,11 @@ const GOOD_TO_KNOW = [
 	"A relief goes to the person who paid. A couple can't both claim the same child's relief in full.",
 	"Petawang works this out for a tax resident of Malaysia. A non-resident has no reliefs.",
 ];
+/** Good to know's first notes, shown with a result (#528). */
+const WITH_RESULT = [
+	"A payslip's PCB can still differ a little from Petawang's, for example in how EPF relief is spread over the year.",
+	"Salary's take-home doesn't change. It's an average month: with LHDN's month-by-month method, a payslip's PCB, and so its take-home, can differ from month to month.",
+];
 const SOURCES: [string, string][] = [
 	[
 		"LHDN, Income Tax Act 1967, online version as at 1 January 2026",
@@ -123,9 +128,7 @@ describe("Tax relief, with a saved salary (#326)", () => {
 					"PCB for the year RM 2,490.00 From Salary: RM 207.50 a month; the year is the 12 deductions LHDN's method makes, each rounded up to 5 sen",
 					"Tax after reliefs RM 2,451.50 After your reliefs, donations and rebates",
 					"How this is worked out",
-					"A payslip's PCB can still differ a little from Petawang's, for example in how EPF relief is spread over the year.",
 					"You could still owe tax when you file, for reasons Petawang doesn't know about, such as a bonus, allowances, rent you receive, or PCB taken too low.",
-					"Salary's take-home doesn't change. It's an average month: with LHDN's month-by-month method, a payslip's PCB, and so its take-home, can differ from month to month.",
 					"Uses 2026 rules, from your saved salary.",
 				].join(" "),
 			),
@@ -354,7 +357,8 @@ describe("Tax relief, with a saved salary (#326)", () => {
 		const know = screen
 			.getByRole("heading", { name: "Good to know" })
 			.closest("section") as HTMLElement;
-		expect(read(know)).toBe(norm(GOOD_TO_KNOW.join(" ")));
+		const [title, ...lines] = GOOD_TO_KNOW;
+		expect(read(know)).toBe(norm([title, ...WITH_RESULT, ...lines].join(" ")));
 		const sources = screen
 			.getByRole("heading", { name: "Sources" })
 			.closest("section") as HTMLElement;
@@ -420,6 +424,8 @@ describe("Tax relief, without a saved salary (#295)", () => {
 		).toHaveAttribute("href", "/salary#edit");
 		const page = read(container);
 		for (const line of [...TOP, ...GOOD_TO_KNOW]) expect(page).toContain(line);
+		for (const line of WITH_RESULT) expect(page).not.toContain(line);
+		expect(page).not.toContain("How your tax was paid");
 		// The year option still shows; the result, Already counted and every RM figure don't.
 		expect(yearGroup()).toBeInTheDocument();
 		expect(
@@ -442,126 +448,74 @@ describe("Tax relief, without a saved salary (#295)", () => {
 	});
 });
 
-// Two columns from lg (#418, spec #415): the questions on the left; the result with Limits used
-// on the right. Crossing lg (a window resized, text zoomed) moves the result, never the questions,
-// so what's focused in them stays focused.
-describe("Tax relief in two columns from lg (#418)", () => {
+// The page's order (#528, spec #521). Crossing lg (a window resized, text zoomed) moves the result and
+// Limits used; the rest keeps its place, and what's focused or open anywhere is kept.
+describe("Tax relief's rows (#528)", () => {
 	afterEach(() => vi.unstubAllGlobals());
 
-	it("puts the result and Limits used in the result column, after the questions", async () => {
-		stubResizableWidth(true);
-		savedSalary();
-		await visit();
-		const column = document.querySelector("[data-column='result']");
-		expect(column).not.toBeNull();
-		expect(column?.contains(resultCard())).toBe(true);
-		expect(
-			column?.contains(screen.getByRole("region", { name: "Limits used" })),
-		).toBe(true);
-		const inputs = document.querySelector("[data-column='inputs']");
-		expect(inputs?.contains(yearGroup())).toBe(true);
-		expect(
-			Boolean(
-				inputs &&
-					column &&
-					inputs.compareDocumentPosition(column) &
-						Node.DOCUMENT_POSITION_FOLLOWING,
-			),
-		).toBe(true);
-	});
-
-	it("keeps the questions, and the focus in them, when the window crosses lg", async () => {
-		const width = stubResizableWidth(true);
-		savedSalary();
-		await visit();
-		const [radio] = within(yearGroup()).getAllByRole("radio");
-		act(() => radio.focus());
-		expect(radio).toHaveFocus();
-		width.resize(false);
-		expect(document.querySelector("[data-column='result']")).toBeNull();
-		expect(radio.isConnected).toBe(true);
-		expect(radio).toHaveFocus();
-		width.resize(true);
-		expect(document.querySelector("[data-column='result']")).not.toBeNull();
-		expect(radio).toHaveFocus();
-	});
-});
-
-// The result and the explanations move between the columns as the window crosses lg; what's
-// focused or open in them is kept (CR418-1). And the order on each side of lg (CR418-3, QA418-2).
-describe("Tax relief crossing lg (#418 review)", () => {
-	afterEach(() => vi.unstubAllGlobals());
-
-	const heading = (name: string) => screen.getByRole("heading", { name });
-	const follows = (first: Element, then: Element) =>
-		Boolean(
-			first.compareDocumentPosition(then) & Node.DOCUMENT_POSITION_FOLLOWING,
-		);
+	const main = () => screen.getByRole("main");
+	/** The page's cards and headings, in reading order. */
+	const order = () =>
+		within(main())
+			.getAllByRole("heading")
+			.map((heading) => read(heading));
+	const sticky = () => main().querySelector("[data-slot='page-side-held']");
 	const working = () =>
 		within(resultCard()).getByRole("button", {
 			name: "How this is worked out",
 		});
+	const SECTIONS = [
+		"What counts for 2026",
+		"Paid in 2026",
+		"From Commitments",
+		"RM 13,350.00 already counted from Salary",
+		"See what's included",
+		"How your tax was paid",
+		"Did you give your employer Form TP1 for these?",
+	];
+	const RESULT = ["Possible refund when you file", "How this is worked out"];
+	const END = ["Limits used", "Good to know", "Sources"];
 
-	it("below lg reads the result, the questions, Limits used, then Good to know and the sources", async () => {
-		stubResizableWidth(false);
-		savedSalary();
-		await visit();
-		expect(document.querySelector("[data-column='result']")).toBeNull();
-		expect(document.querySelector("[data-column='more']")).toBeNull();
-		const limits = screen.getByRole("region", { name: "Limits used" });
-		expect(follows(resultCard(), yearGroup())).toBe(true);
-		expect(follows(yearGroup(), limits)).toBe(true);
-		expect(follows(limits, heading("Good to know"))).toBe(true);
-		expect(follows(heading("Good to know"), heading("Sources"))).toBe(true);
-	});
-
-	it("from lg puts Good to know and the sources under the questions, in the more column", async () => {
+	it("from lg reads what counts, how the tax was paid, then the result, which alone stays in view", async () => {
 		stubResizableWidth(true);
 		savedSalary();
 		await visit();
-		const more = document.querySelector("[data-column='more']");
-		expect(more?.contains(heading("Good to know"))).toBe(true);
-		expect(more?.contains(heading("Sources"))).toBe(true);
+		expect(order()).toEqual(["Tax relief", ...SECTIONS, ...RESULT, ...END]);
+		expect(sticky()?.contains(resultCard())).toBe(true);
 		expect(
-			more?.contains(screen.getByRole("region", { name: "Limits used" })),
+			sticky()?.contains(screen.getByRole("region", { name: "Limits used" })),
 		).toBe(false);
 	});
 
-	it("keeps How this is worked out open, and focused, both ways", async () => {
+	it("below lg reads the result before the sections, then the same", async () => {
+		stubResizableWidth(false);
+		savedSalary();
+		await visit();
+		expect(order()).toEqual(["Tax relief", ...RESULT, ...SECTIONS, ...END]);
+		expect(sticky()).toBeNull();
+	});
+
+	it("keeps the focus in the year, the result and the sources, and what's open, both ways across lg", async () => {
 		const width = stubResizableWidth(true);
 		savedSalary();
 		await visit();
 		const user = userEvent.setup();
 		await user.click(working());
-		expect(working()).toHaveAttribute("aria-expanded", "true");
-		expect(working()).toHaveFocus();
-		width.resize(false);
-		expect(document.querySelector("[data-column='result']")).toBeNull();
-		expect(working()).toHaveAttribute("aria-expanded", "true");
-		expect(working()).toHaveFocus();
-		width.resize(true);
-		expect(
-			document.querySelector("[data-column='result']")?.contains(working()),
-		).toBe(true);
-		expect(working()).toHaveAttribute("aria-expanded", "true");
-		expect(working()).toHaveFocus();
-	});
-
-	it("keeps the focus on a source link, both ways", async () => {
-		const width = stubResizableWidth(true);
-		savedSalary();
-		await visit();
-		const source = () =>
-			screen.getByRole("link", {
-				name: new RegExp(`^${escapeRegExp(SOURCES[4][0])}`),
-			});
-		act(() => source().focus());
-		width.resize(false);
-		expect(source()).toHaveFocus();
-		width.resize(true);
-		expect(source()).toHaveFocus();
-		expect(
-			document.querySelector("[data-column='more']")?.contains(source()),
-		).toBe(true);
+		const kept = [
+			() => within(yearGroup()).getAllByRole("radio")[0],
+			working,
+			() =>
+				screen.getByRole("link", {
+					name: new RegExp(`^${escapeRegExp(SOURCES[4][0])}`),
+				}),
+		];
+		for (const control of kept) {
+			act(() => control().focus());
+			for (const wide of [false, true]) {
+				width.resize(wide);
+				expect(control()).toHaveFocus();
+				expect(working()).toHaveAttribute("aria-expanded", "true");
+			}
+		}
 	});
 });

@@ -364,6 +364,7 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		over: [amount("RM 1,154.83"), amount("RM 1,000.00")],
 	},
 	// #326: Tax relief's figures, each year, and the day its sources were checked.
+	"tax.PAGE.whatCounts": { y2026: [2026] },
 	"tax.YEAR.filingSeason": { y2025: [2025], y2026: [2026] },
 	"tax.RESULT.pcbYearNote": {
 		pcb: [20_750, { from: "salary", payrollZakat: null }],
@@ -796,7 +797,7 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		kind: ["Takaful", false],
 	},
 	"tax.FROM_COMMITMENTS.toCheck": { one: [1], three: [3] },
-	"tax.FROM_COMMITMENTS.yearFigure": { year: [540_000, 2026] },
+	"tax.FROM_COMMITMENTS.columns.year": { y2026: [2026] },
 	"tax.FROM_COMMITMENTS.monthly": { monthly: [45_000] },
 	"tax.FROM_COMMITMENTS.yearly": { yearly: [120_000] },
 	"tax.FROM_COMMITMENTS.change": Object.fromEntries(YEARS.map((y) => [y, [y]])),

@@ -25,10 +25,11 @@ export interface FirstHomeWords {
 	commitmentsPath: string;
 	heading: string;
 	countsAs: string;
-	yearFigure: (amount: string, year: number) => string;
 	yes: string;
 	none: string;
 	who: string;
+	/** In the figure's place while no interest counts yet (#529). */
+	noFigure: string;
 	before: string;
 	priceQuestion: string;
 	prices: [string, string, string];
@@ -123,7 +124,7 @@ export function firstHomeCases(W: FirstHomeWords) {
 	const visit = () => openPage(W.path);
 
 	const row = () =>
-		document.querySelector('[data-line="1"]') as HTMLElement | null;
+		document.querySelector('[data-row="1"]') as HTMLElement | null;
 	const inRow = () => within(row() as HTMLElement);
 	const select = (label: string) =>
 		inRow().getByRole("button", { name: new RegExp(label) });
@@ -134,6 +135,9 @@ export function firstHomeCases(W: FirstHomeWords) {
 		if (!found) throw new Error(`No option ${name}`);
 		return found;
 	};
+	/** The row's own figure for the year, not an amount in its notes. */
+	const figure = () =>
+		nbsp(read(row()?.querySelector('[data-figure="line-year"]') ?? null));
 	const note = (id: string) =>
 		read(row()?.querySelector(`[data-note="${id}"]`) ?? null);
 	/** A select's description: what it's read with (CR331-5). */
@@ -169,12 +173,13 @@ export function firstHomeCases(W: FirstHomeWords) {
 			await user.click(option(W.yes));
 			await waitFor(() =>
 				expect(
-					document.querySelector('[data-list="checked"] [data-line="1"]'),
+					document.querySelector('[data-list="checked"] [data-row="1"]'),
 				).not.toBeNull(),
 			);
 			// No band yet: nothing counts, and the band is asked.
 			expect(Number(sen("refund"))).toBe(before);
 			expect(row()?.querySelector('[data-figure="line-year"]')).toBeNull();
+			expect(note("no-interest")).toBe(W.noFigure);
 			await user.click(select(W.priceQuestion));
 			expect(screen.getAllByRole("option").map(optionText)).toEqual(
 				W.prices.map(nbsp),
@@ -241,9 +246,7 @@ export function firstHomeCases(W: FirstHomeWords) {
 			});
 			await user.type(field, "4000");
 			await user.tab();
-			await waitFor(() =>
-				expect(nbsp(read(row()))).toContain(W.yearFigure("RM 4,000.00", 2026)),
-			);
+			await waitFor(() => expect(figure()).toBe("RM 4,000.00"));
 			expect(row()?.querySelector('[data-note="house-estimate"]')).toBeNull();
 			// RM4,000 in place of RM7,000: RM312.50 less off the tax (RM752.50 less RM440.00).
 			expect(Number(sen("refund"))).toBe(before - 31_250);
@@ -276,9 +279,7 @@ export function firstHomeCases(W: FirstHomeWords) {
 			const in2025 = inRow().getByRole("textbox", { name: fieldName(2025) });
 			await user.type(in2025, "3000");
 			await user.tab();
-			await waitFor(() =>
-				expect(nbsp(read(row()))).toContain(W.yearFigure("RM 3,000.00", 2025)),
-			);
+			await waitFor(() => expect(figure()).toBe("RM 3,000.00"));
 			expect(row()?.querySelector('[data-note="house-needed"]')).toBeNull();
 			expect(kept().years["2025"].statementInterest).toEqual([
 				{ line: 1, kind: "house", amount: 300_000 },
@@ -330,9 +331,7 @@ export function firstHomeCases(W: FirstHomeWords) {
 			await user.tab();
 			expect(field).not.toHaveAttribute("aria-invalid");
 			expect(norm(read(row()))).not.toContain(norm(W.interestNegative));
-			await waitFor(() =>
-				expect(nbsp(read(row()))).toContain(W.yearFigure("RM 4,000.00", 2026)),
-			);
+			await waitFor(() => expect(figure()).toBe("RM 4,000.00"));
 		});
 
 		behaviour(
@@ -357,11 +356,7 @@ export function firstHomeCases(W: FirstHomeWords) {
 				});
 				await user.type(field, "4000");
 				await user.tab();
-				await waitFor(() =>
-					expect(nbsp(read(row()))).toContain(
-						W.yearFigure("RM 4,000.00", 2026),
-					),
-				);
+				await waitFor(() => expect(figure()).toBe("RM 4,000.00"));
 				const saved = Number(sen("refund"));
 				await user.clear(field);
 				await user.type(field, "-500");
@@ -372,7 +367,7 @@ export function firstHomeCases(W: FirstHomeWords) {
 				expect(kept().years["2026"].statementInterest).toEqual([
 					{ line: 1, kind: "house", amount: 400_000 },
 				]);
-				expect(nbsp(read(row()))).toContain(W.yearFigure("RM 4,000.00", 2026));
+				expect(figure()).toBe("RM 4,000.00");
 				expect(row()?.querySelector('[data-note="house-estimate"]')).toBeNull();
 				expect(Number(sen("refund"))).toBe(saved);
 			},
@@ -410,6 +405,7 @@ export function firstHomeCases(W: FirstHomeWords) {
 				);
 				expect(inRow().queryByRole("textbox")).toBeNull();
 				expect(row()?.querySelector('[data-figure="line-year"]')).toBeNull();
+				expect(note("no-interest")).toBe(W.none);
 				// No relief: no notes about how it counts (QA331-3).
 				expect(row()?.querySelector('[data-note="house-islamic"]')).toBeNull();
 				expect(row()?.querySelector('[data-note="house-shared"]')).toBeNull();
