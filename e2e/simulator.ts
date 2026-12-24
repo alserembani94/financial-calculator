@@ -5,7 +5,7 @@ import type { Page } from "@playwright/test";
 import { savedRecord } from "./map";
 import { SALARY_KEY, WHAT_YOU_OWN_KEY } from "./page";
 
-export const SIMULATOR_KEY = "petawang-simulator";
+const SIMULATOR_KEY = "petawang-simulator";
 
 /** What you own with EPF and a bank account, both projected, and a house, which isn't. */
 export const SIMULATOR_ITEMS = [
