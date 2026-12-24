@@ -1,7 +1,8 @@
 # Response headers for the Cloudflare Worker's static assets (ADR-0006). Vite
 # copies this file into dist/ unchanged. `vite preview` applies the /* block too
 # (vite.config.ts), so the e2e suite runs under the same policy, and
-# e2e/headers.spec.ts checks it, also as served by `wrangler dev`. The 404 that
+# e2e/headers.spec.ts checks it, and e2e/worker.spec.ts checks it as served by
+# `wrangler dev`. The 404 that
 # worker/not-found.js makes for a missing /assets/ or /og/ file doesn't get these.
 #
 # The CSP lets only this origin's own scripts run, and lets the page load and
