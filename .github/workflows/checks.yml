@@ -127,7 +127,7 @@ jobs:
       # Playwright's documentation: check it still works when Playwright is updated.
       - run: bunx playwright test --shard=${{ matrix.shard }}/3
         env:
-          PWTEST_SHARD_WEIGHTS: "203:296:193"
+          PWTEST_SHARD_WEIGHTS: "226:185:174"
       # The page as text, in the log too, where it can be read without downloading anything.
       - name: Show the page a failed test left
         if: ${{ failure() }}

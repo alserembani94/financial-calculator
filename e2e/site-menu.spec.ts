@@ -4,8 +4,8 @@
 //
 // What the drawer lists, marks and saves, and how it closes, is checked in src/site/SiteMenu.test.tsx
 // and Drawer.test.tsx: a new page or tool belongs there (docs/testing.md). Elsewhere: the drawer's
-// slide, its focus going round and a list open in it (site-nav.spec.ts), axe with it open on every
-// page (a11y.spec.ts), the header from lg (site-header.spec.ts). In a build with the Malay pages
+// slide, its focus going round and a list open in it (site-nav.spec.ts), axe with it open
+// (a11y.spec.ts), the header from lg (site-header.spec.ts). In a build with the Malay pages
 // (playwright.config.ts); a build without them has no language entry (LanguageSwitch.off.test.tsx).
 
 import type { Page } from "@playwright/test";

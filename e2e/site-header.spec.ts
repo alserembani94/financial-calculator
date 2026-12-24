@@ -588,7 +588,7 @@ const axeViolations = (page: Page) =>
 	});
 
 test.describe("axe at 1280px", () => {
-	// Tools' panel, on every tool's page, is a11y.spec.ts's. Here Salary, whose header has its own end;
+	// Tools' panel is a11y.spec.ts's. Here Salary, whose header has its own end;
 	// a Malay page ticked in More; and an English one.
 	for (const path of ["/salary", "/ms/epf", "/about"])
 		test(`${path}: nothing, in light and dark, with More and Change display open`, async ({
