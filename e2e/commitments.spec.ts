@@ -131,6 +131,7 @@ const WORDS = {
 		rentAmount: "Amount each month",
 		name: "Name (optional)",
 		editMyvi: "Edit Myvi",
+		editRent: "Edit rent",
 	},
 	ms: {
 		path: "/ms/commitments",
@@ -147,6 +148,7 @@ const WORDS = {
 		rentAmount: "Jumlah setiap bulan",
 		name: "Nama (pilihan)",
 		editMyvi: "Edit Myvi",
+		editRent: "Edit sewa",
 	},
 } as const;
 
@@ -211,7 +213,10 @@ for (const [lang, width] of [
 		await expect(question).toBeVisible();
 		await question.getByRole("button", { name: W.yes, exact: true }).click();
 		await expect(dialog).toHaveCount(0);
-		await expect(page.getByRole("button", { name: W.add })).toBeFocused();
+		// From lg Add is at the top of the page, so the next line takes focus (#523).
+		await expect(
+			page.getByRole("button", { name: width >= 1160 ? W.editRent : W.add }),
+		).toBeFocused();
 		expect(await rowsOf(page, W.loans)).toEqual([]);
 		expect(
 			(await stored(page, KEY))?.lines.map((l: SavedLine) => l.kind),
