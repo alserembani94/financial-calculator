@@ -184,7 +184,7 @@ export function rulesFile() {
 export type RulesFile = ReturnType<typeof rulesFile>;
 
 // The JSON Schema. Every object is closed, so a field added to the file without a line here fails
-// the tests (tests/answer-files.test.ts).
+// the tests (tests/answer-files.rules.test.ts).
 
 const money = (description: string) => ({ type: "integer", description });
 /** A closed object: every property required, except those named in `optional`. */

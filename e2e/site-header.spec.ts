@@ -530,7 +530,7 @@ test.describe("Edit details off Salary", () => {
 	});
 });
 
-// Its choices are in SiteHeader.test.tsx, and that they last a reload in a11y.spec.ts.
+// Its choices are in SiteHeader.details.test.tsx, and that they last a reload in a11y.spec.ts.
 test("Change display's panel is inside the window, each choice on one row", async ({
 	page,
 }) => {
