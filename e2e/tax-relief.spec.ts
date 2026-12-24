@@ -7,21 +7,25 @@
 // details belongs in the screen tests there (docs/testing.md). Elsewhere: the two columns
 // (two-column-pages.spec.ts) and the Tools menu's cards (SiteHeader.test.tsx).
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import type { Page } from "@playwright/test";
+import { axeViolations } from "./axe";
 import { expect, test } from "./fixtures";
+import { savedRecord } from "./map";
 import {
 	clippedIn,
+	fixClock,
 	forbidOffsite,
 	pick,
 	runsPast,
 	SALARY_KEY,
+	seedOnce,
 	setTextSize,
 	sideways,
+	stored,
 	THEME_KEY,
 	WHAT_YOU_OWN_KEY,
 } from "./page";
+import { atRest } from "./settle";
 
 const PATHS = ["/tax-relief", "/ms/tax-relief"] as const;
 type Path = (typeof PATHS)[number];
@@ -41,71 +45,19 @@ const WORDS = {
 } satisfies Record<Path, unknown>;
 
 /** Saved Salary details, on the first load only: RM 6,000.00 at 30, single. */
-async function seedSalary(
+const seedSalary = (
 	page: Page,
 	salary = 600_000,
 	extra: Record<string, unknown> = {},
-) {
-	await page.addInitScript(
-		([key, value]) => {
-			if (!sessionStorage.getItem("salary-seeded")) {
-				localStorage.setItem(key, value);
-				sessionStorage.setItem("salary-seeded", "1");
-			}
-		},
-		[
-			SALARY_KEY,
-			JSON.stringify({
-				salary,
-				age: 30,
-				status: "single",
-				children: 0,
-				skbbk: true,
-				zakat: false,
-				wifeDeduction: false,
-				savedOn: "2026-06-05",
-				...extra,
-			}),
-		],
+) =>
+	seedOnce(
+		page,
+		SALARY_KEY,
+		savedRecord({ salary, zakat: false, savedOn: "2026-06-05", ...extra }),
 	);
-}
-
-/** The browser's clock, fixed: the year the page opens on depends on the day (#290). */
-const fixClock = (page: Page, iso = "2026-12-10T09:00:00") =>
-	page.clock.setFixedTime(new Date(iso));
 
 const resultCard = (page: Page, path: Path) =>
 	page.getByRole("region", { name: WORDS[path].result });
-
-const AXE = readFileSync(
-	join(import.meta.dirname, "../node_modules/axe-core/axe.min.js"),
-	"utf8",
-);
-/** axe's WCAG A and AA violations on the page as it stands, as "rule (count)". */
-const axeViolations = (page: Page) =>
-	page.evaluate(async () => {
-		const result = await (
-			window as unknown as {
-				axe: {
-					run: (options: object) => Promise<{
-						violations: { id: string; nodes: unknown[] }[];
-					}>;
-				};
-			}
-		).axe.run({
-			runOnly: {
-				type: "tag",
-				values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"],
-			},
-		});
-		return result.violations.map((v) => `${v.id} (${v.nodes.length})`);
-	});
-const atRest = async (page: Page) => {
-	await page.mouse.move(0, 0);
-	await page.waitForFunction(() =>
-		document.getAnimations().every((a) => a.playState !== "running"),
-	);
-};
 
 for (const path of PATHS)
 	test(`${path}: no axe violations in light and dark, with and without a salary, the list open`, async ({
@@ -126,7 +78,6 @@ for (const path of PATHS)
 				await page.goto(path);
 				await page.getByRole("heading", { level: 1 }).waitFor();
 				if (salary) await page.getByRole("button", { name: W.open }).click();
-				await page.addScriptTag({ content: AXE });
 				await atRest(page);
 				expect(
 					await axeViolations(page),
@@ -198,22 +149,13 @@ const paidRows = (page: Page, heading: string) =>
 				(li as HTMLElement).innerText.replace(/\s+/g, " ").trim(),
 			),
 		);
-const stored = (page: Page) =>
-	page.evaluate(
-		(key) => JSON.parse(localStorage.getItem(key) ?? "null"),
-		TAX_KEY,
-	);
 
 /** Saved entries for 2026, on the first load only. */
 async function seedPaid(page: Page, entries: object[]) {
-	await page.addInitScript(
-		([key, value]) => {
-			if (!sessionStorage.getItem("paid-seeded")) {
-				localStorage.setItem(key, value);
-				sessionStorage.setItem("paid-seeded", "1");
-			}
-		},
-		[TAX_KEY, JSON.stringify({ version: 1, years: { 2026: { entries } } })],
+	await seedOnce(
+		page,
+		TAX_KEY,
+		JSON.stringify({ version: 1, years: { 2026: { entries } } }),
 	);
 }
 
@@ -254,7 +196,6 @@ for (const path of PATHS)
 			await seedPaid(page, LONG);
 			await page.goto(path);
 			await page.getByRole("region", { name: P.limits }).waitFor();
-			await page.addScriptTag({ content: AXE });
 			await atRest(page);
 			expect(await axeViolations(page), `${theme} page`).toEqual([]);
 			await page.getByRole("button", { name: P.add }).click();
@@ -375,42 +316,35 @@ const brokenAmounts = (page: Page) =>
 
 /** Saved answers and long entries for 2026, on the first load only, for the stress pair. */
 async function seedAnswers(page: Page) {
-	await page.addInitScript(
-		([key, value]) => {
-			if (!sessionStorage.getItem("answers-seeded")) {
-				localStorage.setItem(key, value);
-				sessionStorage.setItem("answers-seeded", "1");
-			}
-		},
-		[
-			TAX_KEY,
-			JSON.stringify({
-				version: 1,
-				years: {
-					2026: {
-						tp1: "notSure",
-						zakat: "payroll",
-						entries: [
-							...LONG,
-							{
-								id: 6,
-								relief: "donations",
-								amount: 99_999_999,
-								name: "Tabung pembinaan masjid dan sekolah agama",
-								donation: "approvedBody",
-							},
-							{
-								id: 7,
-								relief: "donations",
-								amount: 99_999_999,
-								name: "",
-								donation: "government",
-							},
-						],
-					},
+	await seedOnce(
+		page,
+		TAX_KEY,
+		JSON.stringify({
+			version: 1,
+			years: {
+				2026: {
+					tp1: "notSure",
+					zakat: "payroll",
+					entries: [
+						...LONG,
+						{
+							id: 6,
+							relief: "donations",
+							amount: 99_999_999,
+							name: "Tabung pembinaan masjid dan sekolah agama",
+							donation: "approvedBody",
+						},
+						{
+							id: 7,
+							relief: "donations",
+							amount: 99_999_999,
+							name: "",
+							donation: "government",
+						},
+					],
 				},
-			}),
-		],
+			},
+		}),
 	);
 }
 
@@ -434,7 +368,6 @@ for (const path of PATHS)
 			await page.goto(path);
 			await page.getByRole("radiogroup", { name: A.zakat }).waitFor();
 			await page.getByRole("button", { name: A.working }).click();
-			await page.addScriptTag({ content: AXE });
 			await atRest(page);
 			expect(await axeViolations(page), `${theme} page`).toEqual([]);
 			await page.getByRole("button", { name: P.add }).click();
@@ -526,18 +459,9 @@ test("at 1280px: How this is worked out keeps every amount on one line, in both 
 
 const COMMITMENTS_KEY = "petawang-commitments";
 
-/** Saved commitments, on the first load only: long names and the largest amounts. */
-async function seedCommitments(page: Page, lines: unknown[]) {
-	await page.addInitScript(
-		([key, value]) => {
-			if (!sessionStorage.getItem("commitments-seeded")) {
-				localStorage.setItem(key, value);
-				sessionStorage.setItem("commitments-seeded", "1");
-			}
-		},
-		[COMMITMENTS_KEY, JSON.stringify({ lines })],
-	);
-}
+/** Saved commitments, on the first load only. */
+const seedCommitments = (page: Page, lines: unknown[]) =>
+	seedOnce(page, COMMITMENTS_KEY, JSON.stringify({ lines }));
 
 /** Long names and the largest amounts. */
 const LONG_LINES = [
@@ -645,26 +569,18 @@ for (const path of PATHS)
 			await seedSalary(page);
 			await seedCommitments(page, LONG_LINES);
 			await seedOwn(page);
-			await page.addInitScript(
-				([key, value]) => {
-					if (!sessionStorage.getItem("lines-seeded")) {
-						localStorage.setItem(key, value);
-						sessionStorage.setItem("lines-seeded", "1");
-					}
-				},
-				[
-					TAX_KEY,
-					JSON.stringify({
-						version: 1,
-						years: {},
-						lines: [{ line: 1, kind: "insurance", countsAs: "lifeInsurance" }],
-					}),
-				],
+			await seedOnce(
+				page,
+				TAX_KEY,
+				JSON.stringify({
+					version: 1,
+					years: {},
+					lines: [{ line: 1, kind: "insurance", countsAs: "lifeInsurance" }],
+				}),
 			);
 			await page.goto(path);
 			await page.getByRole("region", { name: W.heading }).waitFor();
 			await expect(page.locator("[data-own]")).toHaveCount(2);
-			await page.addScriptTag({ content: AXE });
 			await atRest(page);
 			expect(await axeViolations(page), `${theme} page`).toEqual([]);
 			await lineRow(page, 1).getByRole("button", { name: W.change }).click();
@@ -690,32 +606,25 @@ for (const width of [320, 375] as const)
 		await seedSalary(page, 10_000_000);
 		await seedCommitments(page, LONG_LINES);
 		await seedOwn(page);
-		await page.addInitScript(
-			([key, value]) => {
-				if (!sessionStorage.getItem("lines-seeded")) {
-					localStorage.setItem(key, value);
-					sessionStorage.setItem("lines-seeded", "1");
-				}
-			},
-			[
-				TAX_KEY,
-				JSON.stringify({
-					version: 1,
-					lines: [
-						{
-							line: 1,
-							kind: "insurance",
-							countsAs: "educationMedicalInsurance",
-						},
-					],
-					years: {
-						2026: {
-							entries: [],
-							overrides: [{ line: 1, kind: "insurance", amount: 99_999_999 }],
-						},
+		await seedOnce(
+			page,
+			TAX_KEY,
+			JSON.stringify({
+				version: 1,
+				lines: [
+					{
+						line: 1,
+						kind: "insurance",
+						countsAs: "educationMedicalInsurance",
 					},
-				}),
-			],
+				],
+				years: {
+					2026: {
+						entries: [],
+						overrides: [{ line: 1, kind: "insurance", amount: 99_999_999 }],
+					},
+				},
+			}),
 		);
 		const wide: string[] = [];
 		for (const path of PATHS) {
@@ -794,38 +703,31 @@ const HOUSE_WORDS = {
 
 /** A house loan answered as a first home up to RM500,000, on the first load only. */
 async function seedFirstHome(page: Page, statement: number | null) {
-	await page.addInitScript(
-		([key, value]) => {
-			if (!sessionStorage.getItem("house-seeded")) {
-				localStorage.setItem(key, value);
-				sessionStorage.setItem("house-seeded", "1");
-			}
-		},
-		[
-			TAX_KEY,
-			JSON.stringify({
-				version: 1,
-				lines: [
-					{
-						line: 1,
-						kind: "house",
-						countsAs: "firstHomeLoanInterest",
-						price: "low",
-					},
-				],
-				years:
-					statement === null
-						? {}
-						: {
-								2026: {
-									entries: [],
-									statementInterest: [
-										{ line: 1, kind: "house", amount: statement },
-									],
-								},
+	await seedOnce(
+		page,
+		TAX_KEY,
+		JSON.stringify({
+			version: 1,
+			lines: [
+				{
+					line: 1,
+					kind: "house",
+					countsAs: "firstHomeLoanInterest",
+					price: "low",
+				},
+			],
+			years:
+				statement === null
+					? {}
+					: {
+							2026: {
+								entries: [],
+								statementInterest: [
+									{ line: 1, kind: "house", amount: statement },
+								],
 							},
-			}),
-		],
+						},
+		}),
 	);
 }
 
@@ -849,7 +751,6 @@ for (const path of PATHS)
 			await page.goto(path);
 			await page.getByRole("region", { name: W.heading }).waitFor();
 			await lineRow(page, 1).locator('[data-note="house-estimate"]').waitFor();
-			await page.addScriptTag({ content: AXE });
 			await atRest(page);
 			expect(await axeViolations(page), `${theme} estimate`).toEqual([]);
 			await lineRow(page, 1)
@@ -960,22 +861,15 @@ const OTHER = {
 
 /** Saved entries by year, on the first load only. */
 async function seedYears(page: Page, years: Record<string, object[]>) {
-	await page.addInitScript(
-		([key, value]) => {
-			if (!sessionStorage.getItem("years-seeded")) {
-				localStorage.setItem(key, value);
-				sessionStorage.setItem("years-seeded", "1");
-			}
-		},
-		[
-			TAX_KEY,
-			JSON.stringify({
-				version: 1,
-				years: Object.fromEntries(
-					Object.entries(years).map(([y, entries]) => [y, { entries }]),
-				),
-			}),
-		],
+	await seedOnce(
+		page,
+		TAX_KEY,
+		JSON.stringify({
+			version: 1,
+			years: Object.fromEntries(
+				Object.entries(years).map(([y, entries]) => [y, { entries }]),
+			),
+		}),
 	);
 }
 
@@ -1077,7 +971,6 @@ for (const path of PATHS)
 			await seedYears(page, YEAR_CHANGE);
 			await page.goto(path);
 			await page.getByRole("region", { name: P.limits }).waitFor();
-			await page.addScriptTag({ content: AXE });
 			await atRest(page);
 			expect(await axeViolations(page), `${theme} page`).toEqual([]);
 			await page.getByRole("button", { name: P.add }).click();
@@ -1272,7 +1165,7 @@ for (const path of PATHS)
 		await page.reload();
 		await expect(tp1Yes).toBeChecked();
 		await refundIs("0");
-		const saved = await stored(page);
+		const saved = await stored(page, TAX_KEY);
 		expect(saved.lines).toEqual([
 			{ line: 1, kind: "insurance", countsAs: "lifeInsurance" },
 		]);
@@ -1288,7 +1181,7 @@ for (const path of PATHS)
 		await expect(
 			page.locator('[data-list="checked"] [data-line="1"]'),
 		).toHaveCount(0);
-		expect(await stored(page)).toEqual(saved);
+		expect(await stored(page, TAX_KEY)).toEqual(saved);
 		await band.getByRole("button", { name: K.discard }).focus();
 		await page.keyboard.press("Enter");
 		await expect(page.getByText(K.discarded)).toBeVisible();

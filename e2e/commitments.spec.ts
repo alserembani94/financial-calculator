@@ -8,19 +8,22 @@
 // columns (two-column-pages.spec.ts), the figures on Salary and Your map
 // (commitments-elsewhere.spec.ts), and the way here in the header (SiteHeader.test.tsx).
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import type { Page } from "@playwright/test";
+import { axeViolations } from "./axe";
 import { expect, test } from "./fixtures";
+import { savedRecord } from "./map";
 import {
 	clippedIn,
+	fixClock,
 	forbidOffsite,
 	newTabFrom,
 	pick,
 	runsPast,
 	SALARY_KEY,
+	seedOnce,
 	setTextSize,
 	sideways,
+	stored,
 	THEME_KEY,
 } from "./page";
 import { settle } from "./settle";
@@ -66,13 +69,7 @@ async function seedLines(page: Page, lines: Record<string, unknown>[]) {
 	);
 }
 
-const stored = (page: Page) =>
-	page.evaluate(
-		(key) => JSON.parse(localStorage.getItem(key) ?? "null"),
-		KEY,
-	) as Promise<{
-		lines: { kind: string; amount: number; name: string }[];
-	} | null>;
+type SavedLine = { kind: string; amount: number; name: string };
 
 const region = (page: Page, name: string) => page.getByRole("region", { name });
 /** A list's rows as they read, each without its CCRIS tag (#226), which its own tests read. */
@@ -193,7 +190,9 @@ for (const [lang, width] of [
 		await expect(dialog).toHaveCount(0);
 		await expect(page.getByRole("button", { name: W.add })).toBeFocused();
 		expect(await rowsOf(page, W.loans)).toEqual([]);
-		expect((await stored(page))?.lines.map((l) => l.kind)).toEqual(["rent"]);
+		expect(
+			(await stored(page, KEY))?.lines.map((l: SavedLine) => l.kind),
+		).toEqual(["rent"]);
 
 		await page.reload();
 		// Wait for the list, not only the load (RE218-N1).
@@ -235,31 +234,6 @@ test("the keyboard: the picker, Back, Escape, and focus back where it was", asyn
 	await expect(add).toBeFocused();
 });
 
-const AXE = readFileSync(
-	join(import.meta.dirname, "../node_modules/axe-core/axe.min.js"),
-	"utf8",
-);
-const axeViolations = (page: Page) =>
-	page.evaluate(async () => {
-		const result = await (
-			window as unknown as {
-				axe: {
-					run: (options: object) => Promise<{
-						violations: { id: string; nodes: unknown[] }[];
-					}>;
-				};
-			}
-		).axe.run({
-			runOnly: {
-				type: "tag",
-				values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"],
-			},
-		});
-		return result.violations.map((v) => `${v.id} (${v.nodes.length})`);
-	});
-/** Once nothing moves: settle.ts, which also waits out the gap before a transition starts. */
-const atRest = (page: Page) => settle(page);
-
 const SOME = [
 	line(1, "car", 70_670, "Myvi"),
 	line(2, "card", 300_000),
@@ -282,19 +256,18 @@ for (const path of ["/commitments", "/ms/commitments"])
 			await seedLines(page, SOME);
 			await page.goto(path);
 			await page.getByRole("heading", { level: 1 }).waitFor();
-			await page.addScriptTag({ content: AXE });
-			await atRest(page);
+			await settle(page);
 			expect(await axeViolations(page), `${theme}`).toEqual([]);
 			await page.getByRole("button", { name: "Edit Myvi" }).click();
 			await page.getByRole("dialog").waitFor();
 			await page.getByRole("dialog").getByRole("button").last().click();
-			await atRest(page);
+			await settle(page);
 			expect(await axeViolations(page), `${theme} form`).toEqual([]);
 			await page.keyboard.press("Escape");
 			await expect(page.getByRole("dialog")).toHaveCount(0);
 			await page.locator("#commitment-add").click();
 			await page.getByRole("dialog").waitFor();
-			await atRest(page);
+			await settle(page);
 			expect(await axeViolations(page), `${theme} picker`).toEqual([]);
 			await context.close();
 		}
@@ -351,7 +324,7 @@ for (const width of [314, 320, 375])
 				);
 			await page.locator("main li button").first().click();
 			await page.getByRole("dialog").waitFor();
-			await atRest(page);
+			await settle(page);
 			await check("form");
 			await page.keyboard.press("Escape");
 			await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -362,7 +335,7 @@ for (const width of [314, 320, 375])
 			await expect(page.getByRole("dialog")).toHaveCount(0);
 			await page.locator("#commitment-add").click();
 			await page.getByRole("dialog").waitFor();
-			await atRest(page);
+			await settle(page);
 			await check("picker");
 			await page.keyboard.press("Escape");
 			// Back to 20 for the other language.
@@ -375,29 +348,12 @@ for (const width of [314, 320, 375])
 	});
 
 /** Saved Salary details, on the first load only: RM 5,000.00 at 30 is RM 4,268.20 take-home. */
-async function seedSalary(page: Page, salary = 500_000, zakat = false) {
-	await page.addInitScript(
-		([key, value]) => {
-			if (!sessionStorage.getItem("salary-seeded")) {
-				localStorage.setItem(key, value);
-				sessionStorage.setItem("salary-seeded", "1");
-			}
-		},
-		[
-			SALARY_KEY,
-			JSON.stringify({
-				salary,
-				age: 30,
-				status: "single",
-				children: 0,
-				skbbk: true,
-				zakat,
-				wifeDeduction: false,
-				savedOn: "2026-06-05",
-			}),
-		],
+const seedSalary = (page: Page, salary = 500_000, zakat = false) =>
+	seedOnce(
+		page,
+		SALARY_KEY,
+		savedRecord({ salary, zakat, savedOn: "2026-06-05" }),
 	);
-}
 
 const HERO = {
 	"/commitments": "Left after commitments a month",
@@ -438,8 +394,7 @@ for (const path of ["/commitments", "/ms/commitments"])
 				await seedLines(page, SOME);
 				await page.goto(path);
 				await page.locator('[data-figure="left-after"]').waitFor();
-				await page.addScriptTag({ content: AXE });
-				await atRest(page);
+				await settle(page);
 				expect(await axeViolations(page), `${theme} ${salary}`).toEqual([]);
 				await context.close();
 			}
@@ -691,7 +646,7 @@ for (const width of [314, 320, 375])
 				// The form has taken focus before a key is pressed: on a slow runner (CI) a key sent
 				// while the picker gives way to the form is lost.
 				await expect(dialog.locator("#commitment-amount")).toBeFocused();
-				await atRest(page);
+				await settle(page);
 				if (kind === W.bnpl) {
 					await page.keyboard.type("99999");
 					await pick(page, W.fortnightly, "radio");
@@ -707,12 +662,12 @@ for (const width of [314, 320, 375])
 						.focus();
 					await page.keyboard.press("Enter");
 					await page.getByRole("listbox").waitFor();
-					await atRest(page);
+					await settle(page);
 					await check(`${kind} list`);
 					await page.keyboard.press("Escape");
 					await expect(page.getByRole("listbox")).toHaveCount(0);
 				}
-				await atRest(page);
+				await settle(page);
 				await page.keyboard.press("Escape");
 				await expect(page.getByRole("dialog")).toHaveCount(0);
 			}
@@ -747,7 +702,7 @@ for (const [width, height] of [
 			// The form has taken focus before a key is pressed: on a slow runner (CI) a key sent
 			// while the picker gives way to the form is lost.
 			await expect(dialog.locator("#commitment-amount")).toBeFocused();
-			await atRest(page);
+			await settle(page);
 			const trigger = dialog.getByRole("button", { name });
 			await trigger.scrollIntoViewIfNeeded();
 			const before = await trigger.textContent();
@@ -757,7 +712,7 @@ for (const [width, height] of [
 			await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
 			const listbox = page.getByRole("listbox");
 			await listbox.waitFor();
-			await atRest(page);
+			await settle(page);
 			await expect(trigger).toHaveText(before ?? "");
 			const panel = await listbox.evaluate((el) => {
 				const box = (el.parentElement as HTMLElement).getBoundingClientRect();
@@ -815,8 +770,7 @@ for (const path of ["/commitments", "/ms/commitments"] as const)
 			]);
 			await page.goto(path);
 			await page.getByRole("heading", { level: 1 }).waitFor();
-			await page.addScriptTag({ content: AXE });
-			await atRest(page);
+			await settle(page);
 			expect(await axeViolations(page), `${theme} lists`).toEqual([]);
 			for (const kind of [W.card, W.bnpl, W.insurance, W.other]) {
 				await page.locator("#commitment-add").click();
@@ -831,7 +785,7 @@ for (const path of ["/commitments", "/ms/commitments"] as const)
 					await dialog.getByRole("button", { name: W.save }).click();
 					await expect(dialog.getByText(W.error)).toBeVisible();
 				}
-				await atRest(page);
+				await settle(page);
 				expect(await axeViolations(page), `${theme} ${kind}`).toEqual([]);
 				await page.keyboard.press("Escape");
 				await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -886,7 +840,7 @@ async function openAll222(
 	await page.locator("#commitment-add").click();
 	const dialog = page.getByRole("dialog");
 	await dialog.getByRole("button", { name: kind, exact: true }).click();
-	await atRest(page);
+	await settle(page);
 	if (kind === W.car) {
 		await pick(page, W.flat, "radio");
 		await dialog.getByRole("textbox", { name: W.rate }).fill("30");
@@ -896,7 +850,7 @@ async function openAll222(
 	}
 	await dialog.getByRole("button", { name: W.details }).click();
 	await dialog.getByRole("textbox", { name: W.owed }).fill("999999.99");
-	await atRest(page);
+	await settle(page);
 	return dialog;
 }
 
@@ -932,7 +886,7 @@ for (const width of [314, 320, 375] as const)
 					const before = await who.textContent();
 					await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
 					await page.getByRole("listbox").waitFor();
-					await atRest(page);
+					await settle(page);
 					// Opened, not chosen.
 					await expect(who).toHaveText(before ?? "");
 					await past(`${kind} list`);
@@ -964,8 +918,7 @@ for (const path of ["/commitments", "/ms/commitments"] as const)
 			]);
 			await page.goto(path);
 			await page.getByRole("heading", { level: 1 }).waitFor();
-			await page.addScriptTag({ content: AXE });
-			await atRest(page);
+			await settle(page);
 			expect(await axeViolations(page), `${theme} lists`).toEqual([]);
 			for (const kind of [W.car, W.otherLoan]) {
 				const dialog = await openAll222(page, W, kind);
@@ -973,7 +926,7 @@ for (const path of ["/commitments", "/ms/commitments"] as const)
 				await dialog.getByRole("textbox", { name: W.left }).fill("421");
 				await dialog.getByRole("button", { name: W.save }).click();
 				await expect(dialog.getByText(W.error)).toBeVisible();
-				await atRest(page);
+				await settle(page);
 				expect(await axeViolations(page), `${theme} ${kind}`).toEqual([]);
 				await page.keyboard.press("Escape");
 				await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -984,8 +937,6 @@ for (const path of ["/commitments", "/ms/commitments"] as const)
 
 // #223: keeping the list current. The browser's clock is fixed at 10 December 2026, so lines
 // entered in earlier months count down, end and remind as they would by then.
-const fixClock = (page: Page) =>
-	page.clock.setFixedTime(new Date("2026-12-10T09:00:00"));
 
 const WORDS_223 = {
 	en: {
@@ -1173,12 +1124,11 @@ for (const path of ["/commitments", "/ms/commitments"] as const)
 			await seedLines(page, LINES_223);
 			await page.goto(path);
 			await page.getByRole("heading", { level: 1 }).waitFor();
-			await page.addScriptTag({ content: AXE });
-			await atRest(page);
+			await settle(page);
 			expect(await axeViolations(page), `${theme} lists`).toEqual([]);
 			await page.getByRole("button", { name: W.remove, exact: true }).click();
 			await page.getByRole("button", { name: W.removeAll }).click();
-			await atRest(page);
+			await settle(page);
 			expect(await axeViolations(page), `${theme} questions`).toEqual([]);
 			await context.close();
 		}
@@ -1348,7 +1298,7 @@ for (const lang of ["en", "ms"] as const) {
 				.getByRole("button", { name: W.what })
 				.click();
 			await expect(page.getByRole("dialog")).toBeVisible();
-			await atRest(page);
+			await settle(page);
 			await check("the sheet", "[role=dialog] *", "[role=dialog]");
 			wide.push(...(await clippedIn(page)));
 			expect(wide).toEqual([]);
@@ -1370,12 +1320,11 @@ for (const lang of ["en", "ms"] as const) {
 				await seedLines(page, LINES_226);
 				await page.goto(W.path);
 				await page.getByRole("heading", { level: 1 }).waitFor();
-				await page.addScriptTag({ content: AXE });
 				const tags = page.getByRole("button", { name: W.tags });
 				await expect(tags).toHaveCount(TAGS_226);
 				for (let i = 0; i < TAGS_226; i++) await tags.nth(i).click();
 				await page.getByRole("radio", { name: W.yes }).check({ force: true });
-				await atRest(page);
+				await settle(page);
 				expect(await axeViolations(page), `${theme} ${width} tags`).toEqual([]);
 				if (width === 375)
 					await page
@@ -1388,7 +1337,7 @@ for (const lang of ["en", "ms"] as const) {
 						.getByRole("button", { name: W.what })
 						.first()
 						.click();
-				await atRest(page);
+				await settle(page);
 				expect(
 					await axeViolations(page),
 					`${theme} ${width} explainer`,
@@ -1596,8 +1545,7 @@ for (const lang of ["en", "ms"] as const) {
 					await expect(
 						page.getByRole("region", { name: W.title }),
 					).toBeVisible();
-					await page.addScriptTag({ content: AXE });
-					await atRest(page);
+					await settle(page);
 					expect(
 						await axeViolations(page),
 						`${theme} ${width} ${filled ? "with lines" : "empty"}`,
@@ -1663,8 +1611,7 @@ for (const path of ["/commitments", "/ms/commitments"] as const)
 				await page.getByRole("heading", { level: 1 }).waitFor();
 				await addLoan(page, O, O.house);
 				await page.getByRole("heading", { name: O.property }).waitFor();
-				await page.addScriptTag({ content: AXE });
-				await atRest(page);
+				await settle(page);
 				expect(await axeViolations(page), `${theme} ${width}`).toEqual([]);
 				await context.close();
 			}
@@ -1787,7 +1734,7 @@ test("two tabs: what each adds is kept, and shows in the other (#351)", async ({
 	await expect(payments(a)).toContainText("From B");
 	await addRent(a, "700", "From A");
 	await expect(payments(b)).toContainText("From A");
-	expect((await stored(b))?.lines).toMatchObject([
+	expect((await stored(b, KEY))?.lines).toMatchObject([
 		{ id: 1, name: "From B" },
 		{ id: 2, name: "From A" },
 	]);
@@ -1795,5 +1742,7 @@ test("two tabs: what each adds is kept, and shows in the other (#351)", async ({
 	await b.evaluate((key) => localStorage.removeItem(key), KEY);
 	await expect(payments(a)).toHaveCount(0);
 	await addRent(a, "900", "After");
-	expect((await stored(b))?.lines.map(({ name }) => name)).toEqual(["After"]);
+	expect(
+		(await stored(b, KEY))?.lines.map(({ name }: SavedLine) => name),
+	).toEqual(["After"]);
 });

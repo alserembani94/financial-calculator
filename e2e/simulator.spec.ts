@@ -8,7 +8,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { measureMap } from "./map";
-import { forbidOffsite, setTextSize, sideways } from "./page";
+import { fixClock, forbidOffsite, setTextSize, sideways } from "./page";
 import { ready } from "./settle";
 import { chartTextProblems, seedSimulator } from "./simulator";
 
@@ -35,8 +35,6 @@ const WORDS = {
 	},
 } as const;
 
-const fixClock = (page: Page) =>
-	page.clock.setFixedTime(new Date("2026-12-10T09:00:00"));
 /**
  * Leaves a field by Tab, through the page's keyboard, which waits for the page to settle first
  * (settle.ts): a locator's own press doesn't.

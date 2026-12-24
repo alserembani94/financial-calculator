@@ -7,7 +7,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { savedRecord } from "./map";
-import { SALARY_KEY, setTextSize, sideways } from "./page";
+import { SALARY_KEY, scrollBy, setTextSize, sideways } from "./page";
 import { seedSimulator } from "./simulator";
 import { seedTaxRelief } from "./tax";
 
@@ -91,25 +91,6 @@ const stuck = (page: Page) =>
 			.filter((el) => getComputedStyle(el).position === "sticky")
 			.map((el) => el.dataset.column ?? el.tagName.toLowerCase()),
 	);
-
-/** Scrolls by `y` with the wheel, as a person would, and waits until the page has moved. */
-async function scrollBy(page: Page, y: number) {
-	const from = await page.evaluate(() => window.scrollY);
-	await page.mouse.wheel(0, y);
-	await expect
-		.poll(() => page.evaluate(() => window.scrollY))
-		.toBeGreaterThan(from + y / 2);
-	// Until it stops.
-	let last = -1;
-	await expect
-		.poll(async () => {
-			const now = await page.evaluate(() => window.scrollY);
-			const still = now === last;
-			last = now;
-			return still;
-		})
-		.toBe(true);
-}
 
 for (const c of CASES) {
 	test(`${c.path} at 1440×900: inputs on the left, the result beside them, and only the ${c.sticks} stays in view`, async ({

@@ -4,9 +4,8 @@
 // That the figures and signals are the same on every page is checked in
 // src/commitments/Elsewhere.test.tsx, and what each card says in src/salary and src/map.
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import type { Page } from "@playwright/test";
+import { axeViolations } from "./axe";
 import { expect, test } from "./fixtures";
 import {
 	forbidOffsite,
@@ -184,29 +183,6 @@ for (const width of [320, 375])
 		expect(wide).toEqual([]);
 	});
 
-const AXE = readFileSync(
-	join(import.meta.dirname, "../node_modules/axe-core/axe.min.js"),
-	"utf8",
-);
-const axeViolations = (page: Page) =>
-	page.evaluate(async () => {
-		const result = await (
-			window as unknown as {
-				axe: {
-					run: (options: object) => Promise<{
-						violations: { id: string; nodes: unknown[] }[];
-					}>;
-				};
-			}
-		).axe.run({
-			runOnly: {
-				type: "tag",
-				values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"],
-			},
-		});
-		return result.violations.map((v) => `${v.id} (${v.nodes.length})`);
-	});
-
 for (const lang of ["en", "ms"] as const)
 	test(`${lang}: axe finds nothing on Salary's card and Your map's tiles, in light and dark`, async ({
 		browser,
@@ -236,7 +212,6 @@ for (const lang of ["en", "ms"] as const)
 				for (const path of [`${W.prefix}/salary`, `${W.prefix}/map`]) {
 					await page.goto(path);
 					await page.getByRole("heading", { level: 1 }).waitFor();
-					await page.addScriptTag({ content: AXE });
 					await page.waitForFunction(() =>
 						document.getAnimations().every((a) => a.playState !== "running"),
 					);

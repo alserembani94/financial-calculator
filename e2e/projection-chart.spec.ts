@@ -2,10 +2,10 @@
 // a development tool kept out of the build (#18), so these tests start Vite's dev server. The
 // Simulator uses the chart; Your map's EPF tile draws MiniCurve on its scale (#421).
 
-import { type ChildProcess, spawn } from "node:child_process";
-import { join } from "node:path";
+import type { ChildProcess } from "node:child_process";
 import { expect, type Page, test } from "@playwright/test";
 import { pick } from "./page";
+import { startShowcase } from "./showcase";
 
 // One server for the file, so its tests share a worker process.
 test.describe.configure({ mode: "serial" });
@@ -18,33 +18,7 @@ let server: ChildProcess | undefined;
 
 test.beforeAll(async () => {
 	test.setTimeout(90_000);
-	server = spawn(
-		join(import.meta.dirname, "../node_modules/.bin/vite"),
-		["dev", "--port", String(port), "--strictPort"],
-		{ cwd: join(import.meta.dirname, ".."), stdio: ["ignore", "pipe", "pipe"] },
-	);
-	// Ready means this server said so on this port, not just that something answers there.
-	let output = "";
-	await new Promise<void>((ready, fail) => {
-		const timer = setTimeout(
-			() => fail(new Error(`vite dev did not start:\n${output.slice(-2000)}`)),
-			80_000,
-		);
-		const read = (chunk: Buffer) => {
-			// biome-ignore lint/suspicious/noControlCharactersInRegex: Vite's colours.
-			output += String(chunk).replace(/\x1b\[[\d;]*m/g, "");
-			if (output.includes(`localhost:${port}/`)) {
-				clearTimeout(timer);
-				ready();
-			}
-		};
-		server?.stdout?.on("data", read);
-		server?.stderr?.on("data", read);
-		server?.on("exit", (code) => {
-			clearTimeout(timer);
-			fail(new Error(`vite dev exited (${code}):\n${output.slice(-2000)}`));
-		});
-	});
+	server = await startShowcase(port);
 });
 test.afterAll(() => {
 	server?.kill();
