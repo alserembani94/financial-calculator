@@ -1,8 +1,7 @@
-// Tax relief and the Simulator in two columns from lg (#418, spec #415
-// "Wider layout"): the inputs on the left, the result on the right, and one column that stays in
-// view while the page scrolls. On Tax relief that's the result, while
-// it fits the window; on the Simulator it's the settings, as before (#284, 6). Below lg each page is
-// one column, as before. Reading and keyboard order are the inputs, then the result.
+// Tax relief and the Simulator in two columns from lg (#418, spec #415 "Wider layout"): the inputs on
+// the left, the result on the right, and one column that stays in view while the page scrolls. On
+// Tax relief that's the result, while it fits the window; on the Simulator it's the settings, as
+// before (#284, 6). Below lg each page is one column, as before. Reading and keyboard order are the inputs, then the result.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
@@ -216,10 +215,7 @@ const WORKED_OUT: Record<string, string> = {
 	"/ms/tax-relief": "Cara ia dikira",
 };
 
-/**
- * A link in the rest that's there at every width. What you own's rest has none with these
- * details; its "How it's worked out" is the rest's check.
- */
+/** A link in the rest that's there at every width. */
 const MORE_LINK: Record<string, string> = {
 	"/tax-relief": "a[href^='https://www.hasil.gov.my']",
 };

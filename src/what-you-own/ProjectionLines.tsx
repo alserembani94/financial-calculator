@@ -7,7 +7,8 @@ import type { Item } from "./index";
 import type { EntryProjection, ProjectionSettings } from "./projections";
 import { WHAT_YOU_OWN_WORDS } from "./words";
 
-const LINE = "text-small text-content-secondary";
+/** A line, held to the reading measure: the list is as wide as the page from `lg` (#524). */
+const LINE = "max-w-reading text-small text-content-secondary";
 
 /** The kinds with a declared rate of their own (#281, 6): EPF's isn't shown on What you own. */
 const DECLARING: readonly Scheme[] = ["asnb", "th", "sspn"];

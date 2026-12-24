@@ -352,7 +352,7 @@ for (const [lang, width] of [
 		).toBeFocused();
 		expect(await total(page)).toBe("47324800");
 
-		// Remove the property: asked first, then gone, focus on Add.
+		// Remove the property: asked first, then gone.
 		await page.getByRole("button", { name: W.edit(W.property) }).click();
 		await page
 			.getByRole("dialog")
@@ -363,7 +363,12 @@ for (const [lang, width] of [
 			.getByRole("button", { name: W.yes, exact: true })
 			.click();
 		await expect(page.getByRole("dialog")).toHaveCount(0);
-		await expect(page.getByRole("button", { name: W.add })).toBeFocused();
+		// From lg Add is above the list, so the entry nearest the one removed takes focus (#524).
+		await expect(
+			page.getByRole("button", {
+				name: width >= 1160 ? W.edit(W.gold) : W.add,
+			}),
+		).toBeFocused();
 		expect(await total(page)).toBe("2324800");
 
 		await page.reload();
