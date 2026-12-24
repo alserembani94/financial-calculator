@@ -5,10 +5,12 @@
 
 import { vi } from "vitest";
 import { projectionCases } from "./test/projection-cases";
+import type { ProjectionWords } from "./test/projection-setup";
+import { rateCases } from "./test/rate-cases";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
-projectionCases({
+const W: ProjectionWords = {
 	path: "/ms/what-you-own",
 	listHeading: "Harta anda",
 	save: "Simpan",
@@ -99,4 +101,7 @@ projectionCases({
 	no: "Tidak",
 	rateMarket: "Sila masukkan kadar antara −50.00% hingga 50.00% setahun.",
 	rateScheme: "Sila masukkan kadar antara 0.00% hingga 15.00% setahun.",
-});
+};
+
+projectionCases(W);
+rateCases(W);
