@@ -7,7 +7,11 @@ import { vi } from "vitest";
 import { supplyReactAriaStrings } from "#/site/react-aria-strings";
 import { englishIn } from "#/site/test/english-in";
 import * as siteMs from "#/site/wording.ms";
+import { keptCases } from "./test/kept-cases";
+import { notesCases } from "./test/notes-cases";
 import { pageCases } from "./test/page-cases";
+import type { PageWords } from "./test/page-setup";
+import { unitsCases } from "./test/units-cases";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
@@ -28,7 +32,7 @@ const MONTHS = [
 	"Disember",
 ];
 
-pageCases({
+const W: PageWords = {
 	path: "/ms/what-you-own",
 	title: "Harta anda · Petawang",
 	heading: "Harta anda",
@@ -210,4 +214,9 @@ pageCases({
 	errorTotalZeroAdding:
 		"Jumlahnya kurang daripada RM 0.01. Sila semak kedua-⁠dua nombor.",
 	englishIn,
-});
+};
+
+pageCases(W);
+keptCases(W);
+unitsCases(W);
+notesCases(W);

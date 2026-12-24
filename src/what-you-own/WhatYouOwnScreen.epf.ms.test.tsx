@@ -8,6 +8,8 @@ import { supplyReactAriaStrings } from "#/site/react-aria-strings";
 import { englishIn } from "#/site/test/english-in";
 import * as siteMs from "#/site/wording.ms";
 import { epfCases } from "./test/epf-cases";
+import type { EpfWords } from "./test/epf-setup";
+import { epfSharedCases } from "./test/epf-shared-cases";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
@@ -28,7 +30,7 @@ const MONTHS = [
 	"Disember",
 ];
 
-epfCases({
+const W: EpfWords = {
 	path: "/ms/what-you-own",
 	mapPath: "/ms/map",
 	listHeading: "Harta anda",
@@ -103,4 +105,7 @@ epfCases({
 	conventional: "Simpanan Konvensional",
 	syariah: "Simpanan Shariah",
 	englishIn,
-});
+};
+
+epfCases(W);
+epfSharedCases(W);
