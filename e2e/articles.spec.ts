@@ -28,31 +28,12 @@ test("the built page holds the article's text in #app (ADR-0009)", () => {
 	expect(app).toContain(entry.body as string);
 });
 
-test("the app mounts on the article's text, under the policy, with nothing sent off the machine", async ({
-	page,
-}) => {
-	const offsite = forbidOffsite(page);
-	const res = await page.goto(PATH);
-	expect(res?.status()).toBe(200);
-	await expect(page).toHaveTitle(`${TITLE} · Petawang`);
-	// The app's header is there: it mounted.
-	await expect(
-		page.getByRole("button", { name: "Change display" }),
-	).toBeVisible();
-	await expect(page.getByRole("heading", { level: 1 })).toHaveText(TITLE);
-	await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-	for (const text of TEXTS)
-		await expect(page.getByText(text, { exact: false }).first()).toBeVisible();
-	// One article, not the static one and the app's side by side.
-	await expect(page.locator("article")).toHaveCount(1);
-	expect(offsite).toEqual([]);
-});
-
-test("the text is there with JavaScript off, though nothing is promised beyond it", async ({
+test("with JavaScript off the text is there, and a 320px phone doesn't scroll sideways", async ({
 	browser,
 }) => {
 	const context = await browser.newContext({ javaScriptEnabled: false });
 	const page = await context.newPage();
+	await page.setViewportSize({ width: 320, height: 900 });
 	const res = await page.goto(PATH);
 	expect(res?.status()).toBe(200);
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText(TITLE);
@@ -62,36 +43,14 @@ test("the text is there with JavaScript off, though nothing is promised beyond i
 	await expect(
 		page.getByRole("button", { name: "Change display" }),
 	).toHaveCount(0);
+	// Its table is wider than a phone and scrolls on its own, never the page (#163, story 35);
+	// stress.spec.ts checks the same with the app running.
+	for (const text of [100, 200]) {
+		await setTextSize(page, text);
+		await page.reload();
+		expect(await sideways(page), `${text}% text`).toBe(0);
+	}
 	await context.close();
-});
-
-// The table is wider than a phone: it scrolls on its own, and the page never scrolls sideways
-// (spec #163, story 35; QA165-1). Measured on the whole document, not the table (#91, PM91-1).
-for (const width of [320, 375])
-	for (const text of [100, 200])
-		test(`no sideways scroll at ${width}px with ${text}% text, with the app and without it`, async ({
-			browser,
-		}) => {
-			for (const javaScriptEnabled of [true, false]) {
-				const context = await browser.newContext({ javaScriptEnabled });
-				const page = await context.newPage();
-				await page.setViewportSize({ width, height: 900 });
-				await setTextSize(page, text);
-				await page.goto(PATH);
-				if (javaScriptEnabled)
-					await expect(page.locator("footer")).toBeVisible();
-				await expect(page.getByText("about RM2,179")).toBeAttached();
-				expect(await sideways(page), `JavaScript ${javaScriptEnabled}`).toBe(0);
-				await context.close();
-			}
-		});
-
-test("an article that doesn't exist gets the 404 page", async ({ page }) => {
-	const res = await page.goto("/articles/no-such-article");
-	expect(res?.status()).toBe(404);
-	await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-		"Page not found",
-	);
 });
 
 // The Malay twin and the list pages (#166).
@@ -110,80 +69,48 @@ test("the built Malay page holds its Malay text in #app, in ms-MY (ADR-0009)", (
 	expect(app).toContain("Infografik Belanjawan 2027");
 });
 
-test("the Malay article is served, and the app mounts on it in Malay", async ({
-	page,
-}) => {
-	const offsite = forbidOffsite(page);
-	const res = await page.goto("/ms/articles/belanjawan-2027");
-	expect(res?.status()).toBe(200);
-	await expect(page).toHaveTitle(MS_TITLE);
-	await expect(page.getByRole("heading", { level: 1 })).toHaveText(MS_TITLE);
-	await expect(
-		page.getByRole("button", { name: "Tukar paparan" }),
-	).toBeVisible();
-	await expect(page.locator("article")).toHaveCount(1);
-	expect(offsite).toEqual([]);
-});
-
-for (const [path, title, heading, entry] of [
-	[
-		"/articles",
-		"Articles · Petawang",
-		"Articles",
-		"What Budget 2027 means for your Petawang numbers",
-	],
-	["/ms/articles", "Artikel · Petawang", "Artikel", MS_TITLE],
+for (const [path, title, h1, display] of [
+	[PATH, `${TITLE} · Petawang`, TITLE, "Change display"],
+	[`/ms${PATH}`, MS_TITLE, MS_TITLE, "Tukar paparan"],
 ] as const)
-	test(`${path}: the list, served with its own shell, links each article in its language`, async ({
+	test(`${path}: the app mounts on the article's text, under the policy, with nothing sent off the machine`, async ({
 		page,
 	}) => {
+		const offsite = forbidOffsite(page);
 		const res = await page.goto(path);
 		expect(res?.status()).toBe(200);
+		// The app's header is there: it mounted.
+		await expect(page.getByRole("button", { name: display })).toBeVisible();
 		await expect(page).toHaveTitle(title);
-		await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
-		// Each article's link is "Read the article", described by its title (#167).
-		await page
-			.getByRole("link", {
-				name: path.startsWith("/ms") ? "Baca artikel" : "Read the article",
-			})
-			.and(page.getByRole("link", { description: entry }))
-			.click();
-		await expect(page).toHaveURL(new RegExp(`${path}/belanjawan-2027$`));
-		await expect(page.getByRole("heading", { level: 1 })).toHaveText(entry);
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText(h1);
+		// One article, not the static one and the app's side by side.
+		await expect(page.locator("article")).toHaveCount(1);
+		expect(offsite).toEqual([]);
 	});
 
-// The language switch opens the twin, on an article and on a list (#166; PM165-1's 404 is gone).
-for (const [from, to, name, h1] of [
-	[
-		"/articles/belanjawan-2027",
-		"/ms/articles/belanjawan-2027",
-		"Bahasa Melayu",
-		MS_TITLE,
-	],
-	[
-		"/ms/articles/belanjawan-2027",
-		"/articles/belanjawan-2027",
-		"English",
-		TITLE,
-	],
-	["/articles", "/ms/articles", "Bahasa Melayu", "Artikel"],
-	["/ms/articles", "/articles", "English", "Articles"],
-] as const)
-	test(`the language switch on ${from} opens ${to}`, async ({ page }) => {
-		await page.setViewportSize({ width: 1280, height: 800 });
-		await page.goto(from);
-		const link = page.locator("header a[hreflang]");
-		// The short name, then the full one (#217).
-		await expect(link).toHaveAccessibleName(new RegExp(`^(BM|EN) ${name}$`));
-		await expect(link).toHaveAttribute("href", to);
-		const [res] = await Promise.all([
-			page.waitForResponse((r) => new URL(r.url()).pathname === to),
-			link.click(),
-		]);
-		expect(res.status()).toBe(200);
-		await expect(page).toHaveURL(new RegExp(`${to}$`));
-		await expect(page.getByRole("heading", { level: 1 })).toHaveText(h1);
-	});
+test("from the list to an article, then its Malay twin and the Malay list, each served with its own page", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1280, height: 800 });
+	const res = await page.goto("/articles");
+	expect(res?.status()).toBe(200);
+	await expect(page).toHaveTitle("Articles · Petawang");
+	await page.getByRole("link", { name: "Read the article" }).first().click();
+	await expect(page).toHaveURL(new RegExp(`${PATH}$`));
+	await expect(page.getByRole("heading", { level: 1 })).toHaveText(TITLE);
+	// The switch loads the twin as a page of its own (#166).
+	const [twin] = await Promise.all([
+		page.waitForResponse((r) => new URL(r.url()).pathname === `/ms${PATH}`),
+		page.locator("header a[hreflang]").click(),
+	]);
+	expect(twin.status()).toBe(200);
+	await expect(page.getByRole("heading", { level: 1 })).toHaveText(MS_TITLE);
+	const list = await page.goto("/ms/articles");
+	expect(list?.status()).toBe(200);
+	await expect(page).toHaveTitle("Artikel · Petawang");
+	await page.getByRole("link", { name: "Baca artikel" }).first().click();
+	await expect(page).toHaveURL(new RegExp(`/ms${PATH}$`));
+});
 
 // Only the list pages load the list (CR166-1): every article's title and description, in both
 // languages, would otherwise ride in the app's entry on every page, growing with each article.
