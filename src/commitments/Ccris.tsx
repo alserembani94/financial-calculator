@@ -26,7 +26,7 @@ import { COMMITMENTS_WORDS } from "./words";
 
 /** The guarantor question's fixed id (#206). It's no link's key, so it has no `name` of its own. */
 export const GUARANTOR_ID = "commitment-guarantor";
-/** The laptop card's fixed id: #227's "Where to learn more" follows it in the results column. */
+/** The laptop card's fixed id: #227's "Where to learn more" sits beside it. */
 export const CCRIS_CARD_ID = "commitment-ccris";
 /** The phone's summary line's fixed id. */
 export const CCRIS_SUMMARY_ID = "commitment-ccris-summary";
@@ -52,7 +52,9 @@ export function CcrisTagChip({
 	const tag = CCRIS_TAG_OF[kind];
 	if (tag === null) return null;
 	return (
-		<div className="flex max-w-full flex-col items-start" data-ccris-tag={tag}>
+		// No box of its own: the tag sits on its row's line of facts, and what it opens takes the full
+		// width under them, so the tag doesn't move as it's pressed (#523).
+		<div className="contents" data-ccris-tag={tag}>
 			{/* The whole 44px row is the target; the chip is drawn inside it. */}
 			<Button
 				variant="tertiary"
@@ -72,7 +74,7 @@ export function CcrisTagChip({
 			{open ? (
 				<div
 					id={lineId}
-					className="flex flex-col items-start text-small text-content-secondary"
+					className="flex basis-full flex-col items-start text-small text-content-secondary"
 				>
 					<p>{CCRIS.tagLines[tag]}</p>
 					<CcrisExplainer host="tag" />
@@ -368,10 +370,9 @@ export function GuarantorQuestion({
 }
 
 /**
- * Laptops (`lg`), in the results column, under DSR and NDI (copy §7, mockup
- * `ccris-desktop-en.png`): "What lenders can see in CCRIS", the person's own lines named under the
- * group their kind is in, the link to eCCRIS, "What is CCRIS?" inline, and the guarantor question
- * at the end. Only the groups with a line show. `names` are the lines' names as the lists show
+ * Laptops (`lg`), in a row of its own beside "Where to learn more" (copy §7, #523): "What lenders
+ * can see in CCRIS", the person's own lines named under the group their kind is in, the link to
+ * eCCRIS, "What is CCRIS?" inline, and the guarantor question at the end. Only the groups with a line show. `names` are the lines' names as the lists show
  * them; Salary's zakat, when shown, is one of "not part of CCRIS".
  */
 export function CcrisCard({

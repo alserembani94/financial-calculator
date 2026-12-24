@@ -1,11 +1,11 @@
 // "Where to learn more" (#227, spec #205 stories 61 and 62, copy §10): the public bodies that
-// explain or help with loans and credit, each saying what it offers. Always shown, at the end of
-// the results, whatever the person has entered: no signal, no figure and no salary decides it, so it
+// explain or help with loans and credit, each saying what it offers. Always shown, last before the page's
+// foot, whatever the person has entered: no signal, no figure and no salary decides it, so it
 // never reads as a reply to their numbers (ADR-0001). Every link is a plain address from
 // ./sources.ts: nothing the person entered is ever added to it.
 
 import { useId } from "react";
-import { Card, Link } from "#/design-system";
+import { Card, Link, ownLineLink } from "#/design-system";
 import { useLang, useWords } from "#/site/page-language";
 import { SITE_WORDS } from "#/site/words";
 import { LEARN_MORE, LEARN_MORE_IDS } from "./sources";
@@ -22,15 +22,17 @@ export function LearnMore() {
 				<h2 id={headingId} className="text-title-sm">
 					{WORDS.title}
 				</h2>
-				<ul className="flex flex-col gap-3">
+				<ul className="flex flex-col gap-2">
 					{LEARN_MORE_IDS.map((id) => {
 						const link = LEARN_MORE.links[id];
 						return (
-							<li key={id} className="text-body">
+							// Alone in its row (nothing listed yet), the card is wider than a line should be.
+							<li key={id} className="max-w-reading text-body">
 								<Link
 									href={link.href[lang]}
 									target="_blank"
 									newTabLabel={CONTROLS.newTab}
+									className={ownLineLink}
 								>
 									{WORDS.lines[id]}
 								</Link>

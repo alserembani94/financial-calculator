@@ -1,6 +1,6 @@
-// Commitments, Tax relief, What you own and the Simulator in two columns from lg (#418, spec #415
+// Tax relief, What you own and the Simulator in two columns from lg (#418, spec #415
 // "Wider layout"): the inputs on the left, the result on the right, and one column that stays in
-// view while the page scrolls. On Commitments, Tax relief and What you own that's the result, while
+// view while the page scrolls. On Tax relief and What you own that's the result, while
 // it fits the window; on the Simulator it's the settings, as before (#284, 6). Below lg each page is
 // one column, as before. Reading and keyboard order are the inputs, then the result.
 
@@ -34,16 +34,6 @@ const seedSalary = (page: Page) =>
 	] as const);
 
 const BASE: Case[] = [
-	{
-		path: "/commitments",
-		seed: seedTaxRelief,
-		sticks: "result",
-		headingAbove: false,
-		phoneOrder: {
-			result: "[data-figure=left-after]",
-			input: "#commitment-add",
-		},
-	},
 	{
 		path: "/tax-relief",
 		// With every relief paid (seedTaxRelief), Limits used makes the column too tall for a 900px
@@ -236,11 +226,10 @@ const WORKED_OUT: Record<string, string> = {
 };
 
 /**
- * A link in the rest that's there at every width (the CCRIS card's are only from lg). What you own's
- * rest has none with these details; its "How it's worked out" is the rest's check.
+ * A link in the rest that's there at every width. What you own's rest has none with these
+ * details; its "How it's worked out" is the rest's check.
  */
 const MORE_LINK: Record<string, string> = {
-	"/commitments": "a[href^='https://www.akpk']",
 	"/tax-relief": "a[href^='https://www.hasil.gov.my']",
 };
 

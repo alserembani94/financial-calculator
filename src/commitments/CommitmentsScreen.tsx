@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useId, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useId, useState } from "react";
 import { Button as RACButton, Link as RACLink } from "react-aria-components";
 import {
 	Button,
@@ -7,10 +7,11 @@ import {
 	formatRinggit,
 	isMotionReduced,
 	Link,
+	PageRow,
+	PageRows,
+	PageSide,
 	ResultFigure,
 	type Sen,
-	TwoColumnResult,
-	twoColumnPage,
 	useKeepFocusAcrossLayout,
 	Wordmark,
 } from "#/design-system";
@@ -129,9 +130,6 @@ const editId = (line: Line) => `commitment-${line.id}-edit`;
 /** A line's name as shown in its edit button: it describes an ended line's actions (QA223-3). */
 const nameId = (line: Line) => `commitment-${line.id}-name`;
 
-/** The page's places in one column or two (`twoColumnPage`). */
-const columns = twoColumnPage();
-
 /**
  * Commitments (spec #205, #218): the person's loans and other monthly payments, added through a
  * sheet (prototype variant A, #197), listed in their two groups with a total each, and saved in
@@ -139,16 +137,15 @@ const columns = twoColumnPage();
  *
  * With a saved salary, the results lead with what's left of this year's take-home after them
  * (#219), then the DSR and NDI cards (#220); without one, a card asks for the salary, and there's
- * no DSR or NDI. On phones it's one column, in the page's own order, so it reads as it shows: the
- * page's top, the hero, the lists, then DSR and NDI (spec #205, layout A; PM220-3). From laptop
- * width (`lg`), the lists are on the left and the results on the right, the cards under the hero
- * (layout variant A).
+ * no DSR or NDI. On phones it's one column: the page's top, the hero, the lists, Add, then DSR and
+ * NDI, so the figure comes before a long list (spec #205, layout A). From laptop width (`lg`) it's
+ * rows (#523): Add beside the title, so it doesn't move down with each line; the lists beside the
+ * hero, DSR and NDI they lead to; then CCRIS beside "Where to learn more" (#227). Reading order is
+ * the order on screen at each width.
  *
  * CCRIS (#226): each loan's tag in its row. On phones, the summary line closes the loans list and
- * the guarantor question follows the lists; from `lg`, the "What lenders can see in CCRIS" card,
- * with the guarantor question at its end, follows DSR and NDI in the results column, so the DOM
- * order is still the top, the hero, the lists, then the results column (DSR, NDI, CCRIS). #227's
- * "Where to learn more" goes last in that column.
+ * the guarantor question follows the lists; from `lg`, both are the "What lenders can see in CCRIS"
+ * card.
  *
  * From a prefilled link (#229, decided on #193): the band under the header, as on Salary and Your
  * map. The link's commitments show in place of the saved list, unsaved: edits change them, never
@@ -185,12 +182,12 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 	const { guarantor, blocked } = stored;
 	/** The Details shown, saved or a link's: the take-home, and whether saving replaces them. */
 	const [shown, setShown] = useState(shownDetails);
-	// Laptops get the CCRIS card in the results column; phones the summary line and the guarantor
+	// Laptops get the CCRIS card in a row under the lists; phones the summary line and the guarantor
 	// card under the lists (#226). One or the other is in the page, never both.
 	const wide = useMediaQuery(LG_QUERY);
-	// The hero and the cards move between the columns as the page crosses `lg` (a window resized,
-	// text zoomed), and the guarantor question between the lists and the CCRIS card: focus in them
-	// is kept through the move (CR418-1, QA418-4).
+	// The hero, Add and its offer move as the page crosses `lg` (a window resized, text zoomed), and
+	// the guarantor question between the lists and the CCRIS card: focus in them is kept through the
+	// move (#418, #523).
 	useKeepFocusAcrossLayout(wide);
 	const [sheet, setSheet] = useState<Sheet>({ at: "closed" });
 	// Read as the page arrives, as Your map reads the saved Details, and again after Save or Discard.
@@ -212,8 +209,8 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 	useEffect(() => {
 		dropHeldLoan();
 	}, []);
-	// Once a new offer shows and focus is back on Add, both are brought into view: after the first
-	// line on a phone, or under a list on a laptop, they'd sit below the fold (QA314-1). After
+	// Once a new offer shows and focus is back on Add, both are brought into view: on a phone they're
+	// after the lists, and could sit below the fold (#314). After
 	// useFocusAfterClose's frame, so the focus doesn't scroll it away again.
 	const sheetClosed = sheet.at === "closed";
 	useEffect(() => {
@@ -348,10 +345,17 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 	};
 	// Removing a loan takes its link to What you own with it: the item there stays, unlinked (#314).
 	const onRemove = (line: Line) => {
+		// From `lg` Add is at the top of the page, so focus goes to the line now in its place, or the
+		// one before it: a long list doesn't jump away (#523). On phones Add is right after the lists.
+		const shownLines = GROUPS.flatMap((group) =>
+			result.groups[group].map((each) => each.line),
+		);
+		const at = shownLines.findIndex(({ id }) => id === line.id);
+		const near = shownLines[at + 1] ?? shownLines[at - 1];
 		keep(current().lines.filter(({ id }) => id !== line.id));
 		setOffer(null);
 		setSheet({ at: "closed" });
-		setFocusTo(ADD_ID);
+		setFocusTo(wide && near ? editId(near) : ADD_ID);
 	};
 	const onRemoveAll = () => {
 		keep([]);
@@ -390,8 +394,50 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 		) : (
 			<NoSalary />
 		);
+	// Add, or the message in its place, then the offer, its next stop: beside the title from `lg`,
+	// after the lists on phones (#523).
+	const add = (
+		<>
+			{full ? (
+				<p
+					id={FULL_ID}
+					tabIndex={-1}
+					className="text-body text-content-secondary outline-none"
+				>
+					{PAGE.full}
+				</p>
+			) : (
+				<Button
+					id={ADD_ID}
+					className="self-start lg:self-end"
+					onPress={() => {
+						// The offer goes as the sheet opens, so a second one after it is
+						// announced again (CR314-6).
+						setOffer(null);
+						setSheet({ at: "pick" });
+					}}
+				>
+					{PAGE.add}
+				</Button>
+			)}
+			{/* The offer's question, heard as it shows: focus stays on Add, with the offer next. */}
+			{/* An <output> isn't announced reliably as a live region; role="status" is (as ResultFigure's). */}
+			<div role="status" className="sr-only">
+				{offer ? ASSET_OFFER.question[offer.kind] : ""}
+			</div>
+			{offer ? (
+				<AssetOffer
+					offer={offer}
+					onClose={() => {
+						setOffer(null);
+						setFocusTo(ADD_ID);
+					}}
+				/>
+			) : null}
+		</>
+	);
 	const lists = (
-		<div className="flex flex-col gap-6">
+		<>
 			{!listed ? (
 				<Card>
 					<p className="text-body">{PAGE.empty}</p>
@@ -424,42 +470,7 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 					<GuarantorQuestion guarantor={guarantor} onGuarantor={onGuarantor} />
 				</Card>
 			) : null}
-			{full ? (
-				<p
-					id={FULL_ID}
-					tabIndex={-1}
-					className="text-body text-content-secondary outline-none"
-				>
-					{PAGE.full}
-				</p>
-			) : (
-				<Button
-					id={ADD_ID}
-					className="self-start"
-					onPress={() => {
-						// The offer goes as the sheet opens, so a second one after it is
-						// announced again (CR314-6).
-						setOffer(null);
-						setSheet({ at: "pick" });
-					}}
-				>
-					{PAGE.add}
-				</Button>
-			)}
-			{/* The offer's question, heard as it shows: focus stays on Add, with the offer next. */}
-			{/* An <output> isn't announced reliably as a live region; role="status" is (as ResultFigure's). */}
-			<div role="status" className="sr-only">
-				{offer ? ASSET_OFFER.question[offer.kind] : ""}
-			</div>
-			{offer ? (
-				<AssetOffer
-					offer={offer}
-					onClose={() => {
-						setOffer(null);
-						setFocusTo(ADD_ID);
-					}}
-				/>
-			) : null}
+			{wide ? null : add}
 			{lines.length >= 2 ? (
 				<RemoveAll count={lines.length} onRemoveAll={onRemoveAll} />
 			) : null}
@@ -471,7 +482,7 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 						: DEVICE.saved}
 				</p>
 			) : null}
-		</div>
+		</>
 	);
 	const measures = result.measures ? (
 		<>
@@ -518,43 +529,26 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 					showSaved();
 				}}
 			/>
-			{/* Below `lg`, one column: the top, the hero, the lists, then the cards; on phones it reads
-			    hero, lists, summary, DSR, NDI, learn more (spec #205, layout). From `lg`, two columns
-			    (spec #415, "Wider layout"): the top and the lists on the left; the hero on the right, in the
-			    column that stays in view while it fits; DSR, NDI, the CCRIS card, learn more and the foot
-			    under the lists. DSR and NDI stay out of the right column: with them it's ~1,300px tall
-			    at 1440px and would never stick (#418 builder.md). Reading order follows the columns. */}
-			<main
-				className={columns.root({
-					className: "mx-auto w-full page-width px-(--gutter-page) py-6",
-				})}
+			{/* The lists, DSR and NDI, and "Where to learn more" keep their place in the tree at every
+			    width, so crossing `lg` (a window resized, text zoomed) keeps what's open and focused in
+			    them (#226, #523); the hero and Add move. Nothing sticks: the results are too tall to. */}
+			<PageRows
+				as="main"
+				className="mx-auto w-full page-width px-(--gutter-page) py-6"
 			>
-				{/* The lists keep their place in the tree at every width, so crossing `lg` (a window
-				    resized, text zoomed) keeps what's open and focused in them (CR226-4); the hero and
-				    the cards move. */}
-				<div data-column="inputs" className={columns.inputs()}>
-					{top}
-					{wide ? null : hero}
-					{lists}
-				</div>
-				{/* Always rendered: "Where to learn more" ends it whatever the figures (#227). */}
-				{wide ? null : (
-					<div className="flex flex-col gap-6">
+				<PageSide span={7}>{top}</PageSide>
+				{wide ? <PageSide span={5}>{add}</PageSide> : hero}
+				<PageSide span={7}>{lists}</PageSide>
+				{wide || measures ? (
+					<PageSide span={5}>
+						{wide ? hero : null}
 						{measures}
-						<LearnMore />
-					</div>
-				)}
-				{wide ? null : foot}
-				{wide ? <TwoColumnResult>{hero}</TwoColumnResult> : null}
-				{wide ? (
-					<div data-column="more" className={columns.more()}>
-						{measures}
-						{ccrisCard}
-						<LearnMore />
-						{foot}
-					</div>
+					</PageSide>
 				) : null}
-			</main>
+				{/* "Where to learn more" always shows, whatever the figures (#227). */}
+				<PageRow split="7/5" start={ccrisCard} end={<LearnMore />} />
+				{foot ? <PageSide span={12}>{foot}</PageSide> : null}
+			</PageRows>
 			<SiteFooter />
 			<CommitmentSheet
 				sheet={sheet}
@@ -818,10 +812,10 @@ function GroupList({
 	const { LISTS, KIND_NAMES, lineName } = useWords(COMMITMENTS_WORDS);
 	const href = usePageHref();
 	const headingId = useId();
-	// A line's short facts, joined into one line: the "·" stays on the line before it at any width.
-	const factOf = ({ line, monthly, countdown, ended }: Counted) => {
+	// A line's short facts.
+	const factsOf = ({ line, monthly, countdown, ended }: Counted) => {
 		const counting = countdown !== null && !ended ? countdown : null;
-		const facts = [
+		return [
 			line.kind === "card"
 				? LISTS.facts.card(line.amount, line.statement)
 				: null,
@@ -834,7 +828,6 @@ function GroupList({
 				? LISTS.facts.ends(counting.lastMonth)
 				: null,
 		].filter((fact) => fact !== null);
-		return facts.length > 0 ? facts.join("\u00a0· ") : null;
 	};
 	return (
 		<section aria-labelledby={headingId}>
@@ -846,7 +839,7 @@ function GroupList({
 					<ul className="flex flex-col">
 						{counted.map((each) => {
 							const { line, monthly, countdown, ended, reminder } = each;
-							const fact = factOf(each);
+							const facts = factsOf(each);
 							return (
 								<li
 									key={line.id}
@@ -869,21 +862,29 @@ function GroupList({
 												{lineName(line.kind, line.name)}
 											</span>
 										</Button>
-										{line.name ? (
-											<span className="text-small text-content-secondary">
-												{KIND_NAMES[line.kind]}
-											</span>
-										) : null}
-										{fact ? (
-											<span
-												className="text-small text-content-secondary"
-												data-fact={line.kind}
-											>
-												{fact}
-											</span>
-										) : null}
-										{/* By its kind alone (#226); other monthly payments have none. */}
-										<CcrisTagChip kind={line.kind} describedBy={nameId(line)} />
+										{/* Its kind, facts and CCRIS tag on one line, wrapping as whole parts (#523). */}
+										<div className="flex max-w-full flex-wrap items-center gap-x-3 text-small text-content-secondary">
+											{line.name || facts.length > 0 ? (
+												<span className="min-w-0">
+													{line.name ? (
+														<span className="inline-block max-w-full">
+															{KIND_NAMES[line.kind]}
+															{facts.length > 0 ? "\u00a0·" : null}
+														</span>
+													) : null}{" "}
+													{facts.length > 0 ? (
+														<span data-fact={line.kind}>
+															<Parts parts={facts} />
+														</span>
+													) : null}
+												</span>
+											) : null}
+											{/* By its kind alone (#226); other monthly payments have none. */}
+											<CcrisTagChip
+												kind={line.kind}
+												describedBy={nameId(line)}
+											/>
+										</div>
 										{reminder ? (
 											<span
 												className="text-small text-content-secondary"
@@ -946,6 +947,18 @@ function GroupList({
 			</Card>
 		</section>
 	);
+}
+
+/** A line's facts, each kept whole as they wrap, with its "·" at its end, never starting a line. */
+function Parts({ parts }: { parts: readonly string[] }) {
+	return parts.map((part, i) => (
+		<Fragment key={part}>
+			{i > 0 ? " " : null}
+			<span className="inline-block max-w-full">
+				{i < parts.length - 1 ? `${part}\u00a0·` : part}
+			</span>
+		</Fragment>
+	));
 }
 
 /**

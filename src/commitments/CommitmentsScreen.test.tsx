@@ -1040,10 +1040,11 @@ describe("Commitments: DSR and NDI (#220)", () => {
 			SOURCES,
 		])
 			expect(read(dsr)).toContain(text);
+		// The working is folded, and named by its measure: both cards have one (#523).
 		expect(
-			within(dsr).getByRole("heading", {
-				level: 3,
-				name: "How this is worked out",
+			within(dsr).getByRole("button", {
+				name: `How this is worked out: ${DSR}`,
+				expanded: false,
 			}),
 		).toBeInTheDocument();
 		// The scale: one image, its text alternative giving every figure on it.
@@ -2262,7 +2263,7 @@ describe("Commitments: keeping the list current (#223)", () => {
 		]);
 		await visit();
 		expect(rows(LOANS)).toEqual([
-			"Myvi Car or motorbike loan Ends January 2027 RM 706.70",
+			"Myvi Car or motorbike loan · Ends January 2027 RM 706.70",
 			"PTPTN or study loan Ends December 2026 RM 178.13",
 		]);
 		expect(total(LOANS)).toBe("RM 884.83");
@@ -2367,7 +2368,7 @@ describe("Commitments: keeping the list current (#223)", () => {
 		);
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 		expect(rows(LOANS)).toEqual([
-			"Myvi Car or motorbike loan Ends November 2027 RM 706.70",
+			"Myvi Car or motorbike loan · Ends November 2027 RM 706.70",
 		]);
 		expect(total(LOANS)).toBe("RM 706.70");
 		expect(stored()?.lines[0]).toMatchObject({
@@ -2427,7 +2428,7 @@ describe("Commitments: keeping the list current (#223)", () => {
 		);
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 		expect(rows(LOANS)).toEqual([
-			"Axia Car or motorbike loan Ends March 2027 RM 706.70",
+			"Axia Car or motorbike loan · Ends March 2027 RM 706.70",
 		]);
 		expect(stored()?.lines[0]).toMatchObject({
 			name: "Axia",
@@ -2462,7 +2463,7 @@ describe("Commitments: keeping the list current (#223)", () => {
 			enteredIn: "2026-12",
 		});
 		expect(rows(LOANS)).toEqual([
-			"Myvi Car or motorbike loan Ends January 2027 RM 706.70",
+			"Myvi Car or motorbike loan · Ends January 2027 RM 706.70",
 		]);
 	});
 
@@ -2518,7 +2519,7 @@ describe("Commitments: keeping the list current (#223)", () => {
 		);
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 		expect(rows(LOANS)).toEqual([
-			"Myvi Car or motorbike loan Ends January 2027 RM 706.70",
+			"Myvi Car or motorbike loan · Ends January 2027 RM 706.70",
 		]);
 		expect(stored()?.lines[0]).toMatchObject({
 			monthsLeft: 2,
@@ -2609,7 +2610,7 @@ describe("Commitments: keeping the list current (#223)", () => {
 		await visit();
 		expect(rows(LOANS)).toEqual([
 			"Credit card Minimum: 5% of RM 3,000.00 · Statement, November 2026 RM 150.00",
-			"Visa Credit card Minimum: 5% of RM 2,000.00 · Statement, October 2026 Statement from October 2026. A newer one may show a different amount. RM 100.00",
+			"Visa Credit card · Minimum: 5% of RM 2,000.00 · Statement, October 2026 Statement from October 2026. A newer one may show a different amount. RM 100.00",
 		]);
 	});
 
@@ -2748,7 +2749,7 @@ describe("Commitments: keeping the list current (#223)", () => {
 
 // #226: CCRIS on Commitments. Each loan's tag by its kind with its one line; on phones, the summary
 // line under the loans and the guarantor card after the lists; on laptops, "What lenders can see in
-// CCRIS" in the results column with the guarantor question at its end; and "What is CCRIS?", a sheet
+// CCRIS" with the guarantor question at its end; and "What is CCRIS?", a sheet
 // on phones and inline on laptops. Phones are happy-dom's own width (no `min-width` query matches);
 // laptops stub every `min-width` query to match, as the header's tests do.
 describe("Commitments: CCRIS (#226)", () => {
@@ -2974,7 +2975,7 @@ describe("Commitments: CCRIS (#226)", () => {
 			stubResizableWidth(true);
 		});
 
-		it("the card in the results column groups the person's own lines by kind, with the guarantor question at its end", async () => {
+		it("the card groups the person's own lines by kind, with the guarantor question at its end", async () => {
 			savedSalary();
 			savedLines([
 				...EVERY_KIND,
@@ -3014,26 +3015,6 @@ describe("Commitments: CCRIS (#226)", () => {
 			expect(guarantorGroups()).toHaveLength(1);
 			expect(card.contains(guarantorGroups()[0])).toBe(true);
 			expect(screen.queryByText(/of your \d+ loans/)).toBeNull();
-			// The page's order (two columns, #418): the lists, then the hero in the result column, then
-			// DSR, NDI and the card, under the lists.
-			const dsr = screen.getByRole("region", {
-				name: "Debt service ratio (DSR)",
-			});
-			const ndi = screen.getByRole("region", {
-				name: "Net disposable income (NDI)",
-			});
-			expect(follows(list(LOANS), hero())).toBe(true);
-			expect(follows(addButton(), dsr)).toBe(true);
-			expect(follows(ndi, card)).toBe(true);
-			expect(hero().closest("[data-column]")).toBe(
-				document.querySelector("[data-column='result']"),
-			);
-			expect(dsr.closest("[data-column]")).toBe(
-				document.querySelector("[data-column='more']"),
-			);
-			expect(card.closest("[data-column]")).toBe(
-				document.querySelector("[data-column='more']"),
-			);
 			// Tags stay on each row.
 			expect(tagsIn(LOANS)).toContain("May not show in CCRIS");
 			const user = userEvent.setup();
@@ -3043,7 +3024,7 @@ describe("Commitments: CCRIS (#226)", () => {
 			expect(await axe(container)).toHaveNoViolations();
 		});
 
-		it("with no salary, the card still shows, in the results column", async () => {
+		it("with no salary, the card still shows", async () => {
 			savedLines([{ kind: "bnpl", amount: 12_000 }]);
 			await visit();
 			const card = screen.getByRole("region", { name: CARD });
@@ -3294,8 +3275,11 @@ describe("Commitments: CCRIS (#226)", () => {
 describe("Commitments: where to learn more (#227)", () => {
 	const TITLE = "Where to learn more";
 	const learnMore = () => screen.getByRole("region", { name: TITLE });
+	/** The card beside it from 1160px, and not on the page below that. */
+	const ccrisCard = () =>
+		screen.queryByRole("region", { name: "What lenders can see in CCRIS" });
 
-	it("keeps the focus on a link as the card moves across lg, both ways (CR418-1)", async () => {
+	it("keeps the focus on a link as the page crosses 1160px, both ways (#418)", async () => {
 		const width = stubResizableWidth(true);
 		savedSalary();
 		savedLines(EXAMPLE);
@@ -3303,12 +3287,10 @@ describe("Commitments: where to learn more (#227)", () => {
 		const second = () => within(learnMore()).getAllByRole("link")[1];
 		act(() => second().focus());
 		width.resize(false);
-		expect(document.querySelector("[data-column='more']")).toBeNull();
+		expect(ccrisCard()).toBeNull();
 		expect(second()).toHaveFocus();
 		width.resize(true);
-		expect(
-			document.querySelector("[data-column='more']")?.contains(learnMore()),
-		).toBe(true);
+		expect(ccrisCard()).not.toBeNull();
 		expect(second()).toHaveFocus();
 	});
 	/** The card's links, in order: text as read, address, tab and rel (copy §10, typed here). */
@@ -3359,72 +3341,23 @@ describe("Commitments: where to learn more (#227)", () => {
 		expect(read(card)).not.toMatch(TELLS_THE_PERSON);
 		return card;
 	};
-	/** The results column: the DSR card's parent, whatever it holds. */
-	const results = () => learnMore().parentElement as HTMLElement;
 	const follows = (a: Element, b: Element) =>
 		Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+	/** The last block on the page holds it: nothing comes after it. */
+	const isLast = (block: Element) =>
+		screen.getByRole("main").lastElementChild?.contains(block) ?? false;
 
 	it.each([
 		["a phone", false],
 		["a laptop", true],
-	])(
-		"on %s: last in the results column, after DSR, NDI and (on a laptop) the CCRIS card",
-		async (_, wide) => {
-			if (wide) stubResizableWidth(true);
-			savedSalary();
-			savedLines(EXAMPLE);
-			const { container } = await visit();
-			const card = expectCard();
-			const column = results();
-			const dsr = screen.getByRole("region", {
-				name: "Debt service ratio (DSR)",
-			});
-			const ndi = screen.getByRole("region", {
-				name: "Net disposable income (NDI)",
-			});
-			if (wide) {
-				// Two columns (#418): DSR, NDI and the card under the lists, followed only by the page's
-				// foot; the hero alone on the right.
-				expect(column).toBe(document.querySelector("[data-column='more']"));
-				expect(column.lastElementChild).toBe(taxReliefLine());
-				expect(taxReliefLine()?.previousElementSibling).toBe(card);
-				expect(dsr.parentElement).toBe(column);
-			} else {
-				expect(column.lastElementChild).toBe(card);
-				expect(dsr.parentElement).toBe(column);
-			}
-			expect(follows(dsr, ndi)).toBe(true);
-			expect(follows(ndi, card)).toBe(true);
-			// After the hero, the lists and Add, so on a phone it reads last.
-			expect(follows(hero(), card)).toBe(true);
-			expect(follows(list(PAYMENTS), card)).toBe(true);
-			expect(follows(addButton(), card)).toBe(true);
-			const ccris = screen.queryByRole("region", {
-				name: "What lenders can see in CCRIS",
-			});
-			if (wide) {
-				expect(ccris?.parentElement).toBe(column);
-				expect(follows(ccris as HTMLElement, card)).toBe(true);
-			} else {
-				expect(ccris).toBeNull();
-				expect(
-					follows(
-						document.getElementById("commitment-ccris-summary") as HTMLElement,
-						card,
-					),
-				).toBe(true);
-			}
-			// Nothing of the main column's comes after it: only the page's foot, the line to Tax relief
-			// (#333), in a row of its own on a phone, last under the lists from lg.
-			const main = screen.getByRole("main");
-			if (wide) expect(main.lastElementChild).toBe(column);
-			else {
-				expect(main.lastElementChild).toBe(taxReliefLine());
-				expect(taxReliefLine()?.previousElementSibling).toBe(column);
-			}
-			expect(await axe(container)).toHaveNoViolations();
-		},
-	);
+	])("on %s: shows whole, with no axe violations", async (_, wide) => {
+		if (wide) stubResizableWidth(true);
+		savedSalary();
+		savedLines(EXAMPLE);
+		const { container } = await visit();
+		expectCard();
+		expect(await axe(container)).toHaveNoViolations();
+	});
 
 	it.each([
 		["a phone", false],
@@ -3444,8 +3377,7 @@ describe("Commitments: where to learn more (#227)", () => {
 					card,
 				),
 			).toBe(true);
-			expect(follows(addButton(), card)).toBe(true);
-			expect(screen.getByRole("main").lastElementChild).toBe(results());
+			expect(isLast(card)).toBe(true);
 			expect(await axe(container)).toHaveNoViolations();
 		},
 	);
@@ -3504,13 +3436,10 @@ describe("Commitments: where to learn more (#227)", () => {
 			await visit();
 			expectCard();
 			// Last but the page's foot, the line to Tax relief, which shows with lines (#333).
-			const main = screen.getByRole("main");
 			const foot = taxReliefLine();
 			expect(foot !== null).toBe(lines.length > 0);
-			expect(foot ? foot.previousElementSibling : main.lastElementChild).toBe(
-				results(),
-			);
-			if (foot) expect(main.lastElementChild).toBe(foot);
+			if (foot) expect(follows(learnMore(), foot)).toBe(true);
+			expect(isLast(foot ?? learnMore())).toBe(true);
 		},
 	);
 
@@ -3573,13 +3502,8 @@ describe("Commitments: the way to Tax relief (#333)", () => {
 			const line = taxReliefLine();
 			expect(line).not.toBeNull();
 			const foot = line as HTMLElement;
-			// The page's last line: a row of its own on a phone; from `lg` (#418), the last thing under
-			// the lists, after Where to learn more.
-			if (wide) {
-				const more = document.querySelector("[data-column='more']");
-				expect(screen.getByRole("main").lastElementChild).toBe(more);
-				expect(more?.lastElementChild).toBe(foot);
-			} else expect(screen.getByRole("main").lastElementChild).toBe(foot);
+			// The page's last line, in a row of its own (#523).
+			expect(screen.getByRole("main").lastElementChild).toContainElement(foot);
 			expect(linkIn(foot)).toHaveAccessibleName("Tax relief");
 			expect(linkIn(foot)).toHaveAttribute("href", "/tax-relief");
 			// One line, never one on each line: it's the only way to Tax relief in the page's main.

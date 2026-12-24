@@ -189,16 +189,19 @@ for (const width of [768, 839, 840, 1159, 1160, 1280, 1359] as const)
 			await open(page, path);
 			problems.push(...(await widthProblems(page, path, width)));
 			// The reading measure starts at xl: below it no paragraph has a width of its own (QA416-3).
-			// Your map's starts at md, where its content gets wider than 42rem (#419).
+			// Your map's starts at md, where its content gets wider than 42rem (#419), and a block alone
+			// in its row keeps to it from lg, where the row is wider than a line should be (#523).
 			const ownMeasure = WIDE.test(path) && width >= 52.5 * REM;
+			const rows = width >= 72.5 * REM;
 			const paragraphs = await page.evaluate(() =>
 				[...document.querySelectorAll("main p")].map((p) => ({
 					text: p.textContent?.slice(0, 40),
+					fullRow: p.closest("[data-span='12']") !== null,
 					capped: getComputedStyle(p).maxWidth !== "none",
 				})),
 			);
 			for (const p of paragraphs)
-				if (p.capped !== ownMeasure)
+				if (p.capped !== (ownMeasure || (rows && p.fullRow)))
 					problems.push(
 						`${path} ${width}px: paragraph ${p.capped ? "capped" : "not capped"}: ${p.text}`,
 					);
