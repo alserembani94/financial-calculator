@@ -6,7 +6,7 @@
 // What the page says, works out and saves is checked in src/commitments: a form's rule, a figure, or
 // what a kind of line does belongs in the screen tests there (docs/testing.md). Elsewhere: the two
 // columns (two-column-pages.spec.ts), the figures on Salary and Your map
-// (commitments-elsewhere.spec.ts), and the way here in the header (site-header.spec.ts).
+// (commitments-elsewhere.spec.ts), and the way here in the header (SiteHeader.test.tsx).
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

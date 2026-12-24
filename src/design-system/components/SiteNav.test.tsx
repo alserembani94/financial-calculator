@@ -150,7 +150,7 @@ describe("NavMenu", () => {
 
 	// happy-dom lets the popover take focus back from the menu (React Aria's "focus the popover
 	// unless focus is already inside" check), so these tests put focus on the first item, as a
-	// browser does on opening. e2e/site-nav.spec.ts checks the opening focus itself, in Chromium.
+	// browser does on opening. e2e/site-header.spec.ts checks the opening focus itself, in Chromium.
 	async function openOnFirstItem() {
 		const user = userEvent.setup();
 		renderInApp(<Nav />);
@@ -628,6 +628,27 @@ describe("NavMenu with a mouse (#164)", () => {
 		await user.keyboard("{Escape}");
 		expect(button("Deductions")).toHaveAttribute("aria-expanded", "false");
 		expect(document.activeElement).toBe(document.body);
+	});
+
+	it("hands a hovered list to the keyboard: Down goes to its first page, Tab closes it and moves on", async () => {
+		const user = setup();
+		act(() => button("Deductions").focus());
+		await user.hover(button("Deductions"));
+		await wait(100);
+		// Opened by the mouse, so focus is still on the button.
+		expect(button("Deductions")).toHaveAttribute("aria-expanded", "true");
+		expect(button("Deductions")).toHaveFocus();
+		await user.keyboard("{ArrowDown}");
+		expect(document.activeElement).toHaveAttribute("href", "/epf");
+		await user.keyboard("{Escape}");
+		expect(button("Deductions")).toHaveFocus();
+		await user.unhover(button("Deductions"));
+		await user.hover(button("Deductions"));
+		await wait(100);
+		expect(button("Deductions")).toHaveAttribute("aria-expanded", "true");
+		await user.tab();
+		expect(button("Deductions")).toHaveAttribute("aria-expanded", "false");
+		expect(button("More")).toHaveFocus();
 	});
 
 	it("never opens on hover where the pointer can't hover finely (touch)", async () => {

@@ -726,6 +726,38 @@ describe("the Loans and credit guides in More (#224, #225)", () => {
 		});
 });
 
+describe("the Savings and investments guides in More (#308, #321)", () => {
+	for (const guide of ["savings-and-investments", "check-a-firm"] as const)
+		it(`/${guide}: marks More, and ticks ${NAV[guide]} alone, each page with its line`, async () => {
+			const user = userEvent.setup();
+			await visit(`/${guide}`);
+			expect(more()).toHaveAccessibleDescription(NAV.hasThisPage);
+			await user.click(more());
+			const menu = await screen.findByRole("menu", { name: NAV.more });
+			const items = within(
+				within(menu).getByRole("group", { name: NAV.guidesSavings }),
+			).getAllByRole("menuitem");
+			const pages = [
+				"savings-and-investments",
+				"check-a-firm",
+				// A section of EPF's page, never marked as this page.
+				"epf-accounts",
+			] as const;
+			expect(items).toHaveLength(pages.length);
+			for (const [i, page] of pages.entries()) {
+				expect(items[i]).toHaveAccessibleName(
+					page === guide ? `${NAV[page]} ${NAV.thisPage}` : NAV[page],
+				);
+				expect(items[i]).toHaveAccessibleDescription(NAV.lines[page]);
+			}
+			expect(
+				within(menu)
+					.getAllByRole("menuitem")
+					.filter((item) => item.hasAttribute("data-current")),
+			).toHaveLength(1);
+		});
+});
+
 // #324 (decision #289, copy docs/research/tax-relief-copy.md §1): Commitments leaves the top row for
 // Tools, a menu of the tools as one row of cards; its address stays.
 describe("Tools (#324)", () => {
