@@ -87,6 +87,9 @@ export const SETTINGS = {
 	/** A typing guard's error (decision #280, 15). Draft (§28). */
 	compareError: `Enter an amount above ${formatRinggit(0)}, up to ${formatRinggit(COMPARE_MAX)}.`,
 	compareRemove: "Remove the amount",
+	/** The fold with the sources of the reference figures above it, all DOSM's (#526). Draft. */
+	sources: "About DOSM's figures",
+	/** With the estimate line under the chart (#526). */
 	rules:
 		"Assumes today's EPF rules for every year. Nothing is taken out before the retirement age.",
 };
@@ -220,7 +223,7 @@ export const CHART = {
 		basic: (amount: Sen) => `Basic Savings ${shortRinggit(amount)}`,
 		adequate: (amount: Sen) => `Adequate Savings ${shortRinggit(amount)}`,
 		enhanced: (amount: Sen) => `Enhanced Savings ${shortRinggit(amount)}`,
-		/** On a narrow chart, beside the mark: the names are in the list under the chart. */
+		/** On a narrow chart, beside the mark: the names are in the benchmarks' card. */
 		short: (amount: Sen) => shortRinggit(amount),
 	},
 	reader: "Age",
@@ -270,7 +273,7 @@ export const SOURCES = {
 
 /**
  * What's in it (copy §13; #318; #284, 7 and 9): every entry on What you own, and EPF from the salary
- * alone, with its include box, its value now and its basis, a link to change it on What you own, and
+ * alone, with its include box, its value now and its basis, a link to change them on What you own, and
  * what-if figures that stay here.
  */
 export const PARTS = {
@@ -279,16 +282,27 @@ export const PARTS = {
 	reset: "Go back to What you own's figures",
 	/** The include box's name for screen readers; the entry's name shows. */
 	include: (name: string) => `Include ${name}`,
-	now: (sen: Sen) => `Now ${formatRinggit(sen)}`,
-	/** After `now`: What you own's amount a month (EPF's voluntary contribution). */
-	monthly: (sen: Sen) => `, adding ${formatRinggit(sen)} a month`,
-	/** After it: the what-if extra. Draft (§28). */
-	extra: (sen: Sen) => `, and a what-if ${formatRinggit(sen)} a month`,
-	/** Its figure at the retirement age, rounded as the result's. Draft (§28). */
-	at: (age: number, sen: Sen) => `At ${age}, middle estimate: ${about(sen)}`,
-	/** Its middle estimate reached `PROJECTION_MAX` (#438). Draft. */
-	atBeyond: (age: number) =>
-		`At ${age}, middle estimate: more than ${amount(PROJECTION_MAX)}`,
+	/** The table's columns (#521's wording table; #527). */
+	columns: {
+		include: "Counted in the total",
+		item: "Item",
+		now: "Now",
+		at: (age: number) => `At ${age}, middle estimate`,
+		tryOther: "Try other numbers",
+	},
+	/** Under the name: What you own's amount a month (EPF's voluntary contribution). Draft (#527). */
+	monthly: (sen: Sen) => `Adding ${formatRinggit(sen)} a month`,
+	/** Under it: the what-if extra. Draft (#527). */
+	extra: (sen: Sen) => `Plus a what-if ${formatRinggit(sen)} a month`,
+	/** Its figure at the retirement age, rounded as the result's (#438, #527). */
+	at: (sen: Sen) =>
+		sen >= PROJECTION_MAX
+			? `More than ${amount(PROJECTION_MAX)}`
+			: sen < SHOWN_TO
+				? `Less than ${amount(SHOWN_TO)}`
+				: amount(sen),
+	/** In its place, on an entry with no rate to project at. Draft (#527). */
+	noRate: "No rate yet",
 	/** With its box off. Draft (§28). */
 	out: "Not in the total.",
 	/**
@@ -306,7 +320,8 @@ export const PARTS = {
 	noRecord: "No public record: add a rate here or on What you own",
 	/** A fixed deposit without its rate. Draft (§28). */
 	noDepositRate: "Add the deposit's rate here or on What you own",
-	thing: "Not projected: a thing you own",
+	/** Under the table: the things on What you own, by name (#521's wording table; #527). */
+	notProjected: (names: string) => `Not projected: ${names}`,
 	/**
 	 * On an SSPN entry, which stays in the total like any scheme (#451): what it's usually for, a
 	 * fact about the scheme, never what to do with it. Draft.

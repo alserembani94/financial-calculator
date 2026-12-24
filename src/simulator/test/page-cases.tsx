@@ -26,6 +26,7 @@ import { visit as openPage } from "#/site/test/visit";
 import type { Item } from "#/what-you-own/index";
 import { savedSettings, withEpfAge } from "#/what-you-own/projections";
 import { clearWhatYouOwn, whatYouOwnStorageKey } from "#/what-you-own/storage";
+import { MEDIAN_WAGE } from "../data";
 import {
 	reachedAt,
 	SIMULATOR_DEFAULTS,
@@ -52,6 +53,8 @@ export interface PageWords {
 	raiseNote: string;
 	inflation: string;
 	inflationHelp: string;
+	/** The fold with DOSM's sources (#526). */
+	sources: string;
 	rules: string;
 	at: (age: number) => string;
 	range: (low: string, high: string) => string;
@@ -110,14 +113,15 @@ export interface PageWords {
 	parts: {
 		heading: string;
 		include: (name: string) => string;
-		now: (value: string) => string;
+		/** The table's columns (#527). */
+		columns: { include: string; now: string; at: (age: number) => string };
 		monthly: (amount: string) => string;
 		extra: (amount: string) => string;
-		at: (age: number, amount: string) => string;
-		/** An entry's middle estimate at the cap (#438, a draft). */
-		atBeyond: (age: number) => string;
-		/** An entry's middle estimate rounded below RM1,000 (CR438-1, a draft). */
-		atLess: (age: number) => string;
+		/** An entry's middle estimate rounded below RM1,000 (CR438-1), and at the cap (#438). */
+		less: string;
+		beyond: string;
+		/** In the estimate's place, with no rate to project at. */
+		noRate: string;
 		/** EPF with i-Invest units entered: not projected (#438, What you own's draft). */
 		epfInvest: string;
 		out: string;
@@ -125,7 +129,8 @@ export interface PageWords {
 		bankBasis: string;
 		whatIf: (rate: string) => string;
 		noRecord: string;
-		thing: string;
+		/** Under the table: the things on What you own, by name (#527). */
+		notProjected: (names: string) => string;
 		/** On an SSPN entry: what it's usually for (#451). */
 		sspn: string;
 		edit: string;
@@ -269,6 +274,8 @@ export function pageCases(W: PageWords) {
 	const field = (label: string) =>
 		screen.getByRole("textbox", { name: named(label) });
 	const page = () => read(document.querySelector("main"));
+	/** The card with the figures by age, on its own since #526. */
+	const byAge = () => screen.getByRole("region", { name: W.tableCaption });
 	const result = () =>
 		document.querySelector('[data-result="projected"]') as HTMLElement | null;
 
@@ -290,7 +297,23 @@ export function pageCases(W: PageWords) {
 			expect(read(settings)).not.toContain(norm(W.raiseNote));
 			expect(field(W.inflation)).toHaveValue("1.77%");
 			expect(described(field(W.inflation))).toBe(norm(W.inflationHelp));
-			expect(read(settings)).toContain(norm(W.rules));
+			// With the estimate line under the chart, whose assumptions they are (#526).
+			expect(read(result())).toContain(norm(`${W.rules} ${W.estimate}`));
+			// What's in it straight after the chart, at every width (#526).
+			expect(
+				within(screen.getByRole("main"))
+					.getAllByRole("heading", { level: 2 })
+					.map((heading) => norm(heading.textContent)),
+			).toEqual(
+				[
+					W.settings,
+					W.at(60),
+					W.chart(60),
+					W.parts.heading,
+					W.benchmarkSource,
+					W.tableCaption,
+				].map(norm),
+			);
 
 			const figure = screen.getByRole("region", { name: W.at(60) });
 			expect(
@@ -310,11 +333,13 @@ export function pageCases(W: PageWords) {
 			expect(norm(card.textContent ?? "")).toContain(norm(W.end(60)));
 			for (const key of [W.key, W.keyAlso, W.key55, W.keyTiers])
 				expect(read(card)).toContain(norm(key));
-			expect(read(card)).toContain(norm(W.benchmarkSource));
-			for (const name of W.benchmarks) expect(read(card)).toContain(name);
+			const benchmarks = screen.getByRole("region", {
+				name: W.benchmarkSource,
+			});
+			for (const name of W.benchmarks) expect(read(benchmarks)).toContain(name);
 			const epf = r.epf;
 			if (!epf) throw new Error("no EPF");
-			expect(read(card)).toContain(
+			expect(read(benchmarks)).toContain(
 				norm(W.epfAlone(f(epf.at.low), f(epf.at.high))),
 			);
 			// EPF on its own is its own dotted line, and the tiers are short marks at 60 beside it,
@@ -335,7 +360,7 @@ export function pageCases(W: PageWords) {
 			const basic = map.tiers.basic.amount;
 			const mapF = (sen: Sen) =>
 				formatRinggit(shownAmount(sen, basic), { whole: true });
-			expect(read(card)).toContain(
+			expect(read(benchmarks)).toContain(
 				norm(
 					W.yourMap(
 						mapF(map.scenarios.low.todaysMoney),
@@ -347,7 +372,9 @@ export function pageCases(W: PageWords) {
 			expect(read(card)).toContain(norm(W.estimate));
 
 			// The table by age: now, every fifth age, 55 and the retirement age; no hidden twin.
-			const table = within(card).getByRole("table", { name: W.tableCaption });
+			const table = within(byAge()).getByRole("table", {
+				name: W.tableCaption,
+			});
 			const headers = within(table)
 				.getAllByRole("columnheader")
 				.map((th) => norm(th.textContent ?? ""));
@@ -357,11 +384,11 @@ export function pageCases(W: PageWords) {
 				.map((th) => th.textContent);
 			expect(ages).toEqual(["30", "35", "40", "45", "50", "55", "60"]);
 			expect(
-				card
+				byAge()
 					.querySelector('[data-figure="60-median"]')
 					?.getAttribute("data-sen"),
 			).toBe(String(shownAmount(r.at.median)));
-			expect(within(card).getAllByRole("table")).toHaveLength(1);
+			expect(within(byAge()).getAllByRole("table")).toHaveLength(1);
 			// No signal colour anywhere on the result.
 			expect(container.querySelector("[data-tone]")).toBeNull();
 			if (W.englishIn) expect(W.englishIn(read(document.body))).toEqual([]);
@@ -425,13 +452,15 @@ export function pageCases(W: PageWords) {
 			expect(
 				card.querySelector('[data-slot="reading"][data-figure="high"]'),
 			).toBeNull();
-			const across = card.querySelectorAll('[data-figure="60-across"]');
+			expect(read(byAge().querySelector("td[colspan='3']"))).toBe(
+				norm(W.chartBeyond),
+			);
+			const across = byAge().querySelectorAll('[data-figure="60-across"]');
 			expect(across.length).toBe(2);
 			for (const cell of across) expect(read(cell)).toBe(norm(W.chartBeyond));
-			expect(card.querySelector('[data-figure="60-high"]')).toBeNull();
-			expect(card.querySelector("td[colspan='3']")).not.toBeNull();
+			expect(byAge().querySelector('[data-figure="60-high"]')).toBeNull();
 			// The first age is as typed, never at the cap.
-			expect(card.querySelector('[data-figure="30-high"]')).not.toBeNull();
+			expect(byAge().querySelector('[data-figure="30-high"]')).not.toBeNull();
 			expect(
 				screen.getByRole("slider").getAttribute("aria-valuetext"),
 			).toContain("1,000,000,000,000");
@@ -442,10 +471,31 @@ export function pageCases(W: PageWords) {
 					?.split("1,000,000,000,000").length,
 			).toBe(2);
 			// Its entry in What's in it says the same.
-			const part = document.querySelector('[data-part="1"] [data-line="at"]');
-			expect(read(part)).toBe(norm(W.parts.atBeyond(60)));
+			const part = document.querySelector('[data-row="1"] [data-line="at"]');
+			expect(read(part)).toBe(norm(W.parts.beyond));
 			expect(await axe(container)).toHaveNoViolations();
 		});
+
+		behaviour(
+			"DOSM's sources are one press away in the settings, the prices' with its checked date (#526)",
+			async () => {
+				saveSalary();
+				own([BANK]);
+				await visit();
+				const settings = screen.getByRole("region", { name: W.settings });
+				expect(within(settings).queryAllByRole("link")).toHaveLength(0);
+				await userEvent
+					.setup()
+					.click(within(settings).getByRole("button", { name: W.sources }));
+				const links = within(settings).getAllByRole("link");
+				expect(links.map((link) => link.getAttribute("href"))).toEqual([
+					expect.stringContaining("dosm.gov.my"),
+					expect.stringMatching(/^https:/),
+				]);
+				expect(read(settings)).toContain(MEDIAN_WAGE.year.toString());
+				expect(read(settings)).toMatch(/Checked \d{1,2} \w+ 20\d\d/);
+			},
+		);
 
 		behaviour(
 			"with only the high estimate at RM 1 trillion: the middle figure, no range, ringgit of the year (#438)",
@@ -496,8 +546,8 @@ export function pageCases(W: PageWords) {
 			own([{ ...BANK, value: 30_000 } as Item]);
 			await visit();
 			const user = userEvent.setup();
-			const part = document.querySelector('[data-part="4"] [data-line="at"]');
-			expect(read(part)).toBe(norm(W.parts.atLess(60)));
+			const part = document.querySelector('[data-row="4"] [data-line="at"]');
+			expect(read(part)).toBe(norm(W.parts.less));
 			// EPF from the salary out of the total: the bank account alone.
 			await user.click(
 				screen.getByRole("checkbox", {
@@ -520,13 +570,13 @@ export function pageCases(W: PageWords) {
 			own([{ ...EPF, invest: { value: 1_000_000, asAt: "2026-11" } } as Item]);
 			const { unmount } = await visit();
 			const line = document.querySelector(
-				'[data-part="epf"] [data-line="epf-invest"]',
+				'[data-row="epf"] [data-line="epf-invest"]',
 			);
 			expect(read(line)).toBe(norm(W.parts.epfInvest));
 			unmount();
 			own([EPF]);
 			await visit();
-			expect(document.querySelector('[data-part="epf"]')).not.toBeNull();
+			expect(document.querySelector('[data-row="epf"]')).not.toBeNull();
 			expect(document.querySelector('[data-line="epf-invest"]')).toBeNull();
 		});
 
@@ -645,9 +695,10 @@ export function pageCases(W: PageWords) {
 			expect(
 				within(figure).getByRole("link", { name: W.fromZeroLink }),
 			).toHaveAttribute("href", W.path.replace("simulator", "what-you-own"));
-			const card = screen.getByRole("region", { name: W.chart(60) });
 			// Your map has no figure without EPF savings: the tiers' basis, with no figure.
-			expect(read(card)).toContain(norm(W.yourMapNone));
+			expect(
+				read(screen.getByRole("region", { name: W.benchmarkSource })),
+			).toContain(norm(W.yourMapNone));
 			// The salary increase now changes EPF, so it shows.
 			expect(field(W.raise)).toBeTruthy();
 			if (W.englishIn) expect(W.englishIn(read(document.body))).toEqual([]);
@@ -720,7 +771,7 @@ export function pageCases(W: PageWords) {
 		} as Item;
 		const list = () => screen.getByRole("region", { name: W.parts.heading });
 		const row = (key: string) =>
-			list().querySelector(`[data-part="${key}"]`) as HTMLElement;
+			list().querySelector(`[data-row="${key}"]`) as HTMLElement;
 		const box = (name: string) =>
 			screen.getByRole("checkbox", { name: named(W.parts.include(name)) });
 		const total = () =>
@@ -748,7 +799,6 @@ export function pageCases(W: PageWords) {
 			own([EPF, BANK, SSPN]);
 			await visit();
 			const sspn = row("5");
-			expect(sspn).toHaveAttribute("data-included");
 			expect(within(sspn).getByRole("checkbox")).toBeChecked();
 			expect(read(sspn)).toContain(norm(W.parts.sspn));
 			expect(sspn.querySelector('[data-line="sspn"]')?.textContent).toBe(
@@ -759,7 +809,7 @@ export function pageCases(W: PageWords) {
 			expect(read(row("4"))).not.toContain(norm(W.parts.sspn));
 		});
 
-		it("lists every entry with its include box, value now, basis, figure and a link to change it on What you own", async () => {
+		it("shows each entry's box, value now, estimate and basis in a table, names the things under it, and links to What you own once", async () => {
 			saveSalary();
 			own([
 				{ ...EPF, monthly: 50_000, route: "topup" } as Item,
@@ -769,56 +819,58 @@ export function pageCases(W: PageWords) {
 			]);
 			const { container } = await visit();
 			const r = expected();
-			// What you own's order; the house and the unit trust have no box.
+			// What you own's order. The unit trust has no rate, so its box is off and can't be ticked.
 			expect(
-				[...list().querySelectorAll("[data-part]")].map((li) =>
-					li.getAttribute("data-part"),
+				[...list().querySelectorAll("[data-row]")].map((part) =>
+					part.getAttribute("data-row"),
 				),
-			).toEqual(["epf", "4", "7", "9"]);
+			).toEqual(["epf", "4", "9"]);
 			expect(box(W.parts.names.epf)).toBeChecked();
 			expect(box(W.parts.names.bank)).toBeChecked();
-			expect(within(list()).getAllByRole("checkbox")).toHaveLength(2);
+			expect(box(W.parts.names.unitTrust)).not.toBeChecked();
+			expect(box(W.parts.names.unitTrust)).toBeDisabled();
+			for (const name of [
+				W.parts.columns.include,
+				W.parts.columns.now,
+				W.parts.columns.at(60),
+			])
+				expect(within(list()).getByRole("columnheader", { name })).toBeTruthy();
 
 			const epfRow = read(row("epf"));
-			expect(epfRow).toContain(
-				norm(
-					`${W.parts.now(formatRinggit(5_400_000))}${W.parts.monthly(formatRinggit(50_000))}`,
-				),
-			);
+			expect(epfRow).toContain(norm(formatRinggit(5_400_000)));
+			expect(epfRow).toContain(norm(W.parts.monthly(formatRinggit(50_000))));
 			expect(epfRow).toContain(norm(W.parts.epfBasis));
 			const epfAt = r.parts.find((part) => part.key === "epf")?.at;
 			if (!epfAt) throw new Error("no EPF");
-			expect(epfRow).toContain(norm(W.parts.at(60, f(epfAt.median))));
+			expect(read(row("epf").querySelector('[data-line="at"]'))).toBe(
+				norm(f(epfAt.median)),
+			);
 			expect(read(row("4"))).toContain(norm(W.parts.bankBasis));
-			expect(read(row("7"))).toContain(norm(W.parts.thing));
+			expect(read(row("9"))).toContain(norm(W.parts.noRate));
 			expect(read(row("9"))).toContain(norm(W.parts.noRecord));
-			// Each links to its own form on What you own: EPF's as Your map's does.
+			expect(read(list())).toContain(
+				norm(W.parts.notProjected(W.parts.names.house)),
+			);
+			// One link for the list, and the unit trust's own, to its form, as that's where its rate goes.
 			const whatYouOwn = W.path.replace("simulator", "what-you-own");
 			expect(
-				within(row("epf")).getByRole("link", {
-					name: W.parts.editLabel(W.parts.names.epf),
-				}),
-			).toHaveAttribute("href", `${whatYouOwn}#edit-epf`);
-			expect(
-				within(row("4")).getByRole("link", {
-					name: W.parts.editLabel(W.parts.names.bank),
-				}),
-			).toHaveAttribute("href", `${whatYouOwn}#edit-4`);
-			expect(norm(within(row("4")).getByRole("link").textContent ?? "")).toBe(
-				W.parts.edit,
-			);
-			// What-ifs for each entry that can project; none for a thing.
+				within(list())
+					.getAllByRole("link")
+					.map((link) => [
+						link.getAttribute("aria-label") ?? link.textContent,
+						link.getAttribute("href"),
+					]),
+			).toEqual([
+				[W.parts.editLabel(W.parts.names.unitTrust), `${whatYouOwn}#edit-9`],
+				[W.parts.edit, whatYouOwn],
+			]);
+			// What-ifs for each entry that can project.
 			// Each named with its entry, beginning with what it shows (CR318-5).
 			expect(
 				within(row("4")).getByRole("button", {
 					name: W.parts.tryOtherLabel(W.parts.names.bank),
 				}),
 			).toHaveTextContent(W.parts.tryOther);
-			expect(
-				within(row("7")).queryByRole("button", {
-					name: (name) => name.startsWith(W.parts.tryOther),
-				}),
-			).toBeNull();
 			const names = within(list())
 				.getAllByRole("button", {
 					name: (name) => name.startsWith(W.parts.tryOther),
@@ -839,13 +891,13 @@ export function pageCases(W: PageWords) {
 			await visit();
 			const user = userEvent.setup();
 			const all = expected();
-			await user.click(box(W.parts.names.bank));
+			// Its name ticks it too, as well as the box (#527).
+			await user.click(within(row("4")).getByText(W.parts.names.bank));
 			const noBank = expected({ off: [4] });
 			expect(noBank.at.median).toBeLessThan(all.at.median);
 			await waitFor(() => expect(total()).toBe(shownAmount(noBank.at.median)));
-			const card = screen.getByRole("region", { name: W.chart(60) });
 			expect(
-				card
+				byAge()
 					.querySelector('[data-figure="60-median"]')
 					?.getAttribute("data-sen"),
 			).toBe(String(shownAmount(noBank.at.median)));
@@ -952,7 +1004,7 @@ export function pageCases(W: PageWords) {
 			const reset = within(list()).getByRole("button", { name: W.reset });
 			expect(
 				reset.compareDocumentPosition(
-					list().querySelector("[data-part]") as Element,
+					list().querySelector("[data-row]") as Element,
 				) & Node.DOCUMENT_POSITION_FOLLOWING,
 			).toBeTruthy();
 			expect(
@@ -1200,7 +1252,7 @@ export function pageCases(W: PageWords) {
 		const row = (key: string) =>
 			screen
 				.getByRole("region", { name: W.parts.heading })
-				.querySelector(`[data-part="${key}"]`) as HTMLElement;
+				.querySelector(`[data-row="${key}"]`) as HTMLElement;
 		it("counts i-Simpan up to EPF's yearly limit, with What you own's line, also when a what-if extra takes it past", async () => {
 			saveSalary();
 			own([{ ...EPF, monthly: 800_000, route: "simpan" } as Item]);

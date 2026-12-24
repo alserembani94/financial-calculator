@@ -10,7 +10,7 @@ import { expect, test } from "./fixtures";
 import { measureMap } from "./map";
 import { fixClock, forbidOffsite, setTextSize, sideways } from "./page";
 import { ready } from "./settle";
-import { chartTextProblems, seedSimulator } from "./simulator";
+import { chartTextProblems, SIMULATOR_ITEMS, seedSimulator } from "./simulator";
 
 const WORDS = {
 	en: {
@@ -63,7 +63,19 @@ test("on a laptop: from Tools, an age and an include box kept after a reload, a 
 	const W = WORDS.en;
 	const offsite = forbidOffsite(page);
 	await fixClock(page);
-	await seedSimulator(page);
+	await seedSimulator(page, {
+		items: [
+			...SIMULATOR_ITEMS,
+			{
+				id: 4,
+				kind: "unittrust",
+				name: "",
+				asAt: "2026-12",
+				units: "100",
+				price: "2",
+			},
+		],
+	});
 	await page.setViewportSize({ width: 1280, height: 900 });
 	await page.goto("/salary");
 	await page.getByRole("banner").getByRole("button", { name: "Tools" }).click();
@@ -80,15 +92,15 @@ test("on a laptop: from Tools, an age and an include box kept after a reload, a 
 	await field.fill("55");
 	await expect(page.getByRole("region", { name: W.at(55) })).toBeVisible();
 	const withAll = await total.getAttribute("data-sen");
-	const row = page.locator('[data-part="2"]');
+	const row = page.locator('[data-row="2"]');
 	const box = row.getByRole("checkbox", { name: "Include Bank account" });
-	// The box's whole row is its target: React Aria's input sits under its drawn box.
+	// Its box, then its name: both tick it (#527). React Aria's input sits under its drawn box.
 	await row.locator("label").first().click();
 	await expect(total).not.toHaveAttribute("data-sen", withAll ?? "");
 	await page.reload();
 	await expect(field).toHaveValue("55");
 	await expect(box).not.toBeChecked();
-	await row.locator("label").first().click();
+	await row.getByRole("rowheader").getByText("Bank account").click();
 	await expect(total).toHaveAttribute("data-sen", withAll ?? "");
 
 	await row
@@ -99,18 +111,19 @@ test("on a laptop: from Tools, an age and an include box kept after a reload, a 
 	await leave(page, extra);
 	await expect(total).not.toHaveAttribute("data-sen", withAll ?? "");
 
-	// Edit on What you own: that entry's form, with its value. Closed, focus goes to its Edit there.
+	// An entry with no rate links to its own form on What you own, where the rate goes (#527). Closed,
+	// focus goes to its Edit there.
 	await page
-		.getByRole("link", { name: "Edit on What you own: Bank account" })
+		.getByRole("link", { name: "Edit on What you own: Unit trust" })
 		.click();
 	await expect(page).toHaveURL(/\/what-you-own$/);
-	const form = page.getByRole("dialog", { name: /Bank account/ });
-	await expect(
-		form.getByRole("textbox", { name: /Value|Balance/ }).first(),
-	).toHaveValue(/^RM\s8,000\.00$/);
+	const form = page.getByRole("dialog", { name: /Unit trust/ });
+	await expect(form.getByRole("textbox", { name: /units/i })).toHaveValue(
+		"100",
+	);
 	await page.keyboard.press("Escape");
 	await expect(form).toHaveCount(0);
-	await expect(page.locator("#own-2-edit")).toBeFocused();
+	await expect(page.locator("#own-4-edit")).toBeFocused();
 	expect(offsite).toEqual([]);
 });
 
@@ -218,6 +231,23 @@ test("the settings stay in view beside the result on a laptop, whatever its heig
 	).not.toHaveAttribute("data-sticks");
 });
 
+for (const lang of ["en", "ms"] as const)
+	test(`${lang}: at 1440×900 the settings have no scroll bar of their own (#526)`, async ({
+		page,
+	}) => {
+		await fixClock(page);
+		await seedSimulator(page);
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await page.goto(WORDS[lang].path);
+		const region = page.getByRole("region", { name: WORDS[lang].settings });
+		await expect(region).toHaveAttribute("data-sticks", "");
+		await page.evaluate(() => document.fonts.ready);
+		expect(
+			await region.evaluate((el) => el.scrollHeight - el.clientHeight),
+		).toBe(0);
+		await expect(region).not.toHaveAttribute("data-scrolls");
+	});
+
 /** What each chart is drawn from, at the text size it's tightest at. */
 const CHARTS = [
 	["EPF's benchmarks, at 100% text", 100, {}],
@@ -316,7 +346,7 @@ for (const lang of ["en", "ms"] as const)
 				).toHaveText(W.beyond);
 				// The table's row at 60, in the one form that shows at this width.
 				await expect(
-					card.locator('[data-figure="60-across"]:visible'),
+					page.locator('[data-by-age] [data-figure="60-across"]:visible'),
 				).toHaveText(W.beyond);
 			}
 			if (settings) {

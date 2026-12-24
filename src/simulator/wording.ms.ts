@@ -70,6 +70,8 @@ export const SETTINGS: Words<typeof en.SETTINGS> = {
 	// Draf (§28).
 	compareError: `Sila masukkan jumlah lebih daripada ${formatRinggit(0)} dan tidak melebihi ${formatRinggit(COMPARE_MAX)}.`,
 	compareRemove: "Buang jumlah ini",
+	// Draf (#526).
+	sources: "Tentang angka DOSM",
 	rules:
 		"Peraturan KWSP hari ini dianggap kekal setiap tahun, dan tiada pengeluaran dibuat sebelum umur persaraan.",
 };
@@ -229,16 +231,27 @@ export const PARTS: Words<typeof en.PARTS> = {
 	heading: "Kandungannya",
 	reset: "Kembali kepada angka Harta anda",
 	include: (name) => `Sertakan ${name}`,
-	now: (sen) => `Kini ${formatRinggit(sen)}`,
-	monthly: (sen) => `, ditambah ${formatRinggit(sen)} sebulan`,
-	// Draf (§28).
-	extra: (sen) =>
-		`, serta tambahan ${formatRinggit(sen)} sebulan sebagai andaian`,
-	// Draf (§28).
-	at: (age, sen) => `Anggaran pertengahan pada umur ${age}: ${about(sen)}`,
-	// Draf (#438).
-	atBeyond: (age) =>
-		`Anggaran pertengahan pada umur ${age}: lebih daripada ${amount(PROJECTION_MAX)}`,
+	// Draf (#527).
+	columns: {
+		include: "Dikira dalam jumlah",
+		item: "Item",
+		now: "Kini",
+		at: (age) => `Anggaran pertengahan pada umur ${age}`,
+		tryOther: "Cuba angka lain",
+	},
+	// Draf (#527).
+	monthly: (sen) => `Ditambah ${formatRinggit(sen)} sebulan`,
+	// Draf (#527).
+	extra: (sen) => `Andaian: tambahan ${formatRinggit(sen)} sebulan`,
+	// Draf (#527).
+	at: (sen) =>
+		sen >= PROJECTION_MAX
+			? `Lebih daripada ${amount(PROJECTION_MAX)}`
+			: sen < SHOWN_TO
+				? `Kurang daripada ${amount(SHOWN_TO)}`
+				: amount(sen),
+	// Draf (#527).
+	noRate: "Belum ada kadar",
 	// Draf (§28).
 	out: "Tidak disertakan dalam jumlah.",
 	// Draf (§28): asasnya seperti di Harta anda, dengan tahun rekod itu sendiri.
@@ -251,7 +264,8 @@ export const PARTS: Words<typeof en.PARTS> = {
 	noRecord: "Tiada rekod awam: masukkan kadar di sini atau di Harta anda",
 	// Draf (§28).
 	noDepositRate: "Masukkan kadar deposit di sini atau di Harta anda",
-	thing: "Tidak diunjurkan: barang milik anda",
+	// Draf (#527).
+	notProjected: (names) => `Tidak diunjurkan: ${names}`,
 	// Draf (#451).
 	sspn: "Simpanan SSPN biasanya dikeluarkan untuk pendidikan anak.",
 	edit: "Ubah di Harta anda",

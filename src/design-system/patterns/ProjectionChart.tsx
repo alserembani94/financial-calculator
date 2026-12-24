@@ -233,7 +233,7 @@ export interface ProjectionChartProps {
 	beyond?: { from: Sen; label: string };
 	/**
 	 * Whether the chart adds its visually hidden table of the figures by age. Leave it on unless the
-	 * page shows its own table of the same figures next to the chart (the Simulator's), so a screen
+	 * page shows its own table of the same figures (the Simulator's By age), so a screen
 	 * reader doesn't meet them twice. @default true
 	 */
 	hiddenTable?: boolean;

@@ -1,12 +1,14 @@
+import { useRef } from "react";
 import { Money } from "../lib/MoneyText";
 import type { Sen } from "../lib/money";
 import { tv } from "../lib/tv";
+import { useScrollsSideways } from "../lib/useScrollsSideways";
 
 const table = tv({
 	slots: {
 		container: "@container",
 		wrapper:
-			"hidden overflow-x-auto rounded-card border border-line-neutral @sm:block",
+			"hidden overflow-x-auto rounded-card border border-line-neutral outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-focus-ring @sm:block",
 		root: "w-full min-w-xs border-collapse text-body",
 		head: "bg-surface-neutral text-small text-content-secondary",
 		columnHeader: "px-4 py-3 text-end font-semibold first:text-start",
@@ -108,7 +110,8 @@ export interface AmountTableProps {
  *
  * **Bad:** a table with one amount column (that's a list).
  *
- * **States:** none. In the table, row and column headers are real table
+ * **States:** if the table is wider than its place (large text), its box scrolls sideways, and only
+ * then takes keyboard focus, named by `caption` (#480). In the table, row and column headers are real table
  * headers, so screen readers name each amount by its row and column. In the
  * stacked form, each amount follows its column's label in a description list.
  */
@@ -124,10 +127,16 @@ export function AmountTable({
 	className,
 }: AmountTableProps) {
 	const s = table();
+	const box = useRef<HTMLDivElement>(null);
+	const scrolls = useScrollsSideways(box);
 	const body = total ? [...rows, total] : rows;
 	return (
 		<div className={s.container({ class: className })}>
-			<div className={s.wrapper()}>
+			<div
+				ref={box}
+				className={s.wrapper()}
+				{...(scrolls && { role: "group", "aria-label": caption, tabIndex: 0 })}
+			>
 				<table className={s.root()}>
 					<caption className="sr-only">{caption}</caption>
 					<thead className={s.head()}>

@@ -92,6 +92,7 @@ const SAME_IN_MALAY: Record<string, string> = {
 	"tax.FROM_WHAT_YOU_OWN.names.prs":
 		"PRS is the acronym the copy keeps in Malay (copy §9)",
 	// EPF's accounts (#311, copy §5 and §10.2): KWSP's own Malay names, in both languages.
+	"simulator.PARTS.columns.item": "Item is the standard Malay word (#521)",
 	"whatYouOwn.LIST.columns.item": "Item is the standard Malay word (#521)",
 	"whatYouOwn.LIST.epfAccounts(accounts)":
 		"KWSP's own account names, with amounts (copy §5)",

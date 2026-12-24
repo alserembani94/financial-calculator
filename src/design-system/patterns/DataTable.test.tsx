@@ -128,6 +128,46 @@ describe("DataTable (#525)", () => {
 		expect(within(row).getAllByRole("cell")).toHaveLength(3);
 	});
 
+	it("shows what a row opens under its details, across the table, with the row's own headers", () => {
+		const { container } = renderInApp(
+			<DataTable
+				caption="What's in it"
+				rowHeader="item"
+				detailsAcross
+				columns={[
+					{ id: "counted", label: "Counted in the total", besideName: true },
+					{ id: "item", label: "Item" },
+					{ id: "now", label: "Now", align: "end" },
+				]}
+				groups={[
+					{
+						id: "all",
+						rows: [
+							{
+								id: "bank",
+								cells: {
+									counted: (
+										<Checkbox aria-label="Include Bank">{null}</Checkbox>
+									),
+									item: "Bank",
+									now: "RM 9,200.00",
+								},
+								details: "On BNM's average rate",
+								open: "Other numbers",
+							},
+						],
+					},
+				]}
+			/>,
+		);
+		const opened = cellWith("Other numbers");
+		expect(opened).toHaveAttribute("colspan", "3");
+		expect(headersOf(opened)).toEqual(["Bank"]);
+		// The details run from the name across, so only the box before it runs down beside them.
+		expect(cellWith("On BNM's average rate")).toHaveAttribute("colspan", "2");
+		expect(container.querySelectorAll("[rowspan]")).toHaveLength(1);
+	});
+
 	it("takes focus and has a name only while it scrolls sideways", () => {
 		let width = 900;
 		const observed: ResizeObserverCallback[] = [];
