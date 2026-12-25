@@ -605,7 +605,11 @@ describe("the Pay changes entry (#586)", () => {
 				"/ms/pay-changes",
 			],
 		] as const) {
-			expect(entry).toMatchObject({ title, path });
+			expect(entry).toMatchObject({
+				title,
+				path,
+				dateModified: "2026-12-26",
+			});
 			expect(entry.robots).toBeUndefined();
 			expect(cardFor(entry)).not.toBe(DEFAULT_CARD);
 			expect(JSON.stringify(entry.jsonLd)).toContain(app);

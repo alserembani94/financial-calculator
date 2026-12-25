@@ -147,6 +147,7 @@ One screen of tiles, each a figure from another page, worked out the way that pa
 ## Pages
 
 - [Salary take-home calculator for Malaysia](https://finance.alserembani.com/salary): See where a monthly salary goes in Malaysia: EPF, SOCSO, EIS, PCB, take-home and what your employer pays, using 2026 rules. Your money, mapped.
+- [Pay changes during the year](https://finance.alserembani.com/pay-changes): See what a raise, a new job, a bonus or months without pay do to your take-home, month by month. What you enter stays on your device.
 - [Your commitments: loans and monthly payments](https://finance.alserembani.com/commitments): List your loans, cards and other monthly payments, with a total for each group. What you enter stays on your device.
 - [Tax relief](https://finance.alserembani.com/tax-relief): Add up your tax reliefs for 2026 against each limit, and see an estimate of what could come back when you file. What you enter stays on your device. Sources: the Income Tax Act 1967, LHDN's Form TP1 notes and Public Ruling 7/2025.
 - [What you own](https://finance.alserembani.com/what-you-own): List what you have in accounts, schemes and investments, and the things you own, each as at its own month. What you enter stays on your device.

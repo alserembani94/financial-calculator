@@ -1208,7 +1208,7 @@ function WideNav() {
 	);
 }
 
-/** The header's "Tools" (#324): a row of cards, each a tool. Three here, to move along. */
+/** The header's "Tools" (#324): cards, three to a row (#586), each a tool. Five here, for the arrow keys. */
 const toolPages: NavMenuEntry[] = [
 	{
 		id: "commitments",
@@ -1231,14 +1231,16 @@ const toolPages: NavMenuEntry[] = [
 		description: "A third card",
 		icon: PiggyBank,
 	},
+	{ id: "fourth", href: "/fourth", label: "A fourth tool" },
+	{ id: "fifth", href: "/fifth", label: "A fifth tool" },
 ];
 
-/** A header row with a row of cards and a wide list, as the site's Tools and More (#324). */
+/** A header row with cards and a wide list, as the site's Tools and More (#324). */
 function CardsNav() {
 	const row = useRef<HTMLDivElement>(null);
 	return (
 		<div ref={row} className="px-4">
-			<SiteNav aria-label="Pages (a row of cards)" spanRef={row}>
+			<SiteNav aria-label="Pages (cards)" spanRef={row}>
 				<NavItem href="/salary">Salary</NavItem>
 				<NavMenu
 					label="Tools"
@@ -1344,7 +1346,7 @@ function NavigationShowcase() {
 								<WideNav key="e" />,
 							],
 							[
-								"A row of cards, as the header's Tools, then More (current: Commitments)",
+								"Cards, as the header's Tools, then More (current: Commitments)",
 								<CardsNav key="f" />,
 							],
 						] as const

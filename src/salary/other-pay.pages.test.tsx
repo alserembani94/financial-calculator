@@ -418,6 +418,8 @@ it("the details on a phone give the other pay, and a usual month's take-home (#5
 	await visit("/salary");
 	const main = screen.getByRole("main");
 	expect(text(main)).toContain("RM 500.00 other pay");
+	// The way to Pay changes isn't only in the closed form (#586).
+	expect(within(main).getByRole("link", { name: "Pay changes" })).toBeVisible();
 	await userEvent.click(
 		screen.getAllByRole("button", { name: "Edit details" })[0],
 	);

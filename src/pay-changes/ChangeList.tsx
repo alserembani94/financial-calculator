@@ -142,7 +142,11 @@ export function ChangeList({
 						{LIST.full(CHANGES_MAX)}
 					</p>
 				) : (
-					<Button id={ADD_ID} className="self-start" onPress={onAdd}>
+					<Button
+						id={ADD_ID}
+						className="self-start print:hidden"
+						onPress={onAdd}
+					>
 						{LIST.add}
 					</Button>
 				)}

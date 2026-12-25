@@ -240,6 +240,12 @@ export function DetailsCard({
 								{fromLink ? CARD.fromLink : DEVICE.returnVisit}
 							</p>
 						) : null}
+						{/* Here too: on a phone the fields it sits under are closed on every later visit (#586). */}
+						<ToolLinkLine
+							page="pay-changes"
+							sentence={TO_PAY_CHANGES}
+							className="mt-1"
+						/>
 					</div>
 				) : null}
 				{ageNote ? (

@@ -111,6 +111,7 @@ describe("the plugin", () => {
 				"epf",
 				"interest",
 				"map",
+				"pay-changes",
 				"pcb",
 				"reliefs",
 				"salary",
@@ -133,8 +134,8 @@ describe("the plugin", () => {
 			`${ORIGIN}/og/${cards.find((c) => c.startsWith(prefix))}`;
 		for (const page of PAGES) {
 			// The not-found page and the list of articles show the site default (#166; its own card
-			// comes with #168). So does Pay changes until it's finished (#586).
-			const own = !["not-found", "articles", "pay-changes"].includes(page.id);
+			// comes with #168).
+			const own = !["not-found", "articles"].includes(page.id);
 			expect(readFileSync(join(out(), page.file), "utf8")).toBe(
 				shell(TEMPLATE, page, {
 					url: card(own ? `${page.id}.` : "default."),
