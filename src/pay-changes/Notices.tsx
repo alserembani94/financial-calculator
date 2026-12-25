@@ -32,8 +32,8 @@ export function SalaryChanged({
 				<h2 id={headingId} className="text-title-sm">
 					{CHANGED.heading(year)}
 				</h2>
-				<p className="text-body">{CHANGED.since(now, was)}</p>
-				<p className="text-body">{full ?? CHANGED.yesKeeps(was)}</p>
+				<p className="text-body wrap-break-word">{CHANGED.since(now, was)}</p>
+				<p className="text-body wrap-break-word">{full ?? CHANGED.yesKeeps(was)}</p>
 				<div className="flex flex-wrap gap-2">
 					{full ? null : <Button onPress={onYes}>{CHANGED.yes}</Button>}
 					<Button variant="secondary" onPress={onNo}>
@@ -67,11 +67,11 @@ export function OldYear({
 				<h2 id={headingId} className="text-title-sm">
 					{OLD_YEAR.heading(year)}
 				</h2>
-				<p className="text-body">
+				<p className="text-body wrap-break-word">
 					{next ? OLD_YEAR.ready(year, next) : OLD_YEAR.waiting(thisYear)}
 				</p>
 				{kept ? (
-					<p className="text-body">{OLD_YEAR.kept(kept.pay, kept.now)}</p>
+					<p className="text-body wrap-break-word">{OLD_YEAR.kept(kept.pay, kept.now)}</p>
 				) : null}
 			</Card>
 		</section>

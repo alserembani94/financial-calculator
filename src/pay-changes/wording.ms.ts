@@ -115,7 +115,7 @@ export const OLD_YEAR: Words<typeof en.OLD_YEAR> = {
 	ready: (year, next) =>
 		`Perubahan anda kekal di sini sehingga anda mahu bermula dengan tahun ${next}. Untuk bermula, gunakan "${LIST.reset}" di bawah. Apa yang anda tambah untuk tahun ${year} akan dibuang.`,
 	waiting: (thisYear) =>
-		`Petawang belum ada peraturan tahun ${thisYear}. Apabila sudah ada, anda boleh bermula dengan tahun ${thisYear} di sini. Apa yang anda tambah kekal sehingga anda mengosongkannya.`,
+		`Petawang belum ada peraturan tahun ${thisYear}. Apabila sudah ada, anda boleh bermula dengan tahun ${thisYear} di sini. Apa yang anda tambah kekal sehingga anda tekan "${LIST.reset}".`,
 	kept: (pay, now) =>
 		`Halaman ini menggunakan ${formatRinggit(pay)}, iaitu gaji anda semasa menambah perubahan ini. Gaji di halaman Gaji sekarang ${formatRinggit(now)}.`,
 };
