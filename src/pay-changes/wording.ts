@@ -3,7 +3,7 @@
 
 import type { Sen, Year } from "#/breakdown";
 import { formatRinggit } from "#/design-system/lib/money";
-import { formatMonthName } from "#/site/language";
+import { formatMonthName, shortMonthName } from "#/site/language";
 import type { LinkSentence } from "#/site/link-sentence";
 import type { EntryType, MonthProblem, PayProblem } from "./change-form";
 import type { Month } from "./changes";
@@ -28,7 +28,8 @@ export const PAGE = {
 	heading: "Pay changes",
 	intro:
 		"See what a raise, a lower salary or months without pay do to your take-home, month by month.",
-	privacy: "What you add stays on this device.",
+	privacy:
+		"What you enter stays on this device. Petawang doesn't send it anywhere.",
 	noSalary: {
 		title: "Start with your salary",
 		line: "This page starts from your pay on Salary. Then you add what was different during the year.",
@@ -55,6 +56,9 @@ export const LIST = {
 	},
 	editLabel: (kind: string, from: Month, to: Month) =>
 		`Edit ${kind.charAt(0).toLowerCase()}${kind.slice(1)}, ${months(from, to)}`,
+	/** Today's salary when the other salaries cover the whole year. */
+	todayUnused: (pay: Sen, year: Year) =>
+		`Your pay on Salary, ${formatRinggit(pay)}, isn't in this list: the salaries you added cover all of ${year}.`,
 	otherPay: "Other pay from Salary, every month",
 	toSalary: "Change your pay on Salary",
 	add: "Add a change",
@@ -107,8 +111,8 @@ export const SHEET = {
 	nextYear: (year: Year) => `January ${year + 1} or later`,
 	/** Under the month once it's picked: the salary's months, then what follows. */
 	monthHelp: {
-		earlier: (from: Month, to: Month) =>
-			`${months(from, to)}, ${howLong(from, to)}. Your next salary starts in ${monthName(to + 1)}.`,
+		earlier: (from: Month, to: Month, paidAfter: boolean) =>
+			`${months(from, to)}, ${howLong(from, to)}. ${paidAfter ? "Your next salary starts" : "Your months without pay start"} in ${monthName(to + 1)}.`,
 		later: (from: Month, to: Month) =>
 			`${months(from, to)}, ${howLong(from, to)}.`,
 	},
@@ -199,6 +203,8 @@ export const COMPARE = {
 	second: "With",
 	column: { figure: "Figure", change: "Change" },
 	monthName,
+	/** Over a column, where a phone has no room for "September". */
+	shortMonth: (month: Month) => shortMonthName(month, "en"),
 	row: {
 		pay: "Pay",
 		epf: "EPF",
@@ -227,15 +233,15 @@ export const COMPARE = {
 			case "epf":
 				return `Your share is 11% of the pay EPF counts: ${inBoth(reason.counted, first, second)}.`;
 			case "limit":
-				return reason.both
-					? `${name} stops rising above ${formatRinggit(reason.limit)}, and both months are above it.`
+				return reason.same
+					? `${name} stops rising above ${formatRinggit(reason.limit)}, so it's the same in both months.`
 					: `${name} stops rising above ${formatRinggit(reason.limit)}, so only part of the difference in pay counts.`;
 			case "counted":
 				return `${name} follows the pay it counts: ${inBoth(reason.counted, first, second)}. It stops rising above ${formatRinggit(reason.limit)}.`;
 			case "noTax":
 				return "No PCB in either month. None is taken when a month's PCB would be under RM10.";
 			case "pcb": {
-				const how = `Taxed pay is ${inBoth(reason.taxed, first, second)}. Each month's PCB is a share of the whole year's tax, worked out from the pay so far and with the months left taken as the same as this one.`;
+				const how = `Taxed pay is ${inBoth(reason.taxed, first, second)}. PCB spreads the year's tax over the months. Each month's is worked out from your pay so far, as if every month left in the year paid the same.`;
 				if (reason.year === "more")
 					return `${how} More pay means more tax for the year, and part of it can be taxed at a higher rate.`;
 				if (reason.year === "less")

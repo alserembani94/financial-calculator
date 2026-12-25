@@ -93,7 +93,7 @@ describe("Perubahan gaji (#578)", () => {
 		]);
 		await user.click(button("PCB"));
 		expect(main()).toContain(
-			"PCB setiap bulan ialah sebahagian daripada cukai",
+			"PCB membahagikan cukai setahun kepada setiap bulan.",
 		);
 		await allMalay();
 	});

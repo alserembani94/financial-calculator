@@ -52,6 +52,12 @@ describe("Pay changes' record (#578)", () => {
 		expect(loadPayChanges()).toMatchObject({ entries: [], year: null });
 	});
 
+	it("is for no year once its last change is removed, so the next year starts fresh", () => {
+		savePayChanges([june], AT);
+		savePayChanges([], AT);
+		expect(loadPayChanges()).toMatchObject({ entries: [], year: null });
+	});
+
 	it.each([
 		["pay below the minimum wage", { ...june, pay: 169_999 }],
 		["pay above the most", { ...june, pay: 10_000_001 }],

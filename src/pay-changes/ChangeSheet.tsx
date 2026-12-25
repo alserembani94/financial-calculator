@@ -205,10 +205,12 @@ function SalaryForm({
 	const monthWrong = monthProblem(type, month, others);
 	const place =
 		month === null ? null : placed(type, month, id, others, details, pay ?? 0);
+	const own = place?.own;
+	const next = own && place.list.find(({ from }) => from === own.to + 1);
 	const option = (to: number) => {
 		if (type === "later") return SHEET.monthName(to);
-		const own = placed(type, to, id, others, details)?.own;
-		return own ? SHEET.monthOption(own.from, to) : SHEET.monthName(to);
+		const there = placed(type, to, id, others, details)?.own;
+		return there ? SHEET.monthOption(there.from, to) : SHEET.monthName(to);
 	};
 
 	const submit = (event: FormEvent) => {
@@ -261,8 +263,8 @@ function SalaryForm({
 						setTyped((before) => ({ ...before, month: Number(key) }))
 					}
 					description={
-						place?.own
-							? SHEET.monthHelp[type](place.own.from, place.own.to)
+						own
+							? SHEET.monthHelp[type](own.from, own.to, Boolean(next?.pay))
 							: undefined
 					}
 					isInvalid={monthWrong !== null && (month !== null || tried)}

@@ -101,6 +101,23 @@ describe("Pay changes (#578)", () => {
 		expect(main()).toContain("RM 790.50 more than in June");
 	});
 
+	it("says so when the salaries added leave no month for Salary's own", async () => {
+		await open([earlier(1, 500_000, 6), later(2, 700_000, 7)]);
+		expect(main()).toContain(
+			"Your pay on Salary, RM 6,000.00, isn't in this list",
+		);
+	});
+
+	it("says what follows an earlier salary: another one, or no pay", async () => {
+		const user = await open([earlier(1, 0, 6)]);
+		await user.click(button("Add a change"));
+		await user.click(dialog().getByRole("button", { name: /was different/ }));
+		await choose(user, "Last month at that salary", /^April/);
+		expect(text(screen.getByRole("dialog"))).toContain(
+			"January to April, 4 months. Your months without pay start in May.",
+		);
+	});
+
 	it("lists salaries in date order with their months", async () => {
 		await open([later(3, 700_000, 10), earlier(2, 0, 6), earlier(1, 5e5, 4)]);
 		const items = [...document.querySelectorAll("[data-change]")].map((li) =>
@@ -235,7 +252,7 @@ describe("Two months side by side (#579)", () => {
 			within(table)
 				.getAllByRole("columnheader")
 				.map((th) => text(th)),
-		).toEqual(["Figure", "June", "July", "Change"]);
+		).toEqual(["Figure", "Jun", "Jul", "Change"]);
 		const cells = (name: string) =>
 			[...row(name).querySelectorAll("[data-sen]")].map((td) => text(td));
 		expect(within(table).getAllByRole("rowheader")).toHaveLength(7);
@@ -260,6 +277,7 @@ describe("Two months side by side (#579)", () => {
 		await user.click(button("SOCSO"));
 		expect(main()).not.toContain("11% of the pay");
 		expect(main()).toContain("It stops rising above RM 6,000.00.");
+		expect(main()).toContain("Social Security (SOCSO)");
 	});
 
 	it("has a button for each change that jumps to its months", async () => {

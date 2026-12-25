@@ -1,7 +1,7 @@
 // Pay changes in Malay (spec #575): drafts written from the meaning, for the owner to read.
 
 import { formatRinggit, type Sen } from "#/design-system/lib/money";
-import { formatMonthName, type Words } from "#/site/language";
+import { formatMonthName, shortMonthName, type Words } from "#/site/language";
 import type { LinkSentence } from "#/site/link-sentence";
 import type { Month } from "./changes";
 import type * as en from "./wording";
@@ -20,7 +20,8 @@ export const PAGE: Words<typeof en.PAGE> = {
 	heading: "Perubahan gaji",
 	intro:
 		"Lihat kesannya pada gaji bersih anda, bulan demi bulan, apabila gaji naik, turun atau terhenti seketika.",
-	privacy: "Apa yang anda tambah kekal pada peranti ini.",
+	privacy:
+		"Apa yang anda masukkan kekal pada peranti ini. Petawang tidak menghantarnya ke mana-\u2060mana.",
 	noSalary: {
 		title: "Mulakan dengan gaji anda",
 		line: "Halaman ini bermula daripada gaji anda di halaman Gaji. Kemudian, tambah apa yang berbeza sepanjang tahun.",
@@ -46,6 +47,8 @@ export const LIST: Words<typeof en.LIST> = {
 	},
 	editLabel: (kind, from, to) =>
 		`Edit ${kind.charAt(0).toLowerCase()}${kind.slice(1)}, ${months(from, to)}`,
+	todayUnused: (pay, year) =>
+		`Gaji di halaman Gaji, ${formatRinggit(pay)}, tiada dalam senarai ini kerana gaji yang anda tambah sudah meliputi seluruh tahun ${year}.`,
 	otherPay: "Bayaran tambahan dari halaman Gaji, setiap bulan",
 	toSalary: "Ubah di halaman Gaji",
 	add: "Tambah perubahan",
@@ -71,7 +74,7 @@ export const SHEET: Words<typeof en.SHEET> = {
 		},
 		later: {
 			name: "Gaji saya akan berubah",
-			help: "Gaji baharu yang bermula kemudian pada tahun ini. Halaman Gaji kekal dengan gaji sekarang.",
+			help: "Gaji baharu yang akan bermula pada tahun ini. Halaman Gaji kekal dengan gaji sekarang.",
 		},
 	},
 	title: {
@@ -95,8 +98,8 @@ export const SHEET: Words<typeof en.SHEET> = {
 	monthOption: (from, to) => `${monthName(to)}, ${howLong(from, to)}`,
 	nextYear: (year) => `Januari ${year + 1} atau kemudian`,
 	monthHelp: {
-		earlier: (from, to) =>
-			`${months(from, to)}, ${howLong(from, to)}. Gaji seterusnya bermula pada bulan ${monthName(to + 1)}.`,
+		earlier: (from, to, paidAfter) =>
+			`${months(from, to)}, ${howLong(from, to)}. ${paidAfter ? "Gaji seterusnya" : "Tempoh tanpa gaji"} bermula pada bulan ${monthName(to + 1)}.`,
 		later: (from, to) => `${months(from, to)}, ${howLong(from, to)}.`,
 	},
 	payErrors: {
@@ -193,6 +196,7 @@ export const COMPARE: Words<typeof en.COMPARE> = {
 	second: "Dengan",
 	column: { figure: "Perkara", change: "Beza" },
 	monthName,
+	shortMonth: (month) => shortMonthName(month, "ms"),
 	row: ROW,
 	withEmployer: "dengan majikan",
 	bare,
@@ -212,15 +216,15 @@ export const COMPARE: Words<typeof en.COMPARE> = {
 			case "epf":
 				return `Bahagian anda ialah 11% daripada gaji yang dikira oleh KWSP: ${inBoth(reason.counted, first, second)}.`;
 			case "limit":
-				return reason.both
-					? `Caruman ${name} tidak naik lagi apabila gaji melebihi ${formatRinggit(reason.limit)}, dan gaji kedua-\u2060dua bulan melebihinya.`
+				return reason.same
+					? `Caruman ${name} tidak naik lagi apabila gaji melebihi ${formatRinggit(reason.limit)}, jadi jumlahnya sama pada kedua-\u2060dua bulan.`
 					: `Caruman ${name} tidak naik lagi apabila gaji melebihi ${formatRinggit(reason.limit)}, jadi hanya sebahagian daripada beza gaji dikira.`;
 			case "counted":
 				return `Caruman ${name} mengikut gaji yang dikira: ${inBoth(reason.counted, first, second)}. Caruman tidak naik lagi apabila gaji melebihi ${formatRinggit(reason.limit)}.`;
 			case "noTax":
 				return "Tiada PCB pada kedua-\u2060dua bulan. PCB tidak dipotong jika jumlahnya untuk sebulan kurang daripada RM10.";
 			case "pcb": {
-				const how = `Gaji yang dikenakan cukai ialah ${inBoth(reason.taxed, first, second)}. PCB setiap bulan ialah sebahagian daripada cukai setahun. Kiraannya mengambil gaji setakat ini, dan menganggap gaji bulan yang berbaki sama seperti bulan itu.`;
+				const how = `Gaji yang dikenakan cukai ialah ${inBoth(reason.taxed, first, second)}. PCB membahagikan cukai setahun kepada setiap bulan. Jumlah sebulan dikira daripada gaji anda setakat itu, dengan anggapan gaji pada bulan-\u2060bulan yang berbaki tetap sama.`;
 				if (reason.year === "more")
 					return `${how} Apabila gaji naik, cukai setahun turut naik, dan sebahagiannya mungkin dikenakan kadar yang lebih tinggi.`;
 				if (reason.year === "less")

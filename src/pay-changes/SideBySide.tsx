@@ -4,6 +4,7 @@ import { Button as RACButton } from "react-aria-components";
 import type { Details, Year } from "#/breakdown";
 import { Card, DataTable, Select, SelectItem, tv } from "#/design-system";
 import { focusRing } from "#/design-system/lib/styles";
+import { SALARY_WORDS } from "#/salary/words";
 import { useWords } from "#/site/page-language";
 import type { Month } from "./changes";
 import {
@@ -35,6 +36,9 @@ const rowButton = /* @__PURE__ */ tv({
 	base: "group flex min-h-11 cursor-pointer items-center gap-1 rounded-control text-start font-medium text-interactive-primary",
 });
 
+/** The rows with a scheme's short name: Salary's full one shows once the row is open. */
+const NAMED = { epf: true, socso: true, eis: true, pcb: true } as const;
+
 /** Two months' payslips next to each other, each row opening to say why it changed (#578, #579). */
 export function SideBySide({
 	worked,
@@ -50,6 +54,7 @@ export function SideBySide({
 	onPair: (pair: Pair) => void;
 }) {
 	const { COMPARE } = useWords(PAY_CHANGES_WORDS);
+	const { BREAKDOWN } = useWords(SALARY_WORDS);
 	const headingId = useId();
 	const [open, setOpen] = useState<Row | null>(null);
 	const { months } = worked;
@@ -109,12 +114,12 @@ export function SideBySide({
 						{ id: "figure", label: COMPARE.column.figure, hideLabel: true },
 						{
 							id: "first",
-							label: COMPARE.monthName(pair.first),
+							label: COMPARE.shortMonth(pair.first),
 							align: "end",
 						},
 						{
 							id: "second",
-							label: COMPARE.monthName(pair.second),
+							label: COMPARE.shortMonth(pair.second),
 							align: "end",
 						},
 						{ id: "change", label: COMPARE.column.change, align: "end" },
@@ -167,6 +172,11 @@ export function SideBySide({
 									open:
 										open === row ? (
 											<p className="text-small text-content-secondary">
+												{row in NAMED ? (
+													<span className="block font-medium">
+														{BREAKDOWN.rows[row as keyof typeof NAMED]}
+													</span>
+												) : null}
 												{COMPARE.reason(
 													row,
 													reasonFor(row, a, b, {

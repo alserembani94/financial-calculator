@@ -85,8 +85,8 @@ export type Reason =
 	| { why: "age"; from: 60 | 75 }
 	| { why: "underAge" }
 	| { why: "epf"; counted: [Sen, Sen] }
-	/** SOCSO and EIS stop rising at `limit`: both months are above it, or only one. */
-	| { why: "limit"; limit: Sen; both: boolean }
+	/** SOCSO and EIS stop rising at `limit`: the two months are the same, or only part of the rise counts. */
+	| { why: "limit"; limit: Sen; same: boolean }
 	/** They follow the pay they count, up to `limit`. */
 	| { why: "counted"; counted: [Sen, Sen]; limit: Sen }
 	| { why: "noTax" }
@@ -122,9 +122,9 @@ export function reasonFor(
 			const { socsoCeiling, eisCeiling } = yearFacts(year);
 			const limit = row === "socso" ? socsoCeiling : eisCeiling;
 			const counted: [Sen, Sen] = [a.socsoEisPay, b.socsoEisPay];
-			const over = counted.filter((pay) => pay > limit).length;
-			return over > 0
-				? { why: "limit", limit, both: over === 2 }
+			// A salary just under the limit already pays the most, so the amounts decide, not the pay.
+			return counted.some((pay) => pay > limit)
+				? { why: "limit", limit, same: a[row] === b[row] }
 				: { why: "counted", counted, limit };
 		}
 		case "pcb": {

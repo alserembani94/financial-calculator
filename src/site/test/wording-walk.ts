@@ -279,13 +279,17 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"payChanges.LIST.when": { all: [1, 12], some: [1, 6], one: [8, 8] },
 	"payChanges.LIST.editLabel": { some: ["Pay", 1, 6] },
 	"payChanges.LIST.full": { six: [6] },
+	"payChanges.LIST.todayUnused": { some: [600_000, 2026] },
 	"payChanges.SHEET.pickTitle": { year: [2026] },
 	"payChanges.SHEET.payHelp.earlier": { any: [] },
 	"payChanges.SHEET.payHelp.later": { now: [500_000] },
 	"payChanges.SHEET.monthName": { august: [8] },
 	"payChanges.SHEET.monthOption": { some: [1, 8], one: [8, 8] },
 	"payChanges.SHEET.nextYear": { year: [2026] },
-	"payChanges.SHEET.monthHelp.earlier": { some: [1, 7] },
+	"payChanges.SHEET.monthHelp.earlier": {
+		paid: [1, 7, true],
+		unpaid: [1, 7, false],
+	},
 	"payChanges.SHEET.monthHelp.later": { some: [10, 12] },
 	"payChanges.SHEET.monthError": Object.fromEntries(
 		["earlier", "later"].flatMap((type) =>
@@ -303,6 +307,7 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	},
 	"payChanges.COMPARE.heading": { some: [6, 8] },
 	"payChanges.COMPARE.monthName": { august: [8] },
+	"payChanges.COMPARE.shortMonth": { august: [8] },
 	"payChanges.COMPARE.bare": { amount: [500_000] },
 	"payChanges.COMPARE.difference": { more: [100], less: [-100], same: [0] },
 	"payChanges.COMPARE.change": {
@@ -325,8 +330,8 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 			age: ["epf", { why: "age", from: 60 }],
 			underAge: ["eis", { why: "underAge" }],
 			epf: ["epf", { why: "epf", counted: [500_000, 600_000] }],
-			bothOver: ["socso", { why: "limit", limit: 600_000, both: true }],
-			oneOver: ["eis", { why: "limit", limit: 600_000, both: false }],
+			bothOver: ["socso", { why: "limit", limit: 600_000, same: true }],
+			oneOver: ["eis", { why: "limit", limit: 600_000, same: false }],
 			counted: [
 				"socso",
 				{ why: "counted", counted: [500_000, 600_000], limit: 600_000 },

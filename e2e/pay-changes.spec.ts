@@ -121,12 +121,18 @@ test("the two months are a table on a phone, and stack at 320px with 200% text",
 	page,
 }) => {
 	await fixClock(page);
-	await seed(page);
-	await page.setViewportSize({ width: 390, height: 844 });
+	await seed(page, 600_000);
+	await page.setViewportSize({ width: 360, height: 800 });
 	await page.goto("/ms/pay-changes");
 	await table(page).waitFor();
 	expect(await display(page)).toBe("table");
-	expect(await sideways(page)).toBe(0);
+	// All of it in view: it would scroll inside its own box, which the page's width doesn't show.
+	expect(
+		await table(page).evaluate((el) => {
+			const box = el.parentElement as HTMLElement;
+			return box.scrollWidth - box.clientWidth;
+		}),
+	).toBe(0);
 	await page.setViewportSize({ width: 320, height: 844 });
 	await setTextSize(page, 200);
 	expect(await display(page)).toBe("block");

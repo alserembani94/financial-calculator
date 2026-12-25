@@ -104,13 +104,15 @@ describe("why a row differs (#579)", () => {
 		expect(why("socso", d, raise, [6, 7])).toEqual({
 			why: "limit",
 			limit: 600_000,
-			both: false,
+			same: false,
 		});
-		expect(why("eis", d, [earlier(1, 650_000, 6)], [6, 7])).toEqual({
-			why: "limit",
-			limit: 600_000,
-			both: true,
-		});
+		// RM6,000 already pays the most, so nothing of a raise to RM7,000 counts.
+		for (const before of [650_000, 600_000])
+			expect(why("eis", d, [earlier(1, before, 6)], [6, 7])).toEqual({
+				why: "limit",
+				limit: 600_000,
+				same: true,
+			});
 		// RM6,000 exactly isn't above it.
 		expect(why("socso", details(), raise, [6, 7])).toMatchObject({
 			why: "counted",
@@ -192,13 +194,11 @@ describe("why a row differs (#579)", () => {
 	});
 
 	it("splits take-home into pay and deductions", () => {
-		const { months } = work(details(), { past: raise }).worked;
-		const [june, july] = [months[5], months[6]];
-		const taken = (m: typeof june) => m.epf + m.socso + m.eis + m.pcb;
+		// #575's example: RM1,000 more pay is RM790.50 more take-home, so RM209.50 more is taken.
 		expect(why("takeHome", details(), raise, [6, 7])).toEqual({
 			why: "takeHome",
 			pay: 100_000,
-			deductions: taken(july) - taken(june),
+			deductions: 20_950,
 		});
 	});
 });
@@ -210,7 +210,10 @@ describe("a full year on the new pay (#579)", () => {
 	it("has a higher PCB than the rest of a year with a raise in it", () => {
 		const whole = fullYear(worked, worked.months[6], d, OPTIONS);
 		expect(whole?.pay).toBe(600_000);
-		expect(whole?.pcb).toBeGreaterThan(worked.months[6].pcb);
+		// RM72,000 less RM9,000 and RM4,000 of reliefs is RM59,000 taxed: RM1,500 + 11% of RM9,000,
+		// in 12 parts.
+		expect(whole?.pcb).toBe(20_750);
+		expect(worked.months[6].pcb).toBeLessThan(20_750);
 	});
 
 	it("isn't given for a month on another salary, or a year that didn't change", () => {

@@ -101,6 +101,11 @@ export function ChangeList({
 						);
 					})}
 				</ul>
+				{list.some(({ id }) => id === TODAY) ? null : (
+					<p className="text-small text-content-secondary">
+						{LIST.todayUnused(details.salary, year)}
+					</p>
+				)}
 				{full ? (
 					<p
 						id={FULL_ID}

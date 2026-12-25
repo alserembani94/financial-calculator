@@ -160,8 +160,8 @@ function Year({ details, skbbk }: { details: Details; skbbk: boolean }) {
 			const now = loadPayChanges();
 			setLoaded(now);
 			setPicked(null);
-			if (sheet.at !== "form") return;
-			const { entry } = sheet;
+			if (sheet.at === "closed") return;
+			const entry = sheet.at === "form" ? sheet.entry : undefined;
 			const gone = entry
 				? now.entries.every(({ id }) => id !== entry.id)
 				: isFull(now.entries, now.unread);
@@ -175,10 +175,12 @@ function Year({ details, skbbk }: { details: Details; skbbk: boolean }) {
 
 	/** Saves a change to the list as it's kept now, so another tab's is never lost (#351). */
 	const store = (edit: (now: readonly Entry[]) => readonly Entry[]) => {
-		savePayChanges(edit(loadPayChanges().entries), {
-			year,
-			pay: details.salary,
-		});
+		const { entries, unread } = loadPayChanges();
+		const next = edit(entries);
+		// Another tab may have filled the list while this one's form was open.
+		if (next.length > entries.length && isFull(entries, unread))
+			return refresh();
+		savePayChanges(next, { year, pay: details.salary });
 		refresh();
 	};
 	const onSave = (type: EntryType, typed: Typed, edited?: Entry) => {

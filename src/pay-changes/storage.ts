@@ -100,7 +100,8 @@ function fitting(entries: readonly Entry[]): Entry[] {
 
 export function loadPayChanges(): LoadedChanges {
 	const { items, blocked, unread = 0 } = record.load();
-	const kept = record.current()?.year;
+	// A list emptied by hand is about no year: next year's page would have nothing to reset.
+	const kept = items.length + unread > 0 ? record.current()?.year : undefined;
 	return {
 		entries: fitting(items),
 		year: YEARS.find((year) => year === kept) ?? null,
