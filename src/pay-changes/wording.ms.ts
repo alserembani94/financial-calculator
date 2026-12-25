@@ -454,6 +454,60 @@ export const CHART: Words<typeof en.CHART> = {
 			: `${monthName(m.month)}: gaji bersih ${formatRinggit(m.takeHome)}, KWSP ${formatRinggit(m.epf)}, PERKESO dan SIP ${formatRinggit(m.socso + m.eis)}, PCB ${formatRinggit(m.pcb)}`,
 };
 
+export const CHECK: Words<typeof en.CHECK> = {
+	title: "Semak butiran",
+	settled: {
+		title: (back, year) =>
+			back < 0
+				? `Cukai yang perlu dibayar bagi tahun ${year}`
+				: `Anggaran bayaran balik bagi tahun ${year}`,
+		pcb: "PCB setahun",
+		pcbWith: {
+			tp1: "Termasuk pelepasan dalam Borang TP1, seperti jawapan anda di halaman Pelepasan cukai. Pecahan gaji di halaman ini tidak mengiranya.",
+			withoutTp1:
+				"Termasuk pelepasan orang kurang upaya, yang dikira dalam PCB selepas majikan mengetahuinya. Pecahan gaji di halaman ini tidak mengiranya.",
+		},
+		tax: "Cukai setahun",
+		withReliefs: (year) =>
+			`Selepas pelepasan yang anda tambah bagi tahun ${year} di halaman Pelepasan cukai, serta pelepasan berdasarkan gaji dan keluarga anda`,
+		noReliefs: (year) =>
+			`Selepas pelepasan berdasarkan gaji dan keluarga anda. Anda belum menambah pelepasan lain bagi tahun ${year} di halaman Pelepasan cukai`,
+		result: (back) => (back < 0 ? "Perlu dibayar" : "Anggaran bayaran balik"),
+		estimate:
+			"Ini anggaran sahaja. LHDN menentukan apa yang dikira apabila menyemak borang cukai anda.",
+		sameAllYear:
+			"Bayaran balik di halaman Pelepasan cukai menggunakan gaji di halaman Gaji untuk kesemua 12 bulan, jadi jumlahnya mungkin berbeza.",
+		noZakat:
+			"Zakat anda tidak dikira di halaman ini, tetapi dikira di halaman Pelepasan cukai.",
+		edit: [
+			"Tambah atau ubah pelepasan anda di ",
+			"halaman Pelepasan cukai",
+			".",
+		] as LinkSentence,
+	},
+	payslips: {
+		title: "Pecahan gaji bulanan",
+		months: "Bulan",
+		when: months,
+		lindung:
+			"LINDUNG 24 Jam hanya bermula pada Jun 2026. Slip gaji anda dari Januari hingga Mei tidak memotongnya, jadi potongan PERKESO lebih rendah sedikit dan gaji bersih lebih tinggi sedikit daripada angka di sini.",
+	},
+	toDate: {
+		title: "Jumlah setakat ini",
+		upTo: "Hingga akhir bulan",
+	},
+	differs: {
+		title: "Mengapa slip gaji anda mungkin berbeza",
+		reasons: [
+			"Anda mula bekerja, berhenti atau mengambil cuti tanpa gaji di pertengahan bulan. Halaman ini mengira bulan penuh.",
+			"Slip gaji anda ada bayaran yang tiada di halaman ini, seperti tuntutan, tunggakan gaji atau manfaat berupa barangan.",
+			"Anda atau majikan mencarum lebih daripada kadar minimum KWSP.",
+			"PCB mengambil kira pelepasan dalam Borang TP1, atau zakat yang dipotong daripada gaji.",
+			"PCB tidak dipotong jika jumlahnya untuk sebulan kurang daripada RM10, dan mungkin dipotong pada bulan-\u2060bulan berikutnya.",
+		],
+	},
+};
+
 function changeName(change: Change): string {
 	switch (change.type) {
 		case "salary":

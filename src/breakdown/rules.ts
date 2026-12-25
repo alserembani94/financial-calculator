@@ -234,9 +234,11 @@ export function pcbForChangingPay(
 	year: Year,
 	status: MaritalStatus,
 	children: number,
+	/** Reliefs for the year beyond the ones PCB always counts, such as those on Form TP1. */
+	extraRelief: Sen = 0,
 ): Sen[] {
 	const cap = CONFIG[year].epfRelief;
-	const personal = personalReliefs(year, status, children);
+	const personal = personalReliefs(year, status, children) + extraRelief;
 	let net = 0; // ∑(Y−K): taxed pay so far, less the EPF counted
 	let counted = 0; // K: EPF counted so far, up to the relief's limit
 	let deducted = 0; // X

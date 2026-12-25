@@ -489,6 +489,55 @@ export const CHART = {
 			: `${monthName(m.month)}: take-home ${formatRinggit(m.takeHome)}, EPF ${formatRinggit(m.epf)}, SOCSO and EIS ${formatRinggit(m.socso + m.eis)}, PCB ${formatRinggit(m.pcb)}`,
 } as const;
 
+/** The details a person checks against their payslips, closed at first (#584). */
+export const CHECK = {
+	title: "Check the details",
+	settled: {
+		title: (back: Sen, year: Year) =>
+			back < 0 ? `Tax left to pay for ${year}` : `Possible refund for ${year}`,
+		pcb: "PCB for the year",
+		/** When the year's PCB counts reliefs the payslips here don't. */
+		pcbWith: {
+			tp1: "With the reliefs on your Form TP1, as you answered on Tax relief. The breakdowns on this page don't count them.",
+			withoutTp1:
+				"With the disabled person's relief, which payroll counts once your employer knows. The breakdowns on this page don't count it.",
+		},
+		tax: "Tax for the year",
+		withReliefs: (year: Year) =>
+			`After the reliefs you've added for ${year} on Tax relief, and the ones that come from your pay and family`,
+		noReliefs: (year: Year) =>
+			`After the reliefs that come from your pay and family. You haven't added others for ${year} on Tax relief`,
+		result: (back: Sen) => (back < 0 ? "Left to pay" : "Possible refund"),
+		estimate:
+			"This is an estimate. LHDN decides what counts when it assesses your return.",
+		sameAllYear:
+			"Tax relief's own refund uses your pay on Salary for all 12 months, so it can be different.",
+		noZakat: "Your zakat isn't counted on this page. Tax relief counts it.",
+		edit: ["Add or change your reliefs on ", "Tax relief", "."] as LinkSentence,
+	},
+	payslips: {
+		title: "Each month's breakdown",
+		months: "Months",
+		when: months,
+		lindung:
+			"LINDUNG 24 Jam only started in June 2026. Your payslips from January to May didn't have it, so SOCSO was a little lower and take-home a little higher than here.",
+	},
+	toDate: {
+		title: "Year to date",
+		upTo: "Up to the end of",
+	},
+	differs: {
+		title: "Why your payslip can differ",
+		reasons: [
+			"You started, left or took unpaid leave partway through a month. This page counts whole months.",
+			"Your payslip has something this page doesn't, such as claims, back pay or benefits in kind.",
+			"You or your employer pay more than the minimum into EPF.",
+			"PCB counts reliefs you gave on Form TP1, or zakat taken from your pay.",
+			"When a month's PCB is under RM10, nothing is taken, and later months can take it instead.",
+		],
+	},
+} as const;
+
 /** What a change is called on its button. */
 function changeName(change: Change): string {
 	switch (change.type) {

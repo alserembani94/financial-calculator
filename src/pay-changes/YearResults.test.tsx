@@ -1,12 +1,19 @@
-// Pay changes' results for the whole year: how the changes add up and the month chart (#583). The
-// figures themselves are in year.test.ts.
+// Pay changes' results for the whole year: how the changes add up the month chart (#583), and
+// "Check the details" (#584). The figures themselves are in year.test.ts and settle.test.ts.
 
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { text } from "#/design-system/test/text";
+import {
+	loadTax,
+	type PaidEntry,
+	saveTax,
+	taxStorageKey,
+	withEntries,
+} from "#/tax/storage";
 import { clearPayChanges, type Entry } from "./storage";
-import { earlier, open } from "./test/page";
+import { button, choose, earlier, open } from "./test/page";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
@@ -70,7 +77,7 @@ describe("how the changes add up (#583)", () => {
 		// Six months of RM1,000: EPF takes 11%.
 		expect(said).toContain("RM 6,000.00 more pay for the year");
 		expect(said).toContain("EPF +RM 660.00");
-		expect(await axe(document.body)).toHaveNoViolations();
+		expect(await axe(adds() as HTMLElement)).toHaveNoViolations();
 	});
 
 	it("says what goes into EPF, and how much more than with no change", async () => {
@@ -108,5 +115,78 @@ describe("the month chart (#583)", () => {
 	it("is there for one bonus", async () => {
 		await open([example[0]]);
 		expect(chart()).not.toBeNull();
+	});
+});
+
+describe("Check the details (#584)", () => {
+	const details = async (changes: Entry[], more = {}) => {
+		const user = await open(changes, more);
+		await user.click(button("Check the details"));
+		return user;
+	};
+
+	it("is closed at first, and has no accessibility problems open", async () => {
+		const user = await open([raise]);
+		expect(button("Check the details")).toHaveAttribute(
+			"aria-expanded",
+			"false",
+		);
+		await user.click(button("Check the details"));
+		expect(screen.getByText("Why your payslip can differ")).toBeVisible();
+		expect(await axe(document.body)).toHaveNoViolations();
+	});
+
+	it("gives equal months one breakdown, with their months named", async () => {
+		await details([raise]);
+		const table = screen.getByRole("table", {
+			name: "Each month's breakdown",
+		});
+		const months = within(table)
+			.getAllByRole("rowheader")
+			.map((cell) => text(cell));
+		expect(months[0]).toBe("January to June");
+		expect(months.at(-1)).toMatch(/December$/);
+	});
+
+	it("adds up the year to the month picked", async () => {
+		const user = await details([raise]);
+		expect(sen("to-date-pay")).toEqual([6_600_000]);
+		await choose(user, "Up to the end of", "July");
+		// RM5,000 for six months and RM6,000 for one, with 11% for EPF.
+		expect(sen("to-date-pay")).toEqual([3_600_000]);
+		expect(sen("to-date-epf")).toEqual([396_000]);
+	});
+
+	it("counts the reliefs saved on Tax relief for the year, and links there", async () => {
+		await details([raise]);
+		const [before] = sen("year-tax");
+		expect(text(screen.getByRole("main"))).toContain(
+			"You haven't added others",
+		);
+		act(() => {
+			saveTax(
+				withEntries(loadTax().record, 2026, [
+					{ id: 1, relief: "lifestyle", amount: 100_000 } as PaidEntry,
+				]),
+			);
+			window.dispatchEvent(new StorageEvent("storage", { key: taxStorageKey }));
+		});
+		// RM1,000 less taxed, at 11%.
+		expect(sen("year-tax")).toEqual([before - 11_000]);
+		expect(
+			within(screen.getByRole("main")).getByRole("link", {
+				name: "Tax relief",
+			}),
+		).toHaveAttribute("href", "/tax-relief");
+	});
+
+	it("says LINDUNG 24 Jam started in June, unless Salary leaves it out", async () => {
+		await details([raise]);
+		expect(text(screen.getByRole("main"))).toContain("only started in June");
+	});
+
+	it("doesn't mention LINDUNG 24 Jam when Salary leaves it out", async () => {
+		await details([raise], { skbbk: false });
+		expect(text(screen.getByRole("main"))).not.toContain("LINDUNG");
 	});
 });

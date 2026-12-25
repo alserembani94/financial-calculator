@@ -21,10 +21,12 @@ import { useFocusAfterClose } from "#/site/sheet/sheet";
 import { salaryFrom } from "#/tax/figures";
 import { ADD_ID, ChangeList, editId, FULL_ID } from "./ChangeList";
 import { type Build, ChangeSheet, type Sheet } from "./ChangeSheet";
+import { CheckDetails } from "./CheckDetails";
 import { MonthChart } from "./MonthChart";
 import { openingPair, type Pair } from "./months";
 import { isFull, type Kind, kindOf, kindsLeft } from "./other-form";
 import { SideBySide } from "./SideBySide";
+import { type ReliefsRead, readReliefs } from "./settle";
 import {
 	changesFrom,
 	clearPayChanges,
@@ -59,17 +61,21 @@ function PayChangesPage({ arrival }: { arrival: Arrival }) {
 	const href = usePageHref();
 	const [shown, setShown] = useState(shownDetails);
 	const salary = salaryFrom(shown);
+	/** What Tax relief counts, for the year's refund in the details (#584). */
+	const [reliefs, setReliefs] = useState(readReliefs);
 	const { link, replacingCommitments, reload } = useShownCommitments();
 	/** After Save or Discard: what's saved now shows, as on a return visit. */
 	const showSaved = () => {
 		reload();
 		setShown(shownDetails());
+		setReliefs(readReliefs());
 	};
 
-	// Another tab changed Salary, or a link's details were saved or dropped.
+	// Another tab changed Salary, or something Tax relief counts.
 	useEffect(() => {
 		const onStorage = ({ key }: StorageEvent) => {
 			if (key === null || key === salaryStorageKey) setShown(shownDetails());
+			setReliefs(readReliefs());
 		};
 		window.addEventListener("storage", onStorage);
 		return () => window.removeEventListener("storage", onStorage);
@@ -115,7 +121,11 @@ function PayChangesPage({ arrival }: { arrival: Arrival }) {
 					</div>
 				</PageSide>
 				{salary ? (
-					<Year details={salary.details} skbbk={salary.options.skbbk} />
+					<Year
+						details={salary.details}
+						skbbk={salary.options.skbbk}
+						reliefs={reliefs}
+					/>
 				) : (
 					<PageSide span={7}>
 						<NoSalaryCard {...PAGE.noSalary} />
@@ -134,7 +144,15 @@ function currentYear() {
 }
 
 /** The changes, and what they do to the pay on Salary. */
-function Year({ details, skbbk }: { details: Details; skbbk: boolean }) {
+function Year({
+	details,
+	skbbk,
+	reliefs,
+}: {
+	details: Details;
+	skbbk: boolean;
+	reliefs: ReliefsRead;
+}) {
 	const { PAGE } = useWords(PAY_CHANGES_WORDS);
 	const [opening] = useState(currentYear);
 	const [loaded, setLoaded] = useState(loadPayChanges);
@@ -252,6 +270,13 @@ function Year({ details, skbbk }: { details: Details; skbbk: boolean }) {
 				<Tp3Card worked={worked} />
 				<YearTotal worked={worked} year={year} />
 				<MonthChart worked={worked} year={year} />
+				<CheckDetails
+					worked={worked}
+					details={details}
+					changes={changes}
+					options={options}
+					reliefs={reliefs}
+				/>
 				<p className="text-small text-content-secondary">
 					{PAGE.estimate(year)}
 				</p>
