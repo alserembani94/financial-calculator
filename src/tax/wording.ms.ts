@@ -148,7 +148,7 @@ export const WORKING: Words<typeof en.WORKING> = {
 	refund: "Anggaran bayaran balik",
 	salaryOnly: "Gaji sahaja: tanpa bonus, elaun atau wang lain yang diterima.",
 	payOnly:
-		"Gaji dan tambahan gaji sahaja: tanpa bonus atau wang lain yang diterima.",
+		"Gaji, elaun dan bayaran tambahan sahaja: tanpa bonus atau wang lain yang diterima.",
 };
 
 export const COUNTED: Words<typeof en.COUNTED> = {

@@ -107,7 +107,8 @@ export const summary: Words<typeof en.summary> = (
 	otherPay = 0,
 ) => {
 	const parts = [`${formatRinggit(salary)} sebulan`];
-	if (otherPay > 0) parts.push(`tambahan gaji ${formatRinggit(otherPay)}`);
+	if (otherPay > 0)
+		parts.push(`elaun dan bayaran tambahan ${formatRinggit(otherPay)}`);
 	parts.push(`umur ${age}`);
 	parts.push(STATUS_LABEL[status]);
 	if (status !== "single") parts.push(`${children} anak`);
@@ -286,6 +287,8 @@ export const OPTIONS_TEXT: Words<typeof en.OPTIONS_TEXT> = {
 	zakat: {
 		label: "Tunjukkan zakat",
 		help: "Untuk pekerja Islam di KL, Putrajaya atau Labuan. Menunjukkan zakat atas gaji ini, tanpa menolaknya daripada gaji bersih anda.",
+		helpOtherPay:
+			"Untuk pekerja Islam di KL, Putrajaya atau Labuan. Menunjukkan zakat atas jumlah gaji anda, tanpa menolaknya daripada gaji bersih.",
 	},
 	wife: {
 		label: "Sertakan potongan untuk isteri",
@@ -383,7 +386,7 @@ export const BREAKDOWN: Words<typeof en.BREAKDOWN> = {
 export const OTHER_PAY_ASSUMPTIONS: Words<typeof en.OTHER_PAY_ASSUMPTIONS> = {
 	samePay: "Jumlah gaji yang sama setiap bulan, Januari hingga Disember.",
 	otherPay:
-		"Tambahan gaji seperti yang anda masukkan, untuk bulan biasa. Tiada bonus.",
+		"Elaun dan bayaran tambahan seperti yang anda masukkan, untuk bulan biasa. Tiada bonus.",
 };
 
 export const SOURCES: Words<typeof en.SOURCES> = { heading: "Sumber" };
@@ -415,9 +418,9 @@ export const SALARY_CARD: Words<typeof en.SALARY_CARD> = {
 };
 
 const VARYING_NAME: Record<Varying, string> = {
-	overtime: "kerja lebih masa",
+	overtime: "bayaran kerja lebih masa",
 	commission: "komisen",
-	both: "kerja lebih masa dan komisen",
+	both: "bayaran kerja lebih masa dan komisen",
 };
 
 // Draf (#568).

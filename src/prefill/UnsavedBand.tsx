@@ -17,6 +17,12 @@ const DONE_ID = "unsaved-done";
 const INNER =
 	"mx-auto flex w-full page-width flex-col gap-3 px-(--gutter-page) py-4 lg:flex-row lg:items-center lg:justify-between lg:gap-8";
 
+/** Whether allowances, overtime or commission are saved on this device. */
+function hasSavedOtherPay(): boolean {
+	const { saved } = shownDetails();
+	return saved.kind !== "empty" && !!saved.saved?.otherPay.length;
+}
+
 /**
  * The unsaved details band (spec #181; placement #134, focus #179, words #180): a full-width band
  * between the header and the page, saying the details shown came from a link and aren't saved, with
@@ -99,11 +105,14 @@ export function UnsavedBand({
 			epf: items.some(isEpfItem),
 		};
 	});
-	// Other pay as saved when the band arrives (#565): saving the link's details would clear it.
-	const [otherPaySaved] = useState(() => {
-		const { saved } = shownDetails();
-		return saved.kind !== "empty" && !!saved.saved?.otherPay.length;
-	});
+	// Other pay as saved now (#565), another tab's saves included: saving the link's details would
+	// clear it.
+	const [otherPaySaved, setOtherPaySaved] = useState(hasSavedOtherPay);
+	useEffect(() => {
+		const read = () => setOtherPaySaved(hasSavedOtherPay());
+		window.addEventListener("storage", read);
+		return () => window.removeEventListener("storage", read);
+	}, []);
 	useEffect(() => {
 		if (done) document.getElementById(DONE_ID)?.focus();
 	}, [done]);

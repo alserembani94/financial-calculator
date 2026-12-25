@@ -866,6 +866,12 @@ function useRetireTile(
 				>
 					{ESTIMATE_SHORT}
 				</p>
+				{/* At every size (#568): the other assumptions show only from 28rem. */}
+				{countsCommission(details) ? (
+					<p data-note="commission" className="text-caption">
+						{VARYING.epf}
+					</p>
+				) : null}
 			</>
 		),
 		children: (
@@ -941,14 +947,6 @@ function useRetireTile(
 								prices.checkedOn,
 							)}
 						</p>
-						{countsCommission(details.otherPay) ? (
-							<p
-								className="text-caption text-content-secondary"
-								data-note="commission"
-							>
-								{VARYING.epf}
-							</p>
-						) : null}
 						<p
 							className="text-caption text-content-secondary"
 							data-note="estimate"

@@ -156,7 +156,7 @@ export function projectionNotes(
 		item.kind === "epf" &&
 		entry.withSalary &&
 		settings.details &&
-		countsCommission(settings.details.otherPay)
+		countsCommission(settings.details)
 	)
 		notes.push({ line: "epf-commission", text: PROJECTION.epfCommission });
 	// i-Invest units have no rate here, so they aren't projected; said only when entered (#438).

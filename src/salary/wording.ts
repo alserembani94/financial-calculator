@@ -312,6 +312,9 @@ export const OPTIONS_TEXT = {
 	zakat: {
 		label: "Show zakat",
 		help: "For Muslims working in KL, Putrajaya or Labuan. Shows the zakat you'd pay at this salary. It isn't taken out of your take-home.",
+		/** With other pay, which zakat counts too (#566). */
+		helpOtherPay:
+			"For Muslims working in KL, Putrajaya or Labuan. Shows the zakat you'd pay on your total pay. It isn't taken out of your take-home.",
 	},
 	wife: {
 		label: "Include the deduction for a wife",

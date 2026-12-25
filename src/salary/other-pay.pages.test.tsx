@@ -1,7 +1,7 @@
 // Saved allowances, overtime and commission reach every page that uses Salary's pay (#563): one
 // record, opened on each page. What each deduction counts is tests/other-pay.test.ts's.
 
-import { cleanup, screen, within } from "@testing-library/react";
+import { act, cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OtherPay } from "#/breakdown";
@@ -15,6 +15,8 @@ import {
 	editUnsavedOtherPay,
 	saveUnsaved,
 } from "#/prefill/unsaved";
+import { clearSaved } from "#/salary/shared/test/clear-saved";
+import { simulatorStorageKey } from "#/simulator/storage";
 import { visit } from "#/site/test/visit";
 import { salaryFrom } from "#/tax/figures";
 import { whatYouOwnStorageKey } from "#/what-you-own/storage";
@@ -31,7 +33,7 @@ const OTHER_PAY: readonly OtherPay[] = [
 ];
 
 /** What is saved over the usual single person of 30. */
-type Pay = Partial<Pick<Saved, "salary" | "otherPay">>;
+type Pay = Partial<Pick<Saved, "salary" | "otherPay" | "age">>;
 
 /** Saves Salary's record, and an EPF item for the estimates to start from. */
 const save = (pay: Pay) => {
@@ -338,5 +340,131 @@ describe("says overtime and commission can change (#568)", () => {
 			otherPay: OTHER_PAY,
 		});
 		expect(page).not.toContain(EPF_NOTE);
+	});
+});
+
+describe("what this tab holds follows what's saved (#563, #565)", () => {
+	const user = () => userEvent.setup();
+	const elsewhere = () =>
+		act(() => {
+			window.dispatchEvent(
+				new StorageEvent("storage", { key: salaryStorageKey }),
+			);
+		});
+	const type = async (name: string, value: string) => {
+		const field = screen.getByRole("textbox", { name });
+		await userEvent.clear(field);
+		await userEvent.type(field, value);
+		await userEvent.tab();
+	};
+
+	it("a salary typed after Clear saved details doesn't bring the other pay back", async () => {
+		save({ salary: 500_000, otherPay: OTHER_PAY });
+		await visit("/salary");
+		await clearSaved(user());
+		await type("Monthly salary", "6000");
+		await type("Age", "30");
+		expect(stored()).toMatchObject({ salary: 600_000, otherPay: [] });
+	});
+
+	it("an edit after another tab took the other pay out keeps it out", async () => {
+		save({ salary: 500_000, otherPay: OTHER_PAY });
+		await visit("/salary");
+		save({ salary: 500_000 });
+		elsewhere();
+		await user().click(
+			screen.getAllByRole("button", { name: "Edit details" })[0],
+		);
+		await type("Age", "31");
+		expect(stored()).toMatchObject({ age: 31, otherPay: [] });
+	});
+
+	it("a link's band says saving clears other pay saved since in another tab", async () => {
+		save({ salary: 500_000 });
+		await visit("/salary#gross=6000&age=30&status=single");
+		await screen.findByRole("button", { name: "Replace my details" });
+		save({ salary: 500_000, otherPay: OTHER_PAY });
+		elsewhere();
+		expect(text(document.body)).toContain("Saving also clears any allowances");
+	});
+
+	it("a link of commitments only, which leaves the details alone, says nothing about it", async () => {
+		save({ salary: 500_000, otherPay: OTHER_PAY });
+		await visit("/commitments#loan=car:950:60");
+		await screen.findByText(/link/i, { selector: "h2" });
+		expect(text(document.body)).not.toContain("Saving also clears");
+	});
+});
+
+it("the details on a phone give the other pay, and a usual month's take-home (#566)", async () => {
+	save({ salary: 500_000, otherPay: OTHER_PAY });
+	await visit("/salary");
+	const main = screen.getByRole("main");
+	expect(text(main)).toContain("RM 500.00 other pay");
+	await userEvent.click(
+		screen.getAllByRole("button", { name: "Edit details" })[0],
+	);
+	expect(
+		within(main).getAllByText("Take-home in a usual month").length,
+	).toBeGreaterThan(1);
+});
+
+it("from 75, when EPF stops, no page says its estimate counts commission (#568)", async () => {
+	save({
+		salary: 500_000,
+		otherPay: [{ id: 1, kind: "commission", amount: 10_000 }],
+		age: 75,
+	});
+	localStorage.setItem(
+		simulatorStorageKey,
+		JSON.stringify({ version: 1, retire: 80 }),
+	);
+	for (const path of ["/what-you-own", "/simulator"]) {
+		await visit(path);
+		await screen.findByRole("main");
+		expect(text(document.body)).toMatch(/at 80/i);
+		expect(text(document.body)).not.toContain("counts your commission");
+		cleanup();
+	}
+});
+
+describe("in Malay", () => {
+	it("Salary's list and total, for a usual month (#566)", async () => {
+		const page = await read("/ms/salary", {
+			salary: 500_000,
+			otherPay: OTHER_PAY,
+		});
+		expect(page).toContain("Gaji bersih pada bulan biasa");
+		expect(page).toMatch(
+			/Elaun makan RM 200\.00 Tidak dikenakan cukai Kerja lebih masa RM 300\.00 Tiada KWSP Jumlah gaji RM 5,500\.00/,
+		);
+		expect(page).toContain("zakat atas jumlah gaji anda");
+	});
+
+	it("Commitments' DSR and NDI without overtime (#568)", async () => {
+		localStorage.setItem(
+			commitmentsStorageKey,
+			JSON.stringify({
+				lines: [
+					{
+						id: 1,
+						kind: "car",
+						amount: 100_000,
+						name: "",
+						enteredIn: "2026-12",
+					},
+				],
+			}),
+		);
+		const page = await read("/ms/commitments", {
+			salary: 500_000,
+			otherPay: OTHER_PAY,
+		});
+		expect(page).toContain(
+			"Pada bulan tanpa bayaran kerja lebih masa: 22.51%.",
+		);
+		expect(page).toContain(
+			"Pada bulan tanpa bayaran kerja lebih masa: RM 3,443.30.",
+		);
 	});
 });

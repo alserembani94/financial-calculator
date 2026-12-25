@@ -226,7 +226,10 @@ export function BreakdownView({
 							]}
 							underShare={CONTROLS.underShare}
 						/>
-						<ul className="flex flex-col divide-y divide-line-neutral">
+						<ul
+							className="flex flex-col divide-y divide-line-neutral"
+							data-list="breakdown"
+						>
 							<AmountRow
 								as="li"
 								figure="gross"
@@ -331,7 +334,11 @@ export function BreakdownView({
 								name="zakat"
 								isSelected={options.zakat}
 								onChange={(on) => onOption("zakat", on)}
-								description={OPTIONS_TEXT.zakat.help}
+								description={
+									usual
+										? OPTIONS_TEXT.zakat.helpOtherPay
+										: OPTIONS_TEXT.zakat.help
+								}
 							>
 								{OPTIONS_TEXT.zakat.label}
 							</Switch>

@@ -9,7 +9,7 @@ Each term also gives the Malay term the Malay pages use (_Malay_) and the Malay 
 ### Salary
 
 **Details**:
-The facts about the person that a breakdown or projection is worked out from: gross salary, age, marital status, children under 18, and their EPF retirement savings now (optional; only a projection uses it).
+The facts about the person that a breakdown or projection is worked out from: gross salary, other pay, age, marital status, children under 18, and their EPF retirement savings now (optional; only a projection uses it).
 _Avoid_: inputs, profile, settings
 _Malay_: butiran
 _Avoid in Malay_: profil, tetapan, input
@@ -29,7 +29,7 @@ _Avoid in Malay_: upah, saraan, pendapatan, gaji pokok
 **Other pay**:
 What an employer usually pays every month on top of the gross salary: allowances, usual overtime and usual commission. Not a bonus, a one-off payment, or claims for money already spent.
 _Avoid_: extras, additional income, benefits
-_Malay_: tambahan gaji (draft; never "bayaran lain", which Commitments uses for payments going out)
+_Malay_: elaun dan bayaran tambahan (draft; not "tambahan gaji", which reads as a pay rise, and never "bayaran lain", which Commitments uses for payments going out)
 _Avoid in Malay_: pendapatan sampingan
 
 **Usual month**:
@@ -40,7 +40,7 @@ _Malay_: bulan biasa (draft)
 **Usual overtime**, **Usual commission**:
 The overtime or commission of a usual month, entered as one amount each. EPF isn't taken from overtime; every deduction counts commission.
 _Avoid_: OT, incentive
-_Malay_: kerja lebih masa, komisen (draft)
+_Malay_: bayaran kerja lebih masa, komisen (draft; "kerja lebih masa" alone only as a payslip line)
 
 **Total pay**:
 Gross salary and all other pay, a month. Each deduction counts its own part of it: overtime isn't in EPF's, and an allowance is in or out as its payslip says.

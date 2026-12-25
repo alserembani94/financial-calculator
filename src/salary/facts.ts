@@ -5,6 +5,7 @@
 
 import {
 	type Breakdown,
+	type Details,
 	type DetailsError,
 	type MaritalStatus,
 	type OtherPay,
@@ -13,6 +14,7 @@ import {
 	varies,
 	type Year,
 } from "#/breakdown";
+import { EPF_STOPS_AT_AGE } from "#/breakdown/details";
 import type { Sen } from "#/design-system";
 
 /** The order the marital status options appear in. */
@@ -61,6 +63,12 @@ export function varyingIn(otherPay: readonly OtherPay[]): Varying | null {
 	return kinds.has("overtime") ? "overtime" : "commission";
 }
 
-/** Whether an EPF estimate from this pay counts commission. EPF isn't taken from overtime. */
-export const countsCommission = (otherPay: readonly OtherPay[]) =>
-	otherPay.some(({ kind }) => kind === "commission");
+/**
+ * Whether an EPF estimate from these Details counts commission: not from 75, when EPF stops. EPF
+ * isn't taken from overtime.
+ */
+export const countsCommission = ({
+	otherPay,
+	age,
+}: Pick<Details, "otherPay" | "age">) =>
+	age < EPF_STOPS_AT_AGE && otherPay.some(({ kind }) => kind === "commission");
