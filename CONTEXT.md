@@ -29,7 +29,7 @@ _Avoid in Malay_: upah, saraan, pendapatan, gaji pokok
 **Other pay**:
 What an employer usually pays every month on top of the gross salary: allowances, usual overtime and usual commission. Not a bonus, a one-off payment, or claims for money already spent.
 _Avoid_: extras, additional income, benefits
-_Malay_: elaun dan bayaran tambahan (draft; not "tambahan gaji", which reads as a pay rise, and never "bayaran lain", which Commitments uses for payments going out)
+_Malay_: elaun dan bayaran tambahan; the button that adds it is just "Tambah bayaran tambahan" (draft; not "tambahan gaji", which reads as a pay rise, and never "bayaran lain", which Commitments uses for payments going out)
 _Avoid in Malay_: pendapatan sampingan
 
 **Usual month**:

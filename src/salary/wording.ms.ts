@@ -74,7 +74,7 @@ const EPF_USUALLY =
 // Draf (#567, #569).
 export const OTHER_PAY: Words<typeof en.OTHER_PAY> = {
 	heading: "Elaun dan bayaran tambahan setiap bulan",
-	add: "Tambah elaun atau bayaran tambahan",
+	add: "Tambah bayaran tambahan",
 	full: "Anda sudah menambah semua jenis bayaran yang boleh disenaraikan. Buang satu untuk menambah yang lain.",
 	edit: (pay) => `Edit ${payInSentence(pay)}, ${formatRinggit(pay.amount)}`,
 	pickTitle: "Apakah yang anda terima setiap bulan?",

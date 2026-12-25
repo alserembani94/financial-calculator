@@ -362,7 +362,7 @@ it("is in Malay on the Malay page, with no accessibility violations", async () =
 	).toBeInTheDocument();
 	expect(text(main)).toContain("Gaji bersih tanpa bayaran kerja lebih masa");
 	expect(await axe(main)).toHaveNoViolations();
-	await user.click(button("Tambah elaun atau bayaran tambahan"));
+	await user.click(button("Tambah bayaran tambahan"));
 	expect(dialog()).toHaveAccessibleName(
 		"Apakah yang anda terima setiap bulan?",
 	);
