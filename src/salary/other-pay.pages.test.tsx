@@ -10,7 +10,8 @@ import { arrive, dropUnsaved, saveUnsaved } from "#/prefill/unsaved";
 import { visit } from "#/site/test/visit";
 import { whatYouOwnStorageKey } from "#/what-you-own/storage";
 import { shownInput } from "./shown";
-import { clear, load, salaryStorageKey, save as saveSalary } from "./storage";
+import { load, type Saved, salaryStorageKey } from "./storage";
+import { saved } from "./test/salary-screen";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
@@ -20,8 +21,11 @@ const OTHER_PAY: readonly OtherPay[] = [
 	{ id: 2, kind: "overtime", amount: 30_000 },
 ];
 
-/** Saves Salary's record as the app does, and an EPF item for the estimates to start from. */
-const save = (salary: number, otherPay: readonly OtherPay[] = []) => {
+/** What is saved over the usual single person of 30. */
+type Pay = Partial<Pick<Saved, "salary" | "otherPay">>;
+
+/** Saves Salary's record, and an EPF item for the estimates to start from. */
+const save = (pay: Pay) => {
 	localStorage.setItem(
 		whatYouOwnStorageKey,
 		JSON.stringify({
@@ -38,19 +42,7 @@ const save = (salary: number, otherPay: readonly OtherPay[] = []) => {
 			],
 		}),
 	);
-	saveSalary({
-		salary,
-		otherPay,
-		age: 30,
-		status: "single",
-		children: 0,
-		skbbk: true,
-		zakat: true,
-		wifeDeduction: false,
-		savedOn: "2026-12-01",
-		savingsNow: null,
-		savingsType: "conventional",
-	});
+	saved({ zakat: true, ...pay });
 };
 const stored = () =>
 	JSON.parse(localStorage.getItem(salaryStorageKey) ?? "null");
@@ -61,20 +53,13 @@ beforeEach(() => {
 });
 afterEach(() => {
 	vi.useRealTimers();
-	clear();
 	dropUnsaved();
-	localStorage.clear();
 	sessionStorage.clear();
 });
 
 /** The text of the page, or of part of it, with this record saved. */
-async function read(
-	path: string,
-	salary: number,
-	otherPay: readonly OtherPay[] = [],
-	part = "main",
-) {
-	save(salary, otherPay);
+async function read(path: string, pay: Pay, part = "main") {
+	save(pay);
 	await visit(path);
 	await screen.findByRole("main");
 	const found = text(document.querySelector(part) as HTMLElement);
@@ -93,7 +78,7 @@ describe("take-home and zakat, the same on every page", () => {
 		],
 		["/map", ["Take-home RM 4,718.50 a month"]],
 	])("%s", async (path, expected) => {
-		const page = await read(path, 500_000, OTHER_PAY);
+		const page = await read(path, { salary: 500_000, otherPay: OTHER_PAY });
 		for (const words of expected) expect(page).toContain(words);
 	});
 });
@@ -104,15 +89,23 @@ describe("EPF estimates use the pay EPF counts: the same as a salary of RM5,200"
 		["/simulator", "main"],
 		["/map", '[data-tile="retire"] [data-figure]'],
 	])("%s", async (path, part) => {
-		const withOtherPay = await read(path, 500_000, OTHER_PAY, part);
+		const withOtherPay = await read(
+			path,
+			{ salary: 500_000, otherPay: OTHER_PAY },
+			part,
+		);
 		expect(withOtherPay).toMatch(/RM \d{3},\d{3}/);
-		expect(withOtherPay).toBe(await read(path, 520_000, [], part));
-		expect(withOtherPay).not.toBe(await read(path, 500_000, [], part));
+		expect(withOtherPay).toBe(
+			await read(path, { salary: 520_000, otherPay: [] }, part),
+		);
+		expect(withOtherPay).not.toBe(
+			await read(path, { salary: 500_000, otherPay: [] }, part),
+		);
 	});
 });
 
 it("Tax relief's year is taxed pay x 12, and its donation limit follows", async () => {
-	save(500_000, OTHER_PAY);
+	save({ salary: 500_000, otherPay: OTHER_PAY });
 	await visit("/tax-relief");
 	expect(text(await screen.findByRole("main"))).toContain(
 		"(RM 5,300.00 × 12) RM 63,600.00",
@@ -129,7 +122,7 @@ it("Tax relief's year is taxed pay x 12, and its donation limit follows", async 
 
 describe("the saved record", () => {
 	it("an edit on Salary keeps the other pay", async () => {
-		save(500_000, OTHER_PAY);
+		save({ salary: 500_000, otherPay: OTHER_PAY });
 		await visit("/salary");
 		const user = userEvent.setup();
 		await user.click(
@@ -143,7 +136,7 @@ describe("the saved record", () => {
 	});
 
 	it("a link shows its salary alone; saving it takes the other pay out, and Discard leaves it", () => {
-		save(500_000, OTHER_PAY);
+		save({ salary: 500_000, otherPay: OTHER_PAY });
 		arrive("#gross=6000&age=30&status=single", load());
 		expect(shownInput({ saved: load(), unsaved: null })?.otherPay).toEqual(
 			OTHER_PAY,
