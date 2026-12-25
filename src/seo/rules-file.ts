@@ -4,7 +4,8 @@
  * with the figures on screen. Law only: nothing here reads a proposal.
  *
  * The build reads this module through Vite (answer-files.ts), because `data.ts` imports part of a
- * JSON file with `?pick=`, which only the `json-pick` plugin can load.
+ * JSON file with `?pick=`, which only the `json-pick` plugin can load. For the same reason it also
+ * works out llms.txt's worked example (`linkFigures`).
  */
 
 import {

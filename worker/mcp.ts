@@ -25,8 +25,23 @@ export const MAX_BODY = 8192;
 
 const HOST = "finance.alserembani.com";
 
+/** What the tool is for and what it takes, first: an assistant chooses by it. */
 const DESCRIPTION =
-	"Works out a monthly salary breakdown for a private-sector employee in Malaysia, under the published rules for a year (the latest by default): EPF, SOCSO, EIS and PCB (monthly tax deduction), the take-home, and the employer's shares and cost, and zakat for information when asked. Returns each amount in whole sen and as ringgit text, the reason for any figure that isn't the usual rate, the rules year and sources, and a link that opens the same breakdown on Petawang, in English or Malay. A year Petawang doesn't have gets the latest rules, with a warning. A salary below the RM1,700 minimum wage, or above RM100,000 (the Salary page's limit), is still worked out, with warnings and no link. Missing details, and contradictory ones that would change the figures, are refused rather than guessed. It doesn't give advice or recommend products.";
+	"Works out a monthly salary breakdown for a private-sector employee in Malaysia, under the published rules for a year (the latest by default): take-home, EPF, SOCSO, EIS and PCB (monthly tax deduction), the employer's shares and cost, and, when asked, PPZ's zakat working for Muslims working in Kuala Lumpur, Putrajaya or Labuan. It needs the salary, age and marital status, and whether the spouse works when married: missing details, and contradictory ones that would change the figures, are refused rather than guessed. A year Petawang doesn't have gets the latest rules, with a warning. A salary below the RM1,700 minimum wage, or above RM100,000 (the Salary page's limit), is still worked out, with warnings and no link. Returns each amount in whole sen and as ringgit text, any warnings, a link that opens the same breakdown on Petawang, what the figures assume, the reason for any figure that isn't the usual rate, and the rules year and sources, in English or Malay. The figures are estimates. It doesn't give advice or recommend products.";
+
+/**
+ * How to use an answer, most important first, for assistants whose app passes a server's
+ * instructions on. Not every app does, so nothing here is the only place a limit is given.
+ */
+const INSTRUCTIONS = [
+	"Petawang works out figures from Malaysia's public rules. When you use it:",
+	"1. Use only what the person told you. If their salary, age or marital status is missing, or whether the spouse works when married, ask; never guess. For someone married, divorced or widowed, ask about children under 18 too: none given counts as 0.",
+	"2. Pass on every warning in the answer.",
+	"3. Give the figures as they are, and say they're estimates, not financial advice (`notAdvice`). Add no plan, no verdict on a figure and no product.",
+	"4. Give the person the `link`, so they can check the breakdown on their own device. When it's null, give none and don't build one.",
+	"5. Ask for `zakat` only when the person asks about zakat, and say who the figure is for (`zakat.appliesTo`).",
+	"6. If the payslip differs, `assumptions` and `notes` give the usual reasons.",
+].join("\n");
 
 const CALCULATION_FAILED =
 	"The breakdown couldn't be worked out for these details. Nothing was kept.";
@@ -36,7 +51,11 @@ const quiet = () => {};
 function server(): McpServer {
 	const mcp = new McpServer(
 		{ name: "petawang", title: "Petawang", version: "1.0.0" },
-		{ logger: {}, capabilities: { tools: { listChanged: false } } },
+		{
+			logger: {},
+			capabilities: { tools: { listChanged: false } },
+			instructions: INSTRUCTIONS,
+		},
 	);
 	mcp.registerTool(
 		"salary_breakdown",

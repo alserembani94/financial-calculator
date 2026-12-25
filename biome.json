@@ -18,6 +18,7 @@
 			"**/seo-shells.ts",
 			"**/og-cards.ts",
 			"**/answer-files.ts",
+			"**/llms-txt.ts",
 			"**/golden-count.ts",
 			"**/data-upkeep.ts",
 			"**/live-check.ts",
