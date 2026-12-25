@@ -5,7 +5,7 @@ Researched 2026-12-25. **Research only: no code, config, ADR or `llms.txt` was c
 ## Findings
 
 1. **Claude can now load a skill from the MCP server itself.** It works from connectors in chats on Pro, Max, Ultra, Team and Enterprise, and in Claude Code, with exceptions [1]. Such a skill is updated by a deploy, though Claude says its first appearance can take a day and a changed list hours [1]; an uploaded ZIP is never updated. Free isn't listed, so those people still need the ZIP or links. This updates the earlier "client support unconfirmed".
-2. **Adding an output field to a live tool can break clients.** The live `outputSchema` has `additionalProperties: false` [R1]. The SDK client rejects a result that doesn't match the schema it fetched earlier [2]. Loosen the schema before adding fields.
+2. **Adding an output field to a live tool can break clients.** The live `outputSchema` has `additionalProperties: false` [R1]. The SDK client rejects a result that doesn't match the schema it fetched earlier [2]. A new enum value does the same (section 8). Loosen the schema before adding either.
 3. **`serverInfo.version` is only a label.** The spec says clients should not change behaviour because of it [3]. Compatibility comes from stable names and additive changes.
 4. **Add two tools, not one large one or many small ones.** One per question a person asks, each complete in one call.
 5. **The in-process tests already match the SDK's guide** [4]. Missing: a stored copy of the tool definitions, and scripted runs of the hand-run prompts.
@@ -174,6 +174,42 @@ A search tool, a do-everything tool, retirement projections, sign-in, a second r
 5. Is a few US dollars per release, on an API key, acceptable for evals?
 6. Is a licence wanted? The public repo has none detected, and a plugin listing requires one [25].
 
+## 8. Does today's server hold up? (second pass, 2026-12-25)
+
+**Yes: the foundation is right and needs no rebuild.** One thing should change before the next output change, and three before or with the Commitments tool. Checked on the live server and in the code; nothing was changed.
+
+### Already right
+
+| Part | Evidence |
+|---|---|
+| Speaks the current protocol (2026-07-28) and the older ones | Live calls in both [R5] |
+| Follows the protocol's rules for one read-only tool | Official conformance suite [35], ten scenarios. Every failure was traced; see below |
+| Refuses wrong methods, versions, headers, oversized bodies and web pages | Live calls [R5]; the tests cover the methods, body size and web pages |
+| Input errors come back as tool results that name the field | Matches the spec [7] and Claude's review checklist [23] |
+| Read-only annotations and title, name under 64 characters, no hidden instructions | Claude's review checklist [23] |
+| Small answers: about 4,000 characters, against Claude's limit of about 150,000 | [36] |
+| No sign-in, one address, no redirect | Claude's connector guide [36][37] |
+| The rate limit is on, as #212 decided | Read from Cloudflare [R5]. #241 is still open: its other half is the monthly count |
+
+**The conformance failures aren't faults here.** Five header checks failed because the suite sends plain HTTP to port 80, which Cloudflare redirects; the same five kinds of wrong header sent over HTTPS were all refused correctly (`400`, `-32020`). Seven need test tools, prompts or resources we don't have. Two are about change notifications, which we refuse on purpose because we declare `listChanged: false`. The localhost check can't run against a public address.
+
+### Should change
+
+1. **Open the answer format, before the next output change.** Reproduced with our SDK version (2.6.0): a client that had listed the tool rejected the next call after we added a field, and also after we added **a new value to an enum** [R6]. So a new `warnings[].id` or `reasons` code breaks it too, not only a new field.
+   - Sentry met this in production. It now removes `additionalProperties: false` from the listed schema and keeps its own strict check [38].
+   - That doesn't open enums. List the ids in the description and type them as text, as `notes[].id` already is.
+   - Ship the looser schema first and new fields in a later deploy. The risk is small today, because our list is marked stale at once and only chats already open are affected.
+2. **Add server `instructions`, with the Commitments tool.** With one tool there's little to say. With three, they should say which tool answers which question and that salary details must be sent again. Cloudflare, GitHub and Context7 all send them [14][30][39]. Lead with what matters: Claude Code cuts them at 4,096 characters [9].
+3. **Watch the CPU limit as tools are added.** The Free plan allows 10 ms a request [40]. In a local run, a warm request used about 2 ms, but the first after a start used about 19 to 27 ms [R6]. Live, the slowest 1% of Worker requests used about 55 ms, with **no errors in seven days** [R5]; Cloudflare tolerates occasional overruns. Each new tool adds schemas to build, so measure the first request in each tool's pull request. If errors appear, build the schemas once at start-up, or move to the paid plan.
+4. **Store the tool definitions and run the conformance suite** when the server or SDK changes (section 3). The suite would need a short list of expected failures.
+
+### Know, but don't change
+
+- **The rate limit counts by IP address, and all Claude users share Anthropic's addresses** [41]. A limit hit by one busy address could block other people's calls for a few seconds. The current threshold leaves plenty of room at about two calls an answer. If use grows, Claude's guide suggests letting Anthropic's addresses through [37].
+- **Refusing unknown inputs is stricter than some.** Context7 accepts common wrong names for its inputs [39]. Ours refuses and names them, which fits ADR-0010.
+- **No name prefix on the tool.** Anthropic's builder guide suggests one [6], but Sentry and Cloudflare don't use one, and renaming a live tool breaks people.
+- **Server Card and AI Catalog** (public files that describe a server) are experimental in the SDK [42]. Skip until they settle.
+
 ## Couldn't verify
 
 - `developers.openai.com` is blocked by the session's network settings, and `help.openai.com` was already known to be. OpenAI facts are snippets. `modelcontextprotocol.io` and `agentskills.io` were read from their GitHub sources.
@@ -188,6 +224,8 @@ A search tool, a do-everything tool, retirement projections, sign-in, a second r
 - **[R2]** `https://finance.alserembani.com/llms.txt`
 - **[R3]** `src/prefill/link.ts`; `src/breakdown/details.ts`; draft skill and test kits in the project files
 - **[R4]** Trial Vite builds of a copy in `/tmp`; not deployed
+- **[R5]** Live calls to `/mcp`, and Cloudflare's own rate-limit rule and Worker metrics for the seven days to 2026-12-25 (the metrics cover the whole Worker, not only `/mcp`)
+- **[R6]** Two throwaway tests run in the repo and deleted: a client that listed a tool before its output changed, and CPU time per request
 
 **Official documents and source code**
 
@@ -225,3 +263,11 @@ A search tool, a do-everything tool, retirement projections, sign-in, a second r
 32. `stripe/ai` `335fe82`, [README](https://github.com/stripe/ai/blob/main/README.md), `sync-skills.yml`, `guard-skills.yml`
 33. Claude, [Decide what to include in your plugin](https://claude.com/docs/connectors/building/what-to-build.md)
 34. MCP TypeScript SDK, [skills guide](https://github.com/modelcontextprotocol/typescript-sdk/blob/main/skills/mcp-typescript-sdk-skills/references/server.md)
+35. MCP, [conformance suite](https://github.com/modelcontextprotocol/conformance) 0.2.0
+36. Claude, [Build an MCP server](https://claude.com/docs/connectors/building/index.md)
+37. Claude, [Troubleshoot your connector](https://claude.com/docs/connectors/building/troubleshooting.md)
+38. `getsentry/sentry-mcp` `2127dec`, [output-schema.ts](https://github.com/getsentry/sentry-mcp/blob/main/packages/mcp-core/src/internal/tool-helpers/output-schema.ts)
+39. `upstash/context7` `6bbb0fa`, [packages/mcp/src/index.ts](https://github.com/upstash/context7/blob/master/packages/mcp/src/index.ts)
+40. Cloudflare, [Workers limits](https://developers.cloudflare.com/workers/platform/limits/)
+41. Anthropic, [IP addresses](https://platform.claude.com/docs/en/api/ip-addresses)
+42. MCP TypeScript SDK, [server-card.md](https://github.com/modelcontextprotocol/typescript-sdk/blob/main/docs/servers/server-card.md)
