@@ -46,8 +46,8 @@ const builtEntry = () => {
 /** Page code the Worker must never carry: UI libraries, and components. */
 const PAGE_PACKAGE =
 	/\/node_modules\/(react|react-dom|lucide-react|react-aria[^/]*|@react-aria|gsap)\//;
-/** The only modules from the Salary screen the Worker may carry: its words (#239). */
-const SALARY_WORDING = /\/src\/salary\/wording(\.ms)?\.ts$/;
+/** The only modules from the Salary screen the Worker may carry: its words (#239), shared ones too. */
+const SALARY_WORDING = /\/src\/salary\/(shared\/)?wording(\.ms)?\.ts$/;
 
 describe("the Worker build", () => {
 	it("bundles the calculator's core, data included, into one file with no browser code", async () => {
@@ -63,7 +63,13 @@ describe("the Worker build", () => {
 		const core = await import(pathToFileURL(file).href);
 		expect(core.takeHome("gross=8000&age=30")).toBe(
 			breakdown(
-				{ salary: 800000, age: 30, status: "single", children: 0 },
+				{
+					salary: 800000,
+					otherPay: [],
+					age: 30,
+					status: "single",
+					children: 0,
+				},
 				DEFAULT_OPTIONS,
 			).takeHome,
 		);

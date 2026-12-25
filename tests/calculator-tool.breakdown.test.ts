@@ -26,6 +26,7 @@ import { BASIC, call, figuresFrom, figuresOf } from "./calculator-tool-setup";
 
 const SINGLE: Details = {
 	salary: 800000,
+	otherPay: [],
 	age: 30,
 	status: "single",
 	children: 0,
@@ -35,13 +36,21 @@ type Zakat = NonNullable<ReturnType<typeof breakdown>["zakat"]>;
 
 const m = (sen: number) => ({ sen, text: formatRinggit(sen) });
 
+/** Who PPZ's figure is for, as the Salary page says it beside the zakat option. */
+const ZAKAT_FOR = {
+	en: "For Muslims working in KL, Putrajaya or Labuan. Shows the zakat you'd pay at this salary. It isn't taken out of your take-home.",
+	ms: "Untuk pekerja Islam di KL, Putrajaya atau Labuan. Menunjukkan zakat atas gaji ini, tanpa menolaknya daripada gaji bersih anda.",
+};
+
 /** The zakat card's figures and words as a result gives them; `extra` is the basis or over-tax line. */
 const zakatCard = (
 	z: Zakat,
 	words: { heading: string; explanation: string },
+	appliesTo: string,
 	extra: { basis?: string; overTax?: { title: string; body: string } },
 ) => ({
 	heading: words.heading,
+	appliesTo,
 	monthly: m(z.monthly),
 	leftAfterZakat: m(z.leftAfterZakat),
 	annual: m(z.annual),
@@ -61,20 +70,44 @@ describe("the full breakdown (#239)", () => {
 			[BASIC, SINGLE],
 			[
 				{ gross: 25000, age: 62, status: "single" },
-				{ salary: 2500000, age: 62, status: "single", children: 0 },
+				{
+					salary: 2500000,
+					otherPay: [],
+					age: 62,
+					status: "single",
+					children: 0,
+				},
 			],
 			[
 				{ gross: 2000, age: 16, status: "single" },
-				{ salary: 200000, age: 16, status: "single", children: 0 },
+				{
+					salary: 200000,
+					otherPay: [],
+					age: 16,
+					status: "single",
+					children: 0,
+				},
 			],
 			[
 				{ gross: 30000, age: 40, status: "single" },
-				{ salary: 3000000, age: 40, status: "single", children: 0 },
+				{
+					salary: 3000000,
+					otherPay: [],
+					age: 40,
+					status: "single",
+					children: 0,
+				},
 			],
 			// Some tax, but under RM10 a month: no PCB, with its reason (#443).
 			[
 				{ gross: 3500, age: 30, status: "single" },
-				{ salary: 350000, age: 30, status: "single", children: 0 },
+				{
+					salary: 350000,
+					otherPay: [],
+					age: 30,
+					status: "single",
+					children: 0,
+				},
 			],
 		];
 		for (const [args, details] of cases) {
@@ -358,7 +391,9 @@ describe("the full breakdown (#239)", () => {
 		// Above the nisab and under the tax: no "none" line and no over-the-tax line.
 		expect(z.reasons).toEqual([]);
 		expect(z.notRefunded).toBe(0);
-		expect(out.zakat).toEqual(zakatCard(z, salaryEn.BREAKDOWN.zakat, {}));
+		expect(out.zakat).toEqual(
+			zakatCard(z, salaryEn.BREAKDOWN.zakat, ZAKAT_FOR.en, {}),
+		);
 		// Information only: the take-home is the same with it or without.
 		expect(out.takeHome).toEqual(without.takeHome);
 		expect(out.sources.at(-1)).toMatchObject({
@@ -374,13 +409,13 @@ describe("the full breakdown (#239)", () => {
 			zakat: true,
 		});
 		const lowZ = breakdown(
-			{ salary: 200000, age: 30, status: "single", children: 0 },
+			{ salary: 200000, otherPay: [], age: 30, status: "single", children: 0 },
 			{ ...DEFAULT_OPTIONS, zakat: true },
 		).zakat;
 		if (!lowZ) throw new Error("no zakat");
 		expect(low.zakat?.reasons).toEqual(["below-nisab"]);
 		expect(low.zakat).toEqual(
-			zakatCard(lowZ, salaryEn.BREAKDOWN.zakat, {
+			zakatCard(lowZ, salaryEn.BREAKDOWN.zakat, ZAKAT_FOR.en, {
 				basis: salaryEn.zakatNoneBasis(lowZ.counted, lowZ.nisab, LATEST_YEAR),
 			}),
 		);
@@ -393,14 +428,14 @@ describe("the full breakdown (#239)", () => {
 			zakat: true,
 		});
 		const overZ = breakdown(
-			{ salary: 390000, age: 61, status: "single", children: 0 },
+			{ salary: 390000, otherPay: [], age: 61, status: "single", children: 0 },
 			{ ...DEFAULT_OPTIONS, zakat: true },
 		).zakat;
 		if (!overZ) throw new Error("no zakat");
 		expect(overZ.reasons).toEqual([]);
 		expect(overZ.notRefunded).toBeGreaterThan(0);
 		expect(over.zakat).toEqual(
-			zakatCard(overZ, salaryEn.BREAKDOWN.zakat, {
+			zakatCard(overZ, salaryEn.BREAKDOWN.zakat, ZAKAT_FOR.en, {
 				overTax: salaryEn.BREAKDOWN.zakat.overTax,
 			}),
 		);
@@ -417,6 +452,7 @@ describe("the full breakdown (#239)", () => {
 		};
 		const details: Details = {
 			salary: 900000,
+			otherPay: [],
 			age: 35,
 			status: "married-spouse-not-working",
 			children: 2,
@@ -440,6 +476,63 @@ describe("the full breakdown (#239)", () => {
 	});
 });
 
+describe("what every result says about itself", () => {
+	it("gives the figures first, then what goes with them, then the working", async () => {
+		expect(Object.keys(await call({ ...BASIC, zakat: true }))).toEqual([
+			"takeHome",
+			"grossSalary",
+			"epf",
+			"socso",
+			"eis",
+			"pcb",
+			"totalDeductions",
+			"employerCost",
+			"employer",
+			"warnings",
+			"link",
+			"assumptions",
+			"notAdvice",
+			"zakat",
+			"rulesYear",
+			"requestedYear",
+			"options",
+			"notes",
+			"sources",
+			"language",
+		]);
+	});
+
+	it.each([
+		[
+			"en",
+			[
+				"The same salary every month, January to December.",
+				"No allowances or overtime, and no bonus.",
+				"A private-sector job with one employer.",
+				"PCB may turn out lower once your reliefs are counted when you file.",
+			],
+			"It isn't financial advice",
+		],
+		[
+			"ms",
+			[
+				"Gaji yang sama setiap bulan, Januari hingga Disember.",
+				"Tiada elaun atau kerja lebih masa, dan tiada bonus.",
+				"Pekerjaan sektor swasta dengan seorang majikan.",
+				"Cukai anda mungkin lebih rendah selepas pelepasan dituntut dalam borang cukai.",
+			],
+			"Ini bukan nasihat kewangan",
+		],
+	])(
+		"gives what it assumes and that it isn't advice (%s)",
+		async (language, assumptions, notAdvice) => {
+			const out = await call({ ...BASIC, language });
+			expect(out.assumptions).toEqual(assumptions);
+			expect(out.notAdvice).toContain(notAdvice);
+		},
+	);
+});
+
 describe("the link in every result (#239)", () => {
 	/** What the Salary page opens from a link: its values, with the page's defaults for the rest. */
 	function opened(link: string): { details: Details; options: Options } {
@@ -458,6 +551,7 @@ describe("the link in every result (#239)", () => {
 		return {
 			details: {
 				salary: values.salary,
+				otherPay: [],
 				age: values.age,
 				status: values.status,
 				children: values.children ?? 0,
@@ -533,6 +627,7 @@ describe("the full breakdown in Malay (#239)", () => {
 		};
 		const details: Details = {
 			salary: 2500000,
+			otherPay: [],
 			age: 62,
 			status: "single",
 			children: 0,
@@ -584,7 +679,7 @@ describe("the full breakdown in Malay (#239)", () => {
 			language: "ms",
 		});
 		const z = breakdown(
-			{ salary: 200000, age: 30, status: "single", children: 0 },
+			{ salary: 200000, otherPay: [], age: 30, status: "single", children: 0 },
 			{ ...DEFAULT_OPTIONS, zakat: true },
 		).zakat;
 		if (!z) throw new Error("no zakat");
@@ -593,7 +688,7 @@ describe("the full breakdown in Malay (#239)", () => {
 			salaryMs.zakatNoneBasis(z.counted, z.nisab, LATEST_YEAR),
 		);
 		expect(out.zakat).toEqual(
-			zakatCard(z, salaryMs.BREAKDOWN.zakat, {
+			zakatCard(z, salaryMs.BREAKDOWN.zakat, ZAKAT_FOR.ms, {
 				basis: salaryMs.zakatNoneBasis(z.counted, z.nisab, LATEST_YEAR),
 			}),
 		);

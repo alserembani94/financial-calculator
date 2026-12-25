@@ -11,7 +11,13 @@ import { ownRows, ownSources } from "./own";
 import { emptyRecord, type PaidEntry, type TaxRecord } from "./storage";
 
 const SALARY = {
-	details: { salary: 500_000, age: 30, status: "single" as const, children: 0 },
+	details: {
+		salary: 500_000,
+		otherPay: [],
+		age: 30,
+		status: "single" as const,
+		children: 0,
+	},
 	options: DEFAULT_OPTIONS,
 };
 const entry = (

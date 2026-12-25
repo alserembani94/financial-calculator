@@ -9,8 +9,14 @@ import {
 } from "../../docs/research/data/eis-2025.json";
 import { rows as partARows } from "../../docs/research/data/epf-third-schedule-2025-10-partA.json";
 import { rows as partERows } from "../../docs/research/data/epf-third-schedule-2025-10-partE.json";
-import { table1 as pcb2025Table } from "../../docs/research/data/pcb-spec-2025.json";
-import { table1 as pcb2026Table } from "../../docs/research/data/pcb-spec-2026.json";
+import {
+	table1 as pcb2025Table,
+	taxFreeAllowances as taxFree2025,
+} from "../../docs/research/data/pcb-spec-2025.json";
+import {
+	table1 as pcb2026Table,
+	taxFreeAllowances as taxFree2026,
+} from "../../docs/research/data/pcb-spec-2026.json";
 import {
 	bands as socso2025Bands,
 	wageCeiling as socso2025Ceiling,
@@ -143,11 +149,21 @@ export interface YearConfig {
 	/** EIS stops rising above this wage. */
 	eisCeiling: Sen;
 	taxTable: TaxRow[];
+	/** What a month's allowance can be before any of it is taxed: LHDN's yearly limits ÷ 12. */
+	taxFreeMonthly: { travel: Sen; childcare: Sen };
 	zakatNisab: Sen;
 	zakatSelf: Sen;
 	zakatWife: Sen;
 	zakatChild: Sen;
 }
+
+const taxFreeMonthly = (file: {
+	travelAnnualRm: number;
+	childcareAnnualRm: number;
+}) => ({
+	travel: rm(file.travelAnnualRm) / 12,
+	childcare: rm(file.childcareAnnualRm) / 12,
+});
 
 const BASE = {
 	epfWageFloor: rm(1700),
@@ -170,6 +186,7 @@ export const CONFIG: Readonly<Record<Year, Readonly<YearConfig>>> =
 			socsoCeiling: rm(socso2025Ceiling),
 			eisCeiling: rm(eisCeilingRm),
 			taxTable: PCB_TABLE_1[2025],
+			taxFreeMonthly: taxFreeMonthly(taxFree2025),
 			zakatNisab: rm(nisab["2025"]),
 		}),
 		2026: Object.freeze({
@@ -180,6 +197,7 @@ export const CONFIG: Readonly<Record<Year, Readonly<YearConfig>>> =
 			socsoCeiling: rm(socso2026Ceiling),
 			eisCeiling: rm(eisCeilingRm),
 			taxTable: PCB_TABLE_1[2026],
+			taxFreeMonthly: taxFreeMonthly(taxFree2026),
 			zakatNisab: rm(nisab["2026"]),
 		}),
 	});

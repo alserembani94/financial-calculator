@@ -74,7 +74,7 @@ describe("the Salary screen shows each sentence whole", () => {
 		);
 		renderInApp(<SalaryScreen />);
 		const b = breakdown(
-			{ salary, age: 30, status: "single", children: 0 },
+			{ salary, otherPay: [], age: 30, status: "single", children: 0 },
 			{ ...DEFAULT_OPTIONS, zakat: true },
 		);
 		const region = screen.getByRole("region", { name: "Your breakdown" });

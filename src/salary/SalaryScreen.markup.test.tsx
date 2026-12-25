@@ -55,6 +55,7 @@ const LINK =
 const expected = breakdown(
 	{
 		salary: 800000,
+		otherPay: [],
 		age: 40,
 		status: "married-spouse-working",
 		children: 2,
@@ -136,6 +137,7 @@ describe("Salary's figures beside their words", () => {
 		const b = breakdown(
 			{
 				salary: 500000,
+				otherPay: [],
 				age: 30,
 				status: "married-spouse-not-working",
 				children: 1,

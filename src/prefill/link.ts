@@ -434,10 +434,16 @@ export function readLink(hash: string): Link {
 }
 
 const salaryErrors = (salary: Sen) =>
-	checkDetails({ salary, age: 30, status: "single", children: 0 }).length > 0;
+	checkDetails({ salary, otherPay: [], age: 30, status: "single", children: 0 })
+		.length > 0;
 const ageErrors = (age: number) =>
-	checkDetails({ salary: 500_000, age, status: "single", children: 0 }).length >
-	0;
+	checkDetails({
+		salary: 500_000,
+		otherPay: [],
+		age,
+		status: "single",
+		children: 0,
+	}).length > 0;
 
 /** Values written back as a link's text, without the `#`: read again, they come back the same. */
 export function writeLink(values: LinkValues): string {

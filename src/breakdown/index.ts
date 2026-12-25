@@ -11,6 +11,8 @@ import {
 	isMaritalStatus,
 	type MaritalStatus,
 	type Options,
+	type OtherPay,
+	varies,
 } from "./details";
 import type { Sen } from "./money";
 import { divHalfUp } from "./money";
@@ -32,6 +34,7 @@ import {
 export {
 	AGE_MAX,
 	AGE_MIN,
+	type AllowanceKind,
 	CHILDREN_MAX,
 	checkDetails,
 	DEFAULT_OPTIONS,
@@ -40,8 +43,14 @@ export {
 	type DetailsInput,
 	isComplete,
 	type Options,
+	OTHER_ALLOWANCES_MAX,
+	OTHER_PAY_MAX,
+	type OtherPay,
+	type OtherPayKind,
 	SALARY_MAX,
 	SALARY_MIN,
+	type VaryingKind,
+	varies,
 } from "./details";
 export {
 	PPZ_SOURCE,
@@ -71,8 +80,25 @@ export interface Part<Reason extends string> extends Contribution {
 	reasons: Reason[];
 }
 
+/**
+ * A usual month's pay, and how much of it each deduction counts: not every kind of other pay is in
+ * each (docs/research: epf.md §3.3, socso.md §2.4, eis.md §2.1, pcb.md §3.14).
+ */
+export interface CountedPay {
+	/** The salary and all other pay. */
+	total: Sen;
+	/** EPF: not overtime, nor an allowance the person says EPF isn't taken from. */
+	epf: Sen;
+	/** SOCSO and EIS: the same, with overtime. */
+	socsoEis: Sen;
+	/** PCB: not the tax-free part of an allowance. */
+	taxed: Sen;
+}
+
 export interface Breakdown {
+	/** Basic monthly pay, without other pay. */
 	grossSalary: Sen;
+	pay: CountedPay;
 	epf: Part<EpfReason>;
 	/** `skbbk` is the employee's LINDUNG 24 Jam share inside `employee` (0 when not included). */
 	socso: Part<SocsoReason> & { skbbk: Sen };
@@ -111,6 +137,40 @@ const married = (status: MaritalStatus) =>
 	status === "married-spouse-working" ||
 	status === "married-spouse-not-working";
 
+/** The part of this pay that's taxed: all of it, or what's above its tax-free limit, if it has one. */
+export function taxedPart(pay: OtherPay, year: Year): Sen {
+	if (!("taxed" in pay) || pay.taxed) return pay.amount;
+	const free = CONFIG[year].taxFreeMonthly;
+	return pay.kind === "travel" || pay.kind === "childcare"
+		? Math.max(0, pay.amount - free[pay.kind])
+		: 0;
+}
+
+/** The one place other pay is added up for each deduction. */
+export function countedPay(
+	{ salary, otherPay }: Details,
+	year: Year,
+): CountedPay {
+	const add = (part: (pay: OtherPay) => Sen) =>
+		otherPay.reduce((sum, pay) => sum + part(pay), salary);
+	return {
+		total: add((pay) => pay.amount),
+		epf: add((pay) =>
+			pay.kind === "overtime" || ("epf" in pay && !pay.epf) ? 0 : pay.amount,
+		),
+		socsoEis: add((pay) => ("epf" in pay && !pay.epf ? 0 : pay.amount)),
+		taxed: add((pay) => taxedPart(pay, year)),
+	};
+}
+
+/** The same Details in a month without overtime and commission. */
+export const withoutVarying = <D extends Pick<Details, "otherPay">>(
+	details: D,
+): D => ({
+	...details,
+	otherPay: details.otherPay.filter((pay) => !varies(pay)),
+});
+
 /** Works out the breakdown. Expects Details that pass `checkDetails`. */
 export function breakdown(details: Details, options: Options): Breakdown {
 	const { salary, age, status } = details;
@@ -119,11 +179,12 @@ export function breakdown(details: Details, options: Options): Breakdown {
 	const children = CATEGORY[status] === 1 ? 0 : details.children;
 	const optedOut = !options.skbbk;
 
-	const e = epf(salary, age, year);
-	const s = socso(salary, age, year, optedOut);
-	const i = eis(salary, age);
+	const pay = countedPay(details, year);
+	const e = epf(pay.epf, age, year);
+	const s = socso(pay.socsoEis, age, year, optedOut);
+	const i = eis(pay.socsoEis, age);
 	const tax = annualTax({
-		salary,
+		salary: pay.taxed,
 		employeeEpf: e.employee,
 		year,
 		status,
@@ -131,7 +192,7 @@ export function breakdown(details: Details, options: Options): Breakdown {
 	});
 	const pcb = pcbPayable(tax);
 	const totalDeductions = e.employee + s.employee + i.employee + pcb;
-	const takeHome = salary - totalDeductions;
+	const takeHome = pay.total - totalDeductions;
 
 	const epfReasons: EpfReason[] = [];
 	if (age >= EPF_STOPS_AT_AGE) epfReasons.push("age-75");
@@ -139,26 +200,27 @@ export function breakdown(details: Details, options: Options): Breakdown {
 		if (age >= AGE_60) epfReasons.push("age-60");
 		// Only when EPF really is worked out on the floor: at RM10 or less there's no EPF at all,
 		// before the floor (rules.ts, epf.md §3.2).
-		if (salary > EPF_NONE_UP_TO && salary < cfg.epfWageFloor)
+		if (pay.epf > EPF_NONE_UP_TO && pay.epf < cfg.epfWageFloor)
 			epfReasons.push("wage-floor");
-		if (salary > EPF_FORMULA_ABOVE) epfReasons.push("above-20000");
+		if (pay.epf > EPF_FORMULA_ABOVE) epfReasons.push("above-20000");
 	}
 	const socsoReasons: SocsoReason[] = [];
-	if (salary > cfg.socsoCeiling) socsoReasons.push("ceiling");
+	if (pay.socsoEis > cfg.socsoCeiling) socsoReasons.push("ceiling");
 	if (age >= AGE_60) socsoReasons.push("age-60");
 	const eisReasons: EisReason[] = [];
 	if (age < EIS_FROM_AGE) eisReasons.push("under-18");
 	else if (age >= AGE_60) eisReasons.push("age-60");
-	else if (salary > cfg.eisCeiling) eisReasons.push("ceiling");
+	else if (pay.socsoEis > cfg.eisCeiling) eisReasons.push("ceiling");
 
 	const result: Breakdown = {
 		grossSalary: salary,
+		pay,
 		epf: { ...e, reasons: epfReasons },
 		socso: {
 			...s,
 			skbbk:
 				cfg.hasSkbbk && !optedOut
-					? s.employee - socso(salary, age, year, true).employee
+					? s.employee - socso(pay.socsoEis, age, year, true).employee
 					: 0,
 			reasons: socsoReasons,
 		},
@@ -178,12 +240,13 @@ export function breakdown(details: Details, options: Options): Breakdown {
 		totalDeductions,
 		takeHome,
 		intoEpf: e.employee + e.employer,
-		employerCost: salary + e.employer + s.employer + i.employer,
+		employerCost: pay.total + e.employer + s.employer + i.employer,
 	};
 
 	if (options.zakat) {
+		// PPZ counts overtime, commission and allowances, tax-free ones too (docs/research/zakat.md §2.1).
 		const wife = options.wifeDeduction && married(status);
-		const annual = zakatAnnual(salary, e.employee, year, children, wife);
+		const annual = zakatAnnual(pay.total, e.employee, year, children, wife);
 		const monthly = divHalfUp(annual, 12);
 		const rebate = Math.min(annual, tax);
 		result.zakat = {
@@ -192,7 +255,7 @@ export function breakdown(details: Details, options: Options): Breakdown {
 			leftAfterZakat: takeHome - monthly,
 			rebate,
 			notRefunded: annual - rebate,
-			counted: zakatCounted(salary, e.employee, year, children, wife),
+			counted: zakatCounted(pay.total, e.employee, year, children, wife),
 			nisab: cfg.zakatNisab,
 			reasons: annual === 0 ? ["below-nisab"] : [],
 		};
