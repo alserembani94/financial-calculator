@@ -1,8 +1,8 @@
 import { ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
 import { Button as RACButton } from "react-aria-components";
-import type { Year } from "#/breakdown";
-import { AmountRow, Card, formatRinggit, tv } from "#/design-system";
+import type { Sen, Year } from "#/breakdown";
+import { AmountRow, Card, Money, tv } from "#/design-system";
 import { focusRing } from "#/design-system/lib/styles";
 import { useWords } from "#/site/page-language";
 import { PAY_CHANGES_WORDS } from "./words";
@@ -46,6 +46,7 @@ export function YearTotal({
 				</p>
 				<div className="flex flex-col">
 					<AmountRow
+						breakable
 						title={ADDS.unchanged}
 						basis={ADDS.unchangedBasis(firstPaid)}
 						amount={was.takeHome}
@@ -80,7 +81,7 @@ export function YearTotal({
 											data-figure="year-step"
 											data-sen={adds.takeHome}
 										>
-											{signed(adds.takeHome)}
+											<Signed sen={adds.takeHome} />
 										</span>
 									</RACButton>
 									{open === at ? (
@@ -97,7 +98,7 @@ export function YearTotal({
 															className="ms-auto tabular-nums"
 															data-sen={adds[row]}
 														>
-															{signed(adds[row])}
+															<Signed sen={adds[row]} />
 														</span>
 													</li>
 												))}
@@ -109,6 +110,7 @@ export function YearTotal({
 						})}
 					</ul>
 					<AmountRow
+						breakable
 						title={ADDS.total(year)}
 						amount={now.takeHome}
 						emphasis="total"
@@ -126,4 +128,10 @@ export function YearTotal({
 	);
 }
 
-const signed = (sen: number) => `${sen > 0 ? "+" : ""}${formatRinggit(sen)}`;
+/** "+RM 1,204,000.00": one of a year's sums can pass RM1,000,000, so it may break after a comma. */
+const Signed = ({ sen }: { sen: Sen }) => (
+	<>
+		{sen > 0 ? "+" : null}
+		<Money sen={sen} breakable />
+	</>
+);

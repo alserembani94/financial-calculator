@@ -29,6 +29,8 @@ const WORDS = {
 		edit: /^Edit/,
 		remove: "Remove this salary",
 		reset: "Reset your changes",
+		changed: "Yes, it changed",
+		details: "Check the details",
 		rows: ["Pay", "PCB", /^Into EPF/],
 	},
 	"/ms/pay-changes": {
@@ -42,17 +44,19 @@ const WORDS = {
 		edit: /^Edit/,
 		remove: "Buang gaji ini",
 		reset: "Kosongkan perubahan",
+		changed: "Ya, gaji berubah",
+		details: "Semak butiran",
 		rows: ["Gaji", "PCB", /^Masuk ke KWSP/],
 	},
 } as const;
 const PATHS = ["/pay-changes", "/ms/pay-changes"] as const;
 
 const job = { moved: false, keeps: [], extra: null };
-/** Three changes with long figures: RM100,000.00 a month now. */
+/** Three changes with long figures: RM100,000.00 a month now, or `was` when they were added. */
 async function seed(
 	page: Page,
 	pay = 10_000_000,
-	{ otherPay = [] as object[], changes = [] as object[] } = {},
+	{ otherPay = [] as object[], changes = [] as object[], was = pay } = {},
 ) {
 	await seedOnce(page, SALARY_KEY, savedRecord({ salary: pay, otherPay }));
 	await seedOnce(
@@ -61,7 +65,7 @@ async function seed(
 		JSON.stringify({
 			version: 1,
 			year: 2026,
-			pay,
+			pay: was,
 			changes: [
 				{
 					type: "earlier",
@@ -134,7 +138,7 @@ for (const width of [320, 375] as const)
 		await fixClock(page);
 		await page.setViewportSize({ width, height: 900 });
 		await setTextSize(page, 200);
-		await seed(page);
+		await seed(page, 10_000_000, { was: 9_999_999 });
 		const wide: string[] = [];
 		for (const path of PATHS) {
 			const W = WORDS[path];
@@ -142,6 +146,8 @@ for (const width of [320, 375] as const)
 			await table(page).waitFor();
 			await page.evaluate(() => document.fonts.ready);
 			const check = checker(page, path, wide);
+			// With the question about the salary (#585).
+			await page.getByRole("button", { name: W.changed }).waitFor();
 			await check("page");
 			for (const name of W.rows) {
 				await page.getByRole("button", { name, exact: true }).click();
@@ -175,13 +181,13 @@ for (const width of [320, 375] as const)
 	});
 
 for (const width of [320, 375] as const)
-	test(`at ${width}px with 200% text: another employer, allowances, a bonus and Form TP3 stay in view, in both languages (#580 to #582)`, async ({
+	test(`at ${width}px with 200% text: another employer, allowances, a bonus, Form TP3, the details and an old year stay in view, in both languages (#580 to #585)`, async ({
 		page,
 	}) => {
-		await fixClock(page);
+		await fixClock(page, "2027-01-02T09:00:00");
 		await page.setViewportSize({ width, height: 900 });
 		await setTextSize(page, 200);
-		await seed(page, 10_000_000, OTHERS);
+		await seed(page, 10_000_000, { ...OTHERS, was: 9_999_999 });
 		const wide: string[] = [];
 		for (const path of PATHS) {
 			const W = WORDS[path];
@@ -189,6 +195,8 @@ for (const width of [320, 375] as const)
 			await page.getByRole("heading", { name: W.tp3 }).waitFor();
 			await page.evaluate(() => document.fonts.ready);
 			const check = checker(page, path, wide);
+			await page.getByRole("button", { name: W.details }).click();
+			await atRest(page);
 			await check("page");
 			const sheet = page.getByRole("dialog");
 			const close = async () => {
@@ -238,7 +246,7 @@ test("the two months are a table on a phone, and stack at 320px with 200% text",
 });
 
 for (const path of PATHS)
-	test(`${path}: no axe violations in light and dark, a row and a form open`, async ({
+	test(`${path}: no axe violations in light and dark, a row, the details and a form open`, async ({
 		browser,
 	}) => {
 		const W = WORDS[path];
@@ -251,9 +259,10 @@ for (const path of PATHS)
 				([key, value]) => localStorage.setItem(key, value),
 				[THEME_KEY, theme],
 			);
-			await seed(page, 600_000, OTHERS);
+			await seed(page, 600_000, { ...OTHERS, was: 590_000 });
 			await page.goto(path);
 			await page.getByRole("button", { name: "PCB", exact: true }).click();
+			await page.getByRole("button", { name: W.details }).click();
 			await atRest(page);
 			expect(await axeViolations(page), `${theme} page`).toEqual([]);
 			await page.getByRole("button", { name: W.add }).click();

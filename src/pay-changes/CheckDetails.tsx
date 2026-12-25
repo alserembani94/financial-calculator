@@ -102,12 +102,14 @@ function Settlement({
 			<h3 className={HEADING}>{CHECK.settled.title(back, year)}</h3>
 			<div className="divide-y divide-line-neutral">
 				<AmountRow
+					breakable
 					title={CHECK.settled.pcb}
 					basis={reliefsInPcb ? CHECK.settled.pcbWith[reliefsInPcb] : undefined}
 					amount={pcb}
 					figure="year-pcb"
 				/>
 				<AmountRow
+					breakable
 					title={CHECK.settled.tax}
 					basis={
 						added
@@ -118,9 +120,11 @@ function Settlement({
 					figure="year-tax"
 				/>
 				<AmountRow
+					breakable
 					title={CHECK.settled.result(back)}
 					amount={Math.abs(back)}
-					emphasis="total"
+					// No fill of its own on the details' fill, where the quiet "RM" would be too faint in dark.
+					emphasis="result"
 					figure={back < 0 ? "left-to-pay" : "refund"}
 				/>
 			</div>
@@ -224,6 +228,7 @@ function YearToDate({ worked: { months } }: { worked: YearWorked }) {
 			<ul className="divide-y divide-line-neutral">
 				{(["pay", "epf", "socso", "eis", "pcb"] as const).map((row) => (
 					<AmountRow
+						breakable
 						key={row}
 						as="li"
 						title={COMPARE.row[row]}

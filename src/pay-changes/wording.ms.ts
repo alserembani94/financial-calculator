@@ -506,8 +506,9 @@ export const CHECK: Words<typeof en.CHECK> = {
 		noZakat:
 			"Zakat anda tidak dikira di halaman ini, tetapi dikira di halaman Pelepasan cukai.",
 		edit: [
-			"Tambah atau ubah pelepasan anda di ",
-			"halaman Pelepasan cukai",
+			// "halaman" stays out of the link, which doesn't wrap: with it, it runs past a 320px phone (#584).
+			"Tambah atau ubah pelepasan anda di halaman ",
+			"Pelepasan cukai",
 			".",
 		] as LinkSentence,
 	},
