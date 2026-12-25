@@ -100,7 +100,10 @@ function payFrom(
 	return { id, kind, amount, epf, taxed, ...(own && { name: own }) };
 }
 
-/** The lowest id not in use: the list is short, and nothing else keeps a pay's id. */
+/**
+ * The lowest id not in use. A form open in another tab can still hold an id given again, so it
+ * closes when the kind differs (OtherPayFields).
+ */
 function freeId(items: readonly OtherPay[]): number {
 	let id = 1;
 	while (items.some((item) => item.id === id)) id += 1;

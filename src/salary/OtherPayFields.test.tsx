@@ -121,6 +121,7 @@ describe("Adding other pay (#567)", () => {
 		);
 		await user.click(inSheet("Add"));
 		await closed();
+		expect(button(/^Edit Shift, RM\s150\.00$/)).toHaveTextContent("Shift");
 		await user.click(button(/^Edit Shift, RM\s150\.00$/));
 		expect(
 			within(dialog()).getByRole("textbox", { name: "Name (optional)" }),
@@ -247,6 +248,33 @@ describe("Changing other pay (#567)", () => {
 		elsewhere(otherPay);
 		await closed();
 		await waitFor(() => expect(button("Add other pay")).toHaveFocus());
+	});
+
+	it("closes the form of one allowance when another tab has kept only the other", async () => {
+		const first = { ...MEAL, kind: "allowance", name: "Shift" } as OtherPay;
+		const second = { ...first, id: 2, name: "Phone" } as OtherPay;
+		const user = await open([first, second]);
+		await user.click(button(/^Edit Shift/));
+		elsewhere([second]);
+		await closed();
+	});
+
+	it("closes the picker once another tab has used up every kind", async () => {
+		const user = await open();
+		await user.click(button("Add other pay"));
+		const kinds = ["travel", "meal", "parking", "childcare"];
+		const others = Array.from({ length: 5 }, () => "allowance");
+		elsewhere([
+			...[...kinds, ...others].map(
+				(kind, i) => ({ ...MEAL, id: i + 3, kind }) as OtherPay,
+			),
+			{ ...OVERTIME, id: 1 },
+			{ ...OVERTIME, id: 2, kind: "commission" } as OtherPay,
+		]);
+		await closed();
+		await waitFor(() =>
+			expect(screen.getByText(/^You've added every kind of pay/)).toHaveFocus(),
+		);
 	});
 
 	it("closes a form to add a kind another tab has used up", async () => {

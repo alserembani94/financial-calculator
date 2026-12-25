@@ -58,6 +58,8 @@ describe("the form's starting answers", () => {
 	});
 
 	it("are the pay's own when it's edited", () => {
+		const overtime: OtherPay = { id: 1, kind: "overtime", amount: 5_000 };
+		expect(openingTyped("overtime", overtime).amount).toBe(5_000);
 		const item = { ...other(1), epf: false, name: "Shift" } as OtherPay;
 		expect(openingTyped("allowance", item)).toEqual({
 			amount: 10_000,
