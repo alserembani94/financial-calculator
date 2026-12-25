@@ -1,4 +1,5 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
+import { flushSync } from "react-dom";
 import type { Details, Year } from "#/breakdown";
 import {
 	AmountRow,
@@ -45,16 +46,30 @@ export function CheckDetails({
 }) {
 	const { CHECK } = useWords(PAY_CHANGES_WORDS);
 	const [open, setOpen] = useState(false);
+	// Paper has nothing to press, so a print holds the details whether or not they're open (#586). The
+	// browser takes the page as it stands when `beforeprint` ends, hence `flushSync`.
+	const [printing, setPrinting] = useState(false);
+	useEffect(() => {
+		const start = () => flushSync(() => setPrinting(true));
+		const end = () => setPrinting(false);
+		window.addEventListener("beforeprint", start);
+		window.addEventListener("afterprint", end);
+		return () => {
+			window.removeEventListener("beforeprint", start);
+			window.removeEventListener("afterprint", end);
+		};
+	}, []);
+	const shown = open || printing;
 	return (
 		<Disclosure
 			title={CHECK.title}
 			level={2}
-			isExpanded={open}
+			isExpanded={shown}
 			onExpandedChange={setOpen}
 		>
 			{/* Only while open: a closed panel's links and lists would be hidden but focusable to some
 			    browsers (axe's aria-hidden-focus). */}
-			{open ? (
+			{shown ? (
 				<div className="flex flex-col gap-8 pt-2">
 					<Settlement {...{ details, changes, options, reliefs, zakat }} />
 					<Payslips worked={worked} options={options} />

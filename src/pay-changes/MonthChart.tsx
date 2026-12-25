@@ -48,7 +48,7 @@ export function MonthChart({
 	const top = Math.max(1, line, ...months.map(({ pay }) => pay)) * 1.02;
 	const share = (sen: number) => `${(sen / top) * 100}%`;
 	return (
-		<section aria-labelledby={headingId}>
+		<section aria-labelledby={headingId} data-slot="month-chart">
 			<Card>
 				<h2 id={headingId} className="text-title-sm">
 					{CHART.heading(year)}

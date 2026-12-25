@@ -81,6 +81,8 @@ export const OTHER_PAY = {
 	pickTitle: "What do you get every month?",
 	pickNote:
 		"Add what your payslip shows in a usual month. Leave out claims for money you spent, and any yearly bonus.",
+	/** After the note, where a bonus goes instead (#586). */
+	pickBonus: ["Add a bonus on ", "Pay changes", "."] as LinkSentence,
 	pickName: {
 		...OTHER_PAY_NAME,
 		allowance: "Another allowance",
@@ -566,6 +568,13 @@ export const EMPTY = {
 export const TO_TAX_RELIEF = (year: Year): LinkSentence => [
 	`PCB counts only some reliefs. See what else counts for ${year} on `,
 	"Tax relief",
+	".",
+];
+
+/** The way to Pay changes, under the pay fields (#586). */
+export const TO_PAY_CHANGES: LinkSentence = [
+	"Did your pay change this year? See the difference it makes on ",
+	"Pay changes",
 	".",
 ];
 

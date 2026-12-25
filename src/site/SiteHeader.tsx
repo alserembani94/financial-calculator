@@ -39,7 +39,7 @@ export const EDIT_HASH = "#edit";
 
 /**
  * Salary, Tools, Your map and More (#289, #324). Tools opens a panel as wide as the header row
- * with the tools as one row of cards (`TOOL_PAGES`: Commitments, and the tools to come). More
+ * with the tools as cards, three to a row (`TOOL_PAGES`, Pay changes first). More
  * (#217, map #189) opens a panel as wide, a column per section, "Guides: Deductions" (EPF, SOCSO,
  * EIS, PCB, then How tax relief works, #334), a column per group of `GUIDE_GROUPS` ("Guides: Loans
  * and credit": What is CCRIS?, #224, How loan interest works, #225; "Guides: Savings and

@@ -377,14 +377,8 @@ describe("the header's words", () => {
 });
 
 // #324 (decision #289, copy docs/research/tax-relief-copy.md §1): Commitments leaves the top row for
-// Tools, a menu of the tools as one row of cards; its address stays.
+// Tools, a menu of the tools as cards; its address stays.
 describe("Tools (#324)", () => {
-	// The Tools panel lays its cards out as one row of four places (`cardRow` in SiteNav): a fifth
-	// tool would wrap to a second row, which #289 doesn't want. More tools need a new layout first.
-	it("has four tools at most, the one row's places (CR324-6)", () => {
-		expect(TOOL_PAGES.length).toBeLessThanOrEqual(4);
-	});
-
 	it('reads "Tools" and "Alatan"; Commitments\' card is copy §1\'s', () => {
 		expect([en.NAV.tools, ms.NAV.tools]).toEqual(["Tools", "Alatan"]);
 		expect([en.NAV.commitments, ms.NAV.commitments]).toEqual([
@@ -434,7 +428,7 @@ describe("Tools (#324)", () => {
 	});
 
 	for (const prefix of ["", "/ms"])
-		it(`${prefix}/simulator: marks Tools, and ticks the Simulator's card, the fourth and last (#317)`, async () => {
+		it(`${prefix}/simulator: marks Tools, and ticks the Simulator's card, the last (#317)`, async () => {
 			const user = userEvent.setup();
 			await visit(`${prefix}/simulator`);
 			expect(
@@ -450,8 +444,8 @@ describe("Tools (#324)", () => {
 			const card = within(menu).getByRole("menuitem", {
 				name: `${W.NAV.simulator} ${W.NAV.thisPage}`,
 			});
-			expect(within(menu).getAllByRole("menuitem")).toHaveLength(4);
-			expect(within(menu).getAllByRole("menuitem").at(3)).toBe(card);
+			expect(within(menu).getAllByRole("menuitem")).toHaveLength(5);
+			expect(within(menu).getAllByRole("menuitem").at(-1)).toBe(card);
 			expect(card).toHaveAttribute("href", `${prefix}/simulator`);
 			expect(card).toHaveAccessibleDescription(W.NAV.lines.simulator);
 			expect(card).toHaveAttribute("data-current", "true");
@@ -463,7 +457,7 @@ describe("Tools (#324)", () => {
 		});
 
 	for (const prefix of ["", "/ms"])
-		it(`${prefix}/what-you-own: marks Tools, and ticks What you own's card, the third (#307)`, async () => {
+		it(`${prefix}/what-you-own: marks Tools, and ticks What you own's card (#307)`, async () => {
 			const user = userEvent.setup();
 			await visit(`${prefix}/what-you-own`);
 			expect(
@@ -479,7 +473,6 @@ describe("Tools (#324)", () => {
 			const card = within(menu).getByRole("menuitem", {
 				name: `${W.NAV["what-you-own"]} ${W.NAV.thisPage}`,
 			});
-			expect(within(menu).getAllByRole("menuitem").at(2)).toBe(card);
 			expect(card).toHaveAttribute("href", `${prefix}/what-you-own`);
 			expect(card).toHaveAccessibleDescription(W.NAV.lines["what-you-own"]);
 			expect(card).toHaveAttribute("data-current", "true");
@@ -545,43 +538,6 @@ describe("Tools (#324)", () => {
 			expect(commitments.querySelector(".lucide-check")).toBeNull();
 		});
 
-	it("moves along the row with Right and Left, and wraps round (#326, #307, #317: four cards)", async () => {
-		const user = userEvent.setup();
-		await visit("/salary");
-		tools().focus();
-		await user.keyboard("{Enter}");
-		const menu = await screen.findByRole("menu", { name: NAV.tools });
-		const commitments = within(menu).getByRole("menuitem", {
-			name: NAV.commitments,
-		});
-		const taxRelief = within(menu).getByRole("menuitem", {
-			name: NAV["tax-relief"],
-		});
-		const whatYouOwn = within(menu).getByRole("menuitem", {
-			name: NAV["what-you-own"],
-		});
-		const simulator = within(menu).getByRole("menuitem", {
-			name: NAV.simulator,
-		});
-		await waitFor(() => expect(commitments).toHaveFocus());
-		await user.keyboard("{ArrowRight}");
-		expect(taxRelief).toHaveFocus();
-		await user.keyboard("{ArrowRight}");
-		expect(whatYouOwn).toHaveFocus();
-		await user.keyboard("{ArrowRight}");
-		expect(simulator).toHaveFocus();
-		await user.keyboard("{ArrowRight}");
-		expect(commitments).toHaveFocus();
-		await user.keyboard("{ArrowLeft}");
-		expect(simulator).toHaveFocus();
-		await user.keyboard("{ArrowLeft}");
-		expect(whatYouOwn).toHaveFocus();
-		await user.keyboard("{ArrowLeft}");
-		expect(taxRelief).toHaveFocus();
-		await user.keyboard("{ArrowLeft}");
-		expect(commitments).toHaveFocus();
-	});
-
 	it("follows Tax relief's card to /tax-relief, in-app", async () => {
 		const user = userEvent.setup();
 		const { router } = await visit("/salary");
@@ -618,10 +574,11 @@ describe("Tools (#324)", () => {
 			expect(more()).not.toHaveAttribute("data-current");
 			await user.click(tools());
 			const menu = await screen.findByRole("menu", { name: W.NAV.tools });
-			// One row of cards, no sections.
+			// Cards, no sections.
 			expect(within(menu).queryAllByRole("group")).toEqual([]);
 			const items = within(menu).getAllByRole("menuitem");
 			expect(items.map((i) => i.getAttribute("href"))).toEqual([
+				`${prefix}/pay-changes`,
 				`${prefix}/commitments`,
 				`${prefix}/tax-relief`,
 				`${prefix}/what-you-own`,
@@ -665,7 +622,7 @@ describe("Tools (#324)", () => {
 			}
 		});
 
-	it("opens from the keyboard on Commitments, Escape back to the button; opening it closes More", async () => {
+	it("opens from the keyboard on Pay changes, Escape back to the button; opening it closes More", async () => {
 		const user = userEvent.setup();
 		await visit("/salary");
 		await user.click(more());
@@ -675,7 +632,7 @@ describe("Tools (#324)", () => {
 		const menu = await screen.findByRole("menu", { name: NAV.tools });
 		await waitFor(() =>
 			expect(
-				within(menu).getByRole("menuitem", { name: NAV.commitments }),
+				within(menu).getByRole("menuitem", { name: NAV["pay-changes"] }),
 			).toHaveFocus(),
 		);
 		expect(screen.queryByRole("menu", { name: NAV.more })).toBeNull();

@@ -60,6 +60,8 @@ export const NAV: Words<typeof en.NAV> = {
 	menu: "Menu",
 	salary: "Gaji",
 	tools: "Alatan",
+	// Drafts (#586).
+	"pay-changes": "Perubahan gaji",
 	commitments: "Komitmen",
 	"tax-relief": "Pelepasan cukai",
 	"what-you-own": "Harta anda",
@@ -83,6 +85,8 @@ export const NAV: Words<typeof en.NAV> = {
 	"epf-accounts": "Akaun KWSP anda",
 	lines: {
 		salary: "Gaji bersih anda dan setiap potongannya",
+		"pay-changes":
+			"Kesan kenaikan gaji, bonus atau kerja baharu pada gaji anda",
 		commitments: "Pinjaman dan bayaran bulanan lain berbanding gaji bersih",
 		"tax-relief":
 			"Pelepasan cukai anda berbanding setiap had, dan anggaran bayaran balik",

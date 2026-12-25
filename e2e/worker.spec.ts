@@ -255,6 +255,7 @@ test("/sitemap.xml lists exactly the indexable pages' canonicals, in the 0.9 nam
 	// Both addresses of every page, as a build with the Malay pages has them (#108).
 	const slugs = [
 		"salary",
+		"pay-changes",
 		"commitments",
 		"tax-relief",
 		"what-you-own",

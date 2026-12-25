@@ -1268,25 +1268,52 @@ function articlesEntry(lang: Lang): PageEntry {
 	};
 }
 
-/** Pay changes' description in each language (#578). Drafts. */
-const PAY_CHANGES_TEXT: Record<Lang, string> = {
-	en: "See what a raise, a lower salary or months without pay do to your take-home, month by month. What you enter stays on your device.",
-	ms: "Lihat kesan gaji naik, turun atau terhenti seketika pada gaji bersih anda, bulan demi bulan. Semuanya kekal pada peranti anda.",
+const PAY_CHANGES_PATH = "/pay-changes";
+
+/** The day Pay changes' text last changed (#586): its `dateModified`. */
+const PAY_CHANGES_UPDATED = "2026-12-26";
+
+/** Pay changes' own words in each language (#578, #586). Drafts. */
+const PAY_CHANGES_TEXT: Record<
+	Lang,
+	Omit<CalculatorText, "description"> & { description: string }
+> = {
+	en: {
+		description:
+			"See what a raise, a new job, a bonus or months without pay do to your take-home, month by month. What you enter stays on your device.",
+		name: "Pay changes",
+		line: "What a raise, a bonus or a new job does to your pay.",
+		alt: "Petawang: Pay changes. What a raise, a bonus or a new job does to your pay.",
+		app: "Petawang pay changes calculator",
+	},
+	ms: {
+		description:
+			"Lihat kesan kenaikan gaji, kerja baharu, bonus atau bulan tanpa gaji pada gaji bersih anda, bulan demi bulan. Semuanya kekal pada peranti anda.",
+		name: "Perubahan gaji",
+		line: "Kesan kenaikan gaji, bonus atau kerja baharu pada gaji anda.",
+		alt: "Petawang: perubahan gaji. Kesan kenaikan gaji, bonus atau kerja baharu pada gaji anda.",
+		app: "Kalkulator perubahan gaji Petawang",
+	},
 };
 
-/**
- * Pay changes' entry (#578). Kept out of search and the sitemap, with the default card, until it's
- * finished and linked from the site (#586).
- */
-function payChangesEntry(lang: Lang): PageEntry {
+/** Pay changes' entry (#578), indexed since the site links it (#586). */
+function payChangesEntry(who: Who | null, graph: GraphLang): PageEntry {
+	const { lang } = graph;
+	const text = PAY_CHANGES_TEXT[lang];
 	return {
 		id: "pay-changes",
-		path: "/pay-changes",
+		path: PAY_CHANGES_PATH,
 		file: "pay-changes.html",
 		title: pageTitle("pay-changes", lang),
-		description: PAY_CHANGES_TEXT[lang],
-		og: { title: ogTitle("pay-changes", lang) },
-		robots: "noindex",
+		description: text.description,
+		og: {
+			title: ogTitle("pay-changes", lang),
+			name: text.name,
+			line: text.line,
+			alt: text.alt,
+		},
+		jsonLd: appJsonLd(PAY_CHANGES_PATH, text.app, text.description, who, graph),
+		dateModified: PAY_CHANGES_UPDATED,
 	};
 }
 
@@ -1309,11 +1336,11 @@ function entriesIn(
 	const { lang } = graph;
 	return [
 		salaryEntry(year, who, graph),
+		payChangesEntry(who, graph),
 		commitmentsEntry(who, graph),
 		taxReliefEntry(year, who, graph),
 		whatYouOwnEntry(who, graph),
 		simulatorEntry(who, graph),
-		payChangesEntry(lang),
 		mapEntry(year, who, graph),
 		...SCHEMES.map((scheme) => educationEntry(scheme, year, who, graph)),
 		...GUIDE_IDS.map((guide) => guideEntry(guide, who, graph)),

@@ -708,7 +708,7 @@ describe("NavMenu, wide with sections, with a mouse (#216)", () => {
 	});
 });
 
-/** Three tools, made up, one with a section that a row of cards ignores. */
+/** Three tools, made up, one with a section that cards ignore. */
 const tools: NavMenuEntry[] = [
 	{
 		id: "commitments",
@@ -759,8 +759,8 @@ function Cards({
 
 const toolsButton = () => screen.getByRole("button", { name: "Alatan" });
 
-describe("NavMenu as a row of cards (#324)", () => {
-	it("spans the row's content, as a wide list, with the pages as one row of four places, no sections", async () => {
+describe("NavMenu as cards (#324)", () => {
+	it("spans the row's content, as a wide list, with the pages three to a row (#586), no sections", async () => {
 		renderInApp(<Cards />);
 		place(screen.getByTestId("row"), 100, 1136);
 		place(toolsButton(), 300, 80);
@@ -769,7 +769,7 @@ describe("NavMenu as a row of cards (#324)", () => {
 		const panel = menu.closest("[data-trigger]") as HTMLElement;
 		expect(panel.style.width).toBe("1088px");
 		expect(panel).not.toHaveClass("w-88");
-		expect(menu).toHaveClass("grid", "grid-cols-4");
+		expect(menu).toHaveClass("grid", "grid-cols-3");
 		expect(within(menu).queryAllByRole("group")).toEqual([]);
 		const items = within(menu).getAllByRole("menuitem");
 		expect(items.map((i) => i.getAttribute("href"))).toEqual([
@@ -808,9 +808,18 @@ describe("NavMenu as a row of cards (#324)", () => {
 		).toEqual([current]);
 	});
 
-	it("moves along the row with Down and Right, back with Up and Left, wrapping round", async () => {
+	it("moves along the rows with Right and Left and down the columns with Down and Up, both reaching every card and wrapping round (#586)", async () => {
 		const user = userEvent.setup();
-		renderInApp(<Cards />);
+		// Two rows, the second with room left: a b c, then d e.
+		renderInApp(
+			<Cards
+				items={["a", "b", "c", "d", "e"].map((id) => ({
+					id,
+					href: `/${id}`,
+					label: id,
+				}))}
+			/>,
+		);
 		act(() => toolsButton().focus());
 		await user.keyboard("{Enter}");
 		const menu = await screen.findByRole("menu", { name: "Alatan" });
@@ -821,19 +830,15 @@ describe("NavMenu as a row of cards (#324)", () => {
 		const record = (e: FocusEvent) =>
 			order.push((e.target as HTMLElement).getAttribute("href"));
 		document.addEventListener("focusin", record);
-		await user.keyboard(
-			"{ArrowRight}{ArrowRight}{ArrowRight}{ArrowLeft}{ArrowDown}{ArrowUp}{ArrowUp}",
+		await user.keyboard("{ArrowRight>5}{ArrowLeft}{ArrowRight}");
+		expect(order.splice(0)).toEqual(
+			["b", "c", "d", "e", "a", "e", "a"].map((id) => `/${id}`),
 		);
+		await user.keyboard("{ArrowDown>5}{ArrowUp}{ArrowUp}");
 		document.removeEventListener("focusin", record);
-		expect(order).toEqual([
-			"/tax",
-			"/own",
-			"/commitments",
-			"/own",
-			"/commitments",
-			"/own",
-			"/tax",
-		]);
+		expect(order).toEqual(
+			["d", "b", "e", "c", "a", "c", "e"].map((id) => `/${id}`),
+		);
 		await user.keyboard("{Escape}");
 		await waitFor(() => expect(toolsButton()).toHaveFocus());
 	});

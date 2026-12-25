@@ -1,5 +1,5 @@
-// What the Salary screen shows of other pages: the Commitments card (#228) and the way to Tax relief
-// (#333).
+// What the Salary screen shows of other pages: the Commitments card (#228) and the ways to Tax relief
+// (#333) and Pay changes (#586).
 
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -189,6 +189,30 @@ describe("Salary screen: the commitments card (#228, copy §12)", () => {
 				"Your commitments Add your commitments to see what's left after them. Add your commitments",
 			),
 		);
+	});
+});
+
+describe("Salary screen: the ways to Pay changes (#586)", () => {
+	it("links it under the pay fields, and where a bonus is left out", async () => {
+		const user = userEvent.setup();
+		renderInApp(<SalaryScreen />);
+		const link = () => screen.getByRole("link", { name: "Pay changes" });
+		const add = screen.getByRole("button", { name: "Add other pay" });
+		expect(link()).toHaveAttribute("href", "/pay-changes");
+		expect(add.compareDocumentPosition(link())).toBe(
+			Node.DOCUMENT_POSITION_FOLLOWING,
+		);
+		expect(link().compareDocumentPosition(ageBox())).toBe(
+			Node.DOCUMENT_POSITION_FOLLOWING,
+		);
+		await user.click(add);
+		const sheet = screen.getByRole("dialog");
+		expect(text(sheet)).toContain(
+			"and any yearly bonus. Add a bonus on Pay changes.",
+		);
+		expect(
+			within(sheet).getByRole("link", { name: "Pay changes" }),
+		).toHaveAttribute("href", "/pay-changes");
 	});
 });
 

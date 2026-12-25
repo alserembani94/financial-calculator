@@ -87,6 +87,7 @@ export function ChangeList({
 							<li key={id} className={ROW} data-change={entry?.type ?? "today"}>
 								<span
 									aria-hidden="true"
+									data-slot="year-shade"
 									className={`my-2.5 w-1.5 shrink-0 self-stretch rounded-bar ${shade(at, list.length)}`}
 								/>
 								<div className="flex min-w-0 flex-[1_1_9rem] flex-col items-start">

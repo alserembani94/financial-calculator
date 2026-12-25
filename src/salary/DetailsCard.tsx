@@ -19,6 +19,7 @@ import {
 } from "#/design-system";
 import { PREFILL_WORDS } from "#/prefill/words";
 import { useWords } from "#/site/page-language";
+import { ToolLinkLine } from "#/site/ToolLinkLine";
 import { SITE_WORDS } from "#/site/words";
 import { isRequiredError, STATUSES } from "./facts";
 import { OtherPayFields } from "./OtherPayFields";
@@ -134,6 +135,7 @@ export function DetailsCard({
 		PRIVACY,
 		STATUS_LABEL,
 		salaryError,
+		TO_PAY_CHANGES,
 	} = useWords(SALARY_WORDS);
 	// A line under the options whose name alone can mislead (#447).
 	const statusHint = (s: MaritalStatus) =>
@@ -271,6 +273,7 @@ export function DetailsCard({
 							year={otherPay.year}
 							onChange={otherPay.onChange}
 						/>
+						<ToolLinkLine page="pay-changes" sentence={TO_PAY_CHANGES} />
 						<NumberField
 							id={FIELD_ID.age}
 							name="age"

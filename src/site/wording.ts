@@ -114,6 +114,8 @@ export const NAV = {
 	 * heading over them: the pages that work from your Salary, such as Commitments.
 	 */
 	tools: "Tools",
+	/** The first tool, under Tools (#586). */
+	"pay-changes": "Pay changes",
 	/** A tool, under Tools (#218, then #324): its card's name. */
 	commitments: "Commitments",
 	/** A tool, under Tools (#326, copy §1). */
@@ -160,6 +162,7 @@ export const NAV = {
 	 */
 	lines: {
 		salary: "Your take-home pay, line by line",
+		"pay-changes": "What a raise, a bonus or a new job does to your pay",
 		commitments: "Loans and other monthly payments against your take-home",
 		"tax-relief": "Your tax reliefs against each limit, and a possible refund",
 		"what-you-own":
@@ -182,6 +185,7 @@ export const NAV = {
 		reliefs: "Relief, rebate and donation, and when each is claimed",
 	} satisfies Record<
 		| "salary"
+		| "pay-changes"
 		| "commitments"
 		| "tax-relief"
 		| "what-you-own"
