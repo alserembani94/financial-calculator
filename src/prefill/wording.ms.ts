@@ -28,7 +28,7 @@ export const BAND: Words<typeof en.BAND> = {
 	replaceCommitments:
 		"Menyimpan akan menggantikan seluruh senarai komitmen anda.",
 	replaceOtherPay:
-		"Menyimpan akan turut mengosongkan elaun, kerja lebih masa dan komisen yang anda simpan sebelum ini.",
+		"Menyimpan akan turut mengosongkan elaun, bayaran kerja lebih masa dan komisen yang anda simpan sebelum ini.",
 	seeCommitments: "Lihat komitmen ini di halaman Komitmen.",
 	askSpouseHere:
 		"Untuk menyimpannya, pilih dahulu sama ada pasangan anda bekerja.",

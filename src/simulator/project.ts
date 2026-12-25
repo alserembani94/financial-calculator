@@ -6,10 +6,10 @@
 // - Retirement age: above the person's age, up to 100. When the age has reached it there's no
 //   projection, and it's never changed for the person (ADR-0011).
 // - Salary increase: the person's own yearly rise in ringgit, 0.00% to 20.00%. It's worked in today's
-//   money: each year the pay EPF counts (the saved salary, with any
-//   allowances and commission it counts, #561) is the saved one x ((1 + rise) / (1 + inflation))^year, rounded half
-//   up to the sen, so a threshold such as RM5,000.00 is crossed only by real growth. EPF's
-//   contributions are worked out again each year from that salary under the latest rules in law, at
+//   money: the pay EPF counts (the saved salary, and any allowances and commission it counts,
+//   #561) is today's x ((1 + rise) / (1 + inflation))^year, rounded half up to the sen, so a
+//   threshold such as RM5,000.00 is crossed only by real growth. EPF's
+//   contributions are worked out again each year from that pay under the latest rules in law, at
 //   that year's age: 0% from the employee and 4% from the employer from 60 (Part E), none from 75
 //   (src/breakdown/rules.ts). All 12 months go into the accounts, as on What you own.
 // - EPF's contributions, and its voluntary contribution a month, stop at the retirement age or at 75,

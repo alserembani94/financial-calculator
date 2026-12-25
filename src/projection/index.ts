@@ -6,8 +6,8 @@
 //   balance = (balance x (10000 + d) + contributions x (10000 + d/2)) / (10000 + i),
 // worked in integers and rounded half up to the sen once, at the end of the year. The year's own
 // contributions earn half a year's dividend. Contributions come from the breakdown at that age,
-// with the pay EPF counts today and the latest rules year in law: EPF employee + employer x 12, of which 75%
-// is counted before 55 (Akaun Persaraan) and 100% from 55 (Akaun 55 and Akaun Emas).
+// with the pay EPF counts today and the latest rules year in law: EPF employee + employer x 12, of
+// which 75% is counted before 55 (Akaun Persaraan) and 100% from 55 (Akaun 55 and Akaun Emas).
 //
 // Age is whole years (Details): someone aged 30 is projected for 30 whole years, the first of them
 // starting now. The current calendar year isn't split; it picks only Basic Savings at 60.
@@ -210,8 +210,8 @@ function contributionsAt(details: Details, age: number, rulesYear: Year) {
 
 /**
  * EPF's employee and employer contributions for `months` months of the year at this age, from the
- * breakdown under `rulesYear`'s rules, with the pay EPF counts in these Details: whole sen. What you own's EPF
- * entry (./item.ts) counts all 12 months, into every account.
+ * breakdown under `rulesYear`'s rules, with the pay EPF counts in these Details: whole sen. What
+ * you own's EPF entry (./item.ts) counts all 12 months, into every account.
  */
 export function epfContributionsAt(
 	details: Details,
