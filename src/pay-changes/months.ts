@@ -94,6 +94,13 @@ export function changesByMonth({
 	return groups;
 }
 
+/** Whether the year has a shape to draw: a bonus, or two changes. One raise is only two levels (#583). */
+export const hasChart = ({ steps }: Pick<YearWorked, "steps">) =>
+	steps.length > 1 ||
+	steps.some(
+		({ change }) => change.type === "one-month" && change.kind === "bonus",
+	);
+
 /** The rows of the two payslips, in order. */
 export const ROWS = [
 	"pay",

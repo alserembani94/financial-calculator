@@ -445,6 +445,50 @@ export const TP3 = {
 		"The tax here counts only the reliefs PCB counts, so other reliefs you claim lower it.",
 } as const;
 
+/** How the changes add up over the year (#583). */
+export const ADDS = {
+	heading: (year: Year) => `How your changes add up in ${year}`,
+	difference: (sen: Sen) =>
+		sen === 0
+			? "You take home the same this year as if nothing had changed."
+			: `You take home ${formatRinggit(Math.abs(sen))} ${sen > 0 ? "more" : "less"} this year than if nothing had changed.`,
+	unchanged: "If nothing had changed",
+	/** `from` is the first month with pay. */
+	unchangedBasis: (from: Month) =>
+		from === 1
+			? "January's pay for 12 months"
+			: `Your first pay of the year, from ${monthName(from)} to December`,
+	/** The list's name for screen readers. */
+	list: "What each change adds or takes away",
+	total: (year: Year) => `Your take-home in ${year}`,
+	/** Above where one change's money goes. */
+	split: (pay: Sen) =>
+		pay === 0
+			? "The same pay for the year before deductions. What moves:"
+			: `${formatRinggit(Math.abs(pay))} ${pay > 0 ? "more" : "less"} pay for the year before deductions. Where it shows:`,
+	epf: (now: Sen, more: Sen) =>
+		`${formatRinggit(now)} goes into your EPF this year, ${more === 0 ? "the same as" : `${formatRinggit(Math.abs(more))} ${more > 0 ? "more" : "less"} than`} if nothing had changed.`,
+	epfNote:
+		"That's your share and your employer's. It isn't your EPF balance, which also has earlier savings and dividends.",
+} as const;
+
+export const CHART = {
+	heading: (year: Year) => `Your pay in ${year}, month by month`,
+	part: {
+		takeHome: "Take-home",
+		epf: "EPF",
+		socsoEis: "SOCSO and EIS",
+		pcb: "PCB",
+	},
+	line: (sen: Sen) =>
+		`Take-home if nothing had changed: ${formatRinggit(sen)} a month`,
+	/** One month's bar, for screen readers. */
+	month: (m: Payslip) =>
+		m.pay === 0
+			? `${monthName(m.month)}: no pay`
+			: `${monthName(m.month)}: take-home ${formatRinggit(m.takeHome)}, EPF ${formatRinggit(m.epf)}, SOCSO and EIS ${formatRinggit(m.socso + m.eis)}, PCB ${formatRinggit(m.pcb)}`,
+} as const;
+
 /** What a change is called on its button. */
 function changeName(change: Change): string {
 	switch (change.type) {

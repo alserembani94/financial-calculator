@@ -21,6 +21,7 @@ import { useFocusAfterClose } from "#/site/sheet/sheet";
 import { salaryFrom } from "#/tax/figures";
 import { ADD_ID, ChangeList, editId, FULL_ID } from "./ChangeList";
 import { type Build, ChangeSheet, type Sheet } from "./ChangeSheet";
+import { MonthChart } from "./MonthChart";
 import { openingPair, type Pair } from "./months";
 import { isFull, type Kind, kindOf, kindsLeft } from "./other-form";
 import { SideBySide } from "./SideBySide";
@@ -36,6 +37,7 @@ import {
 } from "./storage";
 import { Tp3Card } from "./Tp3Card";
 import { PAY_CHANGES_WORDS } from "./words";
+import { YearTotal } from "./YearTotal";
 import { stretches, workOutYear } from "./year";
 
 /** Where focus goes after the sheet when its element is gone: Add, or the message in its place. */
@@ -248,6 +250,8 @@ function Year({ details, skbbk }: { details: Details; skbbk: boolean }) {
 					/>
 				) : null}
 				<Tp3Card worked={worked} />
+				<YearTotal worked={worked} year={year} />
+				<MonthChart worked={worked} year={year} />
 				<p className="text-small text-content-secondary">
 					{PAGE.estimate(year)}
 				</p>

@@ -415,6 +415,45 @@ export const TP3: Words<typeof en.TP3> = {
 		"Cukai di sini hanya mengambil kira pelepasan yang dikira dalam PCB, jadi pelepasan lain yang anda tuntut akan mengurangkannya.",
 };
 
+export const ADDS: Words<typeof en.ADDS> = {
+	heading: (year) => `Kesan semua perubahan pada tahun ${year}`,
+	difference: (sen) =>
+		sen === 0
+			? "Gaji bersih anda tahun ini sama seperti jika tiada perubahan."
+			: `Gaji bersih anda tahun ini ${sen > 0 ? "lebih" : "kurang"} ${formatRinggit(Math.abs(sen))} berbanding jika tiada perubahan.`,
+	unchanged: "Jika tiada perubahan",
+	unchangedBasis: (from) =>
+		from === 1
+			? "Gaji Januari untuk 12 bulan"
+			: `Gaji pertama anda tahun ini, dari ${monthName(from)} hingga Disember`,
+	list: "Kesan setiap perubahan",
+	total: (year) => `Gaji bersih anda pada tahun ${year}`,
+	split: (pay) =>
+		pay === 0
+			? "Gaji setahun sebelum potongan tidak berubah. Yang berubah:"
+			: `Gaji setahun sebelum potongan ${pay > 0 ? "bertambah" : "berkurang"} ${formatRinggit(Math.abs(pay))}. Kesannya:`,
+	epf: (now, more) =>
+		`${formatRinggit(now)} masuk ke KWSP anda tahun ini, ${more === 0 ? "sama seperti" : `${more > 0 ? "lebih" : "kurang"} ${formatRinggit(Math.abs(more))} berbanding`} jika tiada perubahan.`,
+	epfNote:
+		"Jumlah ini ialah caruman anda dan majikan. Ini bukan simpanan KWSP anda, yang turut merangkumi simpanan terdahulu dan dividen.",
+};
+
+export const CHART: Words<typeof en.CHART> = {
+	heading: (year) => `Gaji anda pada tahun ${year}, bulan demi bulan`,
+	part: {
+		takeHome: "Gaji bersih",
+		epf: "KWSP",
+		socsoEis: "PERKESO dan SIP",
+		pcb: "PCB",
+	},
+	line: (sen) =>
+		`Gaji bersih jika tiada perubahan: ${formatRinggit(sen)} sebulan`,
+	month: (m) =>
+		m.pay === 0
+			? `${monthName(m.month)}: tiada gaji`
+			: `${monthName(m.month)}: gaji bersih ${formatRinggit(m.takeHome)}, KWSP ${formatRinggit(m.epf)}, PERKESO dan SIP ${formatRinggit(m.socso + m.eis)}, PCB ${formatRinggit(m.pcb)}`,
+};
+
 function changeName(change: Change): string {
 	switch (change.type) {
 		case "salary":
