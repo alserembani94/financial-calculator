@@ -4,23 +4,24 @@
 import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OtherPay } from "#/breakdown";
 import { text } from "#/design-system/test/text";
 import { arrive, dropUnsaved, saveUnsaved } from "#/prefill/unsaved";
 import { visit } from "#/site/test/visit";
 import { whatYouOwnStorageKey } from "#/what-you-own/storage";
 import { shownInput } from "./shown";
-import { clear, load, salaryStorageKey } from "./storage";
+import { clear, load, salaryStorageKey, save as saveSalary } from "./storage";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
 /** With RM5,000.00, RM5,500.00 in all: EPF counts RM5,200.00 of it, PCB RM5,300.00. */
-const OTHER_PAY = [
+const OTHER_PAY: readonly OtherPay[] = [
 	{ id: 1, kind: "meal", amount: 20_000, epf: true, taxed: false },
 	{ id: 2, kind: "overtime", amount: 30_000 },
 ];
 
-/** Saves Salary's record, and an EPF item for the estimates to start from. */
-const save = (salary: number, otherPay?: unknown) => {
+/** Saves Salary's record as the app does, and an EPF item for the estimates to start from. */
+const save = (salary: number, otherPay: readonly OtherPay[] = []) => {
 	localStorage.setItem(
 		whatYouOwnStorageKey,
 		JSON.stringify({
@@ -37,20 +38,19 @@ const save = (salary: number, otherPay?: unknown) => {
 			],
 		}),
 	);
-	localStorage.setItem(
-		salaryStorageKey,
-		JSON.stringify({
-			salary,
-			otherPay,
-			age: 30,
-			status: "single",
-			children: 0,
-			skbbk: true,
-			zakat: true,
-			wifeDeduction: false,
-			savedOn: "2026-12-01",
-		}),
-	);
+	saveSalary({
+		salary,
+		otherPay,
+		age: 30,
+		status: "single",
+		children: 0,
+		skbbk: true,
+		zakat: true,
+		wifeDeduction: false,
+		savedOn: "2026-12-01",
+		savingsNow: null,
+		savingsType: "conventional",
+	});
 };
 const stored = () =>
 	JSON.parse(localStorage.getItem(salaryStorageKey) ?? "null");
@@ -71,7 +71,7 @@ afterEach(() => {
 async function read(
 	path: string,
 	salary: number,
-	otherPay?: unknown,
+	otherPay: readonly OtherPay[] = [],
 	part = "main",
 ) {
 	save(salary, otherPay);
