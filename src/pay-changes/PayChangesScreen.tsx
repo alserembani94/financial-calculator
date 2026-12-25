@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { breakdown, type Details, isYear, LATEST_YEAR } from "#/breakdown";
+import { commitmentsStorageKey } from "#/commitments/storage";
 import { useShownCommitments } from "#/commitments/useShownCommitments";
 import {
 	ContourLines,
@@ -19,6 +20,8 @@ import { SiteFooter } from "#/site/SiteFooter";
 import { SiteHeader } from "#/site/SiteHeader";
 import { useFocusAfterClose } from "#/site/sheet/sheet";
 import { salaryFrom } from "#/tax/figures";
+import { taxStorageKey } from "#/tax/storage";
+import { whatYouOwnStorageKey } from "#/what-you-own/storage";
 import { ADD_ID, ChangeList, editId, FULL_ID } from "./ChangeList";
 import { type Build, ChangeSheet, type Sheet } from "./ChangeSheet";
 import { CheckDetails } from "./CheckDetails";
@@ -49,6 +52,13 @@ import { Tp3Card } from "./Tp3Card";
 import { PAY_CHANGES_WORDS } from "./words";
 import { YearTotal } from "./YearTotal";
 import { stretches, workOutYear } from "./year";
+
+/** The records a year's refund counts from (`readReliefs`). */
+const RELIEF_KEYS: ReadonlySet<string> = new Set([
+	taxStorageKey,
+	commitmentsStorageKey,
+	whatYouOwnStorageKey,
+]);
 
 /** Where focus goes after the sheet when its element is gone: Add, or the message in its place. */
 const FOCUS_FALLBACKS = [ADD_ID, FULL_ID] as const;
@@ -83,7 +93,9 @@ function PayChangesPage({ arrival }: { arrival: Arrival }) {
 	useEffect(() => {
 		const onStorage = ({ key }: StorageEvent) => {
 			if (key === null || key === salaryStorageKey) setShown(shownDetails());
-			setReliefs(readReliefs());
+			// Only on its own records' keys: reading writes a key to test storage, which another tab
+			// open on this page would answer in turn, without end (#565).
+			if (key === null || RELIEF_KEYS.has(key)) setReliefs(readReliefs());
 		};
 		window.addEventListener("storage", onStorage);
 		return () => window.removeEventListener("storage", onStorage);

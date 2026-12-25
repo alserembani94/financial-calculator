@@ -33,6 +33,7 @@ beforeEach(() => {
 });
 afterEach(() => {
 	vi.useRealTimers();
+	vi.unstubAllGlobals();
 	clearPayChanges();
 	dropUnsaved();
 });
@@ -126,6 +127,32 @@ describe("After the salary on Salary changes (#585)", () => {
 		});
 		await closed();
 		expect(asked()).toBeNull();
+	});
+});
+
+describe("Another tab (#585)", () => {
+	it("isn't answered with a write, which would go back and forth without end", async () => {
+		await open([earlier(1, 500_000, 3)]);
+		const real = localStorage;
+		const write = vi.fn();
+		vi.stubGlobal("localStorage", {
+			getItem: (key: string) => real.getItem(key),
+			setItem: write,
+			removeItem: (key: string) => real.removeItem(key),
+		});
+		await act(async () => {
+			window.dispatchEvent(
+				new StorageEvent("storage", { key: `${salaryStorageKey}-probe` }),
+			);
+		});
+		expect(write).not.toHaveBeenCalled();
+		// The stub sees the page's own writes: the salary's key is read, and its test key written.
+		await act(async () => {
+			window.dispatchEvent(
+				new StorageEvent("storage", { key: salaryStorageKey }),
+			);
+		});
+		expect(write).toHaveBeenCalled();
 	});
 });
 
