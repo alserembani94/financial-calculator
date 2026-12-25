@@ -168,3 +168,7 @@ Replaced by [owner-questions.md](owner-questions.md). They stay here only becaus
 [code-audit.md](code-audit.md): the app and Worker code checked against frontend, React and security practice, and for readability, complexity and reuse, with what to fix first and what turning on Strict Mode found. Tests are out of scope.
 
 [test-suite-audit.md](test-suite-audit.md): every unit and e2e test judged on standards, readability, usefulness, overlap and how it's split, with measured flakiness, timings and coverage, and what to fix first. Seven detailed reports, with a grade for each file, are in `test-suite-audit/`. **Research only.**
+
+## Building the calculator tools and a skill (2026-12-25)
+
+[building-mcp-and-skills.md](building-mcp-and-skills.md): how MCP servers and Agent Skills are designed, versioned, tested and distributed, what six companies do, and what it means for the Commitments and What you own tools and a Petawang skill, with a delivery order and six questions for the owner. **Research only.**
