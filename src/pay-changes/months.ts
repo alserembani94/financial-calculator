@@ -1,0 +1,184 @@
+// Which two months the page sets side by side, and the facts behind each difference (#578, #579).
+// It returns facts; the wording turns them into sentences.
+
+import { type Details, type Sen, type Year, yearFacts } from "#/breakdown";
+import { EPF_BONUS_NOTE } from "#/breakdown/rules";
+import { type Month, NO_CHANGES } from "./changes";
+import {
+	type Change,
+	type Payslip,
+	type Stretch,
+	workOutYear,
+	type YearWorked,
+} from "./year";
+
+export interface Pair {
+	first: Month;
+	second: Month;
+}
+
+/**
+ * The month a change starts and the one before it. After months without pay it's the last paid
+ * month, so a new job is compared with the old one and not with nothing.
+ */
+export function pairAround(months: readonly Payslip[], month: Month): Pair {
+	const paid = months.filter((m) => m.month < month && m.pay > 0).at(-1)?.month;
+	return {
+		first: months[month - 1].pay > 0 && paid ? paid : month - 1,
+		second: month,
+	};
+}
+
+/**
+ * The pair the page opens on: around the latest salary change, else the latest other change. A year
+ * that only starts without pay has no change to add up, so it's around the first pay. Null when
+ * every month is the same.
+ */
+export function openingPair(
+	{ months, steps }: YearWorked,
+	list: readonly Stretch[],
+): Pair | null {
+	const latest =
+		steps.filter(({ change }) => change.type === "salary").at(-1) ??
+		steps.at(-1);
+	const month = latest?.change.month ?? list.at(-1)?.from ?? 1;
+	return month > 1 ? pairAround(months, month) : null;
+}
+
+/** The changes grouped by the month they start in, for a button each; January has no month before. */
+export function changesByMonth(
+	steps: YearWorked["steps"],
+): { month: Month; changes: Change[] }[] {
+	const groups: { month: Month; changes: Change[] }[] = [];
+	for (const { change } of steps) {
+		const last = groups.at(-1);
+		if (last?.month === change.month) last.changes.push(change);
+		else if (change.month > 1)
+			groups.push({ month: change.month, changes: [change] });
+	}
+	return groups;
+}
+
+/** The rows of the two payslips, in order. */
+export const ROWS = [
+	"pay",
+	"epf",
+	"socso",
+	"eis",
+	"pcb",
+	"takeHome",
+	"intoEpf",
+] as const;
+export type Row = (typeof ROWS)[number];
+
+export const amountOf = (row: Row, m: Payslip): Sen =>
+	row === "intoEpf" ? m.epf + m.employerEpf : m[row];
+
+const deductions = (m: Payslip) => m.pay - m.takeHome;
+
+/** Why a row differs between two months, or doesn't. */
+export type Reason =
+	/** One of the two months has no pay, so nothing is taken in it. */
+	| { why: "unpaid"; month: Month }
+	| { why: "pay"; months: [Payslip, Payslip] }
+	/** Nothing is taken in either month because of the person's age. */
+	| { why: "age"; from: 60 | 75 }
+	| { why: "underAge" }
+	| { why: "epf"; counted: [Sen, Sen] }
+	/** SOCSO and EIS stop rising at `limit`: both months are above it, or only one. */
+	| { why: "limit"; limit: Sen; both: boolean }
+	/** They follow the pay they count, up to `limit`. */
+	| { why: "counted"; counted: [Sen, Sen]; limit: Sen }
+	| { why: "noTax" }
+	/** `year`: how the tax for the year moved with this month's pay; null when neither explains it. */
+	| { why: "pcb"; taxed: [Sen, Sen]; year: "more" | "less" | null }
+	| { why: "takeHome"; pay: Sen; deductions: Sen }
+	/** `rates`: the pay EPF counts went over, or under, the line where the employer's minimum rate changes. */
+	| {
+			why: "intoEpf";
+			you: [Sen, Sen];
+			employer: [Sen, Sen];
+			rates: boolean;
+	  };
+
+export function reasonFor(
+	row: Row,
+	a: Payslip,
+	b: Payslip,
+	{ age, year }: { age: number; year: Year },
+): Reason {
+	const unpaid = [a, b].find((m) => m.pay === 0);
+	if (row === "pay") return { why: "pay", months: [a, b] };
+	if (unpaid) return { why: "unpaid", month: unpaid.month };
+	switch (row) {
+		case "epf":
+			return a.epf + b.epf === 0 && age >= 60
+				? { why: "age", from: age >= 75 ? 75 : 60 }
+				: { why: "epf", counted: [a.epfPay, b.epfPay] };
+		case "socso":
+		case "eis": {
+			if (a[row] + b[row] === 0 && age >= 60) return { why: "age", from: 60 };
+			if (a[row] + b[row] === 0 && age < 18) return { why: "underAge" };
+			const { socsoCeiling, eisCeiling } = yearFacts(year);
+			const limit = row === "socso" ? socsoCeiling : eisCeiling;
+			const counted: [Sen, Sen] = [a.socsoEisPay, b.socsoEisPay];
+			const over = counted.filter((pay) => pay > limit).length;
+			return over > 0
+				? { why: "limit", limit, both: over === 2 }
+				: { why: "counted", counted, limit };
+		}
+		case "pcb": {
+			if (a.pcb + b.pcb === 0) return { why: "noTax" };
+			const pay = Math.sign(b.taxed - a.taxed);
+			const same = pay === Math.sign(b.pcb - a.pcb);
+			return {
+				why: "pcb",
+				taxed: [a.taxed, b.taxed],
+				year: same && pay !== 0 ? (pay > 0 ? "more" : "less") : null,
+			};
+		}
+		case "takeHome":
+			return {
+				why: "takeHome",
+				pay: b.pay - a.pay,
+				deductions: deductions(b) - deductions(a),
+			};
+		case "intoEpf":
+			return {
+				why: "intoEpf",
+				you: [a.epf, b.epf],
+				employer: [a.employerEpf, b.employerEpf],
+				rates:
+					age < 60 &&
+					a.epfPay > EPF_BONUS_NOTE.upTo !== b.epfPay > EPF_BONUS_NOTE.upTo,
+			};
+	}
+}
+
+/** Two sums rounded to 5 sen apart: closer than this, a full year's PCB isn't different. */
+const ROUNDING = 10;
+
+/**
+ * A full year on the pay the year ends with, when its PCB isn't what `second` has: this year's PCB
+ * also counts what was paid before (#579). Null when it's the same, or `second` has other pay.
+ */
+export function fullYear(
+	{ months }: YearWorked,
+	second: Payslip,
+	details: Details,
+	options: { year: Year; skbbk: boolean },
+): Payslip | null {
+	const last = months[11];
+	if (
+		second.pay !== last.pay ||
+		second.salary !== last.salary ||
+		last.pay === 0
+	)
+		return null;
+	const [month] = workOutYear(
+		{ ...details, salary: last.salary, otherPay: last.otherPay },
+		NO_CHANGES,
+		options,
+	).months;
+	return Math.abs(month.pcb - second.pcb) > ROUNDING ? month : null;
+}

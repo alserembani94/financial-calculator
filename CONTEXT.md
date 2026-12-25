@@ -103,6 +103,30 @@ _Avoid_: blog post, news
 _Malay_: artikel
 _Avoid in Malay_: catatan blog, berita
 
+### Pay changes
+
+**Pay changes**:
+What was different about a person's pay in one calendar year, and the page that shows it. If next January's payslip will still have it, it belongs on Salary; if not, it belongs here. It never changes another page (ADR-0012).
+_Avoid_: your year, pay history, salary timeline
+_Malay_: perubahan gaji (draft)
+_Avoid in Malay_: sejarah gaji
+
+**Earlier salary**:
+A gross salary the person had before today's, in the same calendar year, up to a last month. RM0.00 stands for months without pay.
+_Avoid_: old salary, previous job
+_Malay_: gaji terdahulu (draft)
+
+**Planned salary**:
+A gross salary that starts later in the same calendar year, called "New salary" on the page. Salary keeps today's until it starts.
+_Avoid_: target salary, expected salary, offer
+_Malay_: gaji baharu (draft)
+_Avoid in Malay_: gaji sasaran
+
+**Side by side**:
+Two months of a year next to each other, like two payslips, with the reason each line differs. After months without pay, the last paid month is the one compared with.
+_Avoid_: before and after, versus
+_Malay_: bersebelahan (draft)
+
 ### Insights
 
 **Insight**:

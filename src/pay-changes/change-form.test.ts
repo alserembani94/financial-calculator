@@ -1,0 +1,98 @@
+import { describe, expect, it } from "vitest";
+import {
+	entryFromTyped,
+	monthProblem,
+	NEXT_YEAR,
+	payProblem,
+} from "./change-form";
+import type { Entry } from "./storage";
+
+const job = { moved: false, keeps: [], extra: null };
+const earlier = (id: number, until: number): Entry => ({
+	type: "earlier",
+	id,
+	pay: 500_000,
+	until,
+	...job,
+});
+const later = (id: number, from: number): Entry => ({
+	type: "later",
+	id,
+	pay: 700_000,
+	from,
+	...job,
+});
+
+describe("the amount (#578)", () => {
+	it("can be RM0 for an earlier salary only, or from RM1,700 to RM100,000", () => {
+		expect(payProblem("earlier", 0)).toBeNull();
+		expect(payProblem("later", 0)).toBe("belowMinimum");
+		expect(payProblem("earlier", 169_999)).toBe("belowMinimum");
+		expect(payProblem("earlier", 170_000)).toBeNull();
+		expect(payProblem("later", 10_000_000)).toBeNull();
+		expect(payProblem("later", 10_000_001)).toBe("tooLarge");
+		expect(payProblem("earlier", -1)).toBe("belowMinimum");
+		expect(payProblem("later", null)).toBe("empty");
+	});
+});
+
+describe("the month (#578)", () => {
+	it("ends an earlier salary by November, before a new salary starts", () => {
+		expect(monthProblem("earlier", 11, [])).toBeNull();
+		expect(monthProblem("earlier", 12, [])).toEqual({ why: "december" });
+		expect(monthProblem("earlier", 9, [later(1, 10)])).toBeNull();
+		expect(monthProblem("earlier", 10, [later(1, 10)])).toEqual({
+			why: "overlaps",
+			month: 10,
+		});
+	});
+
+	it("starts a new salary from the month after the last earlier one", () => {
+		const others = [earlier(1, 3), earlier(2, 6)];
+		expect(monthProblem("later", 7, others)).toBeNull();
+		expect(monthProblem("later", 6, others)).toEqual({
+			why: "overlaps",
+			month: 6,
+		});
+		expect(monthProblem("later", 12, [])).toBeNull();
+		expect(monthProblem("later", 1, [])).toEqual({ why: "january" });
+		expect(monthProblem("later", NEXT_YEAR, [])).toEqual({ why: "nextYear" });
+	});
+
+	it("can't be one another salary of the same kind has", () => {
+		expect(monthProblem("earlier", 6, [earlier(1, 6)])).toEqual({
+			why: "taken",
+		});
+		expect(monthProblem("later", 6, [later(1, 6)])).toEqual({ why: "taken" });
+		// An earlier salary can go in among the others.
+		expect(monthProblem("earlier", 3, [earlier(1, 6)])).toBeNull();
+	});
+
+	it("is needed", () => {
+		expect(monthProblem("later", null, [])).toEqual({ why: "empty" });
+	});
+});
+
+describe("a saved salary (#578)", () => {
+	it("isn't made while the amount or month is wrong", () => {
+		const others = [earlier(1, 6)];
+		expect(
+			entryFromTyped("earlier", { pay: 1, month: 3 }, others, 2),
+		).toBeNull();
+		expect(
+			entryFromTyped("earlier", { pay: 0, month: 6 }, others, 2),
+		).toBeNull();
+	});
+
+	it("keeps what the form doesn't show when edited", () => {
+		const edited: Entry = {
+			...earlier(1, 6),
+			moved: true,
+			keeps: [4],
+			extra: 20_000,
+		};
+		expect(
+			entryFromTyped("earlier", { pay: 0, month: 5 }, [], 1, edited),
+		).toEqual({ ...edited, pay: 0, until: 5 });
+	});
+});
