@@ -142,7 +142,7 @@ export const OLD_YEAR = {
 	waiting: (thisYear: number) =>
 		`Petawang doesn't have the rules for ${thisYear} yet. Once it does, you can start ${thisYear} here. What you add stays until you reset it.`,
 	kept: (pay: Sen, now: Sen) =>
-		`It uses ${formatRinggit(pay)}, your salary when you added these changes. Your pay on Salary is ${formatRinggit(now)} now.`,
+		`This page uses ${formatRinggit(pay)}, your salary when you added these changes. Your pay on Salary is ${formatRinggit(now)} now.`,
 } as const;
 
 export const SHEET = {
@@ -475,7 +475,7 @@ export const TP3 = {
 		sen === 0 ? "Nothing to settle" : sen > 0 ? "refund" : "to pay",
 	why: "Without the form, the new employer works out PCB as if you had no pay before. That can be too little for the whole year's pay, and the rest of the tax is settled when you file.",
 	reliefs:
-		"The tax here counts only the reliefs PCB counts, so other reliefs you claim lower it.",
+		'The tax here counts only the reliefs PCB counts, so the relief for SOCSO and EIS, and any others you claim, lower it. "Check the details" counts them.',
 } as const;
 
 /** How the changes add up over the year (#583). */
@@ -513,8 +513,9 @@ export const CHART = {
 		socsoEis: "SOCSO and EIS",
 		pcb: "PCB",
 	},
-	line: (sen: Sen) =>
-		`Take-home if nothing had changed: ${formatRinggit(sen)} a month`,
+	/** `exact` when every month is the same to the sen. */
+	line: (sen: Sen, exact: boolean) =>
+		`Take-home if nothing had changed: ${exact ? "" : "about "}${formatRinggit(sen)} a month`,
 	/** One month's bar, for screen readers. */
 	month: (m: Payslip) =>
 		m.pay === 0
@@ -552,6 +553,9 @@ export const CHECK = {
 		title: "Each month's breakdown",
 		months: "Months",
 		when: months,
+		/** When months with the same pay have PCB a few sen apart. */
+		rounding:
+			"Months with the same pay can have PCB a few sen apart, because each month's PCB is rounded up to 5 sen.",
 		lindung:
 			"LINDUNG 24 Jam only started in June 2026. Your payslips from January to May didn't have it, so SOCSO was a little lower and take-home a little higher than here.",
 	},
@@ -565,8 +569,7 @@ export const CHECK = {
 			"You started, left or took unpaid leave partway through a month. This page counts whole months.",
 			"Your payslip has something this page doesn't, such as claims, back pay or benefits in kind.",
 			"You or your employer pay more than the minimum into EPF.",
-			"PCB counts reliefs you gave on Form TP1, or zakat taken from your pay.",
-			"When a month's PCB is under RM10, nothing is taken, and later months can take it instead.",
+			"Your payslip's PCB can count reliefs from Form TP1, or zakat taken from your pay. The breakdowns here don't.",
 		],
 	},
 } as const;

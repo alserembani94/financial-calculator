@@ -230,40 +230,64 @@ export interface HeldChanges {
 	entries: readonly Entry[];
 	year: Year;
 	pay: Sen;
-	/** The ids of the saved changes they began from: any other saved one is a different tab's. */
-	from: readonly number[];
+	/** The saved changes they began from, to tell what was changed here from what another tab did. */
+	base: readonly Entry[];
 }
 
-/** Held changes read back, or null when they aren't. */
+/**
+ * Held changes read back, or null when they aren't. Changes that all fail to read are none, never an
+ * empty list, which would be a reset and empty the saved one.
+ */
 export function heldChangesFrom(value: unknown): HeldChanges | null {
-	if (!isRecord(value)) return null;
-	const { entries, pay, from } = value;
+	if (!isRecord(value) || !Array.isArray(value.entries)) return null;
+	const { pay, base } = value;
 	const year = YEARS.find((each) => each === value.year);
-	return year && Array.isArray(entries) && isSalary(pay, false)
-		? {
-				entries: fitting(record.itemsFrom(entries)),
-				year,
-				pay,
-				from: Array.isArray(from) ? from.filter(isId) : [],
-			}
-		: null;
+	const entries = fitting(record.itemsFrom(value.entries));
+	if (!year || !isSalary(pay, false)) return null;
+	if (value.entries.length > 0 && entries.length === 0) return null;
+	return {
+		entries,
+		year,
+		pay,
+		base: Array.isArray(base) ? record.itemsFrom(base) : [],
+	};
 }
 
-/** Saves held changes, beside any a different tab has saved since they were held (#351). */
-export function saveHeldChanges({ entries, year, pay, from }: HeldChanges) {
+/** Whether two are the same change, unedited: `entryFrom` gives every entry its fields in one order. */
+const isSame = (a: Entry | undefined, b: Entry | undefined) =>
+	JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * Saves held changes into the list as it's kept now, so what another tab added, edited or removed
+ * meanwhile stays (#351). For a change edited in both, this one wins: its person just pressed Save.
+ */
+export function saveHeldChanges({ entries, year, pay, base }: HeldChanges) {
 	const saved = loadPayChanges();
+	// A list for another year has nothing to do with this one, which takes its place.
 	const theirs =
-		saved.year === year
-			? saved.entries.filter(({ id }) => !from.includes(id))
-			: [];
-	const ours: Entry[] = [];
-	for (const entry of entries)
-		ours.push(
-			theirs.some(({ id }) => id === entry.id)
-				? { ...entry, id: record.nextId([...ours, ...entries]) }
-				: entry,
-		);
-	savePayChanges(fitting([...ours, ...theirs]), { year, pay });
+		saved.year === null || saved.year === year ? saved.entries : base;
+	const by = (list: readonly Entry[], id: number) =>
+		list.find((entry) => entry.id === id);
+	const list: Entry[] = [];
+	for (const entry of entries) {
+		const { id } = entry;
+		const began = by(base, id);
+		const now = by(theirs, id);
+		if (!began)
+			// New here. The other tab may have given its id away.
+			list.push(
+				now
+					? { ...entry, id: record.nextId([...list, ...entries, ...theirs]) }
+					: entry,
+			);
+		else if (!isSame(entry, began)) list.push(entry);
+		else if (now) list.push(now);
+	}
+	const removed = (entry: Entry) =>
+		isSame(entry, by(base, entry.id)) && !by(entries, entry.id);
+	for (const entry of theirs)
+		if (!removed(entry) && !by(list, entry.id)) list.push(entry);
+	savePayChanges(fitting(list), { year, pay });
 }
 
 /** Salary's allowances that changes name, by id. */

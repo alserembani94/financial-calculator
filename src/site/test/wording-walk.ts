@@ -322,7 +322,10 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		same: [900, 0],
 	},
 	"payChanges.CHART.heading": { year: [2026] },
-	"payChanges.CHART.line": { amount: [426_820] },
+	"payChanges.CHART.line": {
+		exact: [426_820, true],
+		about: [426_820, false],
+	},
 	"payChanges.CHART.month": { paid: [slip(6, 5)], none: [slip(8, 0)] },
 	"payChanges.CHECK.settled.title": { back: [100, 2026], due: [-100, 2026] },
 	"payChanges.CHECK.settled.withReliefs": { year: [2026] },

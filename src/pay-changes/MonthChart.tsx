@@ -5,7 +5,7 @@ import { CHART_FILL } from "#/design-system/patterns/BreakdownBar";
 import { useWords } from "#/site/page-language";
 import { hasChart } from "./months";
 import { PAY_CHANGES_WORDS } from "./words";
-import type { Payslip, YearWorked } from "./year";
+import { type Payslip, totals, type YearWorked } from "./year";
 
 /**
  * From the bottom up, so take-home starts at the same place each month and its line compares like
@@ -38,8 +38,13 @@ export function MonthChart({
 	const headingId = useId();
 	if (!hasChart(worked)) return null;
 	const { months, unchanged } = worked;
-	// December's: a year that starts without pay has none in January.
-	const line = unchanged[11].takeHome;
+	// An average of the months with pay: their PCB can differ by its rounding, or by months under RM10.
+	const paid = unchanged.filter(({ pay }) => pay > 0);
+	const line = Math.round(totals(paid).takeHome / paid.length);
+	const label = CHART.line(
+		line,
+		paid.every(({ takeHome }) => takeHome === line),
+	);
 	const top = Math.max(1, line, ...months.map(({ pay }) => pay)) * 1.02;
 	const share = (sen: number) => `${(sen / top) * 100}%`;
 	return (
@@ -60,10 +65,10 @@ export function MonthChart({
 					))}
 					<li className="flex items-center gap-1.5">
 						<span className="w-5 shrink-0 border-t-2 border-dashed border-content-primary" />
-						<span className="min-w-0">{CHART.line(line)}</span>
+						<span className="min-w-0">{label}</span>
 					</li>
 				</ul>
-				<VisuallyHidden>{CHART.line(line)}</VisuallyHidden>
+				<VisuallyHidden>{label}</VisuallyHidden>
 				<div className="@container">
 					<div className="relative">
 						<ul

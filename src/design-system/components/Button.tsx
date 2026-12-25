@@ -19,12 +19,12 @@ const button = tv({
 	variants: {
 		variant: {
 			primary: [
-				"h-12 px-5 bg-interactive-primary text-on-interactive",
+				"min-h-12 px-5 py-2 bg-interactive-primary text-on-interactive",
 				"data-hovered:bg-interactive-primary-hover data-pressed:bg-interactive-primary-active",
 				"data-disabled:bg-surface-neutral data-disabled:text-content-tertiary",
 			],
 			secondary: [
-				"h-12 border border-interactive-secondary px-5 text-interactive-primary",
+				"min-h-12 border border-interactive-secondary px-5 py-2 text-interactive-primary",
 				"data-hovered:bg-interactive-subtle data-pressed:bg-interactive-subtle",
 				"data-disabled:border-line-neutral data-disabled:text-content-tertiary",
 			],

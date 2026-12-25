@@ -438,7 +438,7 @@ export const TP3: Words<typeof en.TP3> = {
 		sen === 0 ? "Tiada baki" : sen > 0 ? "dipulangkan" : "perlu dibayar",
 	why: "Tanpa borang itu, majikan baharu mengira PCB seolah-\u2060olah anda tiada gaji sebelum ini. Jumlahnya mungkin terlalu sedikit bagi gaji setahun, dan baki cukai diselesaikan semasa anda mengemukakan borang cukai.",
 	reliefs:
-		"Cukai di sini hanya mengambil kira pelepasan yang dikira dalam PCB, jadi pelepasan lain yang anda tuntut akan mengurangkannya.",
+		'Cukai di sini hanya mengambil kira pelepasan yang dikira dalam PCB, jadi pelepasan PERKESO dan SIP, serta pelepasan lain yang anda tuntut, akan mengurangkannya. "Semak butiran" mengambil kira semua itu.',
 };
 
 export const ADDS: Words<typeof en.ADDS> = {
@@ -472,8 +472,8 @@ export const CHART: Words<typeof en.CHART> = {
 		socsoEis: "PERKESO dan SIP",
 		pcb: "PCB",
 	},
-	line: (sen) =>
-		`Gaji bersih jika tiada perubahan: ${formatRinggit(sen)} sebulan`,
+	line: (sen, exact) =>
+		`Gaji bersih jika tiada perubahan: ${exact ? "" : "kira-\u2060kira "}${formatRinggit(sen)} sebulan`,
 	month: (m) =>
 		m.pay === 0
 			? `${monthName(m.month)}: tiada gaji`
@@ -516,8 +516,10 @@ export const CHECK: Words<typeof en.CHECK> = {
 		title: "Pecahan gaji bulanan",
 		months: "Bulan",
 		when: months,
+		rounding:
+			"PCB bagi bulan-\u2060bulan yang gajinya sama mungkin berbeza beberapa sen, kerana PCB setiap bulan dibundarkan ke atas kepada 5 sen.",
 		lindung:
-			"LINDUNG 24 Jam hanya bermula pada Jun 2026. Slip gaji anda dari Januari hingga Mei tidak memotongnya, jadi potongan PERKESO lebih rendah sedikit dan gaji bersih lebih tinggi sedikit daripada angka di sini.",
+			"LINDUNG 24 Jam hanya bermula pada Jun 2026. Ia tidak dipotong daripada gaji anda dari Januari hingga Mei, jadi potongan PERKESO lebih rendah sedikit dan gaji bersih lebih tinggi sedikit daripada angka di sini.",
 	},
 	toDate: {
 		title: "Jumlah setakat ini",
@@ -529,8 +531,7 @@ export const CHECK: Words<typeof en.CHECK> = {
 			"Anda mula bekerja, berhenti atau mengambil cuti tanpa gaji di pertengahan bulan. Halaman ini mengira bulan penuh.",
 			"Slip gaji anda ada bayaran yang tiada di halaman ini, seperti tuntutan, tunggakan gaji atau manfaat berupa barangan.",
 			"Anda atau majikan mencarum lebih daripada kadar minimum KWSP.",
-			"PCB mengambil kira pelepasan dalam Borang TP1, atau zakat yang dipotong daripada gaji.",
-			"PCB tidak dipotong jika jumlahnya untuk sebulan kurang daripada RM10, dan mungkin dipotong pada bulan-\u2060bulan berikutnya.",
+			"PCB dalam slip gaji anda mungkin mengambil kira pelepasan dalam Borang TP1, atau zakat yang dipotong daripada gaji. Pecahan gaji di sini tidak mengiranya.",
 		],
 	},
 };
@@ -546,7 +547,7 @@ function changeName(change: Change): string {
 		case "allowance":
 			return `${otherPayName(change.item)} bermula`;
 		case "allowance-stops":
-			return `${otherPayName(change.item)} terhenti`;
+			return `${otherPayName(change.item)} tamat`;
 		case "one-month":
 			return ONCE[change.kind];
 	}

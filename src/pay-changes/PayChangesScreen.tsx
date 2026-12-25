@@ -146,6 +146,7 @@ function PayChangesPage({ arrival }: { arrival: Arrival }) {
 						key={shown.unsaved ? "link" : "saved"}
 						details={salary.details}
 						skbbk={salary.options.skbbk}
+						zakat={salary.options.zakat === true}
 						reliefs={reliefs}
 					/>
 				) : (
@@ -169,10 +170,12 @@ function currentYear() {
 function Year({
 	details: onSalary,
 	skbbk,
+	zakat,
 	reliefs,
 }: {
 	details: Details;
 	skbbk: boolean;
+	zakat: boolean;
 	reliefs: ReliefsRead;
 }) {
 	const { LIST, PAGE, SHEET } = useWords(PAY_CHANGES_WORDS);
@@ -235,16 +238,18 @@ function Year({
 
 	/**
 	 * Saves a change to the list as it's kept now, so another tab's is never lost (#351). The salary
-	 * it was entered against stays with it until the question about it is answered (#585).
+	 * it was entered against stays with it until the question about it is answered (#585). Null saves
+	 * nothing.
 	 */
 	const store = (
-		edit: (now: readonly Entry[]) => readonly Entry[],
+		edit: (now: readonly Entry[]) => readonly Entry[] | null,
 		answered = false,
 	) => {
 		const now = shownPayChanges();
 		const list = standing(now.entries, details);
 		const pay = answered || list.length === 0 ? null : now.pay;
-		keepPayChanges(edit(list), { year, pay: pay ?? details.salary });
+		const edited = edit(list);
+		if (edited) keepPayChanges(edited, { year, pay: pay ?? details.salary });
 		refresh();
 	};
 	const onSave = (build: Build, edited?: Entry) => {
@@ -257,7 +262,7 @@ function Year({
 			const fits =
 				entry &&
 				(edited || kindsLeft(now, unread, details).includes(kindOf(entry)));
-			return fits ? [...others, entry] : all;
+			return fits ? [...others, entry] : null;
 		}, sheet.at === "old-salary");
 		setSheet({ at: "closed" });
 		setFocusTo(edited ? editId(edited.id) : ADD_ID);
@@ -358,6 +363,7 @@ function Year({
 					changes={changes}
 					options={options}
 					reliefs={reliefs}
+					zakat={zakat}
 				/>
 				<p className="text-small text-content-secondary">
 					{PAGE.estimate(year)}

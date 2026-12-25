@@ -6,11 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { text } from "#/design-system/test/text";
 import {
+	clearTax,
 	loadTax,
 	type PaidEntry,
 	saveTax,
 	taxStorageKey,
 	withEntries,
+	withYear,
 } from "#/tax/storage";
 import { clearPayChanges, type Entry } from "./storage";
 import { button, choose, earlier, open } from "./test/page";
@@ -24,6 +26,7 @@ beforeEach(() => {
 afterEach(() => {
 	vi.useRealTimers();
 	clearPayChanges();
+	clearTax();
 });
 
 const region = (name: string) => screen.queryByRole("region", { name });
@@ -36,6 +39,13 @@ const sen = (figure: string) =>
 	);
 
 const raise = earlier(1, 500_000, 6);
+const bonus: Entry = {
+	type: "once",
+	id: 9,
+	kind: "bonus",
+	amount: 1_000,
+	month: 6,
+};
 /** The spec's worked example (#575): a raise, an allowance and a bonus. */
 const example: Entry[] = [
 	{ type: "once", id: 3, kind: "bonus", amount: 600_000, month: 12 },
@@ -179,6 +189,62 @@ describe("Check the details (#584)", () => {
 			}),
 		).toHaveAttribute("href", "/tax-relief");
 	});
+
+	/** Tax relief's record for 2026, before the page opens. */
+	const onTaxRelief = (
+		entry: object,
+		answers: Parameters<typeof withYear>[2] = {},
+	) =>
+		saveTax(
+			withYear(loadTax().record, 2026, {
+				entries: [{ id: 1, ...entry } as PaidEntry],
+				...answers,
+			}),
+		);
+	const main = () => text(screen.getByRole("main"));
+
+	it("counts a donation, and says something was added", async () => {
+		onTaxRelief({
+			relief: "donations",
+			amount: 100_000,
+			donation: "approvedBody",
+		});
+		await details([raise]);
+		expect(main()).toContain("After the reliefs you've added for 2026");
+	});
+
+	it("says there's tax left to pay, when PCB under RM10 was never taken", async () => {
+		onTaxRelief({ relief: "lifestyle", amount: 250_000 }, { tp1: "yes" });
+		await details([bonus], { salary: 370_000 });
+		expect(sen("refund")).toEqual([]);
+		expect(sen("left-to-pay")[0]).toBeGreaterThan(0);
+		expect(main()).toContain("Left to pay");
+		expect(main()).toContain("With the reliefs on your Form TP1");
+	});
+
+	it.each([
+		["Salary takes it from pay", { zakat: true }, true],
+		["there's none", {}, false],
+	])(
+		"says zakat isn't counted here only when there is some: %s",
+		async (_, more, shows) => {
+			await details([raise], more);
+			expect(main().includes("Your zakat isn't counted on this page")).toBe(
+				shows,
+			);
+		},
+	);
+
+	it.each([
+		["do", [bonus], 370_000, true],
+		["don't", [raise], 600_000, false],
+	])(
+		"explains equal pay with PCB a few sen apart only when months %s",
+		async (_, changes, salary, shows) => {
+			await details(changes, { salary });
+			expect(main().includes("PCB a few sen apart")).toBe(shows);
+		},
+	);
 
 	it("says LINDUNG 24 Jam started in June, unless Salary leaves it out", async () => {
 		await details([raise]);

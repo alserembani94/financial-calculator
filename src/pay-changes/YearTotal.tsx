@@ -6,7 +6,7 @@ import { AmountRow, Card, Money, tv } from "#/design-system";
 import { focusRing } from "#/design-system/lib/styles";
 import { useWords } from "#/site/page-language";
 import { PAY_CHANGES_WORDS } from "./words";
-import { totals, type YearWorked } from "./year";
+import { type Change, totals, type YearWorked } from "./year";
 
 const stepButton = /* @__PURE__ */ tv({
 	extend: focusRing,
@@ -29,7 +29,7 @@ export function YearTotal({
 }) {
 	const { ADDS, COMPARE } = useWords(PAY_CHANGES_WORDS);
 	const headingId = useId();
-	const [open, setOpen] = useState<number | null>(null);
+	const [open, setOpen] = useState<string | null>(null);
 	if (steps.length === 0) return null;
 	const was = totals(unchanged);
 	const now = totals(months);
@@ -54,18 +54,15 @@ export function YearTotal({
 					/>
 					<ul aria-label={ADDS.list} className="flex flex-col">
 						{steps.map(({ change, adds }, at) => {
+							const key = keyOf(change);
 							const panelId = `${headingId}-${at}`;
 							return (
-								<li
-									// biome-ignore lint/suspicious/noArrayIndexKey: the steps' order is what they are.
-									key={at}
-									className="border-t border-line-neutral py-1"
-								>
+								<li key={key} className="border-t border-line-neutral py-1">
 									<RACButton
-										aria-expanded={open === at}
-										aria-controls={open === at ? panelId : undefined}
+										aria-expanded={open === key}
+										aria-controls={open === key ? panelId : undefined}
 										className={stepButton()}
-										onPress={() => setOpen(open === at ? null : at)}
+										onPress={() => setOpen(open === key ? null : key)}
 									>
 										<span className="flex min-w-0 flex-1 basis-40 items-center gap-1 text-body font-medium text-interactive-primary">
 											<span className="min-w-0 wrap-anywhere">
@@ -84,7 +81,7 @@ export function YearTotal({
 											<Signed sen={adds.takeHome} />
 										</span>
 									</RACButton>
-									{open === at ? (
+									{open === key ? (
 										<div
 											id={panelId}
 											className="flex flex-col gap-1 pb-3 text-small text-content-secondary"
@@ -127,6 +124,10 @@ export function YearTotal({
 		</section>
 	);
 }
+
+/** A change by what it is, so one opened stays open as another tab adds or removes others. */
+const keyOf = (change: Change) =>
+	[change.type, change.id, "source" in change && change.source].join("-");
 
 /** "+RM 1,204,000.00": one of a year's sums can pass RM1,000,000, so it may break after a comma. */
 const Signed = ({ sen }: { sen: Sen }) => (

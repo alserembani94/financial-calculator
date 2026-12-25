@@ -176,7 +176,7 @@ describe("From 1 January (#585)", () => {
 		).toBeVisible();
 		expect(main()).toContain("Your changes stay here until you choose");
 		expect(main()).toContain(
-			"It uses RM 6,000.00, your salary when you added these changes. Your pay on Salary is RM 6,500.00 now.",
+			"This page uses RM 6,000.00, your salary when you added these changes. Your pay on Salary is RM 6,500.00 now.",
 		);
 		expect(main()).toContain("Your salary then");
 		expect(

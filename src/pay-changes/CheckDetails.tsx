@@ -33,12 +33,15 @@ export function CheckDetails({
 	changes,
 	options,
 	reliefs,
+	zakat,
 }: {
 	worked: YearWorked;
 	details: Details;
 	changes: PayChanges;
 	options: { year: Year; skbbk: boolean };
 	reliefs: ReliefsRead;
+	/** Salary takes zakat from pay, which Tax relief counts too. */
+	zakat: boolean;
 }) {
 	const { CHECK } = useWords(PAY_CHANGES_WORDS);
 	const [open, setOpen] = useState(false);
@@ -53,7 +56,7 @@ export function CheckDetails({
 			    browsers (axe's aria-hidden-focus). */}
 			{open ? (
 				<div className="flex flex-col gap-8 pt-2">
-					<Settlement {...{ details, changes, options, reliefs }} />
+					<Settlement {...{ details, changes, options, reliefs, zakat }} />
 					<Payslips worked={worked} options={options} />
 					<YearToDate worked={worked} />
 					<section className="flex flex-col gap-2">
@@ -76,11 +79,14 @@ function Settlement({
 	changes,
 	options,
 	reliefs,
+	zakat,
 }: {
 	details: Details;
 	changes: PayChanges;
 	options: { year: Year; skbbk: boolean };
 	reliefs: ReliefsRead;
+	/** Salary takes zakat from pay, which Tax relief counts too. */
+	zakat: boolean;
 }) {
 	const { CHECK } = useWords(PAY_CHANGES_WORDS);
 	const { year } = options;
@@ -96,7 +102,7 @@ function Settlement({
 		options,
 		figures,
 	);
-	const added = figures.limits.length > 0 || figures.donations.counted > 0;
+	const added = figures.counting.length > 0;
 	return (
 		<section className="flex flex-col gap-2">
 			<h3 className={HEADING}>{CHECK.settled.title(back, year)}</h3>
@@ -130,7 +136,7 @@ function Settlement({
 			</div>
 			<p>{CHECK.settled.estimate}</p>
 			<p>{CHECK.settled.sameAllYear}</p>
-			{reliefs.lines.some(({ purpose }) => purpose === "zakat") ? (
+			{zakat || reliefs.lines.some(({ purpose }) => purpose === "zakat") ? (
 				<p>{CHECK.settled.noZakat}</p>
 			) : null}
 			<ToolLinkLine page="tax-relief" sentence={CHECK.settled.edit} />
@@ -196,10 +202,26 @@ function Payslips({
 					},
 				]}
 			/>
+			{isRounded(groups) ? <p>{CHECK.payslips.rounding}</p> : null}
 			{beforeLindung ? <p>{CHECK.payslips.lindung}</p> : null}
 		</section>
 	);
 }
+
+/** Whether two breakdowns differ only by a few sen of PCB, which would look like a mistake. */
+const isRounded = (groups: ReturnType<typeof samePayslips>) =>
+	groups.some(({ slip: a }, at) =>
+		groups
+			.slice(at + 1)
+			.some(
+				({ slip: b }) =>
+					a.pay === b.pay &&
+					a.bonus === b.bonus &&
+					a.epf === b.epf &&
+					a.pcb !== b.pcb &&
+					Math.abs(a.pcb - b.pcb) <= 10,
+			),
+	);
 
 /** The totals a payslip prints as "YTD", up to a month. */
 function YearToDate({ worked: { months } }: { worked: YearWorked }) {

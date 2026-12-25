@@ -45,9 +45,8 @@ export function keepPayChanges(
 		savePayChanges(entries, about);
 		return;
 	}
-	const from =
-		link.payChanges?.from ?? loadPayChanges().entries.map(({ id }) => id);
-	keepUnsaved({ ...link, payChanges: { entries, ...about, from } });
+	const base = link.payChanges?.base ?? loadPayChanges().entries;
+	keepUnsaved({ ...link, payChanges: { entries, ...about, base } });
 }
 
 /** "Reset your changes". While a link's details show, the saved ones stay until those are saved. */
