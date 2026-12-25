@@ -7,6 +7,9 @@ import { Button, Card } from "#/design-system";
 import { useWords } from "#/site/page-language";
 import { PAY_CHANGES_WORDS } from "./words";
 
+/** A long answer takes more lines on a narrow phone with large text, and its button grows. */
+const WRAPS = "h-auto min-h-12 py-2";
+
 /** Asked once: either answer keeps today's salary with the changes, so it doesn't come back. */
 export function SalaryChanged({
 	year,
@@ -37,8 +40,12 @@ export function SalaryChanged({
 					{full ?? CHANGED.yesKeeps(was)}
 				</p>
 				<div className="flex flex-wrap gap-2">
-					{full ? null : <Button onPress={onYes}>{CHANGED.yes}</Button>}
-					<Button variant="secondary" onPress={onNo}>
+					{full ? null : (
+						<Button className={WRAPS} onPress={onYes}>
+							{CHANGED.yes}
+						</Button>
+					)}
+					<Button variant="secondary" className={WRAPS} onPress={onNo}>
 						{CHANGED.no}
 					</Button>
 				</div>

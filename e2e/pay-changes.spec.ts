@@ -148,6 +148,15 @@ for (const width of [320, 375] as const)
 			const check = checker(page, path, wide);
 			// With the question about the salary (#585).
 			await page.getByRole("button", { name: W.changed }).waitFor();
+			// Its answers grow with their lines instead of spilling over their borders.
+			for (const answer of await page
+				.locator("section", {
+					has: page.getByRole("button", { name: W.changed }),
+				})
+				.getByRole("button")
+				.all())
+				if (await answer.evaluate((el) => el.scrollHeight > el.clientHeight))
+					wide.push(`${path}: ${await answer.textContent()} spills`);
 			await check("page");
 			for (const name of W.rows) {
 				await page.getByRole("button", { name, exact: true }).click();
