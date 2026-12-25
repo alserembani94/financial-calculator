@@ -258,7 +258,11 @@ describe("the tax module against the year files' brackets and rebates (#335)", (
 		const key = `${year}-${salary}-${family.status}`;
 		let found = froms.get(key);
 		if (!found) {
-			found = fromSalary({ salary, age: 30, ...family }, { skbbk: true }, year);
+			found = fromSalary(
+				{ salary, otherPay: [], age: 30, ...family },
+				{ skbbk: true },
+				year,
+			);
 			froms.set(key, found);
 		}
 		return found;

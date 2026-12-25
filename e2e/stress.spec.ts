@@ -69,7 +69,7 @@ interface Case {
 
 const single = (salary: number, age = 30): Case => ({
 	id: `${fmt(salary)} age ${age}`,
-	details: { salary, age, status: "single", children: 0 },
+	details: { salary, otherPay: [], age, status: "single", children: 0 },
 });
 
 /**
@@ -86,6 +86,7 @@ const OTHER_CASES: Case[] = [
 		id: "RM 100,000.00 married, 20 children",
 		details: {
 			salary: rm(100000),
+			otherPay: [],
 			age: 30,
 			status: "married-spouse-not-working" satisfies MaritalStatus,
 			children: 20,

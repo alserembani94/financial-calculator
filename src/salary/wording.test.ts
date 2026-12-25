@@ -32,7 +32,14 @@ const run = (
 ) => {
 	const options = { ...DEFAULT_OPTIONS, ...opts };
 	const b = breakdown(
-		{ salary: rm(salary), age: 30, status: "single", children: 0, ...more },
+		{
+			salary: rm(salary),
+			otherPay: [],
+			age: 30,
+			status: "single",
+			children: 0,
+			...more,
+		},
 		options,
 	);
 	return { b, options };

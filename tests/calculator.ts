@@ -6,6 +6,7 @@
 import {
 	breakdown as appBreakdown,
 	type MaritalStatus,
+	type OtherPay,
 	type Year,
 } from "../src/breakdown";
 import {
@@ -20,6 +21,7 @@ import {
 
 export interface BreakdownInput {
 	salary: number;
+	otherPay?: readonly OtherPay[];
 	age: number;
 	year: Year;
 	status?: MaritalStatus;
@@ -53,6 +55,7 @@ function breakdown(input: BreakdownInput): Breakdown {
 	const r = appBreakdown(
 		{
 			salary: input.salary,
+			otherPay: input.otherPay ?? [],
 			age: input.age,
 			status: input.status ?? "single",
 			children: input.children ?? 0,

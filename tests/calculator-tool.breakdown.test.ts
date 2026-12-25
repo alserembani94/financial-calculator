@@ -26,6 +26,7 @@ import { BASIC, call, figuresFrom, figuresOf } from "./calculator-tool-setup";
 
 const SINGLE: Details = {
 	salary: 800000,
+	otherPay: [],
 	age: 30,
 	status: "single",
 	children: 0,
@@ -61,20 +62,44 @@ describe("the full breakdown (#239)", () => {
 			[BASIC, SINGLE],
 			[
 				{ gross: 25000, age: 62, status: "single" },
-				{ salary: 2500000, age: 62, status: "single", children: 0 },
+				{
+					salary: 2500000,
+					otherPay: [],
+					age: 62,
+					status: "single",
+					children: 0,
+				},
 			],
 			[
 				{ gross: 2000, age: 16, status: "single" },
-				{ salary: 200000, age: 16, status: "single", children: 0 },
+				{
+					salary: 200000,
+					otherPay: [],
+					age: 16,
+					status: "single",
+					children: 0,
+				},
 			],
 			[
 				{ gross: 30000, age: 40, status: "single" },
-				{ salary: 3000000, age: 40, status: "single", children: 0 },
+				{
+					salary: 3000000,
+					otherPay: [],
+					age: 40,
+					status: "single",
+					children: 0,
+				},
 			],
 			// Some tax, but under RM10 a month: no PCB, with its reason (#443).
 			[
 				{ gross: 3500, age: 30, status: "single" },
-				{ salary: 350000, age: 30, status: "single", children: 0 },
+				{
+					salary: 350000,
+					otherPay: [],
+					age: 30,
+					status: "single",
+					children: 0,
+				},
 			],
 		];
 		for (const [args, details] of cases) {
@@ -374,7 +399,7 @@ describe("the full breakdown (#239)", () => {
 			zakat: true,
 		});
 		const lowZ = breakdown(
-			{ salary: 200000, age: 30, status: "single", children: 0 },
+			{ salary: 200000, otherPay: [], age: 30, status: "single", children: 0 },
 			{ ...DEFAULT_OPTIONS, zakat: true },
 		).zakat;
 		if (!lowZ) throw new Error("no zakat");
@@ -393,7 +418,7 @@ describe("the full breakdown (#239)", () => {
 			zakat: true,
 		});
 		const overZ = breakdown(
-			{ salary: 390000, age: 61, status: "single", children: 0 },
+			{ salary: 390000, otherPay: [], age: 61, status: "single", children: 0 },
 			{ ...DEFAULT_OPTIONS, zakat: true },
 		).zakat;
 		if (!overZ) throw new Error("no zakat");
@@ -417,6 +442,7 @@ describe("the full breakdown (#239)", () => {
 		};
 		const details: Details = {
 			salary: 900000,
+			otherPay: [],
 			age: 35,
 			status: "married-spouse-not-working",
 			children: 2,
@@ -458,6 +484,7 @@ describe("the link in every result (#239)", () => {
 		return {
 			details: {
 				salary: values.salary,
+				otherPay: [],
 				age: values.age,
 				status: values.status,
 				children: values.children ?? 0,
@@ -533,6 +560,7 @@ describe("the full breakdown in Malay (#239)", () => {
 		};
 		const details: Details = {
 			salary: 2500000,
+			otherPay: [],
 			age: 62,
 			status: "single",
 			children: 0,
@@ -584,7 +612,7 @@ describe("the full breakdown in Malay (#239)", () => {
 			language: "ms",
 		});
 		const z = breakdown(
-			{ salary: 200000, age: 30, status: "single", children: 0 },
+			{ salary: 200000, otherPay: [], age: 30, status: "single", children: 0 },
 			{ ...DEFAULT_OPTIONS, zakat: true },
 		).zakat;
 		if (!z) throw new Error("no zakat");

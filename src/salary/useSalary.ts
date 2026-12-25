@@ -12,6 +12,7 @@ import {
 	isComplete,
 	type MaritalStatus,
 	type Options,
+	type OtherPay,
 	type Sen,
 	type Year,
 } from "#/breakdown";
@@ -39,6 +40,7 @@ import { afterPress, useSettled } from "./timing";
 const sameDetails = (a: Details | null, b: Details) =>
 	a !== null &&
 	a.salary === b.salary &&
+	a.otherPay === b.otherPay &&
 	a.age === b.age &&
 	a.status === b.status &&
 	a.children === b.children;
@@ -52,6 +54,7 @@ export type StatusInput = MaritalStatus | "";
 /** What the form starts from. */
 interface Start {
 	salary: Sen | null;
+	otherPay: readonly OtherPay[];
 	age: number | null;
 	status: StatusInput;
 	children: number;
@@ -62,6 +65,7 @@ interface Start {
 function fromSaved(saved: Saved | null): Start {
 	return {
 		salary: saved?.salary ?? null,
+		otherPay: saved?.otherPay ?? [],
 		age: saved?.age ?? null,
 		status: saved?.status ?? "single",
 		children: saved?.children ?? 0,
@@ -83,6 +87,8 @@ function fromSaved(saved: Saved | null): Start {
 function fromUnsaved({ values }: Unsaved): Start {
 	return {
 		salary: values.salary,
+		// A link carries the salary only, and nothing it leaves out comes from what's saved (#561).
+		otherPay: [],
 		age: values.age,
 		status: shownStatus(values.status),
 		children: values.children ?? 0,
@@ -98,11 +104,12 @@ function fromUnsaved({ values }: Unsaved): Start {
 
 function restoredDetails({
 	salary,
+	otherPay,
 	age,
 	status,
 	children,
 }: Start): Details | null {
-	const input: DetailsInput = { salary, age, status, children };
+	const input: DetailsInput = { salary, otherPay, age, status, children };
 	// Never call `breakdown` without this check: storage can hold anything.
 	return isComplete(input) ? input : null;
 }
@@ -131,6 +138,7 @@ export function useSalary() {
 	);
 
 	const [salary, setSalary] = useState<Sen | null>(start.salary);
+	const [otherPay, setOtherPay] = useState(start.otherPay);
 	const [age, setAge] = useState<number | null>(start.age);
 	const [status, setStatus] = useState<StatusInput>(start.status);
 	const [children, setChildren] = useState(start.children);
@@ -155,11 +163,12 @@ export function useSalary() {
 	/** Counts the times another tab cleared the saved details while they showed here (#504). */
 	const [emptied, setEmptied] = useState(0);
 
-	const live: DetailsInput = { salary, age, status, children };
+	const live: DetailsInput = { salary, otherPay, age, status, children };
 	const settledSalary = useSettled(salary, undefined, epoch);
 	const settledAge = useSettled(age, undefined, epoch);
 	const settled: DetailsInput = {
 		salary: settledSalary,
+		otherPay,
 		age: settledAge,
 		status,
 		children,
@@ -212,6 +221,7 @@ export function useSalary() {
 			salary: settledSalaryOk
 				? settledSalary
 				: (lastSaved.current?.salary ?? null),
+			otherPay,
 			age: settledAgeOk ? settledAge : (lastSaved.current?.age ?? null),
 			// Only unsaved details leave the status unchosen.
 			status: status === "" ? "single" : status,
@@ -233,6 +243,7 @@ export function useSalary() {
 		touched,
 		settledSalary,
 		settledSalaryOk,
+		otherPay,
 		settledAge,
 		settledAgeOk,
 		status,
@@ -257,6 +268,7 @@ export function useSalary() {
 		else
 			lastSaved.current = saveSalaryParts({
 				...last,
+				otherPay,
 				status: status === "" ? "single" : status,
 				children,
 				skbbk: options.skbbk,
@@ -300,6 +312,7 @@ export function useSalary() {
 		};
 		lastSaved.current = record;
 		setSalary(next.salary);
+		setOtherPay(next.otherPay);
 		setAge(next.age);
 		setStatus(next.status);
 		setChildren(next.children);
@@ -338,6 +351,7 @@ export function useSalary() {
 		setUnsaved(null);
 		reload();
 		setSalary(next.salary);
+		setOtherPay(next.otherPay);
 		setAge(next.age);
 		setStatus(next.status);
 		setChildren(next.children);
@@ -457,6 +471,7 @@ export function useSalary() {
 			setNotKept(blocked);
 			lastSaved.current = null;
 			setSalary(null);
+			setOtherPay([]);
 			setAge(null);
 			setStatus("single");
 			setChildren(0);

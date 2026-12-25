@@ -43,12 +43,13 @@ export function shownInput({ saved, unsaved }: Shown): DetailsInput | null {
 		const { salary, age, status, children } = unsaved.values;
 		return {
 			salary,
+			otherPay: [],
 			age,
 			status: shownStatus(status),
 			children: children ?? 0,
 		};
 	}
 	if (saved.kind === "empty" || saved.saved === null) return null;
-	const { salary, age, status, children } = saved.saved;
-	return { salary, age, status, children };
+	const { salary, otherPay, age, status, children } = saved.saved;
+	return { salary, otherPay, age, status, children };
 }

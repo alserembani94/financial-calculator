@@ -82,6 +82,7 @@ describe("golden cases, worked by hand (#297)", () => {
 	it("a married couple with a spouse at home and two children: every row Salary counts", () => {
 		const details: Details = {
 			salary: 800_000,
+			otherPay: [],
 			age: 40,
 			status: "married-spouse-not-working",
 			children: 2,

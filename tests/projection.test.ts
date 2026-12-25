@@ -13,6 +13,7 @@ import golden from "./fixtures/projection-golden.json";
 
 const details = (age: number, salary = 5000): Details => ({
 	salary: rm(salary),
+	otherPay: [],
 	age,
 	status: "single",
 	children: 0,
@@ -124,7 +125,13 @@ describe("golden cases from the research script (docs/research/data/projection-g
 		]),
 	)("%s matches to the sen", (_, c) => {
 		const got = projection(
-			{ salary: c.salary, age: c.age, status: "single", children: 0 },
+			{
+				salary: c.salary,
+				otherPay: [],
+				age: c.age,
+				status: "single",
+				children: 0,
+			},
 			c.savingsNow,
 			{
 				savings: c.savings,

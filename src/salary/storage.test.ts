@@ -27,6 +27,7 @@ describe("what's kept on the device (§6)", () => {
 	it("reads back what was saved", () => {
 		const saved = {
 			salary: 500000,
+			otherPay: [],
 			age: 30,
 			status: "married-spouse-working" as const,
 			children: 2,
@@ -109,6 +110,7 @@ describe("what's kept on the device (§6)", () => {
 	it("keeps this tab's copy only while storage refuses: after a save that works, it reads storage (CR89-3)", () => {
 		const record = {
 			salary: 500000,
+			otherPay: [],
 			age: 30,
 			status: "single" as const,
 			children: 0,

@@ -106,6 +106,7 @@ export function eis(salary: Sen, age: number): Contribution {
 }
 
 export interface TaxInput {
+	/** Taxed pay a month. */
 	salary: Sen;
 	employeeEpf: Sen;
 	year: Year;
@@ -202,7 +203,7 @@ export function pcbMonths(
 }
 
 /**
- * What PPZ counts for zakat in a year: the year's salary less EPF and PPZ's allowances (yourself,
+ * What PPZ counts for zakat in a year: the year's pay less EPF and PPZ's allowances (yourself,
  * each child, a wife). Never below 0.
  */
 export function zakatCounted(

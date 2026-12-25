@@ -179,7 +179,13 @@ describe("PCB: LHDN's rounding and minimum (pcb.md §3.6, spec 2026 §E; #443)",
 		expect(pcb(3778)).toBe(rm(10));
 		const reasons = (salary: number) =>
 			breakdown(
-				{ salary: rm(salary), age: 30, status: "single", children: 0 },
+				{
+					salary: rm(salary),
+					otherPay: [],
+					age: 30,
+					status: "single",
+					children: 0,
+				},
 				{ ...DEFAULT_OPTIONS, year: 2026 },
 			).pcb.reasons;
 		expect(reasons(3777)).toEqual(["under-minimum"]);

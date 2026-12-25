@@ -241,7 +241,7 @@ describe("what counts (#291.4, #291.7)", () => {
 		});
 		const record = withAnswer(emptyRecord(), gift, "donations", "approvedBody");
 		const from = fromSalary(
-			{ salary: 600_000, age: 30, status: "single", children: 0 },
+			{ salary: 600_000, otherPay: [], age: 30, status: "single", children: 0 },
 			{ skbbk: true },
 			2026,
 		);
@@ -310,6 +310,7 @@ describe("the married example (#297): refund RM1,007.00", () => {
 		const from = fromSalary(
 			{
 				salary: 600_000,
+				otherPay: [],
 				age: 32,
 				status: "married-spouse-working",
 				children: 1,
@@ -352,6 +353,7 @@ describe("the married example (#297): refund RM1,007.00", () => {
 		const from = fromSalary(
 			{
 				salary: 600_000,
+				otherPay: [],
 				age: 32,
 				status: "married-spouse-working",
 				children: 1,

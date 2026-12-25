@@ -386,7 +386,10 @@ export function salaryBreakdown(
 		wifeDeduction: married && (input.wife ?? false),
 	};
 	const children = input.status === "single" ? 0 : (input.kids ?? 0);
-	const b = breakdown({ salary, age: input.age, status, children }, options);
+	const b = breakdown(
+		{ salary, otherPay: [], age: input.age, status, children },
+		options,
+	);
 
 	// A year it doesn't have gets a note: a later one, the Salary page's own note for a year that
 	// isn't in Petawang yet (as when the calendar passes the latest rules); an earlier one, the tool's.

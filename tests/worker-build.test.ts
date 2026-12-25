@@ -63,7 +63,13 @@ describe("the Worker build", () => {
 		const core = await import(pathToFileURL(file).href);
 		expect(core.takeHome("gross=8000&age=30")).toBe(
 			breakdown(
-				{ salary: 800000, age: 30, status: "single", children: 0 },
+				{
+					salary: 800000,
+					otherPay: [],
+					age: 30,
+					status: "single",
+					children: 0,
+				},
 				DEFAULT_OPTIONS,
 			).takeHome,
 		);
