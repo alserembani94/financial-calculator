@@ -69,7 +69,7 @@ Petawang uses the salary typed for all 12 months ([v1-baseline.md §3](v1-baseli
 
 ### Without it
 
-The new employer's totals start at zero, so its payroll sees a year that began in July. **[I]** This follows from the formula with Y, K and X at 0; LHDN publishes no worked example, and payroll software could behave differently.
+The new employer's totals start at zero, so its payroll sees a year that began in July. This follows from the formula with Y, K and X at 0. LHDN publishes no worked example, but its 2026 calculator gives the app's PCB for a new employer both with and without the earlier pay typed in (`lhdnCalculator2026ChangingPay` in `data/pcb-verification-cases.json`, 2026-12-26, #577). Payroll software could still behave differently.
 
 | From July | PCB a month without TP3 | With TP3 | Owed at filing without TP3 |
 |---|---|---|---|

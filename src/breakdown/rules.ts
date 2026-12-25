@@ -68,6 +68,33 @@ export function epf(
 	return { employee, employer: total - employee };
 }
 
+/** The bonus note's rate and the most wages it covers (docs/research/epf.md §3.4). */
+const EPF_BONUS_NOTE = { employerBp: 1300, upTo: 500_000 } as const;
+
+/**
+ * EPF for a month with a bonus: worked out on both together. The Third Schedule's note keeps the
+ * employer at 13% of the whole when the wage without the bonus is RM5,000 or less and the bonus
+ * takes it above. Only under 60 (Part A); a commission doesn't bring the note in. Above RM20,000
+ * the total is what's rounded up, as `epf` does (§3).
+ */
+export function epfWithBonus(
+	wage: Sen,
+	bonus: Sen,
+	age: number,
+	year: Year = LATEST_YEAR,
+): Contribution {
+	const both = epf(wage + bonus, age, year);
+	const { employerBp, upTo } = EPF_BONUS_NOTE;
+	const all = wage + bonus;
+	if (age >= AGE_60 || wage > upTo || all <= upTo) return both;
+	const employer =
+		all > EPF_FORMULA_ABOVE
+			? ceilToRinggit(all, EPF_FORMULA_BP.partA.employee + employerBp) -
+				both.employee
+			: ceilToRinggit(all, employerBp);
+	return { employee: both.employee, employer };
+}
+
 function band<T extends { above: Sen; upTo: Sen | null }>(
 	bands: T[],
 	wage: Sen,
@@ -135,6 +162,13 @@ export function reliefs({
 	);
 }
 
+/** The reliefs that don't depend on pay: yourself, a spouse at home and children. */
+export const personalReliefs = (
+	year: Year,
+	status: MaritalStatus,
+	children: number,
+): Sen => reliefs({ salary: 0, employeeEpf: 0, year, status, children });
+
 /**
  * The tax row chargeable income `P` falls in: the last whose lower bound (`M`, exclusive) the
  * whole-ringgit part of P is above; none below the first. Tax relief's tax at the year's rates
@@ -151,14 +185,21 @@ export function taxRow<Row>(
 	return row;
 }
 
-/** Annual tax for a resident: (P - M) x R + B, row chosen on the whole-ringgit part of P. */
-export function annualTax(input: TaxInput): Sen {
-	const { salary, year, status = "single" } = input;
-	const P = salary * 12 - reliefs(input);
+/** The year's tax on chargeable income P: (P - M) x R + B, row chosen on P's whole ringgit. */
+export function taxOn(
+	P: Sen,
+	year: Year,
+	status: MaritalStatus = "single",
+): Sen {
 	const row = taxRow(CONFIG[year].taxTable, P, (r) => r.M);
 	if (!row) return 0;
 	const onTop = Math.floor(((P - row.M) * row.rateBp) / 10000);
 	return Math.max(0, onTop + row.B[CATEGORY[status]]);
+}
+
+/** Annual tax for a resident paid the same every month. */
+export function annualTax(input: TaxInput): Sen {
+	return taxOn(input.salary * 12 - reliefs(input), input.year, input.status);
 }
 
 /**
@@ -167,6 +208,72 @@ export function annualTax(input: TaxInput): Sen {
  */
 export const PCB_MINIMUM: Sen = 1000;
 
+/** PCB's rounding: up to the next 5 sen. */
+const upToFiveSen = (amount: Sen): Sen => Math.ceil(amount / 5) * 5;
+
+/** One month of a year where pay can change, as PCB sees it. */
+export interface PcbMonth {
+	/** The month's usual pay that's taxed, without a bonus. */
+	taxed: Sen;
+	/** The employee's EPF on it. */
+	epf: Sen;
+	bonus: Sen;
+	/** The employee's EPF the bonus adds. */
+	bonusEpf: Sen;
+}
+
+/**
+ * PCB for months in a row up to December, as LHDN's computerised method takes them when pay changes
+ * (docs/research/pcb.md §3.2, and §3.8 for a bonus; #576). Each month takes the year so far, expects
+ * the months left to be like this one, and spreads what's left of the year's tax over them. A bonus
+ * then adds the tax it brings to the year. A month without pay has no PCB. Starting from zero in a
+ * month after January is what a new employer does without Form TP3.
+ */
+export function pcbForChangingPay(
+	months: readonly PcbMonth[],
+	year: Year,
+	status: MaritalStatus,
+	children: number,
+): Sen[] {
+	const cap = CONFIG[year].epfRelief;
+	const personal = personalReliefs(year, status, children);
+	let net = 0; // ∑(Y−K): taxed pay so far, less the EPF counted
+	let counted = 0; // K: EPF counted so far, up to the relief's limit
+	let deducted = 0; // X
+	return months.map(({ taxed, epf, bonus, bonusEpf }, i) => {
+		const left = months.length - 1 - i;
+		const epfNow = Math.min(epf, cap - counted);
+		const bonusEpfNow = Math.min(bonusEpf, cap - counted - epfNow);
+		const yearTax = (extra: Sen, extraEpf: Sen) => {
+			const room = cap - counted - epfNow - extraEpf;
+			const epfLater = left ? Math.min(Math.floor(room / left), epfNow) : 0;
+			return taxOn(
+				net +
+					(taxed - epfNow) +
+					(taxed - epfLater) * left +
+					(extra - extraEpf) -
+					personal,
+				year,
+				status,
+			);
+		};
+		let pcb = 0;
+		if (taxed > 0 || bonus > 0) {
+			const raw = Math.floor((yearTax(0, 0) - deducted) / (left + 1));
+			const usual = raw < PCB_MINIMUM ? 0 : raw;
+			const onBonus = bonus
+				? yearTax(bonus, bonusEpfNow) - (deducted + usual * (left + 1))
+				: 0;
+			// Rounded once, on the two together (§3.6).
+			pcb = upToFiveSen(usual + (onBonus < PCB_MINIMUM ? 0 : onBonus));
+		}
+		net += taxed - epfNow + bonus - bonusEpfNow;
+		counted += epfNow + bonusEpfNow;
+		deducted += pcb;
+		return pcb;
+	});
+}
+
 /**
  * A steady salary's PCB for an average month: the year's tax ÷ 12, cut to the sen, rounded up to
  * the next 5 sen (docs/research/pcb.md §3.6). Not zeroed under `PCB_MINIMUM`: LHDN deducts nothing
@@ -174,7 +281,7 @@ export const PCB_MINIMUM: Sen = 1000;
  * figure. `pcbMonths` gives the 12 deductions themselves.
  */
 export function pcbPayable(annualTax: Sen): Sen {
-	return Math.ceil(Math.floor(annualTax / 12) / 5) * 5;
+	return upToFiveSen(Math.floor(annualTax / 12));
 }
 
 /**
@@ -195,7 +302,7 @@ export function pcbMonths(
 			(annualTax - (zakatSoFar + deducted)) / (zakatByMonth.length - month),
 		);
 		const payable =
-			raw < PCB_MINIMUM ? 0 : Math.ceil(Math.max(0, raw - zakat) / 5) * 5;
+			raw < PCB_MINIMUM ? 0 : upToFiveSen(Math.max(0, raw - zakat));
 		deducted += payable;
 		zakatSoFar += zakat;
 		return payable;
