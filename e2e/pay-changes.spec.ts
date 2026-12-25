@@ -4,6 +4,7 @@
 import type { Page } from "@playwright/test";
 import { axeViolations } from "./axe";
 import { expect, test } from "./fixtures";
+import { savedRecord } from "./map";
 import {
 	clippedIn,
 	fixClock,
@@ -39,17 +40,7 @@ const PATHS = ["/pay-changes", "/ms/pay-changes"] as const;
 const job = { moved: false, keeps: [], extra: null };
 /** Three changes with long figures: RM100,000.00 a month now. */
 async function seed(page: Page, pay = 10_000_000) {
-	await seedOnce(
-		page,
-		SALARY_KEY,
-		JSON.stringify({
-			version: 2,
-			salary: pay,
-			age: 30,
-			status: "single",
-			children: 0,
-		}),
-	);
+	await seedOnce(page, SALARY_KEY, savedRecord({ salary: pay }));
 	await seedOnce(
 		page,
 		"petawang-pay-changes",
@@ -86,7 +77,8 @@ for (const width of [320, 375] as const)
 			const check = async (at: string) => {
 				const by = await sideways(page);
 				if (by > 0) wide.push(`${path} ${at}: sideways by ${by}px`);
-				for (const el of await runsPast(page, "main *", "main"))
+				// The figure card's contour lines are drawn past its edge, which clips them.
+				for (const el of await runsPast(page, "main *:not(svg *)", "main"))
 					wide.push(`${path} ${at}: ${el}`);
 				for (const el of await runsPast(page))
 					wide.push(`${path} ${at}: ${el}`);
@@ -174,11 +166,7 @@ test("a change is kept through a reload, and Salary keeps today's salary @safari
 	page,
 }) => {
 	await fixClock(page);
-	await seedOnce(
-		page,
-		SALARY_KEY,
-		'{"version":2,"salary":600000,"age":30,"status":"single","children":0}',
-	);
+	await seedOnce(page, SALARY_KEY, savedRecord({ salary: 600_000 }));
 	await page.goto("/pay-changes");
 	await page.getByRole("button", { name: "Add a change" }).click();
 	const sheet = page.getByRole("dialog");

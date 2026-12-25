@@ -174,7 +174,6 @@ const COMPACT: Omit<DataTableProps, "caption"> = {
 };
 
 /** The table in each form: as the page's width gives it, stacked at every width, and
-
  * compact. */
 export function TablePatterns() {
 	return (
