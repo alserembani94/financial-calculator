@@ -127,7 +127,7 @@ describe("/llms.txt", () => {
 			"about",
 		].entries()) {
 			const entry = PAGES.find((p) => p.id === id) as PageEntry;
-			expect(links[i + 6].slice(1)).toEqual([
+			expect(links[i + 7].slice(1)).toEqual([
 				entry.og.title,
 				`${ORIGIN}/${id}`,
 				entry.description,
