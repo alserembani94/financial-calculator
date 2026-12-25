@@ -87,7 +87,7 @@ const dataTable = tv({
 				row: "@2xs:table-row",
 				rowHeader:
 					"@2xs:table-cell @2xs:pt-0 @2xs:align-middle @2xs:wrap-normal",
-				cell: "@2xs:table-cell @2xs:px-1 @2xs:py-2 @2xs:align-middle @2xs:text-caption @2xs:whitespace-nowrap @2xs:last:pe-0 @xs:text-small @sm:px-3 @sm:text-body",
+				cell: "@2xs:table-cell @2xs:px-1 @2xs:py-2 @2xs:align-middle @2xs:text-caption @2xs:font-normal @2xs:whitespace-nowrap @2xs:last:pe-0 @xs:text-small @sm:px-3 @sm:text-body",
 				label: "@2xs:hidden",
 				openRow: "@2xs:table-row",
 				open: "@2xs:table-cell @2xs:pt-0 @2xs:pb-3",
