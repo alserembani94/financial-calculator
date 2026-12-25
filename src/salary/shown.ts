@@ -43,7 +43,7 @@ export function shownInput({ saved, unsaved }: Shown): DetailsInput | null {
 		const { salary, age, status, children } = unsaved.values;
 		return {
 			salary,
-			otherPay: [],
+			otherPay: unsaved.otherPay ?? [],
 			age,
 			status: shownStatus(status),
 			children: children ?? 0,

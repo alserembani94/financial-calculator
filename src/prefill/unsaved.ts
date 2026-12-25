@@ -18,7 +18,7 @@
 //
 // How they're held, and read back, is ./held.ts's (CR320-6); this module reads links and saves.
 
-import { DEFAULT_OPTIONS, type Sen } from "#/breakdown";
+import { DEFAULT_OPTIONS, type OtherPay, type Sen } from "#/breakdown";
 import type { Line } from "#/commitments";
 import {
 	lastIdKept,
@@ -116,6 +116,15 @@ export function editUnsaved(change: Partial<LinkValues>, age?: number | null) {
 				own: withLinkFigure(own, change.savings, age ?? null),
 			}),
 	});
+}
+
+/**
+ * Changes the other pay added while a link's details show (#565). Nothing if the tab has no details
+ * from a link.
+ */
+export function editUnsavedOtherPay(otherPay: readonly OtherPay[]) {
+	const unsaved = readUnsaved();
+	if (unsaved && carriesDetails(unsaved)) keepUnsaved({ ...unsaved, otherPay });
 }
 
 /**
@@ -389,7 +398,7 @@ export function arrive(hash: string, loaded: Loaded): Arrival {
  * for the link's age; without an age there's no band to say what they were, so they aren't saved
  * (QA184-2). The year is never saved.
  */
-export function recordFrom({ values }: Unsaved): Saved {
+export function recordFrom({ values, otherPay = [] }: Unsaved): Saved {
 	const { salary, age, status, children, savings } = values;
 	return {
 		salary,
@@ -397,8 +406,8 @@ export function recordFrom({ values }: Unsaved): Saved {
 		// A married link without the spouse is never saved (`saveUnsaved`); for Your map's
 		// projection, which doesn't use the status, it reads as Salary's default.
 		status: status === null || status === "married" ? "single" : status,
-		// A link carries the salary only, and saves over the whole record (#561).
-		otherPay: [],
+		// Only what was added here: a link saves over the whole record (#565).
+		otherPay,
 		children: children ?? 0,
 		skbbk: values.skbbk ?? DEFAULT_OPTIONS.skbbk,
 		zakat: values.zakat ?? DEFAULT_OPTIONS.zakat,

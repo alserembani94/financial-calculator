@@ -22,6 +22,7 @@ import { useShownCommitments } from "#/commitments/useShownCommitments";
 import {
 	dropUnsaved,
 	editUnsaved,
+	editUnsavedOtherPay,
 	saveUnsaved,
 	type Unsaved,
 } from "#/prefill/unsaved";
@@ -84,11 +85,11 @@ function fromSaved(saved: Saved | null): Start {
  * Unsaved details from a prefilled link (#185). What the link left out starts as a new form does,
  * never from saved Details; "married" without the spouse leaves the status for the person to choose.
  */
-function fromUnsaved({ values }: Unsaved): Start {
+function fromUnsaved({ values, otherPay }: Unsaved): Start {
 	return {
 		salary: values.salary,
-		// A link carries the salary only, and nothing it leaves out comes from what's saved (#561).
-		otherPay: [],
+		// What was added here since, never what's saved (#565).
+		otherPay: otherPay ?? [],
 		age: values.age,
 		status: shownStatus(values.status),
 		children: values.children ?? 0,
@@ -207,6 +208,7 @@ export function useSalary() {
 				age: settledAgeOk ? settledAge : (lastSaved.current?.age ?? null),
 			};
 			lastSaved.current = kept;
+			editUnsavedOtherPay(otherPay);
 			editUnsaved({
 				...kept,
 				status: status === "" ? "married" : status,
@@ -372,6 +374,7 @@ export function useSalary() {
 			? null
 			: {
 					...unsaved,
+					otherPay,
 					values: {
 						...unsaved.values,
 						status: status === "" ? ("married" as const) : status,
@@ -401,7 +404,8 @@ export function useSalary() {
 			// What the fields hold now, where valid: an edit may not have settled yet (RE184-1).
 			// A link of commitments only has no details here to edit (CR229-4).
 			const valid = (field: "salary" | "age") => !fieldBad(live, field);
-			if (unsaved)
+			if (unsaved) {
+				editUnsavedOtherPay(otherPay);
 				editUnsaved({
 					...(valid("salary") && { salary }),
 					...(valid("age") && { age }),
@@ -411,6 +415,7 @@ export function useSalary() {
 					zakat: options.zakat,
 					wifeDeduction: options.wifeDeduction,
 				});
+			}
 			saveUnsaved();
 			return startFromSaved(options.year);
 		},

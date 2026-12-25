@@ -68,7 +68,7 @@ export function salaryFrom({ saved, unsaved }: Shown): SalaryShown | null {
 			unsaved.values;
 		const details = {
 			salary,
-			otherPay: [],
+			otherPay: unsaved.otherPay ?? [],
 			age,
 			status: shownStatus(status),
 			children: children ?? 0,

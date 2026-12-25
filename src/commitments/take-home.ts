@@ -127,7 +127,7 @@ export function shownPay(shown: Shown = shownDetails()): Pay | null {
 	return payOf(
 		{
 			salary,
-			otherPay: [],
+			otherPay: unsaved.otherPay ?? [],
 			age,
 			status: shownStatus(status),
 			children: children ?? 0,

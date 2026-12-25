@@ -31,6 +31,9 @@ export const BAND = {
 		"This page shows commitments from a link. They aren't saved yet.",
 	/** A link with commitments, when commitments are saved already: Replace swaps the whole list. */
 	replaceCommitments: "Saving replaces your whole commitments list.",
+	/** A link's details, when allowances, overtime or commission are saved: a link has none (#565). */
+	replaceOtherPay:
+		"Saving also clears any allowances, overtime and commission you've saved.",
 	/**
 	 * Under the line above, on Salary or Your map when nothing there shows the link's commitments
 	 * (no take-home to set them against): a link to Commitments (draft, PM229-1).

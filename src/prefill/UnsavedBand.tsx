@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from "react";
 import { Link as RACLink } from "react-aria-components";
 import { LATEST_YEAR } from "#/breakdown";
 import { Button, buttonStyles, InlineAlert, Link } from "#/design-system";
+import { shownDetails } from "#/salary/shown";
 import { usePageHref, useWords } from "#/site/page-language";
 import { EDIT_HASH } from "#/site/SiteHeader";
 import { isEpfItem } from "#/what-you-own/index";
@@ -98,6 +99,11 @@ export function UnsavedBand({
 			epf: items.some(isEpfItem),
 		};
 	});
+	// Other pay as saved when the band arrives (#565): saving the link's details would clear it.
+	const [otherPaySaved] = useState(() => {
+		const { saved } = shownDetails();
+		return saved.kind !== "empty" && !!saved.saved?.otherPay.length;
+	});
 	useEffect(() => {
 		if (done) document.getElementById(DONE_ID)?.focus();
 	}, [done]);
@@ -173,6 +179,11 @@ export function UnsavedBand({
 									: replacing
 										? BAND.lineReplace
 										: BAND.lineNew}
+						</p>
+					) : null}
+					{details && otherPaySaved && !blocked ? (
+						<p className="text-small text-content-secondary">
+							{BAND.replaceOtherPay}
 						</p>
 					) : null}
 					{unsaved?.commitments != null && linesElsewhere ? (

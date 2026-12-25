@@ -5,11 +5,19 @@ import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OtherPay } from "#/breakdown";
+import { shownPay } from "#/commitments/take-home";
 import { text } from "#/design-system/test/text";
-import { arrive, dropUnsaved, saveUnsaved } from "#/prefill/unsaved";
+import {
+	arrive,
+	dropUnsaved,
+	editUnsaved,
+	editUnsavedOtherPay,
+	saveUnsaved,
+} from "#/prefill/unsaved";
 import { visit } from "#/site/test/visit";
+import { salaryFrom } from "#/tax/figures";
 import { whatYouOwnStorageKey } from "#/what-you-own/storage";
-import { shownInput } from "./shown";
+import { shownDetails, shownInput } from "./shown";
 import { load, type Saved, salaryStorageKey } from "./storage";
 import { saved } from "./test/salary-screen";
 
@@ -134,17 +142,73 @@ describe("the saved record", () => {
 		await user.tab();
 		expect(stored()).toMatchObject({ age: 31, otherPay: OTHER_PAY });
 	});
+});
 
-	it("a link shows its salary alone; saving it takes the other pay out, and Discard leaves it", () => {
+describe("a prefilled link over saved other pay (#565)", () => {
+	const LINK = "#gross=6000&age=30&status=single";
+	const CLEARS =
+		"Saving also clears any allowances, overtime and commission you've saved.";
+	/** The other pay each page reads: Salary and the header, Commitments, Tax relief. */
+	const used = () => {
+		const shown = shownDetails();
+		return [
+			shownInput(shown)?.otherPay,
+			salaryFrom(shown)?.details.otherPay,
+			shownPay(shown)?.breakdown.pay.total,
+		];
+	};
+
+	it("shows the link's salary alone, and says saving clears the other pay before it does", async () => {
 		save({ salary: 500_000, otherPay: OTHER_PAY });
-		arrive("#gross=6000&age=30&status=single", load());
-		expect(shownInput({ saved: load(), unsaved: null })?.otherPay).toEqual(
-			OTHER_PAY,
-		);
-		dropUnsaved();
+		await visit(`/salary${LINK}`);
+		expect(await screen.findByText(CLEARS)).toBeInTheDocument();
+		expect(used()).toEqual([[], [], 600_000]);
 		expect(stored().otherPay).toEqual(OTHER_PAY);
-		arrive("#gross=6000&age=30&status=single", load());
-		saveUnsaved();
+		await userEvent.click(
+			screen.getByRole("button", { name: "Replace my details" }),
+		);
 		expect(stored()).toMatchObject({ salary: 600_000, otherPay: [] });
+	});
+
+	it("Discard brings the saved details and other pay back", async () => {
+		save({ salary: 500_000, otherPay: OTHER_PAY });
+		await visit(`/salary${LINK}`);
+		await userEvent.click(
+			await screen.findByRole("button", { name: "Discard" }),
+		);
+		expect(text(screen.getByRole("main"))).toContain("RM 4,718.50");
+		expect(stored().otherPay).toEqual(OTHER_PAY);
+	});
+
+	it("with no other pay saved, says nothing about it", async () => {
+		save({ salary: 500_000 });
+		await visit(`/salary${LINK}`);
+		await screen.findByRole("button", { name: "Replace my details" });
+		expect(screen.queryByText(CLEARS)).toBeNull();
+	});
+
+	it("a link of what's saved already holds nothing, and the other pay stays in use", () => {
+		save({ salary: 600_000, otherPay: OTHER_PAY });
+		expect(arrive(LINK, load())).toEqual({ kind: "same" });
+		expect(used()).toEqual([OTHER_PAY, OTHER_PAY, 650_000]);
+	});
+
+	it("keeps other pay added to the link's details in the tab, on every page, and saves it with them", () => {
+		save({
+			salary: 500_000,
+			otherPay: [{ id: 1, kind: "commission", amount: 10_000 }],
+		});
+		arrive(LINK, load());
+		editUnsavedOtherPay(OTHER_PAY);
+		expect(used()).toEqual([OTHER_PAY, OTHER_PAY, 650_000]);
+		// An edit to another detail doesn't lose it, and nothing is saved yet.
+		editUnsaved({ age: 31 });
+		expect(stored()).toMatchObject({ salary: 500_000, age: 30 });
+		saveUnsaved();
+		expect(stored()).toMatchObject({
+			salary: 600_000,
+			age: 31,
+			otherPay: OTHER_PAY,
+		});
 	});
 });
