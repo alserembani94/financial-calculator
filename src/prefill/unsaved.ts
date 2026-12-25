@@ -26,6 +26,7 @@ import {
 	saveCommitments,
 	thisMonth,
 } from "#/commitments/storage";
+import { saveHeldChanges } from "#/pay-changes/storage";
 import {
 	type Loaded,
 	type Saved,
@@ -439,6 +440,8 @@ export function saveUnsaved() {
 	const unsaved = readUnsaved();
 	if (unsaved?.values.status === "married") return;
 	if (unsaved && carriesDetails(unsaved)) saveFromLink(recordFrom(unsaved));
+	// What was changed on Pay changes meanwhile (#585): kept with the pay it was worked out from.
+	if (unsaved?.payChanges) saveHeldChanges(unsaved.payChanges);
 	// What you own's part (#320) after the details: its EPF item is the newest figure, written
 	// through over the one the details just saved.
 	if (unsaved?.own) saveOwnFromLink(unsaved.own);

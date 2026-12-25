@@ -49,6 +49,8 @@ export const LIST: Words<typeof en.LIST> = {
 	heading: (year) => `Gaji anda pada tahun ${year}`,
 	intro:
 		"Senarai ini bermula daripada gaji anda di halaman Gaji. Tambah apa yang berubah sepanjang tahun.",
+	introLink:
+		"Senarai ini bermula daripada gaji dalam pautan yang anda buka, yang belum disimpan. Apa yang anda tambah di sini hanya disimpan jika anda menyimpan butiran daripada pautan itu.",
 	when: (from, to) =>
 		from === 1 && to === 12
 			? "Sepanjang tahun"
@@ -56,6 +58,7 @@ export const LIST: Words<typeof en.LIST> = {
 	kind: {
 		earlier: "Gaji terdahulu",
 		today: "Gaji sekarang",
+		before: "Gaji ketika itu",
 		later: "Gaji baharu",
 		none: "Tiada gaji",
 	},
@@ -95,6 +98,26 @@ export const LIST: Words<typeof en.LIST> = {
 	saved: "Disimpan pada peranti ini.",
 	blocked:
 		"Pelayar ini tidak menyimpan butiran, jadi apa yang anda tambah di sini kekal selagi tab ini dibuka sahaja.",
+};
+
+export const CHANGED: Words<typeof en.CHANGED> = {
+	heading: (year) => `Adakah gaji anda berubah pada tahun ${year}?`,
+	since: (now, was) =>
+		`Gaji di halaman Gaji sekarang ${formatRinggit(now)}. Semasa anda menambah perubahan di sini, gaji itu ${formatRinggit(was)}.`,
+	yesKeeps: (was) =>
+		`Jika berubah, ${formatRinggit(was)} boleh kekal di sini sebagai gaji terdahulu.`,
+	yes: "Ya, gaji berubah",
+	no: "Tidak, jangan tambah",
+};
+
+export const OLD_YEAR: Words<typeof en.OLD_YEAR> = {
+	heading: (year) => `Halaman ini masih untuk tahun ${year}`,
+	ready: (year, next) =>
+		`Perubahan anda kekal di sini sehingga anda mahu bermula dengan tahun ${next}. Untuk bermula, gunakan "${LIST.reset}" di bawah. Apa yang anda tambah untuk tahun ${year} akan dibuang.`,
+	waiting: (thisYear) =>
+		`Petawang belum ada peraturan tahun ${thisYear}. Apabila sudah ada, anda boleh bermula dengan tahun ${thisYear} di sini. Apa yang anda tambah kekal sehingga anda mengosongkannya.`,
+	kept: (pay, now) =>
+		`Halaman ini menggunakan ${formatRinggit(pay)}, iaitu gaji anda semasa menambah perubahan ini. Gaji di halaman Gaji sekarang ${formatRinggit(now)}.`,
 };
 
 export const SHEET: Words<typeof en.SHEET> = {
@@ -153,14 +176,17 @@ export const SHEET: Words<typeof en.SHEET> = {
 			overtime: "Edit bayaran kerja lebih masa",
 			commission: "Edit komisen",
 		},
+		oldSalary: "Tambah gaji terdahulu anda",
 	},
+	fromPlan: (from) =>
+		`Gaji ini menggantikan gaji baharu yang anda rancang mulai ${monthName(from)}, kerana gaji itu sudah ada di halaman Gaji.`,
 	back: "Kembali ke jenis perubahan",
 	pay: { earlier: "Gaji bulanan ketika itu", later: "Gaji bulanan baharu" },
 	payHelp: {
 		earlier: () =>
 			"Sebelum potongan, tanpa bayaran tambahan. Masukkan 0 bagi bulan tanpa gaji.",
 		later: (now) =>
-			`Sebelum potongan, tanpa bayaran tambahan. Gaji anda sekarang ${formatRinggit(now)}.`,
+			`Sebelum potongan, tanpa bayaran tambahan.${now === null ? "" : ` Gaji anda sekarang ${formatRinggit(now)}.`}`,
 	},
 	month: {
 		earlier: "Bulan terakhir dengan gaji itu",

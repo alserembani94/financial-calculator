@@ -154,6 +154,8 @@ export interface LoadedChanges {
 	entries: readonly Entry[];
 	/** The year the entries are for; null when nothing is kept. */
 	year: Year | null;
+	/** The salary on Salary they were entered against; null when nothing is kept, or it can't be read. */
+	pay: Sen | null;
 	/** What's added lasts only while the page is open (`ListLoaded.blocked`). */
 	blocked: boolean;
 	/** Entries this build can't read: they don't show, and count towards the most kept. */
@@ -195,10 +197,11 @@ function fitting(entries: readonly Entry[]): Entry[] {
 export function loadPayChanges(): LoadedChanges {
 	const { items, blocked, unread = 0 } = record.load();
 	// A list emptied by hand is about no year: next year's page would have nothing to reset.
-	const kept = items.length + unread > 0 ? record.current()?.year : undefined;
+	const kept = items.length + unread > 0 ? record.current() : null;
 	return {
 		entries: fitting(items),
-		year: YEARS.find((year) => year === kept) ?? null,
+		year: YEARS.find((year) => year === kept?.year) ?? null,
+		pay: isSalary(kept?.pay, false) ? kept.pay : null,
 		blocked,
 		unread,
 	};
@@ -219,18 +222,58 @@ export const nextEntryId = (entries: readonly Entry[]) =>
 /** Clears this page's changes only. Salary's "Clear saved details" calls it too. */
 export const clearPayChanges = record.clear;
 
-/** Salary's allowances the kept changes name, by id: a new one there can't be given one of these. */
-export const salaryIdsNamed = (): ReadonlySet<number> =>
-	new Set(
-		record
-			.load()
-			.items.flatMap((entry) =>
-				entry.type === "start"
-					? [entry.item]
-					: isSalaryEntry(entry)
-						? entry.keeps
-						: [],
-			),
+/**
+ * The changes as edited while a prefilled link's details show (#585): held with those details
+ * (#/prefill/held.ts), and saved only with them.
+ */
+export interface HeldChanges {
+	entries: readonly Entry[];
+	year: Year;
+	pay: Sen;
+	/** The ids of the saved changes they began from: any other saved one is a different tab's. */
+	from: readonly number[];
+}
+
+/** Held changes read back, or null when they aren't. */
+export function heldChangesFrom(value: unknown): HeldChanges | null {
+	if (!isRecord(value)) return null;
+	const { entries, pay, from } = value;
+	const year = YEARS.find((each) => each === value.year);
+	return year && Array.isArray(entries) && isSalary(pay, false)
+		? {
+				entries: fitting(record.itemsFrom(entries)),
+				year,
+				pay,
+				from: Array.isArray(from) ? from.filter(isId) : [],
+			}
+		: null;
+}
+
+/** Saves held changes, beside any a different tab has saved since they were held (#351). */
+export function saveHeldChanges({ entries, year, pay, from }: HeldChanges) {
+	const saved = loadPayChanges();
+	const theirs =
+		saved.year === year
+			? saved.entries.filter(({ id }) => !from.includes(id))
+			: [];
+	const ours: Entry[] = [];
+	for (const entry of entries)
+		ours.push(
+			theirs.some(({ id }) => id === entry.id)
+				? { ...entry, id: record.nextId([...ours, ...entries]) }
+				: entry,
+		);
+	savePayChanges(fitting([...ours, ...theirs]), { year, pay });
+}
+
+/** Salary's allowances that changes name, by id. */
+export const idsNamed = (entries: readonly Entry[]) =>
+	entries.flatMap((entry) =>
+		entry.type === "start"
+			? [entry.item]
+			: isSalaryEntry(entry)
+				? entry.keeps
+				: [],
 	);
 
 /** The entries that still apply: an allowance removed on Salary takes its first month with it. */

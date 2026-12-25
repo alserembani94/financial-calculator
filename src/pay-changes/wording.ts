@@ -62,6 +62,9 @@ export const LIST = {
 	heading: (year: Year) => `Your pay in ${year}`,
 	intro:
 		"This starts from your pay on Salary. Add what changed during the year.",
+	/** In its place while a prefilled link's unsaved details show (#585). */
+	introLink:
+		"This starts from the pay in the link you opened, which isn't saved yet. What you add here is saved only if you save the link's details.",
 	/** A salary's months, and how long it lasted. */
 	when: (from: Month, to: Month) =>
 		from === 1 && to === 12
@@ -70,6 +73,8 @@ export const LIST = {
 	kind: {
 		earlier: "Earlier salary",
 		today: "Your salary now",
+		/** In an old year, once Salary has another (#585). */
+		before: "Your salary then",
 		later: "New salary",
 		none: "No pay",
 	},
@@ -116,6 +121,28 @@ export const LIST = {
 	saved: "Saved on this device.",
 	blocked:
 		"This browser isn't saving details, so what you add here lasts only while this tab is open.",
+} as const;
+
+/** After Salary's salary changes: whether that belongs in the year (#585). */
+export const CHANGED = {
+	heading: (year: Year) => `Did your salary change in ${year}?`,
+	since: (now: Sen, was: Sen) =>
+		`Your pay on Salary is ${formatRinggit(now)} now. It was ${formatRinggit(was)} when you added the changes here.`,
+	yesKeeps: (was: Sen) =>
+		`If it changed, ${formatRinggit(was)} can stay here as an earlier salary.`,
+	yes: "Yes, it changed",
+	no: "No, add nothing",
+} as const;
+
+/** From 1 January, while the changes are still the year before's (#585). */
+export const OLD_YEAR = {
+	heading: (year: Year) => `This page is still for ${year}`,
+	ready: (year: Year, next: Year) =>
+		`Your changes stay here until you choose to start ${next}. To start, use "${LIST.reset}" below. It removes what you added for ${year}.`,
+	waiting: (thisYear: number) =>
+		`Petawang doesn't have the rules for ${thisYear} yet. Once it does, you can start ${thisYear} here. What you add stays until you reset it.`,
+	kept: (pay: Sen, now: Sen) =>
+		`It uses ${formatRinggit(pay)}, your salary when you added these changes. Your pay on Salary is ${formatRinggit(now)} now.`,
 } as const;
 
 export const SHEET = {
@@ -171,15 +198,21 @@ export const SHEET = {
 			overtime: "Edit one month's overtime",
 			commission: "Edit one month's commission",
 		},
-	} satisfies Record<"add" | "edit", Record<Kind, string>>,
+		oldSalary: "Add your earlier salary",
+	} satisfies Record<"add" | "edit", Record<Kind, string>> & {
+		oldSalary: string;
+	},
+	/** Above the form when a planned salary has come true (#585). */
+	fromPlan: (from: Month) =>
+		`This takes the place of the new salary you planned from ${monthName(from)}, since it's on Salary now.`,
 	/** The back button's name for screen readers: it shows an arrow only. */
 	back: "Back to the kinds of change",
 	pay: { earlier: "Monthly salary then", later: "New monthly salary" },
 	payHelp: {
 		earlier: () =>
 			"Before deductions, without other pay. Enter 0 for months without pay.",
-		later: (now: Sen) =>
-			`Before deductions, without other pay. Your salary now is ${formatRinggit(now)}.`,
+		later: (now: Sen | null) =>
+			`Before deductions, without other pay.${now === null ? "" : ` Your salary now is ${formatRinggit(now)}.`}`,
 	},
 	month: {
 		earlier: "Last month at that salary",

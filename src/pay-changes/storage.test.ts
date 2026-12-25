@@ -66,6 +66,7 @@ describe("Pay changes' record (#578)", () => {
 		expect(loadPayChanges()).toEqual({
 			entries: all,
 			year: 2026,
+			pay: 600_000,
 			blocked: false,
 			unread: 0,
 		});

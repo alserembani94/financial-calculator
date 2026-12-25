@@ -41,21 +41,31 @@ export function CheckDetails({
 	reliefs: ReliefsRead;
 }) {
 	const { CHECK } = useWords(PAY_CHANGES_WORDS);
+	const [open, setOpen] = useState(false);
 	return (
-		<Disclosure title={CHECK.title} level={2}>
-			<div className="flex flex-col gap-8 pt-2">
-				<Settlement {...{ details, changes, options, reliefs }} />
-				<Payslips worked={worked} options={options} />
-				<YearToDate worked={worked} />
-				<section className="flex flex-col gap-2">
-					<h3 className={HEADING}>{CHECK.differs.title}</h3>
-					<ul className="flex list-disc flex-col gap-1 ps-5">
-						{CHECK.differs.reasons.map((reason) => (
-							<li key={reason}>{reason}</li>
-						))}
-					</ul>
-				</section>
-			</div>
+		<Disclosure
+			title={CHECK.title}
+			level={2}
+			isExpanded={open}
+			onExpandedChange={setOpen}
+		>
+			{/* Only while open: a closed panel's links and lists would be hidden but focusable to some
+			    browsers (axe's aria-hidden-focus). */}
+			{open ? (
+				<div className="flex flex-col gap-8 pt-2">
+					<Settlement {...{ details, changes, options, reliefs }} />
+					<Payslips worked={worked} options={options} />
+					<YearToDate worked={worked} />
+					<section className="flex flex-col gap-2">
+						<h3 className={HEADING}>{CHECK.differs.title}</h3>
+						<ul className="flex list-disc flex-col gap-1 ps-5">
+							{CHECK.differs.reasons.map((reason) => (
+								<li key={reason}>{reason}</li>
+							))}
+						</ul>
+					</section>
+				</div>
+			) : null}
 		</Disclosure>
 	);
 }

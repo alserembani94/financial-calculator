@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import { Button as RACButton } from "react-aria-components";
-import type { AllowanceKind, Details, Year } from "#/breakdown";
+import type { AllowanceKind, Details, Sen, Year } from "#/breakdown";
 import { Button } from "#/design-system";
 import { asksQuestions, KINDS as PAY_KINDS } from "#/salary/other-pay-form";
 import { OTHER_PAY_ICONS } from "#/salary/other-pay-icons";
@@ -21,6 +21,7 @@ import { AddSheet, PickList, PickTileBody, pickTile } from "#/site/sheet/sheet";
 import { OnceForm, PartForm, StartForm } from "./OtherForms";
 import { type Kind, kindOf, kindsLeft, salariesFull } from "./other-form";
 import { SalaryForm } from "./SalaryForm";
+import { type OldSalary, without } from "./salary-changed";
 import { type Entry, SALARY_CHANGES_MAX } from "./storage";
 import { PAY_CHANGES_WORDS } from "./words";
 
@@ -32,7 +33,9 @@ export type Sheet =
 	| { at: "allowances"; from?: AllowanceKind }
 	| { at: "form"; kind: Exclude<Kind, "part"> }
 	| { at: "form"; kind: "part"; allowance: AllowanceKind }
-	| { at: "edit"; entry: Entry };
+	| { at: "edit"; entry: Entry }
+	/** Salary's old salary, kept as an earlier one (#585). */
+	| { at: "old-salary"; old: OldSalary };
 
 /** An entry from what's typed, checked against the others as they're kept when it's saved. */
 export type Build = (others: readonly Entry[], id: number) => Entry | null;
@@ -52,6 +55,7 @@ const ALLOWANCE_KINDS = PAY_KINDS.filter(asksQuestions);
 export function ChangeSheet({
 	sheet,
 	details,
+	salaryNow,
 	entries,
 	unread,
 	year,
@@ -61,6 +65,7 @@ export function ChangeSheet({
 }: {
 	sheet: Sheet;
 	details: Details;
+	salaryNow: Sen | null;
 	entries: readonly Entry[];
 	unread: number;
 	year: Year;
@@ -77,6 +82,7 @@ export function ChangeSheet({
 		allowances: SHEET.allowanceTitle,
 		form: sheet.at === "form" ? SHEET.title.add[sheet.kind] : "",
 		edit: sheet.at === "edit" ? SHEET.title.edit[kindOf(sheet.entry)] : "",
+		"old-salary": SHEET.title.oldSalary,
 	}[sheet.at];
 	return (
 		<AddSheet isOpen={sheet.at !== "closed"} title={title} onClose={close}>
@@ -117,11 +123,18 @@ export function ChangeSheet({
 						onPress={() => onSheet({ at: "pick", from: "part" })}
 					/>
 				</Picker>
-			) : sheet.at === "form" || sheet.at === "edit" ? (
+			) : sheet.at !== "closed" ? (
 				<Form
-					key={sheet.at === "edit" ? sheet.entry.id : sheet.kind}
+					key={
+						sheet.at === "edit"
+							? sheet.entry.id
+							: sheet.at === "form"
+								? sheet.kind
+								: sheet.at
+					}
 					sheet={sheet}
 					details={details}
+					salaryNow={salaryNow}
 					entries={entries}
 					year={year}
 					onSheet={onSheet}
@@ -137,9 +150,11 @@ export function ChangeSheet({
 /** What each form is given: the other entries, and the way back, out, and to save. */
 export interface FormProps {
 	details: Details;
+	/** Salary's own salary; null when the page keeps an old year's in its place (#585). */
+	salaryNow: Sen | null;
 	others: readonly Entry[];
 	year: Year;
-	/** The way back to the picker; none when editing. */
+	/** The way back to the picker, or what comes above the form; none when editing. */
 	back: ReactNode;
 	onCancel: () => void;
 	onSave: (build: Build) => void;
@@ -150,6 +165,7 @@ export interface FormProps {
 function Form({
 	sheet,
 	details,
+	salaryNow,
 	entries,
 	year,
 	onSheet,
@@ -157,8 +173,9 @@ function Form({
 	onSave,
 	onRemove,
 }: {
-	sheet: Extract<Sheet, { at: "form" | "edit" }>;
+	sheet: Extract<Sheet, { at: "form" | "edit" | "old-salary" }>;
 	details: Details;
+	salaryNow: Sen | null;
 	entries: readonly Entry[];
 	year: Year;
 	onSheet: (sheet: Sheet) => void;
@@ -169,7 +186,11 @@ function Form({
 	const { SHEET } = useWords(PAY_CHANGES_WORDS);
 	const entry = sheet.at === "edit" ? sheet.entry : undefined;
 	const back =
-		sheet.at === "edit" ? null : sheet.kind === "part" ? (
+		sheet.at === "edit" ? null : sheet.at === "old-salary" ? (
+			sheet.old.plan ? (
+				<p className="text-body">{SHEET.fromPlan(sheet.old.plan.from)}</p>
+			) : null
+		) : sheet.kind === "part" ? (
 			<Back
 				label={SHEET.backToAllowances}
 				onPress={() => onSheet({ at: "allowances", from: sheet.allowance })}
@@ -182,7 +203,11 @@ function Form({
 		);
 	const props: FormProps = {
 		details,
-		others: entries.filter(({ id }) => id !== entry?.id),
+		salaryNow,
+		others: without(
+			entries,
+			sheet.at === "old-salary" ? sheet.old.plan : entry,
+		),
 		year,
 		back,
 		onCancel,
@@ -201,6 +226,8 @@ function Form({
 			return <OnceForm kind={entry.kind} entry={entry} {...props} />;
 	}
 	if (sheet.at === "edit") return null;
+	if (sheet.at === "old-salary")
+		return <SalaryForm type="earlier" opening={sheet.old.typed} {...props} />;
 	switch (sheet.kind) {
 		case "earlier":
 		case "later":
