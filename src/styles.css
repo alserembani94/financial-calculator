@@ -776,6 +776,14 @@ h1[tabindex="-1"]:focus-visible {
    contour lines (Tile) aren't printed, and a tile picked up prints as it reads. Outside any layer,
    so it outranks the placement utilities. */
 @media print {
+	/* Salary's breakdown (#566): a row stays whole, and the pay stays on one page with its total. */
+	[data-list="breakdown"] > li {
+		break-inside: avoid;
+	}
+	[data-list="breakdown"]:has([data-figure="total-pay"])
+		> li:is([data-figure="gross"], [data-figure="other-pay"]) {
+		break-after: avoid;
+	}
 	[data-bento] {
 		grid-template-columns: minmax(0, 1fr);
 		grid-auto-rows: auto;

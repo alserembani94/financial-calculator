@@ -46,8 +46,11 @@ const builtEntry = () => {
 /** Page code the Worker must never carry: UI libraries, and components. */
 const PAGE_PACKAGE =
 	/\/node_modules\/(react|react-dom|lucide-react|react-aria[^/]*|@react-aria|gsap)\//;
-/** The only modules from the Salary screen the Worker may carry: its words (#239), shared ones too. */
-const SALARY_WORDING = /\/src\/salary\/(shared\/)?wording(\.ms)?\.ts$/;
+/**
+ * The only modules from the Salary screen the Worker may carry: its words (#239), shared ones too,
+ * and the plain facts they read, which say how other pay is taxed (#566).
+ */
+const SALARY_WORDING = /\/src\/salary\/((shared\/)?wording(\.ms)?|facts)\.ts$/;
 
 describe("the Worker build", () => {
 	it("bundles the calculator's core, data included, into one file with no browser code", async () => {

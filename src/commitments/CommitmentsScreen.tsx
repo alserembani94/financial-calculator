@@ -87,7 +87,12 @@ import {
 	thisMonth,
 	withKeptLinks,
 } from "./storage";
-import { commitmentsAgainst, shownTakeHome, type TakeHome } from "./take-home";
+import {
+	commitmentsAgainst,
+	measuresWithout,
+	shownTakeHome,
+	type TakeHome,
+} from "./take-home";
 import { useShownCommitments } from "./useShownCommitments";
 import { COMMITMENTS_WORDS } from "./words";
 
@@ -484,10 +489,11 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 			) : null}
 		</>
 	);
+	const without = takeHome && measuresWithout(result.measures, takeHome);
 	const measures = result.measures ? (
 		<>
-			<DsrCard measures={result.measures} />
-			<NdiCard measures={result.measures} />
+			<DsrCard measures={result.measures} without={without} />
+			<NdiCard measures={result.measures} without={without} />
 		</>
 	) : null;
 	const ccrisCard =

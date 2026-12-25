@@ -8,6 +8,7 @@ import { SHOWN_TO } from "#/projection";
 import type { Span } from "#/projection/data";
 import { PROJECTION_MAX } from "#/projection/item";
 import { CLASS_B_ZAKAT_BP } from "#/projection/schemes";
+import { VARYING } from "#/salary/wording.ms";
 import { NAME_MAX } from "#/site/device-list";
 import {
 	formatDate,
@@ -551,6 +552,7 @@ export const PROJECTION: Words<typeof en.PROJECTION> = {
 	epfMinimum:
 		"Simpanan KWSP Konvensional mempunyai dividen minimum 2.50% setahun mengikut undang-⁠undang.",
 	// Draf (§25).
+	epfCommission: VARYING.epf,
 	epfNoSalary:
 		"Tiada gaji yang disimpan, jadi unjuran ini tidak mengambil kira caruman KWSP daripada gaji.",
 	// Draf (#438).

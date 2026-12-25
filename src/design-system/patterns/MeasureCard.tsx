@@ -17,6 +17,11 @@ export interface MeasureCardProps {
 	);
 	/** One line saying what the figure is made of: "RM 1,150.00 of commitments a month, out of RM 4,268.20 take-home". */
 	context?: string;
+	/**
+	 * The same measure in another case, as a whole sentence under `context` (#568): "In a month
+	 * without overtime: 31.20%." The signal and scale are only ever the figure's above.
+	 */
+	alsoAs?: string;
 	/** The measure's signal: its tone and label. */
 	signal: { tone: SignalTone; label: string };
 	/** A `BenchmarkScale`, when there's a benchmark to show. */
@@ -66,6 +71,7 @@ export function MeasureCard({
 	value,
 	valueData,
 	context,
+	alsoAs,
 	signal,
 	scale,
 	children,
@@ -88,6 +94,9 @@ export function MeasureCard({
 				</p>
 				{context ? (
 					<p className="text-small text-content-secondary">{context}</p>
+				) : null}
+				{alsoAs ? (
+					<p className="text-small text-content-secondary">{alsoAs}</p>
 				) : null}
 			</div>
 			<div>

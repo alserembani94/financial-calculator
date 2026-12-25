@@ -15,14 +15,18 @@ import {
 	Wallet,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import type { Details, Year } from "#/breakdown";
+import { countedPay, type Details, type Year } from "#/breakdown";
 import { EPF_STOPS_AT_AGE } from "#/breakdown/details";
 import type { Line } from "#/commitments/index";
 import { KIND_ICONS } from "#/commitments/kind-icons";
 import { DSR_TONE } from "#/commitments/MeasureCards";
 import { BENCHMARKS } from "#/commitments/sources";
 import { thisMonth } from "#/commitments/storage";
-import { commitmentsAgainst, type Pay } from "#/commitments/take-home";
+import {
+	commitmentsAgainst,
+	type Pay,
+	type TakeHome,
+} from "#/commitments/take-home";
 import { COMMITMENTS_WORDS } from "#/commitments/words";
 import {
 	BenchmarkScale,
@@ -54,6 +58,7 @@ import {
 	type Side,
 	shownAmount,
 } from "#/projection";
+import { countsCommission, hasOtherPay } from "#/salary/facts";
 import { SALARY_WORDS } from "#/salary/words";
 import { usePageHref, useWords } from "#/site/page-language";
 import { SITE_WORDS } from "#/site/words";
@@ -228,6 +233,14 @@ export function Overview({
 	);
 }
 
+/** Under a figure that counts overtime or commission (#568); nothing without them. */
+function VaryingNote({ takeHome }: { takeHome: TakeHome }) {
+	const { VARYING } = useWords(SALARY_WORDS);
+	return takeHome.varying ? (
+		<p data-note="varying">{VARYING.counted(takeHome.varying.kinds)}</p>
+	) : null;
+}
+
 /**
  * Left after commitments (stories 8 to 16, 41, 42): always the hero. With a salary and
  * commitments (saved, even none, or a link's), what's left a month with the line under it,
@@ -266,7 +279,12 @@ function useLeftTile(
 					{formatRinggit(takeHome.amount)}
 				</TileFigure>
 			),
-			line: LEFT.beforeCommitments,
+			line: (
+				<>
+					<p>{LEFT.beforeCommitments}</p>
+					<VaryingNote takeHome={takeHome} />
+				</>
+			),
 			children: <p className="text-body">{LEFT.addCommitments}</p>,
 		};
 	const { leftAfter, measures, total } = commitmentsAgainst(
@@ -306,6 +324,7 @@ function useLeftTile(
 						{HERO.over(over)}
 					</p>
 				) : null}
+				<VaryingNote takeHome={takeHome} />
 			</>
 		),
 		// Detail by size (#424): a one-row tile (2x1) keeps the figures, the DSR with its signal and
@@ -404,6 +423,7 @@ function useTakeHomeTile(pay: Pay | null): TileContent {
 			line: TAKE_HOME.noSalary,
 		};
 	const b = pay.breakdown;
+	const usual = hasOtherPay(b);
 	const segments: BreakdownSegment[] = [
 		{ series: "takehome", label: BREAKDOWN.bar.takehome, amount: b.takeHome },
 		{ series: "epf", label: BREAKDOWN.bar.epf, amount: b.epf.employee },
@@ -424,9 +444,14 @@ function useTakeHomeTile(pay: Pay | null): TileContent {
 			</TileFigure>
 		),
 		line: (
-			<p data-figure="gross" data-sen={b.grossSalary}>
-				{TAKE_HOME.from(b.grossSalary)}
-			</p>
+			<>
+				<p data-figure={usual ? "total-pay" : "gross"} data-sen={b.pay.total}>
+					{usual
+						? TAKE_HOME.fromTotal(b.pay.total)
+						: TAKE_HOME.from(b.grossSalary)}
+				</p>
+				<VaryingNote takeHome={pay.takeHome} />
+			</>
 		),
 		children: (
 			<>
@@ -434,7 +459,7 @@ function useTakeHomeTile(pay: Pay | null): TileContent {
 					<BreakdownBar
 						variant="strip"
 						segments={segments}
-						label={TAKE_HOME.strip(b.grossSalary, segments)}
+						label={TAKE_HOME.strip(b.pay.total, segments, usual)}
 					/>
 				</div>
 				<div data-picture="breakdown" className="hidden @tile-lg/tile:block">
@@ -715,6 +740,7 @@ function useRetireTile(
 	year: number,
 ): TileContent {
 	const { PROMPT, RETIRE, SEE } = useWords(OVERVIEW_WORDS);
+	const { VARYING } = useWords(SALARY_WORDS);
 	const {
 		ESTIMATE,
 		ESTIMATE_SHORT,
@@ -773,6 +799,7 @@ function useRetireTile(
 			line: PROMPT.retire,
 		};
 	const { scenarios, tiers, side } = result;
+	const epfPay = countedPay(details, result.rulesYear).epf;
 	const basic = tiers.basic.amount;
 	const from55 = details.age >= ALL_COUNTED_FROM_AGE;
 	const median = shownAmount(scenarios.median.todaysMoney, basic);
@@ -839,6 +866,12 @@ function useRetireTile(
 				>
 					{ESTIMATE_SHORT}
 				</p>
+				{/* At every size (#568): the other assumptions show only from 28rem. */}
+				{countsCommission(details) ? (
+					<p data-note="commission" className="text-caption">
+						{VARYING.epf}
+					</p>
+				) : null}
 			</>
 		),
 		children: (
@@ -890,7 +923,8 @@ function useRetireTile(
 						>
 							{withFigures(
 								RETIRE.assumptions({
-									salary: details.salary,
+									pay: epfPay,
+									otherPay: epfPay !== details.salary,
 									rulesYear: result.rulesYear,
 									rates: {
 										low: scenarios.low.dividend,

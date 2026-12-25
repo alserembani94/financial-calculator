@@ -2,6 +2,8 @@ import { useEffect, useId, useState } from "react";
 import { Link as RACLink } from "react-aria-components";
 import { LATEST_YEAR } from "#/breakdown";
 import { Button, buttonStyles, InlineAlert, Link } from "#/design-system";
+import { shownDetails } from "#/salary/shown";
+import { salaryStorageKey } from "#/salary/storage";
 import { usePageHref, useWords } from "#/site/page-language";
 import { EDIT_HASH } from "#/site/SiteHeader";
 import { isEpfItem } from "#/what-you-own/index";
@@ -15,6 +17,12 @@ const DONE_ID = "unsaved-done";
 /** The band's width: the header's, as prototype A on #134 has it (PM183-5). */
 const INNER =
 	"mx-auto flex w-full page-width flex-col gap-3 px-(--gutter-page) py-4 lg:flex-row lg:items-center lg:justify-between lg:gap-8";
+
+/** Whether allowances, overtime or commission are saved on this device. */
+function hasSavedOtherPay(): boolean {
+	const { saved } = shownDetails();
+	return saved.kind !== "empty" && !!saved.saved?.otherPay.length;
+}
 
 /**
  * The unsaved details band (spec #181; placement #134, focus #179, words #180): a full-width band
@@ -98,6 +106,20 @@ export function UnsavedBand({
 			epf: items.some(isEpfItem),
 		};
 	});
+	// Other pay as saved now (#565), another tab's saves included: saving the link's details would
+	// clear it.
+	const [otherPaySaved, setOtherPaySaved] = useState(hasSavedOtherPay);
+	useEffect(() => {
+		// Only when the salary record changes, or all of storage is cleared (a null key). Reading it
+		// tries storage out with a write of its own, so answering every key would have two tabs
+		// answer each other without end (#565).
+		const read = ({ key }: StorageEvent) => {
+			if (key === null || key === salaryStorageKey)
+				setOtherPaySaved(hasSavedOtherPay());
+		};
+		window.addEventListener("storage", read);
+		return () => window.removeEventListener("storage", read);
+	}, []);
 	useEffect(() => {
 		if (done) document.getElementById(DONE_ID)?.focus();
 	}, [done]);
@@ -173,6 +195,11 @@ export function UnsavedBand({
 									: replacing
 										? BAND.lineReplace
 										: BAND.lineNew}
+						</p>
+					) : null}
+					{details && otherPaySaved && !blocked ? (
+						<p className="text-small text-content-secondary">
+							{BAND.replaceOtherPay}
 						</p>
 					) : null}
 					{unsaved?.commitments != null && linesElsewhere ? (

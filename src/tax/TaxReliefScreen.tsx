@@ -1,6 +1,5 @@
 import { type ReactNode, useEffect, useId, useState } from "react";
 import type { Year } from "#/breakdown";
-import { countedPay } from "#/breakdown";
 import { commitmentsStorageKey, loadCommitments } from "#/commitments/storage";
 import { useShownCommitments } from "#/commitments/useShownCommitments";
 import {
@@ -325,6 +324,7 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 			figures={figures}
 			year={year}
 			fromLink={shown.unsaved !== null}
+			otherPay={salary !== null && salary.details.otherPay.length > 0}
 			workingOpen={workingOpen}
 			onWorkingOpen={setWorkingOpen}
 		/>
@@ -464,7 +464,7 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 				year={year}
 				epfFromSalary={figures ? figures.counted.epf.used : null}
 				spouseFromSalary={figures ? (figures.counted.spouse ?? 0) : null}
-				salaryYear={salary ? countedPay(salary.details, year).taxed * 12 : null}
+				salaryYear={figures ? figures.working.salaryYear : null}
 				fromCommitments={sources}
 				setAside={setAside}
 				entries={entries}

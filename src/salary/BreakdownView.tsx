@@ -3,6 +3,7 @@ import {
 	type Breakdown,
 	type MaritalStatus,
 	type Options,
+	type OtherPay,
 	YEARS,
 	type Year,
 	yearFacts,
@@ -29,7 +30,7 @@ import { usePageHref, useWords } from "#/site/page-language";
 import { ToolLinkLine } from "#/site/ToolLinkLine";
 import { SITE_WORDS } from "#/site/words";
 import { FIELD_ID } from "./DetailsCard";
-import { EPF_ROUNDING_GAP, isMarried } from "./facts";
+import { EPF_ROUNDING_GAP, hasOtherPay, isMarried } from "./facts";
 import { SourcesSection } from "./SourcesSection";
 import type * as en from "./wording";
 import { SALARY_WORDS } from "./words";
@@ -38,6 +39,8 @@ export const BREAKDOWN_ID = "breakdown";
 
 export interface BreakdownViewProps {
 	result: Breakdown;
+	/** The other pay in the result, listed under the salary (#566). */
+	otherPay: readonly OtherPay[];
 	status: MaritalStatus;
 	childrenCount: number;
 	options: Options;
@@ -61,6 +64,7 @@ export interface BreakdownViewProps {
 /** Everything under the Details: the take-home, the notes, each deduction and the working (§4.2). */
 export function BreakdownView({
 	result: b,
+	otherPay,
 	status,
 	childrenCount,
 	options,
@@ -80,8 +84,12 @@ export function BreakdownView({
 		eisBasis,
 		epfBasis,
 		GROSS_BASIS,
+		GROSS_BASIS_LISTED,
 		notes,
 		OPTIONS_TEXT,
+		OTHER_PAY_ASSUMPTIONS,
+		OTHER_PAY_NAME,
+		otherPayBasis,
 		pcbBasis,
 		SALARY_CARD,
 		socsoBasis,
@@ -109,6 +117,7 @@ export function BreakdownView({
 	const button = yearButton(year);
 	const list = notes(b, options, calendarYear);
 	const z = b.zakat;
+	const usual = hasOtherPay(b);
 	// Dimmed under the out-of-date line (§4.1): the take-home and what follows it, in every row.
 	// The sources and the line itself aren't, so the row that holds one dims its other side alone.
 	const dimmed = outOfDate ? "opacity-60" : undefined;
@@ -133,7 +142,7 @@ export function BreakdownView({
 							className="absolute inset-0 -z-10 size-full opacity-50"
 						/>
 						<ResultFigure
-							label={BREAKDOWN.takeHome}
+							label={usual ? BREAKDOWN.takeHomeUsual : BREAKDOWN.takeHome}
 							figure="take-home"
 							headingLevel={2}
 							amount={b.takeHome}
@@ -142,7 +151,7 @@ export function BreakdownView({
 							context={
 								<div className="flex flex-col gap-1">
 									<p>
-										{BREAKDOWN.share(b.takeHome, b.grossSalary)} ·{" "}
+										{BREAKDOWN.share(b.takeHome, b.pay.total)} ·{" "}
 										<Button
 											variant="tertiary"
 											aria-label={button.label}
@@ -184,7 +193,9 @@ export function BreakdownView({
 					))}
 
 					<Card>
-						<h2 className="text-title-sm">{BREAKDOWN.where}</h2>
+						<h2 className="text-title-sm">
+							{usual ? BREAKDOWN.whereUsual : BREAKDOWN.where}
+						</h2>
 						<BreakdownBar
 							segments={[
 								{
@@ -215,14 +226,38 @@ export function BreakdownView({
 							]}
 							underShare={CONTROLS.underShare}
 						/>
-						<ul className="flex flex-col divide-y divide-line-neutral">
+						<ul
+							className="flex flex-col divide-y divide-line-neutral"
+							data-list="breakdown"
+						>
 							<AmountRow
 								as="li"
 								figure="gross"
 								title={BREAKDOWN.rows.gross}
-								basis={GROSS_BASIS}
+								basis={usual ? GROSS_BASIS_LISTED : GROSS_BASIS}
 								amount={b.grossSalary}
 							/>
+							{otherPay.map((pay) => (
+								<AmountRow
+									key={pay.id}
+									as="li"
+									figure="other-pay"
+									title={
+										("name" in pay && pay.name) || OTHER_PAY_NAME[pay.kind]
+									}
+									basis={otherPayBasis(pay, year)}
+									amount={pay.amount}
+								/>
+							))}
+							{usual ? (
+								<AmountRow
+									as="li"
+									figure="total-pay"
+									title={BREAKDOWN.totalPay}
+									amount={b.pay.total}
+									emphasis="result"
+								/>
+							) : null}
 							<AmountRow
 								as="li"
 								figure="epf"
@@ -299,7 +334,11 @@ export function BreakdownView({
 								name="zakat"
 								isSelected={options.zakat}
 								onChange={(on) => onOption("zakat", on)}
-								description={OPTIONS_TEXT.zakat.help}
+								description={
+									usual
+										? OPTIONS_TEXT.zakat.helpOtherPay
+										: OPTIONS_TEXT.zakat.help
+								}
 							>
 								{OPTIONS_TEXT.zakat.label}
 							</Switch>
@@ -321,7 +360,7 @@ export function BreakdownView({
 											as="li"
 											figure="zakat-monthly"
 											title={BREAKDOWN.zakat.monthly}
-											basis={zakatNoneBasis(z.counted, z.nisab, year)}
+											basis={zakatNoneBasis(z.counted, z.nisab, year, usual)}
 											amount={0}
 										/>
 									) : (
@@ -453,12 +492,20 @@ export function BreakdownView({
 						<Card>
 							<h2 className="text-title-sm">{BREAKDOWN.working.heading}</h2>
 							<ul className="flex max-w-reading list-disc flex-col gap-1 ps-5 text-body">
-								<li>{ASSUMPTIONS.sameSalary}</li>
-								<li>{ASSUMPTIONS.noExtras}</li>
+								<li>
+									{usual
+										? OTHER_PAY_ASSUMPTIONS.samePay
+										: ASSUMPTIONS.sameSalary}
+								</li>
+								<li>
+									{usual
+										? OTHER_PAY_ASSUMPTIONS.otherPay
+										: ASSUMPTIONS.noExtras}
+								</li>
 								<li>{BREAKDOWN.working.rules(year)}</li>
 								<li>{ASSUMPTIONS.oneEmployer}</li>
 								<li>{BREAKDOWN.working.reliefs}</li>
-								{b.grossSalary > facts.epfRoundsUpAbove ? (
+								{b.pay.epf > facts.epfRoundsUpAbove ? (
 									<li>{BREAKDOWN.working.epfRounding(EPF_ROUNDING_GAP)}</li>
 								) : null}
 							</ul>

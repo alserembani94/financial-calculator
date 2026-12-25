@@ -80,7 +80,7 @@ function mapDetails(
 			unsaved.values;
 		const input = {
 			salary,
-			otherPay: [],
+			otherPay: unsaved.otherPay ?? [],
 			age,
 			status: status === null || status === "married" ? "single" : status,
 			children: children ?? 0,
