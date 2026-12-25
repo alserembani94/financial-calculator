@@ -12,6 +12,9 @@ export const YEAR_NOTE = {
 		`${asked}'s rules aren't in Petawang, so this uses ${used}'s rules.`,
 } as const;
 
+/** The tool counts the salary alone, where the Salary page can add other pay (#561, #567). */
+export const SALARY_ONLY = "No allowances or overtime, and no bonus.";
+
 /**
  * The warnings a result carries when it's still worked out but something about it is worth knowing:
  * a salary the Salary page refuses (under the minimum wage, or over its limit), or a detail that

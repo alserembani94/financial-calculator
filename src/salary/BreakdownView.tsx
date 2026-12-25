@@ -211,9 +211,11 @@ export function BreakdownView({
 									amount={varying.without}
 								/>
 								<AmountRow
-									figure="take-home-less"
-									title={VARYING.card.less}
-									amount={b.takeHome - varying.without}
+									figure="take-home-difference"
+									title={VARYING.card.difference}
+									// Never negative: a small amount can cross a band or the tax
+									// rebate's limit, and leave a little less than without it (#569).
+									amount={Math.abs(b.takeHome - varying.without)}
 								/>
 							</div>
 						</Card>

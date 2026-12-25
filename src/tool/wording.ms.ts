@@ -10,6 +10,9 @@ export const YEAR_NOTE: Words<typeof en.YEAR_NOTE> = {
 		`Peraturan tahun ${asked} tiada dalam Petawang, jadi pecahan ini menggunakan peraturan tahun ${used}.`,
 };
 
+export const SALARY_ONLY: Words<typeof en.SALARY_ONLY> =
+	"Tiada elaun atau kerja lebih masa, dan tiada bonus.";
+
 export const WARNINGS: Words<typeof en.WARNINGS> = {
 	belowMinimumWage: (minimumWage, epfOn) =>
 		`Gaji ini di bawah gaji minimum kebangsaan bagi kerja sepenuh masa, iaitu ${formatRinggit(minimumWage, { whole: true })} sebulan (Perintah Gaji Minimum 2024).${epfOn === null ? "" : ` KWSP tetap dikira atas ${formatRinggit(epfOn, { whole: true })}.`} Petawang tidak meliputi gaji kerja separuh masa, jadi angka ini mungkin berbeza daripada slip gaji anda.`,

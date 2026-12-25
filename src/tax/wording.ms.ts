@@ -385,7 +385,7 @@ export const LIMITS: Words<typeof en.LIMITS> = {
 	empty:
 		"Belum ada apa-⁠apa. Setiap pelepasan dipaparkan di sini bersama hadnya setelah anda menambahnya.",
 	donations: (used, cap) =>
-		`Derma kepada badan yang diluluskan: ${formatRinggit(used)} daripada ${formatRinggit(cap)} (10% daripada gaji setahun)`,
+		`Derma kepada badan yang diluluskan: ${formatRinggit(used)} daripada ${formatRinggit(cap)} (10% daripada gaji bercukai setahun)`,
 	donationsNoSalary: (amount) =>
 		`Derma kepada badan yang diluluskan: ${formatRinggit(amount)}`,
 	donationsGov: (amount) =>
@@ -577,6 +577,6 @@ export const KINDS: Words<typeof en.KINDS> = {
 
 export const DONATION_CHOICES: Words<typeof en.DONATION_CHOICES> = {
 	approvedBody: (percent) =>
-		`Kepada badan yang diluluskan LHDN (sehingga ${percent}% daripada gaji setahun)`,
+		`Kepada badan yang diluluskan LHDN (sehingga ${percent}% daripada gaji bercukai setahun)`,
 	government: "Kepada kerajaan atau pihak berkuasa tempatan (tiada had)",
 };

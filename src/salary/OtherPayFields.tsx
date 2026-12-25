@@ -1,7 +1,7 @@
 // Other pay under the salary (#567, #569): the list, "Add other pay", and the sheet to add, edit or
 // remove one. What the form holds, checks and saves is in ./other-pay-form.ts.
 
-import { ArrowLeft, Plus } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { type FormEvent, useEffect, useId, useState } from "react";
 import { Button as RACButton } from "react-aria-components";
 import type { OtherPay, OtherPayKind, Year } from "#/breakdown";
@@ -64,13 +64,17 @@ export function OtherPayFields({
 	const headingId = useId();
 	const left = kindsLeft(items);
 
-	// Another tab removed the pay being edited, or used up the kind being added: the form closes, so
-	// saving it never brings one back or adds one too many.
+	// Another tab removed the pay being edited, or used up the kind being added, or every kind: the
+	// sheet closes, so saving never brings one back or adds one too many. An id is used again once
+	// it's free, so the kind is compared too.
 	const gone =
-		sheet.at === "form" &&
-		(sheet.item
-			? items.every(({ id }) => id !== sheet.item?.id)
-			: !left.includes(sheet.kind));
+		sheet.at === "form"
+			? sheet.item
+				? items.every(
+						({ id, kind }) => id !== sheet.item?.id || kind !== sheet.kind,
+					)
+				: !left.includes(sheet.kind)
+			: sheet.at === "pick" && left.length === 0;
 	useEffect(() => {
 		if (!gone) return;
 		setSheet({ at: "closed" });
@@ -144,7 +148,6 @@ export function OtherPayFields({
 					className="self-start"
 					onPress={() => setSheet({ at: "pick" })}
 				>
-					<Plus aria-hidden="true" />
 					{OTHER_PAY.add}
 				</Button>
 			) : (

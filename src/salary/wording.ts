@@ -67,6 +67,8 @@ export const otherPayName = (pay: OtherPay) =>
 const payInSentence = (pay: OtherPay) =>
 	("name" in pay && pay.name) || OTHER_PAY_NAME[pay.kind].toLowerCase();
 
+const EPF_USUALLY = "Usually yes. Your payslip shows what your employer does.";
+
 /** The list of other pay under the salary, and the sheet that adds to it (#567, #569). */
 export const OTHER_PAY = {
 	heading: "Other pay you get every month",
@@ -116,20 +118,28 @@ export const OTHER_PAY = {
 	},
 	epf: "Is EPF taken from this?",
 	/**
-	 * The EPF Act leaves out "travelling allowance"; whether a fixed amount is one isn't settled
-	 * (docs/research), so its line says employers differ.
+	 * The EPF Act leaves out "travelling allowance"; whether a fixed amount for travel or parking is
+	 * one isn't settled (docs/research), so those lines say employers differ.
 	 */
 	epfHelp: (kind: AllowanceKind) =>
-		kind === "travel"
-			? "EPF law leaves out travelling allowances, but employers differ on a fixed amount. Your payslip shows what yours does. SOCSO and EIS follow this answer too."
-			: "Usually yes. SOCSO and EIS follow this answer too.",
+		`${
+			{
+				travel:
+					"EPF law leaves out travelling allowances, but employers differ on a fixed amount. Your payslip shows what yours does.",
+				parking:
+					"Employers differ on a fixed parking allowance. Your payslip shows what yours does.",
+				meal: EPF_USUALLY,
+				childcare: EPF_USUALLY,
+				allowance: EPF_USUALLY,
+			}[kind]
+		} Petawang uses the same answer for SOCSO and EIS.`,
 	taxed: "Is it taxed?",
 	taxedHelp: (kind: AllowanceKind, year: Year) => {
 		const limit = taxFreeLimit(kind, year) ?? 0;
 		const limits = `${formatRinggit(limit)} a month (${formatRinggit(limit * 12)} a year)`;
 		return {
-			travel: `LHDN doesn't tax the first ${limits} if it's for official duties. In that case choose No, and only what's above it is taxed.`,
-			meal: "Usually not, up to what you spend, if every employee gets the same rate.",
+			travel: `LHDN doesn't tax the first ${limits} of an allowance for official duties. With No, only what's above it is taxed.`,
+			meal: "Usually not, up to what you spend, if every employee gets the same rate or your employer sets the rate in writing.",
 			parking: "Usually not, up to what you spend on parking.",
 			childcare: `LHDN doesn't tax the first ${limits}, for children up to 12. With No, only what's above it is taxed.`,
 			allowance: "Usually yes.",
@@ -157,7 +167,7 @@ export const OTHER_PAY = {
 export const FIELDS = {
 	salary: {
 		label: "Monthly salary",
-		help: "Before deductions. Add allowances, overtime and commission below. Leave out bonus.",
+		help: "Your salary only, before any deductions.",
 	},
 	age: { label: "Age", help: "In whole years." },
 	status: {
@@ -590,9 +600,9 @@ export const VARYING = {
 	/** Salary's card after the take-home (#569): a month without it, and the difference. */
 	card: {
 		title: (kinds: Varying) => VARYING_CARD_TITLE[kinds],
-		note: "The figures on this page are for a usual month.",
+		note: "The other figures on this page are for a usual month.",
 		without: (kinds: Varying) => `Take-home without ${VARYING_NAME[kinds]}`,
-		less: "Less than your usual month",
+		difference: "Difference from your usual month",
 	},
 	/** Beside an estimate of EPF savings. */
 	epf: "This counts your commission as if you get your usual amount every month.",

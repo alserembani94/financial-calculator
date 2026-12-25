@@ -103,7 +103,7 @@ export const ANSWERS = {
 	"/tax-relief": {
 		donations: "Donations",
 		approved:
-			"To an LHDN-approved body (up to 10% of your salary for the year)",
+			"To an LHDN-approved body (up to 10% of your taxed pay for the year)",
 		tp1: "Did you give your employer Form TP1 for these?",
 		yes: "Yes",
 		tp1Yes:
@@ -114,7 +114,7 @@ export const ANSWERS = {
 	"/ms/tax-relief": {
 		donations: "Derma",
 		approved:
-			"Kepada badan yang diluluskan LHDN (sehingga 10% daripada gaji setahun)",
+			"Kepada badan yang diluluskan LHDN (sehingga 10% daripada gaji bercukai setahun)",
 		tp1: "Adakah anda menyerahkan Borang TP1 kepada majikan untuk pelepasan ini?",
 		yes: "Ya",
 		tp1Yes:

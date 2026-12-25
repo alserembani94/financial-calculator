@@ -3,15 +3,21 @@
 
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import type { OtherPay } from "#/breakdown";
 import { text } from "#/design-system/test/text";
+import { dropUnsaved, readUnsaved } from "#/prefill/unsaved";
 import { visit } from "#/site/test/visit";
 import { salaryStorageKey } from "./storage";
 import { saved } from "./test/salary-screen";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
+
+afterEach(() => {
+	dropUnsaved();
+	sessionStorage.clear();
+});
 
 const MEAL: OtherPay = {
 	id: 1,
@@ -66,7 +72,7 @@ describe("Adding other pay (#567)", () => {
 		expect(chosen("Is EPF taken from this?")).toHaveAccessibleName("No");
 		expect(chosen("Is it taxed?")).toHaveAccessibleName("Yes");
 		expect(text(dialog())).toContain(
-			"LHDN doesn't tax the first RM 500.00 a month (RM 6,000.00 a year) if it's for official duties.",
+			"LHDN doesn't tax the first RM 500.00 a month (RM 6,000.00 a year) of an allowance for official duties.",
 		);
 		await user.type(amount, "600");
 		await user.click(
@@ -92,6 +98,39 @@ describe("Adding other pay (#567)", () => {
 		expect(
 			within(dialog()).queryByRole("button", { name: "Travel allowance" }),
 		).toBeNull();
+	});
+
+	it("lists an allowance under the person's own name, and opens it again as it was left", async () => {
+		const user = await open();
+		await user.click(button("Add other pay"));
+		await user.click(inSheet("Another allowance"));
+		await user.type(
+			within(dialog()).getByRole("textbox", { name: "Allowance a month" }),
+			"150",
+		);
+		await user.click(
+			within(
+				within(dialog()).getByRole("radiogroup", {
+					name: "Is EPF taken from this?",
+				}),
+			).getByRole("radio", { name: "No" }),
+		);
+		await user.type(
+			within(dialog()).getByRole("textbox", { name: "Name (optional)" }),
+			"Shift",
+		);
+		await user.click(inSheet("Add"));
+		await closed();
+		await user.click(button(/^Edit Shift, RM\s150\.00$/));
+		expect(
+			within(dialog()).getByRole("textbox", { name: "Name (optional)" }),
+		).toHaveValue("Shift");
+		expect(
+			within(dialog()).getByRole("textbox", { name: "Allowance a month" }),
+		).toHaveValue("RM\u00a0150.00");
+		expect(chosen("Is EPF taken from this?")).toHaveAccessibleName("No");
+		await user.click(inSheet("Cancel"));
+		await closed();
 	});
 
 	it("adds nothing when the sheet is closed halfway, and Back returns to the kind", async () => {
@@ -186,17 +225,55 @@ describe("Changing other pay (#567)", () => {
 		expect(stored()).toEqual([]);
 	});
 
-	it("closes the form when another tab has removed the pay being edited", async () => {
-		const user = await open([MEAL]);
-		await user.click(button(/^Edit meal allowance/));
-		saved({ otherPay: [] });
+	const elsewhere = (otherPay: readonly OtherPay[]) => {
+		saved({ otherPay });
 		act(() => {
 			window.dispatchEvent(
 				new StorageEvent("storage", { key: salaryStorageKey }),
 			);
 		});
+	};
+
+	it.each<[string, readonly OtherPay[]]>([
+		["removed it", []],
+		// The first free id is used again, so another kind can come to have it.
+		[
+			"put another kind under its id",
+			[{ ...MEAL, kind: "parking" } as OtherPay],
+		],
+	])("closes an open form when another tab has %s", async (_, otherPay) => {
+		const user = await open([MEAL]);
+		await user.click(button(/^Edit meal allowance/));
+		elsewhere(otherPay);
 		await closed();
 		await waitFor(() => expect(button("Add other pay")).toHaveFocus());
+	});
+
+	it("closes a form to add a kind another tab has used up", async () => {
+		const user = await open();
+		await user.click(button("Add other pay"));
+		await user.click(inSheet("Meal allowance"));
+		elsewhere([MEAL]);
+		await closed();
+		await waitFor(() => expect(button("Add other pay")).toHaveFocus());
+	});
+
+	it("keeps pay added while a link's details show with them, and saves both (#565)", async () => {
+		await visit("/salary#gross=6000&age=30&status=single");
+		const user = userEvent.setup();
+		const edit = within(screen.getByRole("main")).queryByRole("button", {
+			name: "Edit details",
+		});
+		if (edit) await user.click(edit);
+		await user.click(button("Add other pay"));
+		await user.click(inSheet("Meal allowance"));
+		await user.type(within(dialog()).getByRole("textbox"), "200");
+		await user.click(inSheet("Add"));
+		await closed();
+		expect(localStorage.getItem(salaryStorageKey)).toBeNull();
+		expect(readUnsaved()?.otherPay).toEqual([MEAL]);
+		await user.click(button("Save as my details"));
+		expect(stored()).toEqual([MEAL]);
 	});
 });
 
@@ -223,7 +300,16 @@ describe("Overtime and commission (#569)", () => {
 		// take-home is 4,268.20 (tests/other-pay.test.ts).
 		expect(figure("take-home")).toBe("454340");
 		expect(figure("take-home-without")).toBe("426820");
-		expect(figure("take-home-less")).toBe("27520");
+		expect(figure("take-home-difference")).toBe("27520");
+	});
+
+	it("gives the difference without a minus when a small amount leaves a little less", async () => {
+		// RM 30.00 on RM 4,000.00 crosses the RM 35,000 rebate's limit.
+		saved({ salary: 400_000, otherPay: [{ ...OVERTIME, amount: 3_000 }] });
+		await visit("/salary");
+		expect(figure("take-home")).toBe("347950");
+		expect(figure("take-home-without")).toBe("348600");
+		expect(figure("take-home-difference")).toBe("650");
 	});
 
 	it("shows no such card for an allowance alone", async () => {
@@ -248,7 +334,7 @@ it("is in Malay on the Malay page, with no accessibility violations", async () =
 	).toBeInTheDocument();
 	expect(text(main)).toContain("Gaji bersih tanpa bayaran kerja lebih masa");
 	expect(await axe(main)).toHaveNoViolations();
-	await user.click(button("Tambah elaun atau bayaran lain"));
+	await user.click(button("Tambah elaun atau bayaran tambahan"));
 	expect(dialog()).toHaveAccessibleName(
 		"Apakah yang anda terima setiap bulan?",
 	);

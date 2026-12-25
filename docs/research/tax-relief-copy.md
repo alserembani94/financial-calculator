@@ -292,7 +292,7 @@ From #293. Each tile: name, one-line hint, and the cap as a fact (`sheet.limit`;
 | | No salary (draft, #327) | Worked out as if no EPF comes from a salary. Save your salary to see the full split. | Dikira seolah-olah tiada KWSP daripada gaji. Simpan gaji anda untuk melihat pembahagian penuh. |
 | donations (s.44(6)) | Name | Donations | Derma |
 | | Hint | Money given to a body LHDN has approved, or to the government. Only counted when you file. | Wang yang diberi kepada badan yang diluluskan LHDN, atau kepada kerajaan. Hanya dikira semasa anda mengisi borang cukai. |
-| | Choice 1 | To an LHDN-approved body (up to 10% of your salary for the year) | Kepada badan yang diluluskan LHDN (sehingga 10% daripada gaji setahun) |
+| | Choice 1 | To an LHDN-approved body (up to 10% of your taxed pay for the year) | Kepada badan yang diluluskan LHDN (sehingga 10% daripada gaji bercukai setahun) |
 | | Choice 2 | To the government or a local council (no limit) | Kepada kerajaan atau pihak berkuasa tempatan (tiada had) |
 | | Limit line (approved body) | 10% of {salaryYear} is {cap} | 10% daripada {salaryYear} ialah {cap} |
 | | Limit line, no salary | The 10% limit is worked out once your salary is saved. | Had 10% dikira setelah gaji anda disimpan. |
@@ -345,7 +345,7 @@ Every amount in the card, a limit too, shows with its sen (RM 7,000.00), so no r
 | limits.spilled (draft, #327: on life insurance's row) | From voluntary EPF, above the EPF relief's limit: {amount} | Daripada caruman sukarela KWSP, melebihi had pelepasan KWSP: {amount} |
 | limits.epfNoSalary (draft, #327: on the EPF relief's row without a saved salary; the same line as voluntaryEpf's "No salary" in §8) | Worked out as if no EPF comes from a salary. Save your salary to see the full split. | Dikira seolah-olah tiada KWSP daripada gaji. Simpan gaji anda untuk melihat pembahagian penuh. |
 | limits.empty | Nothing added yet. Each relief shows here with its limit once you add it. | Belum ada apa-apa. Setiap pelepasan dipaparkan di sini bersama hadnya setelah anda menambahnya. |
-| limits.donations | Donations to approved bodies: {used} of {cap} (10% of salary for the year) | Derma kepada badan yang diluluskan: {used} daripada {cap} (10% daripada gaji setahun) |
+| limits.donations | Donations to approved bodies: {used} of {cap} (10% of taxed pay for the year) | Derma kepada badan yang diluluskan: {used} daripada {cap} (10% daripada gaji bercukai setahun) |
 | limits.donations.gov (PM329-4: named as its choice is) | Donations to the government or a local council: {amount}, no limit | Derma kepada kerajaan atau pihak berkuasa tempatan: {amount}, tiada had |
 | limits.donations.noSalary (draft, #329: without a salary, under it the §8 "Limit line, no salary") | Donations to approved bodies: {amount} | Derma kepada badan yang diluluskan: {amount} |
 

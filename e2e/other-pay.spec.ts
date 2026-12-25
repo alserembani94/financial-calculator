@@ -24,7 +24,7 @@ const WORDS = {
 		travel: "Travel allowance",
 	},
 	"/ms/salary": {
-		add: "Tambah elaun atau bayaran lain",
+		add: "Tambah elaun atau bayaran tambahan",
 		edit: /^Edit W/,
 		details: "Edit butiran",
 		travel: "Elaun perjalanan",
