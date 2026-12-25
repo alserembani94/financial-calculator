@@ -292,7 +292,7 @@ From #293. Each tile: name, one-line hint, and the cap as a fact (`sheet.limit`;
 | | No salary (draft, #327) | Worked out as if no EPF comes from a salary. Save your salary to see the full split. | Dikira seolah-olah tiada KWSP daripada gaji. Simpan gaji anda untuk melihat pembahagian penuh. |
 | donations (s.44(6)) | Name | Donations | Derma |
 | | Hint | Money given to a body LHDN has approved, or to the government. Only counted when you file. | Wang yang diberi kepada badan yang diluluskan LHDN, atau kepada kerajaan. Hanya dikira semasa anda mengisi borang cukai. |
-| | Choice 1 | To an LHDN-approved body (up to 10% of your salary for the year) | Kepada badan yang diluluskan LHDN (sehingga 10% daripada gaji setahun) |
+| | Choice 1 | To an LHDN-approved body (up to 10% of your taxed pay for the year) | Kepada badan yang diluluskan LHDN (sehingga 10% daripada gaji bercukai setahun) |
 | | Choice 2 | To the government or a local council (no limit) | Kepada kerajaan atau pihak berkuasa tempatan (tiada had) |
 | | Limit line (approved body) | 10% of {salaryYear} is {cap} | 10% daripada {salaryYear} ialah {cap} |
 | | Limit line, no salary | The 10% limit is worked out once your salary is saved. | Had 10% dikira setelah gaji anda disimpan. |
@@ -345,7 +345,7 @@ Every amount in the card, a limit too, shows with its sen (RM 7,000.00), so no r
 | limits.spilled (draft, #327: on life insurance's row) | From voluntary EPF, above the EPF relief's limit: {amount} | Daripada caruman sukarela KWSP, melebihi had pelepasan KWSP: {amount} |
 | limits.epfNoSalary (draft, #327: on the EPF relief's row without a saved salary; the same line as voluntaryEpf's "No salary" in §8) | Worked out as if no EPF comes from a salary. Save your salary to see the full split. | Dikira seolah-olah tiada KWSP daripada gaji. Simpan gaji anda untuk melihat pembahagian penuh. |
 | limits.empty | Nothing added yet. Each relief shows here with its limit once you add it. | Belum ada apa-apa. Setiap pelepasan dipaparkan di sini bersama hadnya setelah anda menambahnya. |
-| limits.donations | Donations to approved bodies: {used} of {cap} (10% of salary for the year) | Derma kepada badan yang diluluskan: {used} daripada {cap} (10% daripada gaji setahun) |
+| limits.donations | Donations to approved bodies: {used} of {cap} (10% of taxed pay for the year) | Derma kepada badan yang diluluskan: {used} daripada {cap} (10% daripada gaji bercukai setahun) |
 | limits.donations.gov (PM329-4: named as its choice is) | Donations to the government or a local council: {amount}, no limit | Derma kepada kerajaan atau pihak berkuasa tempatan: {amount}, tiada had |
 | limits.donations.noSalary (draft, #329: without a salary, under it the §8 "Limit line, no salary") | Donations to approved bodies: {amount} | Derma kepada badan yang diluluskan: {amount} |
 
@@ -460,7 +460,7 @@ The shared guide frame (as `/ccris` and `/interest`): headed sections, sources, 
 | guide.walk.size.toActual (spoken after the label) | Switch to actual size. | Tukar kepada saiz sebenar. |
 | guide.walk.size.toZoomed (spoken after the label) | Switch to zoomed in size. | Tukar kepada saiz dibesarkan. |
 | guide.walk.note (draft, #371: Malay says "PCB dalam slip gaji anda" because the Malay checks keep "slip gaji" from standing alone; copy doc had "Slip gaji sebenar"; last sentence draft, CR443-4) | Example figures under {year} rules. PCB on the bonus is shown as the extra tax for the year that the bonus brings, which is how LHDN's method works it out at this salary. PCB on salary is the 12 deductions LHDN's method makes, each rounded up to 5 sen; a real payslip can still differ slightly. | Angka contoh mengikut peraturan tahun {year}. PCB atas bonus ditunjukkan sebagai cukai tambahan setahun yang dibawa oleh bonus itu, iaitu cara kaedah LHDN mengiranya bagi gaji ini. PCB atas gaji ialah 12 potongan bulanan mengikut kaedah LHDN, setiap satu dibundarkan ke atas kepada 5 sen; PCB dalam slip gaji anda masih mungkin sedikit berbeza. |
-| guide.walk.petawang | Petawang's Tax relief page starts from your salary only, without bonus, allowances or other income. | Halaman Pelepasan cukai Petawang bermula daripada gaji anda sahaja, tanpa bonus, elaun atau wang lain yang diterima. |
+| guide.walk.petawang | Petawang's Tax relief page starts from the pay you enter on Salary, without bonus or other income. | Halaman Pelepasan cukai Petawang bermula daripada gaji, elaun dan bayaran tambahan yang anda masukkan di halaman Gaji, tanpa bonus atau wang lain yang diterima. |
 | guide.walk.income.heading (draft, #371: Malay uses LHDN's "Pendapatan agregat"; copy doc had "Pendapatan setahun", and bare "pendapatan" fails the Malay checks) | Income for the year | Pendapatan agregat |
 | guide.walk.income.sentence (draft, #371: "12 months" in figures so English and Malay carry the same numbers; copy doc had "Twelve months") | 12 months of salary plus the bonus make the income for the year. | Gaji 12 bulan ditambah bonus ialah pendapatan agregat bagi tahun itu. |
 | guide.walk.income.sums (draft, #371: Malay total "Pendapatan agregat", as the heading) | Salary, 12 × RM6,000: RM72,000 · Bonus: RM6,000 · Income for the year: RM78,000 (total) | Gaji, 12 × RM6,000: RM72,000 · Bonus: RM6,000 · Pendapatan agregat: RM78,000 (total) |

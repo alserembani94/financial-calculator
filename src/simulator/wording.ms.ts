@@ -110,9 +110,9 @@ export const RESULT: Words<typeof en.RESULT> = {
 	// Draf (§27).
 	count: (n, fromSalary) =>
 		n === 0
-			? "Jumlah ini hanya merangkumi KWSP daripada gaji anda."
+			? "Jumlah ini hanya merangkumi KWSP daripada jumlah gaji anda."
 			: fromSalary
-				? `Jumlah ini merangkumi ${n} item daripada Harta anda serta KWSP daripada gaji anda.`
+				? `Jumlah ini merangkumi ${n} item daripada Harta anda serta KWSP daripada jumlah gaji anda.`
 				: `Jumlah ini merangkumi ${n} item daripada Harta anda.`,
 	// Draf (§27).
 	skipped:
@@ -145,7 +145,7 @@ export const RESULT: Words<typeof en.RESULT> = {
 	yourMapNone: (from55) =>
 		`Penanda aras KWSP dibandingkan dengan simpanan persaraan KWSP seperti di Peta anda, iaitu ${from55 ? "Akaun 55 dan Akaun Emas" : "Akaun Persaraan"} sahaja, bukan dengan jumlah ini.`,
 	// Draf (§27).
-	fromZero: `Belum ada simpanan KWSP di Harta anda, jadi KWSP di sini bermula daripada ${formatRinggit(0)} dan hanya mengira caruman daripada gaji anda.`,
+	fromZero: `Belum ada simpanan KWSP di Harta anda, jadi KWSP di sini bermula daripada ${formatRinggit(0)} dan hanya mengira caruman daripada jumlah gaji anda.`,
 	// Draf (§27).
 	fromZeroLink: "Masukkan simpanan KWSP di Harta anda",
 	benchmarkSource: (year) =>

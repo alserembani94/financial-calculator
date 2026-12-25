@@ -30,14 +30,14 @@ answersCases({
 		"Wang yang diberi kepada individu, atau kepada tabung yang tidak diluluskan LHDN, tidak dikira. Simpan resit rasmi.",
 	kind: "Jenis apa?",
 	approved:
-		"Kepada badan yang diluluskan LHDN (sehingga 10% daripada gaji setahun)",
+		"Kepada badan yang diluluskan LHDN (sehingga 10% daripada gaji bercukai setahun)",
 	government: "Kepada kerajaan atau pihak berkuasa tempatan (tiada had)",
 	errorKind: "Sila pilih jenisnya",
 	errorEmpty: "Sila masukkan jumlahnya",
 	donationLimit: (salaryYear, cap) => `10% daripada ${salaryYear} ialah ${cap}`,
 	donationNoSalary: "Had 10% dikira setelah gaji anda disimpan.",
 	limitsDonations: (used, cap) =>
-		`Derma kepada badan yang diluluskan: ${used} daripada ${cap} (10% daripada gaji setahun)`,
+		`Derma kepada badan yang diluluskan: ${used} daripada ${cap} (10% daripada gaji bercukai setahun)`,
 	limitsDonationsNoSalary: (amount) =>
 		`Derma kepada badan yang diluluskan: ${amount}`,
 	limitsDonationsGov: (amount) =>

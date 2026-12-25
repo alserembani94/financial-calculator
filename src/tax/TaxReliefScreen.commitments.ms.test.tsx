@@ -59,7 +59,7 @@ commitmentsCases({
 		"Caruman sukarela KWSP",
 	],
 	donationChoices: [
-		"Kepada badan yang diluluskan LHDN (sehingga 10% daripada gaji setahun)",
+		"Kepada badan yang diluluskan LHDN (sehingga 10% daripada gaji bercukai setahun)",
 		"Kepada kerajaan atau pihak berkuasa tempatan (tiada had)",
 	],
 	limitsCommitments: (name, amount) => `Daripada Komitmen: ${name}, ${amount}`,

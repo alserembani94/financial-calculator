@@ -1,18 +1,25 @@
-// The app's PCB against LHDN's own calculator (calcpcb.hasil.gov.my, the 2024 version), whose results
+// The app's PCB against LHDN's own calculators (the 2024 one at calcpcb.hasil.gov.my, and for other
+// pay the 2026 one at calcpcbplus.hasil.gov.my, #564), whose results
 // are kept in docs/research/data/pcb-verification-cases.json. The golden cases come from a script that
 // shares the app's tables and reading of the rules, so only these would catch a rule misread in both.
 // LHDN's table and formula are the same in 2024, 2025 and 2026 (docs/research/pcb.md §3); once a
 // year's differ, that year needs its own results here.
 
 import { describe, expect, it } from "vitest";
-import { lhdnCalculator2024 } from "../docs/research/data/pcb-verification-cases.json";
-import { YEARS } from "../src/breakdown";
+import {
+	lhdnCalculator2024,
+	lhdnCalculator2026,
+} from "../docs/research/data/pcb-verification-cases.json";
+import { type OtherPay, YEARS } from "../src/breakdown";
 import { pcbMonths, pcbPayable } from "../src/breakdown/rules";
 import { calculator, type MaritalStatus, rm } from "./calculator";
 
 /** LHDN's figures for one of its cases, in sen. */
 function lhdn(id: string) {
-	const found = lhdnCalculator2024.selected.find((row) => row.id === id);
+	const found = [
+		...lhdnCalculator2024.selected,
+		...lhdnCalculator2026.selected,
+	].find((row) => row.id === id);
 	if (!found) throw new Error(`No LHDN case ${id}`);
 	const sen = (figure: string) => rm(figure.replaceAll(",", ""));
 	return { yearlyTax: sen(found.yearlyTax), payable: sen(found.payable) };
@@ -105,3 +112,74 @@ describe.each(YEARS)(
 		);
 	},
 );
+
+const allowance = (
+	kind: "travel" | "childcare" | "allowance",
+	amount: number,
+	{ epf, taxed = false }: { epf: boolean; taxed?: boolean },
+): OtherPay => ({ id: 1, kind, amount: rm(amount), epf, taxed });
+const varying = (
+	kind: "overtime" | "commission",
+	amount: number,
+): OtherPay => ({ id: 1, kind, amount: rm(amount) });
+
+/**
+ * Other pay, in LHDN's 2026 calculator (#564). Its page asks for the taxed part of an allowance, so
+ * these prove what happens to that part; the tax-free limits come from LHDN's published rules.
+ */
+const OTHER_PAY_CASES: [string, number, OtherPay[]][] = [
+	["ot", 5000, [varying("overtime", 800)]],
+	["ot-low", 2800, [varying("overtime", 1200)]],
+	[
+		"allowance-epf",
+		5000,
+		[allowance("allowance", 400, { epf: true, taxed: true })],
+	],
+	[
+		"allowance-no-epf",
+		5000,
+		[allowance("allowance", 400, { epf: false, taxed: true })],
+	],
+	["travel", 5000, [allowance("travel", 700, { epf: false })]],
+	[
+		"travel-childcare",
+		5000,
+		[
+			allowance("travel", 700, { epf: false }),
+			allowance("childcare", 400, { epf: true }),
+		],
+	],
+	["commission", 5000, [varying("commission", 1200)]],
+	[
+		"all-married-2-children",
+		6000,
+		[
+			varying("overtime", 650),
+			varying("commission", 900),
+			allowance("allowance", 300, { epf: true, taxed: true }),
+			allowance("travel", 800, { epf: false }),
+			allowance("childcare", 450, { epf: false }),
+		],
+	],
+];
+
+describe("PCB with other pay in 2026, as LHDN's calculator gives it (#564)", () => {
+	it.each(OTHER_PAY_CASES)("%s", (id, salary, otherPay) => {
+		const married = id === "all-married-2-children";
+		const { annualTax, pcb, epf } = calculator.breakdown({
+			salary: rm(salary),
+			otherPay,
+			age: 30,
+			year: 2026,
+			status: married ? SPOUSE_NOT_WORKING : "single",
+			children: married ? 2 : 0,
+		});
+		const typed = lhdnCalculator2026.selected.find((row) => row.id === id);
+		// The EPF typed into LHDN's page has to be the app's, or the two aren't the same case.
+		expect(epf.employee).toBe(rm(typed?.inputs.e ?? 0));
+		const expected = lhdn(id);
+		expect(pcb).toBe(expected.payable);
+		// LHDN's year can be a sen above the app's, as in the cases above.
+		expect(Math.abs(annualTax - expected.yearlyTax)).toBeLessThanOrEqual(1);
+	});
+});

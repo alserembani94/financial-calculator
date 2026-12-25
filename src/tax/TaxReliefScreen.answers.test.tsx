@@ -22,14 +22,15 @@ answersCases({
 	donationsNote:
 		"Money given to a person, or to a fund LHDN hasn't approved, doesn't count. Keep the official receipt.",
 	kind: "What kind?",
-	approved: "To an LHDN-approved body (up to 10% of your salary for the year)",
+	approved:
+		"To an LHDN-approved body (up to 10% of your taxed pay for the year)",
 	government: "To the government or a local council (no limit)",
 	errorKind: "Please choose what kind",
 	errorEmpty: "Please enter the amount",
 	donationLimit: (salaryYear, cap) => `10% of ${salaryYear} is ${cap}`,
 	donationNoSalary: "The 10% limit is worked out once your salary is saved.",
 	limitsDonations: (used, cap) =>
-		`Donations to approved bodies: ${used} of ${cap} (10% of salary for the year)`,
+		`Donations to approved bodies: ${used} of ${cap} (10% of taxed pay for the year)`,
 	limitsDonationsNoSalary: (amount) =>
 		`Donations to approved bodies: ${amount}`,
 	limitsDonationsGov: (amount) =>

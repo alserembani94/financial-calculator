@@ -1,5 +1,11 @@
 import { type RefObject, useEffect, useId, useRef } from "react";
-import type { DetailsError, MaritalStatus, Sen } from "#/breakdown";
+import type {
+	DetailsError,
+	MaritalStatus,
+	OtherPay,
+	Sen,
+	Year,
+} from "#/breakdown";
 import { CHILDREN_MAX } from "#/breakdown";
 import {
 	AmountRow,
@@ -15,6 +21,7 @@ import { PREFILL_WORDS } from "#/prefill/words";
 import { useWords } from "#/site/page-language";
 import { SITE_WORDS } from "#/site/words";
 import { isRequiredError, STATUSES } from "./facts";
+import { OtherPayFields } from "./OtherPayFields";
 import { ClearSavedDetails } from "./shared/ClearSavedDetails";
 import type { ErrorTiming } from "./timing";
 import type { StatusInput } from "./useSalary";
@@ -72,6 +79,8 @@ export interface DetailsCardProps {
 	summary: string | null;
 	errors: DetailsError[];
 	salary: Field<Sen | null> & { timing: ErrorTiming; onLeave: () => void };
+	/** Allowances, overtime and commission, under the salary (#567), and the year shown. */
+	otherPay: Field<readonly OtherPay[]> & { year: Year };
 	age: Field<number | null> & { timing: ErrorTiming; onLeave: () => void };
 	/** "" until chosen: a link said married without saying whether the spouse works (#185). */
 	status: Field<StatusInput>;
@@ -101,6 +110,7 @@ export function DetailsCard({
 	summary,
 	errors,
 	salary,
+	otherPay,
 	age,
 	status,
 	childrenCount,
@@ -255,6 +265,11 @@ export function DetailsCard({
 							onKeyDown={leaveOnEnter(salary.onLeave)}
 							isInvalid={salaryMessage !== undefined}
 							errorMessage={salaryMessage}
+						/>
+						<OtherPayFields
+							items={otherPay.value}
+							year={otherPay.year}
+							onChange={otherPay.onChange}
 						/>
 						<NumberField
 							id={FIELD_ID.age}

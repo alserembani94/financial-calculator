@@ -134,9 +134,9 @@ export const RESULT = {
 	/** What the total adds up (PM317-4), beside the list of what's in it (#318). Drafts (§27). */
 	count: (n: number, fromSalary: boolean) =>
 		n === 0
-			? "Adds up EPF from your salary only."
+			? "Adds up EPF from your pay only."
 			: fromSalary
-				? `Adds up ${entries(n)} from What you own, and EPF from your salary.`
+				? `Adds up ${entries(n)} from What you own, and EPF from your pay.`
 				: `Adds up ${entries(n)} from What you own.`,
 	/** With entries that aren't projected. Draft (§27). */
 	skipped:
@@ -175,7 +175,7 @@ export const RESULT = {
 	yourMapNone: (from55: boolean) =>
 		`EPF's benchmarks are set against EPF retirement savings, as on Your map: ${from55 ? "Akaun 55 and Akaun Emas" : "Akaun Persaraan"} only, not this total.`,
 	/** With a salary saved and no EPF on What you own (PM317-3; owner question 5). Drafts (§27). */
-	fromZero: `What you own has no EPF savings yet, so EPF here starts from ${formatRinggit(0)} and adds only the contributions from your salary.`,
+	fromZero: `What you own has no EPF savings yet, so EPF here starts from ${formatRinggit(0)} and adds only the contributions from your pay.`,
 	fromZeroLink: "Add your EPF savings on What you own",
 	benchmarkSource: (year: number) =>
 		`EPF's benchmarks at 60 (KWSP, ${year} figure)`,

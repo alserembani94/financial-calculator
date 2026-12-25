@@ -582,6 +582,101 @@
       }
     ]
   },
+  "lhdnCalculator2026": {
+    "source": "https://calcpcbplus.hasil.gov.my/HITS_CE/x2026, LHDN's Kalkulator PCB for 2026, by hand in a browser",
+    "accessed": "2026-12-25",
+    "version": "The page shows no version number, only the year 2026",
+    "note": "January, resident, nothing earned earlier in the year, no reliefs or zakat typed. inputs are LHDN's boxes: a = salary and overtime, b = commission, c = allowances, e = EPF. LHDN's page asks only for the taxed part of an allowance, so the tax-free limits themselves were taken off before typing.",
+    "selected": [
+      {
+        "id": "ot",
+        "label": "RM5,000 and usual overtime of RM800",
+        "inputs": {
+          "a": 5800,
+          "e": 550
+        },
+        "yearlyTax": "2,226.00",
+        "payable": "185.50"
+      },
+      {
+        "id": "ot-low",
+        "label": "RM2,800 and usual overtime of RM1,200, EPF under the relief limit",
+        "inputs": {
+          "a": 4000,
+          "e": 308
+        },
+        "yearlyTax": "618.24",
+        "payable": "51.55"
+      },
+      {
+        "id": "allowance-epf",
+        "label": "RM5,000 and a taxed allowance of RM400 with EPF",
+        "inputs": {
+          "a": 5000,
+          "c": 400,
+          "e": 594
+        },
+        "yearlyTax": "1,698.00",
+        "payable": "141.50"
+      },
+      {
+        "id": "allowance-no-epf",
+        "label": "RM5,000 and a taxed allowance of RM400 without EPF",
+        "inputs": {
+          "a": 5000,
+          "c": 400,
+          "e": 550
+        },
+        "yearlyTax": "1,698.00",
+        "payable": "141.50"
+      },
+      {
+        "id": "travel",
+        "label": "RM5,000 and a travel allowance of RM700, RM200 of it above the tax-free limit",
+        "inputs": {
+          "a": 5000,
+          "c": 200,
+          "e": 550
+        },
+        "yearlyTax": "1,464.00",
+        "payable": "122.00"
+      },
+      {
+        "id": "travel-childcare",
+        "label": "The same, and a childcare allowance of RM400 with EPF, RM150 of it above the limit",
+        "inputs": {
+          "a": 5000,
+          "c": 350,
+          "e": 594
+        },
+        "yearlyTax": "1,632.00",
+        "payable": "136.00"
+      },
+      {
+        "id": "commission",
+        "label": "RM5,000 and usual commission of RM1,200",
+        "inputs": {
+          "a": 5000,
+          "b": 1200,
+          "e": 682
+        },
+        "yearlyTax": "2,754.00",
+        "payable": "229.50"
+      },
+      {
+        "id": "all-married-2-children",
+        "label": "Spouse not working, 2 children under 18: RM6,000, overtime RM650, commission RM900, taxed allowance RM300 with EPF, travel RM800 and childcare RM450 without EPF",
+        "inputs": {
+          "a": 6650,
+          "b": 900,
+          "c": 800,
+          "e": 792
+        },
+        "yearlyTax": "5,448.01",
+        "payable": "454.00"
+      }
+    ]
+  },
   "rulings": [
     {
       "source": "PR 3/2023 Example 5",

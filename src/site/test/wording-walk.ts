@@ -180,6 +180,32 @@ const byCase = (args: (b: (typeof CASES)[number]) => unknown[]) =>
 const STATUSES = Object.keys(salaryEn.STATUS_LABEL) as Array<
 	keyof typeof salaryEn.STATUS_LABEL
 >;
+/** Other pay under its kind's name (#567). The person's own name reads the same in both languages. */
+const UNNAMED_PAY = {
+	kind: [{ id: 1, kind: "travel", amount: 60000, epf: false, taxed: true }],
+	varying: [{ id: 1, kind: "overtime", amount: 60000 }],
+};
+const OTHER_PAY_SAMPLES = {
+	...UNNAMED_PAY,
+	named: [
+		{
+			id: 1,
+			kind: "allowance",
+			amount: 60000,
+			epf: true,
+			taxed: true,
+			name: "Shift",
+		},
+	],
+};
+const PAY_KINDS = Object.fromEntries(
+	Object.keys(salaryEn.OTHER_PAY_NAME).map((kind) => [kind, [kind]]),
+);
+const VARYING_KINDS = {
+	overtime: ["overtime"],
+	commission: ["commission"],
+	both: ["both"],
+};
 const SOURCE_IDS: SourceId[] = ["epf", "perkeso", "lhdn", "ppz"];
 const link = (text: string) => createElement("a", { href: "/x" }, text);
 /** An amount as a sentence's own element, with its figure's data (#228). */
@@ -311,6 +337,22 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 			{ id: 1, kind: "overtime", amount: 20000 },
 		].map((pay) => [pay.kind, [pay, LATEST_YEAR]]),
 	),
+	"salary.otherPayName": UNNAMED_PAY,
+	"salary.OTHER_PAY.edit": UNNAMED_PAY,
+	"salary.OTHER_PAY.remove": OTHER_PAY_SAMPLES,
+	"salary.OTHER_PAY.removeConfirm": OTHER_PAY_SAMPLES,
+	"salary.OTHER_PAY.formTitle.add": PAY_KINDS,
+	"salary.OTHER_PAY.formTitle.edit": PAY_KINDS,
+	"salary.OTHER_PAY.amountHelp": PAY_KINDS,
+	"salary.OTHER_PAY.epfHelp": PAY_KINDS,
+	"salary.OTHER_PAY.taxedHelp": Object.fromEntries(
+		["travel", "meal", "parking", "childcare", "allowance"].map((kind) => [
+			kind,
+			[kind, LATEST_YEAR],
+		]),
+	),
+	"salary.VARYING.card.title": VARYING_KINDS,
+	"salary.VARYING.card.without": VARYING_KINDS,
 	"salary.VARYING.counted": {
 		overtime: ["overtime"],
 		commission: ["commission"],

@@ -527,9 +527,9 @@ export const LIMITS = {
 		`From voluntary EPF, above the EPF relief's limit: ${formatRinggit(amount)}`,
 	empty:
 		"Nothing added yet. Each relief shows here with its limit once you add it.",
-	/** Donations to approved bodies against 10% of the salary for the year (copy §9). */
+	/** Donations to approved bodies against 10% of the taxed pay for the year (copy §9). */
 	donations: (used: Sen, cap: Sen) =>
-		`Donations to approved bodies: ${formatRinggit(used)} of ${formatRinggit(cap)} (10% of salary for the year)`,
+		`Donations to approved bodies: ${formatRinggit(used)} of ${formatRinggit(cap)} (10% of taxed pay for the year)`,
 	// Draft (#329): without a salary there's no limit to show, so only what's entered.
 	donationsNoSalary: (amount: Sen) =>
 		`Donations to approved bodies: ${formatRinggit(amount)}`,
@@ -773,7 +773,7 @@ export type KindId = keyof typeof KINDS;
 /** The donation tile's two choices (#293). `percent` is the approved bodies' share, from the file. */
 export const DONATION_CHOICES = {
 	approvedBody: (percent: number) =>
-		`To an LHDN-approved body (up to ${percent}% of your salary for the year)`,
+		`To an LHDN-approved body (up to ${percent}% of your taxed pay for the year)`,
 	government: "To the government or a local council (no limit)",
 } as const;
 

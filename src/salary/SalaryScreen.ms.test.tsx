@@ -81,9 +81,7 @@ describe("Salary screen in Malay (#110)", () => {
 				screen.getByRole("radio", { name: (name) => name.startsWith(label) }),
 			).toBeInTheDocument();
 		expect(
-			screen.getByText(
-				"Sebelum potongan, tanpa elaun, kerja lebih masa atau bonus.",
-			),
+			screen.getByText("Gaji sahaja, sebelum sebarang potongan."),
 		).toBeInTheDocument();
 
 		await user.type(salaryBox(), "300");
