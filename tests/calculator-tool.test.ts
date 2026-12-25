@@ -75,6 +75,34 @@ describe.each<Era>(["modern", "legacy"])(
 				"language",
 			]);
 			expect(tool.outputSchema).toBeDefined();
+			// Open, so an app holding an older definition doesn't refuse an answer with a new field.
+			expect(JSON.stringify(tool.outputSchema)).not.toContain(
+				'"additionalProperties":false',
+			);
+			// How to use an answer: every field it names is one the answer has.
+			const instructions = client.getInstructions() ?? "";
+			for (const rule of [
+				"never guess",
+				"Pass on every warning",
+				"not financial advice",
+				"When it's null, give none",
+			])
+				expect(instructions).toContain(rule);
+			const fields = [...instructions.matchAll(/`([a-zA-Z.]+)`/g)].map(
+				(match) => match[1],
+			);
+			expect(fields).toEqual([
+				"notAdvice",
+				"link",
+				"zakat",
+				"zakat.appliesTo",
+				"assumptions",
+				"notes",
+			]);
+			for (const field of fields)
+				expect(tool.outputSchema?.properties).toHaveProperty(
+					field.replace(".", ".properties."),
+				);
 			await client.close();
 		});
 

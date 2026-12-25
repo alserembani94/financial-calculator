@@ -3,29 +3,35 @@
 // Worker's bundle carries only these.
 
 import {
+	ASSUMPTIONS as assumptionsEn,
 	BREAKDOWN as breakdownEn,
 	eisBasis as eisBasisEn,
 	epfBasis as epfBasisEn,
 	notes as notesEn,
+	OPTIONS_TEXT as optionsEn,
 	pcbBasis as pcbBasisEn,
 	socsoBasis as socsoBasisEn,
 	zakatNoneBasis as zakatNoneBasisEn,
 } from "#/salary/wording";
 import {
+	ASSUMPTIONS as assumptionsMs,
 	BREAKDOWN as breakdownMs,
 	eisBasis as eisBasisMs,
 	epfBasis as epfBasisMs,
 	notes as notesMs,
+	OPTIONS_TEXT as optionsMs,
 	pcbBasis as pcbBasisMs,
 	socsoBasis as socsoBasisMs,
 	zakatNoneBasis as zakatNoneBasisMs,
 } from "#/salary/wording.ms";
 import type { ByLang, Words } from "#/site/language";
 import {
+	FOOTER as footerEn,
 	sourcePublisher as sourcePublisherEn,
 	sourceTitle as sourceTitleEn,
 } from "#/site/wording";
 import {
+	FOOTER as footerMs,
 	sourcePublisher as sourcePublisherMs,
 	sourceTitle as sourceTitleMs,
 } from "#/site/wording.ms";
@@ -38,7 +44,11 @@ const en = {
 	socsoBasis: socsoBasisEn,
 	eisBasis: eisBasisEn,
 	pcbBasis: pcbBasisEn,
+	assumptions: assumptionsEn,
+	reliefs: breakdownEn.working.reliefs,
+	disclaimer: footerEn.disclaimer,
 	zakat: breakdownEn.zakat,
+	zakatAppliesTo: optionsEn.zakat.help,
 	zakatNoneBasis: zakatNoneBasisEn,
 	sourcePublisher: sourcePublisherEn,
 	sourceTitle: sourceTitleEn,
@@ -54,7 +64,11 @@ export const TOOL_WORDS: ByLang<Words<typeof en>> = {
 		socsoBasis: socsoBasisMs,
 		eisBasis: eisBasisMs,
 		pcbBasis: pcbBasisMs,
+		assumptions: assumptionsMs,
+		reliefs: breakdownMs.working.reliefs,
+		disclaimer: footerMs.disclaimer,
 		zakat: breakdownMs.zakat,
+		zakatAppliesTo: optionsMs.zakat.help,
 		zakatNoneBasis: zakatNoneBasisMs,
 		sourcePublisher: sourcePublisherMs,
 		sourceTitle: sourceTitleMs,
