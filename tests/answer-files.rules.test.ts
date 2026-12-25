@@ -7,20 +7,20 @@ import { build, type Rollup } from "vite";
 import { describe, expect, it } from "vitest";
 import { fromJSONSchema } from "zod";
 import {
-	answerFileContents,
 	lawOnlyBundle,
 	loadRules,
 	notLaw,
 	pickNotLaw,
 	proposalsAmong,
 	RULES_MODULE,
+	rulesFiles,
 } from "../answer-files.ts";
 import { jsonPick } from "../json-pick.ts";
 import { yearFacts } from "../src/breakdown/index.ts";
 import { sources } from "../src/breakdown/sources.ts";
 import { YEARS } from "../src/breakdown/years.ts";
 import { TERMS } from "../src/salary/wording.ts";
-import { ORIGIN, PAGES } from "../src/seo/pages.ts";
+import { ORIGIN } from "../src/seo/pages.ts";
 import type { RulesFile } from "../src/seo/rules-file.ts";
 import { FOOTER } from "../src/site/wording.ts";
 import {
@@ -623,11 +623,11 @@ describe("the build's check of /rules.json against its schema", () => {
 		const { module } = await loadRules();
 		const bad = structuredClone(module.rulesFile());
 		change(bad as RulesFile);
-		expect(() =>
-			answerFileContents(PAGES, { ...module, rulesFile: () => bad }, true),
-		).toThrow(/doesn't match its schema/);
+		expect(() => rulesFiles({ ...module, rulesFile: () => bad })).toThrow(
+			/doesn't match its schema/,
+		);
 		// The same path passes the real file.
-		expect(() => answerFileContents(PAGES, module, true)).not.toThrow();
+		expect(() => rulesFiles(module)).not.toThrow();
 	});
 });
 

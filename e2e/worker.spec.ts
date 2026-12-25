@@ -334,20 +334,5 @@ test("/rules.json, /rules.schema.json and /llms.txt answer with their types, alw
 	for (const page of PAGES.filter((p) => p.path && !p.robots))
 		expect(llms).toContain(`](${ORIGIN}${page.path}): `);
 	expect(llms).toContain(`](${ORIGIN}/rules.json): `);
-	// Commitments' part of the prefilled links (#229), then What you own's (#320), last, each with
-	// both start addresses.
-	expect(llms).toMatch(
-		/\n### Commitments\n[\s\S]*\n#### Examples\n[\s\S]*\n### What you own\n[\s\S]*\n#### Examples\n[\s\S]*$/,
-	);
-	expect(llms).toContain(`- \`${ORIGIN}/go/what-you-own#…\`: `);
-	expect(llms).toContain(
-		`  \`${ORIGIN}/go/ms/what-you-own#own=bank:5000&own=th:20000\``,
-	);
-	expect(llms).toContain(
-		"Use only figures the person gave. Never suggest an instrument, platform or product.",
-	);
-	expect(llms).toContain(`- \`${ORIGIN}/go/commitments#…\`: `);
-	expect(llms).toContain(
-		`  \`${ORIGIN}/go/ms/commitments#loan=house:1819.40&pay=insurance:100\``,
-	);
+	// Its wording and links are checked in tests/llms-txt.test.ts.
 });

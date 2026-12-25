@@ -88,7 +88,9 @@ export const salaryBreakdownInput = z
 			.describe("Age in whole years."),
 		status: z
 			.enum(["single", "married", "divorced-or-widowed"], { error: STATUS })
-			.describe("Marital status, as for income tax."),
+			.describe(
+				"Marital status, as for income tax. divorced-or-widowed is also for a single person with an adopted child, as LHDN groups them.",
+			),
 		spouse: z
 			.enum(["working", "not-working"], { error: SPOUSE })
 			.optional()
@@ -102,7 +104,7 @@ export const salaryBreakdownInput = z
 			.max(CHILDREN_MAX, { error: KIDS })
 			.optional()
 			.describe(
-				"Children counted for income tax relief. Defaults to 0. Only for married or divorced-or-widowed.",
+				"Children under 18 the person claims for. Defaults to 0. Only for married or divorced-or-widowed. Older children who are studying, and children with a disability, can get more relief, which isn't included yet: tell the person if that applies.",
 			),
 		year: z
 			.number({ error: YEAR })
@@ -117,13 +119,13 @@ export const salaryBreakdownInput = z
 			.boolean({ error: SKBBK })
 			.optional()
 			.describe(
-				"Whether SOCSO includes LINDUNG 24 Jam (SKBBK). Defaults to true. No effect before 2026.",
+				"Whether SOCSO includes LINDUNG 24 Jam (SKBBK). Defaults to true: most employees pay it, and the opt-out window closed on 31 August 2026. false only for someone who opted out, or to compare. No effect before 2026.",
 			),
 		zakat: z
 			.boolean({ error: ZAKAT })
 			.optional()
 			.describe(
-				"Whether to add the zakat working on the salary, for information: it never changes the take-home. Defaults to false.",
+				"Whether to add PPZ's zakat working on the salary, for information: it never changes the take-home. For Muslims working in Kuala Lumpur, Putrajaya or Labuan, and only when the person asks about zakat. Defaults to false.",
 			),
 		wife: z
 			.boolean({ error: WIFE })
@@ -170,7 +172,7 @@ export const salaryBreakdownInput = z
 
 export type SalaryBreakdownInput = z.infer<typeof salaryBreakdownInput>;
 
-const amount = z.object({
+const amount = z.looseObject({
 	sen: z.number().int().describe("Whole sen: 1 ringgit = 100 sen."),
 	text: z
 		.string()
@@ -198,13 +200,13 @@ const deduction = <Reason extends string>(
 		})
 		.describe(what);
 
-const note = z.object({
+const note = z.looseObject({
 	id: z.string().describe("Which note it is: the same in every language."),
 	title: z.string(),
 	sentence: z.string().optional(),
 });
 
-const source = z.object({
+const source = z.looseObject({
 	id: z.enum(["epf", "perkeso", "lhdn", "ppz"]),
 	publisher: z.string(),
 	title: z.string(),
@@ -214,7 +216,14 @@ const source = z.object({
 	href: z.string(),
 });
 
-export const salaryBreakdownOutput = z.object({
+/**
+ * The answer, most important first: an assistant may skim it. The figures, then what must be passed
+ * on with them (warnings, the link, what they assume, that they aren't advice), then the working.
+ * Every object is open: an app may keep the definition it first read, and with closed ones it would
+ * refuse every answer once a field is added. Input stays strict.
+ */
+export const salaryBreakdownOutput = z.looseObject({
+	takeHome: amount.describe("Take-home: gross less EPF, SOCSO, EIS and PCB."),
 	grossSalary: amount,
 	epf: deduction(
 		["wage-floor", "above-20000", "age-60", "age-75"],
@@ -237,77 +246,17 @@ export const salaryBreakdownOutput = z.object({
 		`PCB, monthly tax deduction, for an average month: the year's tax ÷ 12, cut to the sen, then rounded up to the next 5 sen. "under-minimum": that is under ${formatRinggit(PCB_MINIMUM)}, and LHDN deducts nothing in a month under it, so the tax is deducted later in the year instead. "year-under-minimum": the whole year's tax is under ${formatRinggit(PCB_MINIMUM)}, so no PCB is deducted all year.`,
 	),
 	totalDeductions: amount,
-	takeHome: amount.describe("Take-home: gross less EPF, SOCSO, EIS and PCB."),
 	employerCost: amount.describe(
 		"The employer's cost: gross plus the employer's EPF, SOCSO and EIS.",
 	),
 	employer: z
-		.object({ epf: amount, socso: amount, eis: amount })
+		.looseObject({ epf: amount, socso: amount, eis: amount })
 		.describe(
 			"The employer's shares. With the gross, they add up to employerCost.",
 		),
-	zakat: z
-		.object({
-			heading: z
-				.string()
-				.describe("Says the zakat working is for information."),
-			monthly: amount,
-			leftAfterZakat: amount.describe(
-				"Take-home less the monthly zakat, for someone paying it themselves.",
-			),
-			annual: amount,
-			rebate: amount.describe(
-				"Claimable as a tax rebate, for the year: up to the year's tax.",
-			),
-			notRefunded: amount.describe(
-				"Zakat above the year's tax, for the year: not refunded.",
-			),
-			counted: amount.describe("What PPZ counts of the year's salary."),
-			nisab: amount.describe("The year's nisab, the least zakat is due on."),
-			reasons: z.array(z.enum(["below-nisab"])),
-			basis: z
-				.string()
-				.optional()
-				.describe("Why there's no zakat, when there's none."),
-			overTax: z
-				.object({ title: z.string(), body: z.string() })
-				.optional()
-				.describe("When the zakat is more than the year's tax."),
-			explanation: z.string(),
-		})
-		.optional()
-		.describe(
-			"The zakat working, for information, only when zakat is true. It never changes the take-home.",
-		),
-	rulesYear: z.number().int().describe("The year whose rules were used."),
-	requestedYear: z
-		.number()
-		.int()
-		.nullable()
-		.describe(
-			"The year asked for, or null when none was. When Petawang doesn't have it, rulesYear differs and there's a year-not-available warning.",
-		),
-	options: z.object({
-		skbbk: z
-			.boolean()
-			.describe(
-				"Whether SOCSO includes LINDUNG 24 Jam: false for a year without it.",
-			),
-		zakat: z.boolean(),
-		wife: z.boolean(),
-	}),
-	notes: z
-		.array(note)
-		.describe("What changes this result, as Petawang's Salary page notes it."),
-	sources: z
-		.array(source)
-		.describe(
-			"Where the rules come from: the publisher, the document and the day it was checked.",
-		),
-	language: z.enum(["en", "ms"]),
 	warnings: z
 		.array(
-			z.object({
+			z.looseObject({
 				id: z
 					.enum([
 						"year-not-available",
@@ -329,6 +278,78 @@ export const salaryBreakdownOutput = z.object({
 		.describe(
 			`Opens the same breakdown on Petawang's Salary page, on the person's own device. The details are after the #, which a browser doesn't send. Null when the salary is below ${MINIMUM_WAGE} or above ${PAGE_MAXIMUM}: the page doesn't take it.`,
 		),
+	assumptions: z
+		.array(z.string())
+		.describe(
+			"What the figures assume, as the Salary page lists it, and why PCB may turn out lower.",
+		),
+	notAdvice: z
+		.string()
+		.describe(
+			"Petawang's own line that these are estimates, not financial advice. Pass it on.",
+		),
+	zakat: z
+		.looseObject({
+			heading: z
+				.string()
+				.describe("Says the zakat working is for information."),
+			appliesTo: z
+				.string()
+				.describe("Who the figure is for. Pass it on with the figure."),
+			monthly: amount,
+			leftAfterZakat: amount.describe(
+				"Take-home less the monthly zakat, for someone paying it themselves.",
+			),
+			annual: amount,
+			rebate: amount.describe(
+				"Claimable as a tax rebate, for the year: up to the year's tax.",
+			),
+			notRefunded: amount.describe(
+				"Zakat above the year's tax, for the year: not refunded.",
+			),
+			counted: amount.describe("What PPZ counts of the year's salary."),
+			nisab: amount.describe("The year's nisab, the least zakat is due on."),
+			reasons: z.array(z.enum(["below-nisab"])),
+			basis: z
+				.string()
+				.optional()
+				.describe("Why there's no zakat, when there's none."),
+			overTax: z
+				.looseObject({ title: z.string(), body: z.string() })
+				.optional()
+				.describe("When the zakat is more than the year's tax."),
+			explanation: z.string(),
+		})
+		.optional()
+		.describe(
+			"The zakat working, for information, only when zakat is true. It never changes the take-home.",
+		),
+	rulesYear: z.number().int().describe("The year whose rules were used."),
+	requestedYear: z
+		.number()
+		.int()
+		.nullable()
+		.describe(
+			"The year asked for, or null when none was. When Petawang doesn't have it, rulesYear differs and there's a year-not-available warning.",
+		),
+	options: z.looseObject({
+		skbbk: z
+			.boolean()
+			.describe(
+				"Whether SOCSO includes LINDUNG 24 Jam: false for a year without it.",
+			),
+		zakat: z.boolean(),
+		wife: z.boolean(),
+	}),
+	notes: z
+		.array(note)
+		.describe("What changes this result, as Petawang's Salary page notes it."),
+	sources: z
+		.array(source)
+		.describe(
+			"Where the rules come from: the publisher, the document and the day it was checked.",
+		),
+	language: z.enum(["en", "ms"]),
 });
 export type SalaryBreakdownOutput = z.infer<typeof salaryBreakdownOutput>;
 
@@ -397,7 +418,10 @@ export function salaryBreakdown(
 	const asked = input.year;
 	const earlier = asked !== undefined && asked < YEARS[0];
 	const later = asked !== undefined && asked > LATEST_YEAR;
-	const pageNotes = words.notes(b, options, later ? asked : calendarYear);
+	// Copied, since an open output object's type doesn't accept the `Note` interface itself.
+	const pageNotes = words
+		.notes(b, options, later ? asked : calendarYear)
+		.map((n) => ({ ...n }));
 	const yearNote: z.infer<typeof note> | undefined = earlier
 		? { id: "earlier-year", title: words.yearNote.earlier(asked, year) }
 		: later || asked === undefined
@@ -467,6 +491,7 @@ export function salaryBreakdown(
 	});
 
 	return {
+		takeHome: money(b.takeHome),
 		grossSalary: money(b.grossSalary),
 		epf: {
 			...money(b.epf.employee),
@@ -490,16 +515,25 @@ export function salaryBreakdown(
 			basis: words.pcbBasis(b, year),
 		},
 		totalDeductions: money(b.totalDeductions),
-		takeHome: money(b.takeHome),
 		employerCost: money(b.employerCost),
 		employer: {
 			epf: money(b.epf.employer),
 			socso: money(b.socso.employer),
 			eis: money(b.eis.employer),
 		},
+		warnings,
+		// `/go/ms/` exists only while Malay is launched (MALAY_LAUNCHED in launch-switch.ts), and
+		// checkNoMalay reads the page build, not the Worker: turning Malay off must change this too.
+		link:
+			belowMinimum || abovePage
+				? null
+				: `${ORIGIN}/go/${language === "ms" ? "ms/" : ""}salary#${link}`,
+		assumptions: [...Object.values(words.assumptions), words.reliefs],
+		notAdvice: words.disclaimer,
 		...(zakat && {
 			zakat: {
 				heading: words.zakat.heading,
+				appliesTo: words.zakatAppliesTo,
 				monthly: money(zakat.monthly),
 				leftAfterZakat: money(zakat.leftAfterZakat),
 				annual: money(zakat.annual),
@@ -533,12 +567,5 @@ export function salaryBreakdown(
 			href: s.href,
 		})),
 		language,
-		warnings,
-		// `/go/ms/` exists only while Malay is launched (MALAY_LAUNCHED in launch-switch.ts), and
-		// checkNoMalay reads the page build, not the Worker: turning Malay off must change this too.
-		link:
-			belowMinimum || abovePage
-				? null
-				: `${ORIGIN}/go/${language === "ms" ? "ms/" : ""}salary#${link}`,
 	};
 }
