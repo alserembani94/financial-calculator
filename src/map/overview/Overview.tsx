@@ -22,7 +22,11 @@ import { KIND_ICONS } from "#/commitments/kind-icons";
 import { DSR_TONE } from "#/commitments/MeasureCards";
 import { BENCHMARKS } from "#/commitments/sources";
 import { thisMonth } from "#/commitments/storage";
-import { commitmentsAgainst, type Pay } from "#/commitments/take-home";
+import {
+	commitmentsAgainst,
+	type Pay,
+	type TakeHome,
+} from "#/commitments/take-home";
 import { COMMITMENTS_WORDS } from "#/commitments/words";
 import {
 	BenchmarkScale,
@@ -54,7 +58,7 @@ import {
 	type Side,
 	shownAmount,
 } from "#/projection";
-import { hasOtherPay } from "#/salary/facts";
+import { countsCommission, hasOtherPay } from "#/salary/facts";
 import { SALARY_WORDS } from "#/salary/words";
 import { usePageHref, useWords } from "#/site/page-language";
 import { SITE_WORDS } from "#/site/words";
@@ -229,6 +233,14 @@ export function Overview({
 	);
 }
 
+/** Under a figure that counts overtime or commission (#568); nothing without them. */
+function VaryingNote({ takeHome }: { takeHome: TakeHome }) {
+	const { VARYING } = useWords(SALARY_WORDS);
+	return takeHome.varying ? (
+		<p data-note="varying">{VARYING.counted(takeHome.varying.kinds)}</p>
+	) : null;
+}
+
 /**
  * Left after commitments (stories 8 to 16, 41, 42): always the hero. With a salary and
  * commitments (saved, even none, or a link's), what's left a month with the line under it,
@@ -267,7 +279,12 @@ function useLeftTile(
 					{formatRinggit(takeHome.amount)}
 				</TileFigure>
 			),
-			line: LEFT.beforeCommitments,
+			line: (
+				<>
+					<p>{LEFT.beforeCommitments}</p>
+					<VaryingNote takeHome={takeHome} />
+				</>
+			),
 			children: <p className="text-body">{LEFT.addCommitments}</p>,
 		};
 	const { leftAfter, measures, total } = commitmentsAgainst(
@@ -307,6 +324,7 @@ function useLeftTile(
 						{HERO.over(over)}
 					</p>
 				) : null}
+				<VaryingNote takeHome={takeHome} />
 			</>
 		),
 		// Detail by size (#424): a one-row tile (2x1) keeps the figures, the DSR with its signal and
@@ -426,11 +444,14 @@ function useTakeHomeTile(pay: Pay | null): TileContent {
 			</TileFigure>
 		),
 		line: (
-			<p data-figure={usual ? "total-pay" : "gross"} data-sen={b.pay.total}>
-				{usual
-					? TAKE_HOME.fromTotal(b.pay.total)
-					: TAKE_HOME.from(b.grossSalary)}
-			</p>
+			<>
+				<p data-figure={usual ? "total-pay" : "gross"} data-sen={b.pay.total}>
+					{usual
+						? TAKE_HOME.fromTotal(b.pay.total)
+						: TAKE_HOME.from(b.grossSalary)}
+				</p>
+				<VaryingNote takeHome={pay.takeHome} />
+			</>
 		),
 		children: (
 			<>
@@ -719,6 +740,7 @@ function useRetireTile(
 	year: number,
 ): TileContent {
 	const { PROMPT, RETIRE, SEE } = useWords(OVERVIEW_WORDS);
+	const { VARYING } = useWords(SALARY_WORDS);
 	const {
 		ESTIMATE,
 		ESTIMATE_SHORT,
@@ -919,6 +941,14 @@ function useRetireTile(
 								prices.checkedOn,
 							)}
 						</p>
+						{countsCommission(details.otherPay) ? (
+							<p
+								className="text-caption text-content-secondary"
+								data-note="commission"
+							>
+								{VARYING.epf}
+							</p>
+						) : null}
 						<p
 							className="text-caption text-content-secondary"
 							data-note="estimate"

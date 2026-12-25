@@ -40,8 +40,10 @@ import {
 import { useLinkArrival } from "#/prefill/useLinkArrival";
 import { DATA_SOURCES, type Savings } from "#/projection";
 import { oldestChecked, SCHEME_RECORDS } from "#/projection/schemes";
+import type { Varying } from "#/salary/facts";
 import { shownDetails } from "#/salary/shown";
 import { salaryStorageKey, saveMapParts } from "#/salary/storage";
+import { SALARY_WORDS } from "#/salary/words";
 import { simulatorStorageKey } from "#/simulator/storage";
 import { thisMonth } from "#/site/device-list";
 import { useLang, usePageHref, useWords } from "#/site/page-language";
@@ -583,6 +585,7 @@ function WhatYouOwnPage({ arrival }: { arrival: Arrival }) {
 							/>
 							<LeftAfterSaving
 								waterfall={measured.waterfall}
+								varying={takeHome?.varying?.kinds ?? null}
 								linkYear={takeHome?.fromLink ? takeHome.year : null}
 							/>
 						</>
@@ -979,9 +982,12 @@ function BesideHouseholds({
  */
 function LeftAfterSaving({
 	waterfall,
+	varying,
 	linkYear,
 }: {
 	waterfall: Measures["waterfall"];
+	/** The overtime or commission in the take-home, or null (#568). */
+	varying: Varying | null;
 	/**
 	 * The rules' year when the take-home is a prefilled link's unsaved salary, else null: then the
 	 * card says so, in Commitments' own words (#229, QA313-1).
@@ -990,6 +996,7 @@ function LeftAfterSaving({
 }) {
 	const { MEASURES } = useWords(WHAT_YOU_OWN_WORDS);
 	const { HERO: COMMITMENTS_HERO } = useWords(COMMITMENTS_WORDS);
+	const { VARYING } = useWords(SALARY_WORDS);
 	const href = usePageHref();
 	const headingId = useId();
 	return (
@@ -1081,6 +1088,14 @@ function LeftAfterSaving({
 								{MEASURES.negative}
 							</p>
 						) : null}
+						{varying === null ? null : (
+							<p
+								className="text-small text-content-secondary"
+								data-note="varying"
+							>
+								{VARYING.counted(varying)}
+							</p>
+						)}
 						{/* From a link's unsaved salary, Commitments' own line says so (#229, QA313-1). */}
 						{linkYear === null ? null : (
 							<p

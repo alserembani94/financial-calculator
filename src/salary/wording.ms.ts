@@ -15,7 +15,12 @@ import {
 import { formatRinggit } from "#/design-system/lib/money";
 import { formatDate, type Words } from "#/site/language";
 import { CONTROLS, sourcePublisher, sourceTitle } from "#/site/wording.ms";
-import { EPF_ROUNDING_GAP, hasOtherPay, taxTreatment } from "./facts";
+import {
+	EPF_ROUNDING_GAP,
+	hasOtherPay,
+	taxTreatment,
+	type Varying,
+} from "./facts";
 import type * as en from "./wording";
 
 export { ASSUMPTIONS, DEVICE, PRIVACY, TERMS } from "./shared/wording.ms";
@@ -407,4 +412,19 @@ export const SALARY_CARD: Words<typeof en.SALARY_CARD> = {
 	body: (intoEpf) =>
 		`${formatRinggit(intoEpf)} sebulan masuk ke KWSP. Peta anda menunjukkan anggaran simpanan persaraan KWSP anda menjelang umur 60, berbanding Simpanan Asas KWSP.`,
 	link: "Lihat Peta anda",
+};
+
+const VARYING_NAME: Record<Varying, string> = {
+	overtime: "kerja lebih masa",
+	commission: "komisen",
+	both: "kerja lebih masa dan komisen",
+};
+
+// Draf (#568).
+export const VARYING: Words<typeof en.VARYING> = {
+	counted: (kinds) =>
+		`Termasuk ${VARYING_NAME[kinds]} yang biasa anda terima. Jumlahnya boleh berubah setiap bulan.`,
+	without: (kinds, figure) =>
+		`Pada bulan tanpa ${VARYING_NAME[kinds]}: ${figure}.`,
+	epf: "Anggaran ini mengira komisen seolah-\u2060olah anda menerima jumlah yang biasa setiap bulan.",
 };

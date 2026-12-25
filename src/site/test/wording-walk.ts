@@ -311,6 +311,12 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 			{ id: 1, kind: "overtime", amount: 20000 },
 		].map((pay) => [pay.kind, [pay, LATEST_YEAR]]),
 	),
+	"salary.VARYING.counted": {
+		overtime: ["overtime"],
+		commission: ["commission"],
+		both: ["both"],
+	},
+	"salary.VARYING.without": { both: ["both", "22.51%"] },
 	"salary.percent": { share: [426820, 500000] },
 	"salary.takeHomeSecondLine": Object.fromEntries(
 		STATUSES.flatMap((s) =>

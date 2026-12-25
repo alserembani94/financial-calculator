@@ -1,5 +1,6 @@
 import { DIVIDEND_YEARS, shownAmount } from "#/projection";
 import { SCHEME_RECORDS, type Scheme } from "#/projection/schemes";
+import { countsCommission } from "#/salary/facts";
 import { useWords } from "#/site/page-language";
 import { type Note, type OwnWords, withFigures } from "./form-parts";
 import type { Item } from "./index";
@@ -151,6 +152,13 @@ export function projectionNotes(
 		notes.push({ line: "epf-minimum", text: PROJECTION.epfMinimum });
 	if (item.kind === "epf" && !entry.withSalary)
 		notes.push({ line: "epf-no-salary", text: PROJECTION.epfNoSalary });
+	if (
+		item.kind === "epf" &&
+		entry.withSalary &&
+		settings.details &&
+		countsCommission(settings.details.otherPay)
+	)
+		notes.push({ line: "epf-commission", text: PROJECTION.epfCommission });
 	// i-Invest units have no rate here, so they aren't projected; said only when entered (#438).
 	if ("invest" in item && item.invest !== undefined)
 		notes.push({ line: "epf-invest", text: PROJECTION.epfInvest });

@@ -51,6 +51,7 @@ import {
 	type Rates,
 	RETIREMENT_AGE_DEFAULT,
 } from "#/projection/item";
+import { countsCommission } from "#/salary/facts";
 import { countedValue } from "#/what-you-own/calculate";
 import {
 	accountsAt,
@@ -180,6 +181,8 @@ export interface SimulatedPoint extends Three {
 export interface EpfPart {
 	/** Whether contributions from a saved salary are in it. */
 	withSalary: boolean;
+	/** Whether those contributions count commission, which can change each month (#568). */
+	withCommission: boolean;
 	/**
 	 * True when What you own has no EPF entry: EPF is projected from the salary alone, starting from
 	 * RM 0 (PM317-3).
@@ -493,6 +496,7 @@ export function simulate(
 				: null;
 		epfPart = {
 			withSalary: yearly !== null,
+			withCommission: details !== null && countsCommission(details.otherPay),
 			fromZero: epfEntry.item === null,
 			path: epfEntry.paths.median,
 			at: end,

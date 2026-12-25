@@ -18,7 +18,12 @@ import { formatRinggit, type Sen } from "#/design-system/lib/money";
 import { formatDate } from "#/site/language";
 import type { LinkSentence } from "#/site/link-sentence";
 import { CONTROLS, sourcePublisher, sourceTitle } from "#/site/wording";
-import { EPF_ROUNDING_GAP, hasOtherPay, taxTreatment } from "./facts";
+import {
+	EPF_ROUNDING_GAP,
+	hasOtherPay,
+	taxTreatment,
+	type Varying,
+} from "./facts";
 
 // The words other pages read too, in their own module so those pages don't load the rest.
 export { ASSUMPTIONS, DEVICE, PRIVACY, TERMS } from "./shared/wording";
@@ -460,4 +465,22 @@ export const SALARY_CARD = {
 	body: (intoEpf: Sen) =>
 		`${formatRinggit(intoEpf)} a month goes into EPF. Your map shows where your EPF retirement savings could be by 60, next to EPF's Basic Savings.`,
 	link: "See Your map",
+} as const;
+
+const VARYING_NAME: Record<Varying, string> = {
+	overtime: "overtime",
+	commission: "commission",
+	both: "overtime and commission",
+};
+
+/** Beside other pages' figures when overtime or commission is counted in them (#568). */
+export const VARYING = {
+	/** Under a figure that counts it. */
+	counted: (kinds: Varying) =>
+		`Includes your usual ${VARYING_NAME[kinds]}, which can change each month.`,
+	/** The same figure in a month without it: a fact beside the usual one, never a signal. */
+	without: (kinds: Varying, figure: string) =>
+		`In a month without ${VARYING_NAME[kinds]}: ${figure}.`,
+	/** Beside an estimate of EPF savings. */
+	epf: "This counts your commission as if you get your usual amount every month.",
 } as const;

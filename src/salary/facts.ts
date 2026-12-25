@@ -9,6 +9,8 @@ import {
 	type MaritalStatus,
 	type OtherPay,
 	taxedPart,
+	type VaryingKind,
+	varies,
 	type Year,
 } from "#/breakdown";
 import type { Sen } from "#/design-system";
@@ -47,3 +49,18 @@ export function taxTreatment(
 	if (part === 0) return "not-taxed";
 	return part === pay.amount ? "taxed" : pay.amount - part;
 }
+
+/** Which pay that can differ each month is counted: overtime, commission or both (#568). */
+export type Varying = VaryingKind | "both";
+
+/** The pay in this list that can differ each month, or null with none of it. */
+export function varyingIn(otherPay: readonly OtherPay[]): Varying | null {
+	const kinds = new Set(otherPay.filter(varies).map(({ kind }) => kind));
+	if (kinds.size === 0) return null;
+	if (kinds.size === 2) return "both";
+	return kinds.has("overtime") ? "overtime" : "commission";
+}
+
+/** Whether an EPF estimate from this pay counts commission. EPF isn't taken from overtime. */
+export const countsCommission = (otherPay: readonly OtherPay[]) =>
+	otherPay.some(({ kind }) => kind === "commission");

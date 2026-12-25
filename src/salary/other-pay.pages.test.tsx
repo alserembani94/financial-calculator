@@ -5,6 +5,7 @@ import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OtherPay } from "#/breakdown";
+import { commitmentsStorageKey } from "#/commitments/storage";
 import { shownPay } from "#/commitments/take-home";
 import { text } from "#/design-system/test/text";
 import {
@@ -146,17 +147,20 @@ describe("the saved record", () => {
 
 describe("says what the figures are (#566)", () => {
 	it("Salary lists the salary, each other pay and the total, for a usual month", async () => {
-		const page = await read("/salary", 500_000, [
-			...OTHER_PAY,
-			{
-				id: 3,
-				kind: "allowance",
-				amount: 10_000,
-				epf: false,
-				taxed: true,
-				name: "Site",
-			},
-		]);
+		const page = await read("/salary", {
+			salary: 500_000,
+			otherPay: [
+				...OTHER_PAY,
+				{
+					id: 3,
+					kind: "allowance",
+					amount: 10_000,
+					epf: false,
+					taxed: true,
+					name: "Site",
+				},
+			],
+		});
 		expect(page).toContain("Take-home in a usual month");
 		expect(page).toContain("of RM 5,600.00");
 		expect(page).toMatch(
@@ -167,7 +171,7 @@ describe("says what the figures are (#566)", () => {
 	});
 
 	it("Your map gives the total pay, and the pay EPF counts", async () => {
-		const page = await read("/map", 500_000, OTHER_PAY);
+		const page = await read("/map", { salary: 500_000, otherPay: OTHER_PAY });
 		expect(page).toContain("From RM 5,500.00 total pay");
 		expect(page).toContain(
 			"Assumes the RM 5,200.00 a month of your pay that EPF counts rises only with prices",
@@ -175,7 +179,7 @@ describe("says what the figures are (#566)", () => {
 	});
 
 	it("Tax relief doesn't say allowances are left out", async () => {
-		save(500_000, OTHER_PAY);
+		save({ salary: 500_000, otherPay: OTHER_PAY });
 		await visit("/tax-relief");
 		const page = text(await screen.findByRole("main"));
 		expect(page).toContain("Taxed pay for the year (RM 5,300.00 × 12)");
@@ -250,5 +254,89 @@ describe("a prefilled link over saved other pay (#565)", () => {
 			age: 31,
 			otherPay: OTHER_PAY,
 		});
+	});
+});
+
+describe("says overtime and commission can change (#568)", () => {
+	const COMMISSION: OtherPay = { id: 3, kind: "commission", amount: 10_000 };
+	const VARIES = "Includes your usual overtime, which can change each month.";
+	const EPF_NOTE =
+		"This counts your commission as if you get your usual amount every month.";
+	const loan = () =>
+		localStorage.setItem(
+			commitmentsStorageKey,
+			JSON.stringify({
+				lines: [
+					{
+						id: 1,
+						kind: "car",
+						amount: 100_000,
+						name: "",
+						enteredIn: "2026-12",
+					},
+				],
+			}),
+		);
+
+	// Without the overtime: 5,200 - 572 EPF - 64.40 SOCSO - 10.30 EIS - 110 PCB = 4,443.30.
+	it("Commitments gives DSR and NDI without them, and keeps the signal to the usual figure", async () => {
+		loan();
+		save({ salary: 500_000, otherPay: OTHER_PAY });
+		await visit("/commitments");
+		await screen.findByRole("main");
+		const card = (measure: string) => {
+			const section = document.querySelector(`[data-measure="${measure}"]`);
+			return text(section as HTMLElement);
+		};
+		expect(card("dsr")).toMatch(/^Debt service ratio \(DSR\) 21\.19%/);
+		expect(card("dsr")).toContain("In a month without overtime: 22.51%.");
+		expect(card("ndi")).toContain("In a month without overtime: RM 3,443.30.");
+		expect(card("dsr").match(/BNM's 60% high-DSR line/g)).toHaveLength(1);
+	});
+
+	it.each([
+		["Your map's take-home", "/map", '[data-tile="takehome"]'],
+		["Your map's left after commitments", "/map", '[data-tile="left"]'],
+		["What you own's left after saving", "/what-you-own", "main"],
+	])("%s says so", async (_, path, part) => {
+		loan();
+		const page = await read(
+			path,
+			{ salary: 500_000, otherPay: OTHER_PAY },
+			part,
+		);
+		expect(page).toContain(VARIES);
+	});
+
+	it.each(["/map", "/what-you-own", "/simulator"])(
+		"%s says its EPF estimate counts commission as the same each month",
+		async (path) => {
+			const page = await read(path, {
+				salary: 500_000,
+				otherPay: [COMMISSION],
+			});
+			expect(page).toContain(EPF_NOTE);
+		},
+	);
+
+	it.each(["/commitments", "/map", "/what-you-own", "/simulator"])(
+		"%s says none of this with allowances only",
+		async (path) => {
+			loan();
+			const page = await read(path, {
+				salary: 500_000,
+				otherPay: [OTHER_PAY[0]],
+			});
+			expect(page).not.toMatch(/can change each month|In a month without/);
+			expect(page).not.toContain(EPF_NOTE);
+		},
+	);
+
+	it("EPF's note leaves overtime out, because EPF doesn't count it", async () => {
+		const page = await read("/simulator", {
+			salary: 500_000,
+			otherPay: OTHER_PAY,
+		});
+		expect(page).not.toContain(EPF_NOTE);
 	});
 });

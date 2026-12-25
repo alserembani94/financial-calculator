@@ -19,6 +19,7 @@ import {
 	type Tiers,
 } from "#/projection";
 import { PROJECTION_MAX } from "#/projection/item";
+import { SALARY_WORDS } from "#/salary/words";
 import { usePageHref, useWords } from "#/site/page-language";
 import { breakAfterCommas } from "#/what-you-own/break-after-commas";
 import { withFigures } from "#/what-you-own/form-parts";
@@ -110,6 +111,7 @@ export function Result({
 	compare: number | null;
 }) {
 	const { CHART, RESULT, SETTINGS } = useWords(SIMULATOR_WORDS);
+	const { VARYING } = useWords(SALARY_WORDS);
 	const href = usePageHref();
 	const headingId = useId();
 	const compareLine = useCompareLine();
@@ -277,6 +279,9 @@ export function Result({
 					) : null}
 					<div className={`${NOTE} flex flex-col gap-1 xl:max-w-reading`}>
 						<p>{SETTINGS.rules}</p>
+						{epf?.withCommission ? (
+							<p data-line="commission">{VARYING.epf}</p>
+						) : null}
 						<p>{RESULT.estimate}</p>
 					</div>
 				</Card>
