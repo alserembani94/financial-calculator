@@ -30,6 +30,7 @@ import {
 const RM = (ringgit: number) => Math.round(ringgit * 100);
 const details = (salary: number, age = 30): Details => ({
 	salary: RM(salary),
+	otherPay: [],
 	age,
 	status: "single",
 	children: 0,

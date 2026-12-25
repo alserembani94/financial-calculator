@@ -14,7 +14,7 @@ export function takeHome(hash: string): number | null {
 	const { salary, age } = link.values;
 	if (salary === null || age === null) return null;
 	return breakdown(
-		{ salary, age, status: "single", children: 0 },
+		{ salary, otherPay: [], age, status: "single", children: 0 },
 		DEFAULT_OPTIONS,
 	).takeHome;
 }

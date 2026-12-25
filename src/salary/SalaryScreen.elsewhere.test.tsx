@@ -153,7 +153,7 @@ describe("Salary screen: the commitments card (#228, copy §12)", () => {
 		await user.clear(salaryBox());
 		await user.type(salaryBox(), "6000");
 		const six = breakdown(
-			{ salary: 600_000, age: 30, status: "single", children: 0 },
+			{ salary: 600_000, otherPay: [], age: 30, status: "single", children: 0 },
 			{ ...DEFAULT_OPTIONS, year: LATEST_YEAR },
 		).takeHome;
 		await waitFor(() =>
@@ -237,7 +237,7 @@ describe("Salary screen: the way to Tax relief (#333)", () => {
 		).toHaveLength(1);
 		// The figures are Salary's own, as before (#333): PCB is the breakdown's.
 		const expected = breakdown(
-			{ salary: 500_000, age: 30, status: "single", children: 0 },
+			{ salary: 500_000, otherPay: [], age: 30, status: "single", children: 0 },
 			{ ...DEFAULT_OPTIONS, year: LATEST_YEAR },
 		);
 		expect(pcb.getAttribute("data-sen")).toBe(String(expected.pcb.amount));

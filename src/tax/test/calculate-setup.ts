@@ -8,6 +8,7 @@ export const OPTIONS: SalaryOptions = { skbbk: true };
 
 export const single = (salary: number, age = 30): Details => ({
 	salary,
+	otherPay: [],
 	age,
 	status: "single",
 	children: 0,

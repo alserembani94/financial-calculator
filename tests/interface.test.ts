@@ -20,6 +20,7 @@ import { rm } from "../src/breakdown/money";
 
 const details = (salary: number, more: Partial<Details> = {}): Details => ({
 	salary: rm(salary),
+	otherPay: [],
 	age: 30,
 	status: "single",
 	children: 0,
@@ -205,6 +206,7 @@ describe("Zakat working", () => {
 describe("checkDetails", () => {
 	const ok: DetailsInput = {
 		salary: rm(5000),
+		otherPay: [],
 		age: 30,
 		status: "single",
 		children: 0,

@@ -101,7 +101,7 @@ function savedPay(shown: Shown): Pay | null {
 	const { saved } = shown;
 	if (saved.kind === "empty" || saved.saved === null) return null;
 	const { salary, age, status, children } = saved.saved;
-	return payOf({ salary, age, status, children }, saved.saved);
+	return payOf({ salary, otherPay: [], age, status, children }, saved.saved);
 }
 
 /**
@@ -125,7 +125,13 @@ export function shownPay(shown: Shown = shownDetails()): Pay | null {
 	const { salary, age, status, children, skbbk, zakat, wifeDeduction } =
 		unsaved.values;
 	return payOf(
-		{ salary, age, status: shownStatus(status), children: children ?? 0 },
+		{
+			salary,
+			otherPay: [],
+			age,
+			status: shownStatus(status),
+			children: children ?? 0,
+		},
 		{
 			skbbk: skbbk ?? DEFAULT_OPTIONS.skbbk,
 			zakat: zakat ?? DEFAULT_OPTIONS.zakat,

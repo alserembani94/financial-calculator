@@ -123,6 +123,7 @@ export function load(): Loaded {
 	const num = (v: unknown) => (typeof v === "number" ? v : null);
 	const errors = checkDetails({
 		salary: num(r.salary),
+		otherPay: [],
 		age: num(r.age),
 		status,
 		children: num(r.children) ?? 0,

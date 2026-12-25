@@ -168,7 +168,7 @@ describe("tax at the year's rates and the RM400 rebate, in How this is worked ou
 					"divorced-or-widowed",
 				] as const) {
 					const from = fromSalary(
-						{ salary, age: 30, status, children: 1 },
+						{ salary, otherPay: [], age: 30, status, children: 1 },
 						OPTIONS,
 						year,
 					);

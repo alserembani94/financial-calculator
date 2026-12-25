@@ -41,9 +41,40 @@ export function isMaritalStatus(value: unknown): value is MaritalStatus {
 	return typeof value === "string" && Object.hasOwn(CATEGORY, value);
 }
 
+/** Allowances an employer pays every month. "allowance" is any that isn't one of the others. */
+export type AllowanceKind =
+	"travel" | "meal" | "parking" | "childcare" | "allowance";
+/** Pay that can differ each month, entered as a usual month's. */
+export type VaryingKind = "overtime" | "commission";
+export type OtherPayKind = AllowanceKind | VaryingKind;
+
+/**
+ * What someone usually gets every month on top of their salary (#561). For an allowance the payslip
+ * answers two questions, because employers differ: whether EPF is taken from it, which SOCSO and
+ * EIS follow, and whether it's taxed. Overtime and commission have one treatment for everyone.
+ */
+export type OtherPay =
+	| {
+			id: number;
+			kind: AllowanceKind;
+			amount: Sen;
+			epf: boolean;
+			taxed: boolean;
+			/** The person's own name for it; only "allowance" has one. */
+			name?: string;
+	  }
+	| { id: number; kind: VaryingKind; amount: Sen };
+
+/** Whether this pay can differ each month. */
+export const varies = (pay: OtherPay): boolean =>
+	pay.kind === "overtime" || pay.kind === "commission";
+
 /** Facts about the person. */
 export interface Details {
+	/** Basic monthly pay, without other pay. */
 	salary: Sen;
+	/** Required, so every place that builds Details says what it does with it (#561). */
+	otherPay: readonly OtherPay[];
 	/** Whole years, applied to the whole year. */
 	age: number;
 	status: MaritalStatus;
@@ -72,6 +103,8 @@ export const DEFAULT_OPTIONS: Readonly<Options> = Object.freeze({
 /** Details as typed, or restored from storage: salary and age may be missing, status unchecked. */
 export interface DetailsInput {
 	salary: Sen | null;
+	/** Checked where it's read or entered, so never a reason a breakdown can't be worked out. */
+	otherPay: readonly OtherPay[];
 	age: number | null;
 	status: string;
 	children: number;

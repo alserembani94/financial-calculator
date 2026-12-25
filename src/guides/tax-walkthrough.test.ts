@@ -114,6 +114,7 @@ describe("the walkthrough's figures (#371)", () => {
 			const salary = fromSalary(
 				{
 					salary: example.salary,
+					otherPay: [],
 					age: example.age,
 					status: "single",
 					children: 0,

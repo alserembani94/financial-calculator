@@ -166,7 +166,7 @@ export function walkthroughFigures(
 ): WalkthroughFigures {
 	const { salary, age, bonus, donation, lifeInsurance, zakat } = example;
 	const salaryFigures = fromSalary(
-		{ salary, age, status: "single", children: 0 },
+		{ salary, otherPay: [], age, status: "single", children: 0 },
 		{ skbbk: false },
 		year,
 	);

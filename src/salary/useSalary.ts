@@ -102,7 +102,7 @@ function restoredDetails({
 	status,
 	children,
 }: Start): Details | null {
-	const input: DetailsInput = { salary, age, status, children };
+	const input: DetailsInput = { salary, otherPay: [], age, status, children };
 	// Never call `breakdown` without this check: storage can hold anything.
 	return isComplete(input) ? input : null;
 }
@@ -155,11 +155,12 @@ export function useSalary() {
 	/** Counts the times another tab cleared the saved details while they showed here (#504). */
 	const [emptied, setEmptied] = useState(0);
 
-	const live: DetailsInput = { salary, age, status, children };
+	const live: DetailsInput = { salary, otherPay: [], age, status, children };
 	const settledSalary = useSettled(salary, undefined, epoch);
 	const settledAge = useSettled(age, undefined, epoch);
 	const settled: DetailsInput = {
 		salary: settledSalary,
+		otherPay: [],
 		age: settledAge,
 		status,
 		children,

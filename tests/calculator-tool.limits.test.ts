@@ -27,6 +27,7 @@ describe("a salary below the minimum wage", () => {
 	const minimum = SALARY_MIN / 100;
 	const details = (salary: number, age = 19): Details => ({
 		salary,
+		otherPay: [],
 		age,
 		status: "single",
 		children: 0,
@@ -200,6 +201,7 @@ describe("a salary below the minimum wage", () => {
 describe("a salary above the Salary page's limit (warn or reject, ADR-0010)", () => {
 	const details = (salary: number): Details => ({
 		salary,
+		otherPay: [],
 		age: 30,
 		status: "single",
 		children: 0,
@@ -250,6 +252,7 @@ describe("a salary above the Salary page's limit (warn or reject, ADR-0010)", ()
 			const salary = Math.round(Number(gross) * 100);
 			const d: Details = {
 				salary,
+				otherPay: [],
 				age: 45,
 				status: "married-spouse-not-working",
 				children: 2,
