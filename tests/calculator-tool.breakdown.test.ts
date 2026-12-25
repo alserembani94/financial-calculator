@@ -35,13 +35,21 @@ type Zakat = NonNullable<ReturnType<typeof breakdown>["zakat"]>;
 
 const m = (sen: number) => ({ sen, text: formatRinggit(sen) });
 
+/** Who PPZ's figure is for, as the Salary page says it beside the zakat option. */
+const ZAKAT_FOR = {
+	en: "For Muslims working in KL, Putrajaya or Labuan. Shows the zakat you'd pay at this salary. It isn't taken out of your take-home.",
+	ms: "Untuk pekerja Islam di KL, Putrajaya atau Labuan. Menunjukkan zakat atas gaji ini, tanpa menolaknya daripada gaji bersih anda.",
+};
+
 /** The zakat card's figures and words as a result gives them; `extra` is the basis or over-tax line. */
 const zakatCard = (
 	z: Zakat,
 	words: { heading: string; explanation: string },
+	appliesTo: string,
 	extra: { basis?: string; overTax?: { title: string; body: string } },
 ) => ({
 	heading: words.heading,
+	appliesTo,
 	monthly: m(z.monthly),
 	leftAfterZakat: m(z.leftAfterZakat),
 	annual: m(z.annual),
@@ -358,7 +366,9 @@ describe("the full breakdown (#239)", () => {
 		// Above the nisab and under the tax: no "none" line and no over-the-tax line.
 		expect(z.reasons).toEqual([]);
 		expect(z.notRefunded).toBe(0);
-		expect(out.zakat).toEqual(zakatCard(z, salaryEn.BREAKDOWN.zakat, {}));
+		expect(out.zakat).toEqual(
+			zakatCard(z, salaryEn.BREAKDOWN.zakat, ZAKAT_FOR.en, {}),
+		);
 		// Information only: the take-home is the same with it or without.
 		expect(out.takeHome).toEqual(without.takeHome);
 		expect(out.sources.at(-1)).toMatchObject({
@@ -380,7 +390,7 @@ describe("the full breakdown (#239)", () => {
 		if (!lowZ) throw new Error("no zakat");
 		expect(low.zakat?.reasons).toEqual(["below-nisab"]);
 		expect(low.zakat).toEqual(
-			zakatCard(lowZ, salaryEn.BREAKDOWN.zakat, {
+			zakatCard(lowZ, salaryEn.BREAKDOWN.zakat, ZAKAT_FOR.en, {
 				basis: salaryEn.zakatNoneBasis(lowZ.counted, lowZ.nisab, LATEST_YEAR),
 			}),
 		);
@@ -400,7 +410,7 @@ describe("the full breakdown (#239)", () => {
 		expect(overZ.reasons).toEqual([]);
 		expect(overZ.notRefunded).toBeGreaterThan(0);
 		expect(over.zakat).toEqual(
-			zakatCard(overZ, salaryEn.BREAKDOWN.zakat, {
+			zakatCard(overZ, salaryEn.BREAKDOWN.zakat, ZAKAT_FOR.en, {
 				overTax: salaryEn.BREAKDOWN.zakat.overTax,
 			}),
 		);
@@ -438,6 +448,63 @@ describe("the full breakdown (#239)", () => {
 		const single = await call({ ...BASIC, zakat: true, wife: false });
 		expect(single.options.wife).toBe(false);
 	});
+});
+
+describe("what every result says about itself", () => {
+	it("gives the figures first, then what goes with them, then the working", async () => {
+		expect(Object.keys(await call({ ...BASIC, zakat: true }))).toEqual([
+			"takeHome",
+			"grossSalary",
+			"epf",
+			"socso",
+			"eis",
+			"pcb",
+			"totalDeductions",
+			"employerCost",
+			"employer",
+			"warnings",
+			"link",
+			"assumptions",
+			"notAdvice",
+			"zakat",
+			"rulesYear",
+			"requestedYear",
+			"options",
+			"notes",
+			"sources",
+			"language",
+		]);
+	});
+
+	it.each([
+		[
+			"en",
+			[
+				"The same salary every month, January to December.",
+				"No allowances or overtime, and no bonus.",
+				"A private-sector job with one employer.",
+				"PCB may turn out lower once your reliefs are counted when you file.",
+			],
+			"It isn't financial advice",
+		],
+		[
+			"ms",
+			[
+				"Gaji yang sama setiap bulan, Januari hingga Disember.",
+				"Tiada elaun atau kerja lebih masa, dan tiada bonus.",
+				"Pekerjaan sektor swasta dengan seorang majikan.",
+				"Cukai anda mungkin lebih rendah selepas pelepasan dituntut dalam borang cukai.",
+			],
+			"Ini bukan nasihat kewangan",
+		],
+	])(
+		"gives what it assumes and that it isn't advice (%s)",
+		async (language, assumptions, notAdvice) => {
+			const out = await call({ ...BASIC, language });
+			expect(out.assumptions).toEqual(assumptions);
+			expect(out.notAdvice).toContain(notAdvice);
+		},
+	);
 });
 
 describe("the link in every result (#239)", () => {
@@ -593,7 +660,7 @@ describe("the full breakdown in Malay (#239)", () => {
 			salaryMs.zakatNoneBasis(z.counted, z.nisab, LATEST_YEAR),
 		);
 		expect(out.zakat).toEqual(
-			zakatCard(z, salaryMs.BREAKDOWN.zakat, {
+			zakatCard(z, salaryMs.BREAKDOWN.zakat, ZAKAT_FOR.ms, {
 				basis: salaryMs.zakatNoneBasis(z.counted, z.nisab, LATEST_YEAR),
 			}),
 		);
