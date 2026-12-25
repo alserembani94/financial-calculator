@@ -4,6 +4,7 @@ import {
 	type MaritalStatus,
 	type Options,
 	type OtherPay,
+	type Sen,
 	YEARS,
 	type Year,
 	yearFacts,
@@ -30,7 +31,12 @@ import { usePageHref, useWords } from "#/site/page-language";
 import { ToolLinkLine } from "#/site/ToolLinkLine";
 import { SITE_WORDS } from "#/site/words";
 import { FIELD_ID } from "./DetailsCard";
-import { EPF_ROUNDING_GAP, hasOtherPay, isMarried } from "./facts";
+import {
+	EPF_ROUNDING_GAP,
+	hasOtherPay,
+	isMarried,
+	type Varying,
+} from "./facts";
 import { SourcesSection } from "./SourcesSection";
 import type * as en from "./wording";
 import { SALARY_WORDS } from "./words";
@@ -41,6 +47,8 @@ export interface BreakdownViewProps {
 	result: Breakdown;
 	/** The other pay in the result, listed under the salary (#566). */
 	otherPay: readonly OtherPay[];
+	/** Overtime or commission is in it: which, and the take-home without them (#569). */
+	varying: { kinds: Varying; without: Sen } | null;
 	status: MaritalStatus;
 	childrenCount: number;
 	options: Options;
@@ -65,6 +73,7 @@ export interface BreakdownViewProps {
 export function BreakdownView({
 	result: b,
 	otherPay,
+	varying,
 	status,
 	childrenCount,
 	options,
@@ -88,13 +97,14 @@ export function BreakdownView({
 		notes,
 		OPTIONS_TEXT,
 		OTHER_PAY_ASSUMPTIONS,
-		OTHER_PAY_NAME,
 		otherPayBasis,
+		otherPayName,
 		pcbBasis,
 		SALARY_CARD,
 		socsoBasis,
 		TERMS,
 		TO_TAX_RELIEF,
+		VARYING,
 		takeHomeSecondLine,
 		yearButton,
 		yearHelp,
@@ -186,6 +196,29 @@ export function BreakdownView({
 						) : null}
 					</div>
 
+					{varying ? (
+						<Card>
+							<h2 className="text-title-sm">
+								{VARYING.card.title(varying.kinds)}
+							</h2>
+							<p className="text-body text-content-secondary">
+								{VARYING.card.note}
+							</p>
+							<div className="flex flex-col divide-y divide-line-neutral">
+								<AmountRow
+									figure="take-home-without"
+									title={VARYING.card.without(varying.kinds)}
+									amount={varying.without}
+								/>
+								<AmountRow
+									figure="take-home-less"
+									title={VARYING.card.less}
+									amount={b.takeHome - varying.without}
+								/>
+							</div>
+						</Card>
+					) : null}
+
 					{list.map((note) => (
 						<InlineAlert key={note.id} tone="warning" title={note.title}>
 							{note.sentence}
@@ -242,9 +275,7 @@ export function BreakdownView({
 									key={pay.id}
 									as="li"
 									figure="other-pay"
-									title={
-										("name" in pay && pay.name) || OTHER_PAY_NAME[pay.kind]
-									}
+									title={otherPayName(pay)}
 									basis={otherPayBasis(pay, year)}
 									amount={pay.amount}
 								/>

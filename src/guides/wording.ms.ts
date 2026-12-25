@@ -546,7 +546,7 @@ function walkWords(f: WalkthroughFigures): Words<typeof en.RELIEFS.walk> {
 		},
 		note: `Angka contoh mengikut peraturan tahun ${f.year}. PCB atas bonus ditunjukkan sebagai cukai tambahan setahun yang dibawa oleh bonus itu, iaitu cara kaedah LHDN mengiranya bagi gaji ini. PCB atas gaji ialah 12 potongan bulanan mengikut kaedah LHDN, setiap satu dibundarkan ke atas kepada 5 sen; PCB dalam slip gaji anda masih mungkin sedikit berbeza.`,
 		petawang:
-			"Halaman Pelepasan cukai Petawang bermula daripada gaji anda sahaja, tanpa bonus, elaun atau wang lain yang diterima.",
+			"Halaman Pelepasan cukai Petawang bermula daripada gaji, elaun dan bayaran tambahan yang anda masukkan di halaman Gaji, tanpa bonus atau wang lain yang diterima.",
 		steps,
 		/** The drawing's labels (#372): visual only, every figure is in the sums too. */
 		drawing: {

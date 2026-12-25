@@ -40,7 +40,8 @@ export const TERMS: Words<typeof en.TERMS> = {
 
 export const ASSUMPTIONS: Words<typeof en.ASSUMPTIONS> = {
 	sameSalary: "Gaji yang sama setiap bulan, Januari hingga Disember.",
-	noExtras: "Tiada elaun atau kerja lebih masa, dan tiada bonus.",
+	noExtras:
+		"Elaun, kerja lebih masa dan komisen dikira hanya jika anda menambahnya. Bonus tidak dikira.",
 	oneEmployer: "Pekerjaan sektor swasta dengan seorang majikan.",
 };
 

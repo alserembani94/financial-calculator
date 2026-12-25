@@ -3,6 +3,7 @@
 // can follow without touching the screen.
 
 import {
+	type AllowanceKind,
 	type Breakdown,
 	type DetailsError,
 	LATEST_YEAR,
@@ -21,9 +22,11 @@ import { CONTROLS, sourcePublisher, sourceTitle } from "#/site/wording";
 import {
 	EPF_ROUNDING_GAP,
 	hasOtherPay,
+	taxFreeLimit,
 	taxTreatment,
 	type Varying,
 } from "./facts";
+import type { OtherPayProblem } from "./other-pay-form";
 
 // The words other pages read too, in their own module so those pages don't load the rest.
 export { ASSUMPTIONS, DEVICE, PRIVACY, TERMS } from "./shared/wording";
@@ -57,10 +60,104 @@ export function otherPayBasis(pay: OtherPay, year: Year): string | undefined {
 	return parts.length > 0 ? parts.join(". ") : undefined;
 }
 
+/** What this pay is called: the person's own name for it, else its kind's. */
+export const otherPayName = (pay: OtherPay) =>
+	("name" in pay && pay.name) || OTHER_PAY_NAME[pay.kind];
+
+const payInSentence = (pay: OtherPay) =>
+	("name" in pay && pay.name) || OTHER_PAY_NAME[pay.kind].toLowerCase();
+
+/** The list of other pay under the salary, and the sheet that adds to it (#567, #569). */
+export const OTHER_PAY = {
+	heading: "Other pay you get every month",
+	add: "Add other pay",
+	/** In place of Add once every kind is used up. */
+	full: "You've added every kind of pay this list holds. Remove one to add another.",
+	/** With its amount, so two allowances with no name can be told apart. */
+	edit: (pay: OtherPay) =>
+		`Edit ${payInSentence(pay)}, ${formatRinggit(pay.amount)}`,
+	pickTitle: "What do you get every month?",
+	pickNote:
+		"Add what your payslip shows in a usual month. Leave out claims for money you spent, and any yearly bonus.",
+	pickName: {
+		...OTHER_PAY_NAME,
+		allowance: "Another allowance",
+	} satisfies Record<OtherPayKind, string>,
+	pickHelp: {
+		travel: "A fixed amount for travel, petrol or a car.",
+		meal: "A fixed amount for food.",
+		parking: "A fixed amount for parking.",
+		childcare: "A fixed amount for your children's care.",
+		allowance: "Housing, phone, shift or cost of living.",
+		overtime: "Only if you get it most months.",
+		commission: "Only if you get it most months.",
+	} satisfies Record<OtherPayKind, string>,
+	formTitle: {
+		add: (kind: OtherPayKind) => `Add ${OTHER_PAY_NAME[kind].toLowerCase()}`,
+		edit: (kind: OtherPayKind) => `Edit ${OTHER_PAY_NAME[kind].toLowerCase()}`,
+	},
+	/** The back button's name for screen readers: it shows an arrow only. */
+	back: "Back to the kinds of pay",
+	amount: {
+		travel: "Travel allowance a month",
+		meal: "Meal allowance a month",
+		parking: "Parking allowance a month",
+		childcare: "Childcare allowance a month",
+		allowance: "Allowance a month",
+		overtime: "Overtime in a usual month",
+		commission: "Commission in a usual month",
+	} satisfies Record<OtherPayKind, string>,
+	amountHelp: (kind: OtherPayKind) => {
+		if (kind === "overtime")
+			return "The amount you usually get. EPF isn't taken from overtime. A yearly bonus doesn't go here.";
+		if (kind === "commission")
+			return "The amount you usually get. A yearly bonus doesn't go here.";
+		return "Before deductions. Leave out claims for money you spent.";
+	},
+	epf: "Is EPF taken from this?",
+	/**
+	 * The EPF Act leaves out "travelling allowance"; whether a fixed amount is one isn't settled
+	 * (docs/research), so its line says employers differ.
+	 */
+	epfHelp: (kind: AllowanceKind) =>
+		kind === "travel"
+			? "EPF law leaves out travelling allowances, but employers differ on a fixed amount. Your payslip shows what yours does. SOCSO and EIS follow this answer too."
+			: "Usually yes. SOCSO and EIS follow this answer too.",
+	taxed: "Is it taxed?",
+	taxedHelp: (kind: AllowanceKind, year: Year) => {
+		const limit = taxFreeLimit(kind, year) ?? 0;
+		const limits = `${formatRinggit(limit)} a month (${formatRinggit(limit * 12)} a year)`;
+		return {
+			travel: `LHDN doesn't tax the first ${limits} if it's for official duties. In that case choose No, and only what's above it is taxed.`,
+			meal: "Usually not, up to what you spend, if every employee gets the same rate.",
+			parking: "Usually not, up to what you spend on parking.",
+			childcare: `LHDN doesn't tax the first ${limits}, for children up to 12. With No, only what's above it is taxed.`,
+			allowance: "Usually yes.",
+		}[kind];
+	},
+	yes: "Yes",
+	no: "No",
+	name: "Name (optional)",
+	nameHelp: "Such as Housing or Phone. It shows in your breakdown.",
+	saveAdd: "Add",
+	saveEdit: "Save changes",
+	cancel: "Cancel",
+	remove: (pay: OtherPay) => `Remove ${payInSentence(pay)}`,
+	removeConfirm: (pay: OtherPay) =>
+		`Remove ${payInSentence(pay)}, ${formatRinggit(pay.amount)}?`,
+	removeYes: "Remove",
+	removeKeep: "Keep",
+	errors: {
+		empty: "Enter the amount",
+		zero: "Enter an amount above RM0",
+		tooLarge: "Enter an amount up to RM100,000",
+	} satisfies Record<OtherPayProblem, string>,
+} as const;
+
 export const FIELDS = {
 	salary: {
 		label: "Monthly salary",
-		help: "Before deductions. Leave out allowances, overtime and bonus.",
+		help: "Before deductions. Add allowances, overtime and commission below. Leave out bonus.",
 	},
 	age: { label: "Age", help: "In whole years." },
 	status: {
@@ -476,6 +573,12 @@ const VARYING_NAME: Record<Varying, string> = {
 	both: "overtime and commission",
 };
 
+const VARYING_CARD_TITLE: Record<Varying, string> = {
+	overtime: "Overtime can change each month",
+	commission: "Commission can change each month",
+	both: "Overtime and commission can change each month",
+};
+
 /** Beside other pages' figures when overtime or commission is counted in them (#568). */
 export const VARYING = {
 	/** Under a figure that counts it. */
@@ -484,6 +587,13 @@ export const VARYING = {
 	/** The same figure in a month without it: a fact beside the usual one, never a signal. */
 	without: (kinds: Varying, figure: string) =>
 		`In a month without ${VARYING_NAME[kinds]}: ${figure}.`,
+	/** Salary's card after the take-home (#569): a month without it, and the difference. */
+	card: {
+		title: (kinds: Varying) => VARYING_CARD_TITLE[kinds],
+		note: "The figures on this page are for a usual month.",
+		without: (kinds: Varying) => `Take-home without ${VARYING_NAME[kinds]}`,
+		less: "Less than your usual month",
+	},
 	/** Beside an estimate of EPF savings. */
 	epf: "This counts your commission as if you get your usual amount every month.",
 } as const;

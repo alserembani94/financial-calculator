@@ -9,6 +9,7 @@
 import {
 	type Breakdown,
 	LATEST_YEAR,
+	type OtherPay,
 	PCB_MINIMUM,
 	yearFacts,
 } from "#/breakdown";
@@ -18,6 +19,7 @@ import { CONTROLS, sourcePublisher, sourceTitle } from "#/site/wording.ms";
 import {
 	EPF_ROUNDING_GAP,
 	hasOtherPay,
+	taxFreeLimit,
 	taxTreatment,
 	type Varying,
 } from "./facts";
@@ -54,10 +56,94 @@ export const otherPayBasis: Words<typeof en.otherPayBasis> = (pay, year) => {
 	return parts.length > 0 ? parts.join(". ") : undefined;
 };
 
+export const otherPayName: Words<typeof en.otherPayName> = (pay) =>
+	("name" in pay && pay.name) || OTHER_PAY_NAME[pay.kind];
+
+const payInSentence = (pay: OtherPay) =>
+	("name" in pay && pay.name) || OTHER_PAY_NAME[pay.kind].toLowerCase();
+
+// Draf (#567, #569).
+export const OTHER_PAY: Words<typeof en.OTHER_PAY> = {
+	heading: "Elaun dan bayaran tambahan setiap bulan",
+	add: "Tambah elaun atau bayaran lain",
+	full: "Anda sudah menambah semua jenis bayaran yang boleh disenaraikan. Buang satu untuk menambah yang lain.",
+	edit: (pay) => `Edit ${payInSentence(pay)}, ${formatRinggit(pay.amount)}`,
+	pickTitle: "Apakah yang anda terima setiap bulan?",
+	pickNote:
+		"Tambah bayaran yang ada dalam slip gaji anda pada bulan biasa. Jangan masukkan tuntutan bagi wang yang anda keluarkan sendiri, atau bonus tahunan.",
+	pickName: { ...OTHER_PAY_NAME, allowance: "Elaun lain" },
+	pickHelp: {
+		travel: "Jumlah tetap untuk perjalanan, petrol atau kereta.",
+		meal: "Jumlah tetap untuk makan.",
+		parking: "Jumlah tetap untuk parkir.",
+		childcare: "Jumlah tetap untuk penjagaan anak anda.",
+		allowance: "Perumahan, telefon, syif atau kos sara hidup.",
+		overtime: "Hanya jika anda menerimanya pada kebanyakan bulan.",
+		commission: "Hanya jika anda menerimanya pada kebanyakan bulan.",
+	},
+	formTitle: {
+		add: (kind) => `Tambah ${OTHER_PAY_NAME[kind].toLowerCase()}`,
+		edit: (kind) => `Edit ${OTHER_PAY_NAME[kind].toLowerCase()}`,
+	},
+	back: "Kembali ke jenis bayaran",
+	amount: {
+		travel: "Elaun perjalanan sebulan",
+		meal: "Elaun makan sebulan",
+		parking: "Elaun parkir sebulan",
+		childcare: "Elaun penjagaan anak sebulan",
+		allowance: "Elaun sebulan",
+		overtime: "Bayaran kerja lebih masa pada bulan biasa",
+		commission: "Komisen pada bulan biasa",
+	},
+	amountHelp: (kind) => {
+		if (kind === "overtime")
+			return "Jumlah yang biasa anda terima. KWSP tidak dipotong daripada bayaran kerja lebih masa. Bonus tahunan tidak dimasukkan di sini.";
+		if (kind === "commission")
+			return "Jumlah yang biasa anda terima. Bonus tahunan tidak dimasukkan di sini.";
+		return "Sebelum potongan. Jangan masukkan tuntutan bagi wang yang anda keluarkan sendiri.";
+	},
+	epf: "Adakah KWSP dipotong daripada bayaran ini?",
+	epfHelp: (kind) =>
+		kind === "travel"
+			? "Undang-\u2060undang KWSP mengecualikan elaun perjalanan, tetapi amalan majikan berbeza bagi jumlah yang tetap. Slip gaji anda menunjukkannya. PERKESO dan SIP turut mengikut jawapan ini."
+			: "Biasanya ya. PERKESO dan SIP turut mengikut jawapan ini.",
+	taxed: "Adakah bayaran ini dikenakan cukai?",
+	taxedHelp: (kind, year) => {
+		const limit = taxFreeLimit(kind, year) ?? 0;
+		const limits = `${formatRinggit(limit)} pertama sebulan (${formatRinggit(limit * 12)} setahun)`;
+		return {
+			travel: `LHDN tidak mengenakan cukai ke atas ${limits} jika elaun ini untuk tugas rasmi. Jika begitu, pilih Tidak, dan hanya jumlah yang melebihinya dikenakan cukai.`,
+			meal: "Biasanya tidak, setakat jumlah yang anda belanjakan, jika kadarnya sama untuk semua pekerja.",
+			parking:
+				"Biasanya tidak, setakat jumlah yang anda belanjakan untuk parkir.",
+			childcare: `LHDN tidak mengenakan cukai ke atas ${limits}, untuk anak berumur hingga 12 tahun. Jika anda pilih Tidak, hanya jumlah yang melebihinya dikenakan cukai.`,
+			allowance: "Biasanya ya.",
+		}[kind];
+	},
+	yes: "Ya",
+	no: "Tidak",
+	name: "Nama (pilihan)",
+	nameHelp:
+		"Contohnya Perumahan atau Telefon. Nama ini dipaparkan dalam pecahan gaji anda.",
+	saveAdd: "Tambah",
+	saveEdit: "Simpan perubahan",
+	cancel: "Batal",
+	remove: (pay) => `Buang ${payInSentence(pay)}`,
+	removeConfirm: (pay) =>
+		`Buang ${payInSentence(pay)}, ${formatRinggit(pay.amount)}?`,
+	removeYes: "Buang",
+	removeKeep: "Kekalkan",
+	errors: {
+		empty: "Sila masukkan jumlahnya",
+		zero: "Sila masukkan jumlah melebihi RM0",
+		tooLarge: "Sila masukkan jumlah tidak melebihi RM100,000",
+	},
+};
+
 export const FIELDS: Words<typeof en.FIELDS> = {
 	salary: {
 		label: "Gaji bulanan",
-		help: "Sebelum potongan, tanpa elaun, kerja lebih masa atau bonus.",
+		help: "Sebelum potongan. Tambah elaun, kerja lebih masa dan komisen di bawah. Jangan masukkan bonus.",
 	},
 	age: { label: "Umur", help: "Umur genap anda sekarang." },
 	status: {
@@ -423,11 +509,23 @@ const VARYING_NAME: Record<Varying, string> = {
 	both: "bayaran kerja lebih masa dan komisen",
 };
 
-// Draf (#568).
+const VARYING_CARD_TITLE: Record<Varying, string> = {
+	overtime: "Bayaran kerja lebih masa boleh berubah setiap bulan",
+	commission: "Komisen boleh berubah setiap bulan",
+	both: "Bayaran kerja lebih masa dan komisen boleh berubah setiap bulan",
+};
+
+// Draf (#568, #569).
 export const VARYING: Words<typeof en.VARYING> = {
 	counted: (kinds) =>
 		`Termasuk ${VARYING_NAME[kinds]} yang biasa anda terima. Jumlahnya boleh berubah setiap bulan.`,
 	without: (kinds, figure) =>
 		`Pada bulan tanpa ${VARYING_NAME[kinds]}: ${figure}.`,
+	card: {
+		title: (kinds) => VARYING_CARD_TITLE[kinds],
+		note: "Angka di halaman ini adalah untuk bulan biasa.",
+		without: (kinds) => `Gaji bersih tanpa ${VARYING_NAME[kinds]}`,
+		less: "Kurang daripada bulan biasa",
+	},
 	epf: "Anggaran ini mengira komisen seolah-\u2060olah anda menerima jumlah yang biasa setiap bulan.",
 };

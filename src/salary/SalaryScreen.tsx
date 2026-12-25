@@ -258,6 +258,11 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 								s.settleNow();
 							},
 						}}
+						otherPay={{
+							value: s.live.otherPay,
+							onChange: s.setOtherPay,
+							year: s.options.year,
+						}}
 						age={{
 							value: s.live.age,
 							onChange: (v) => {
@@ -338,6 +343,7 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 						<BreakdownView
 							result={s.result}
 							otherPay={s.shown.otherPay}
+							varying={s.varying}
 							status={s.shown.status}
 							childrenCount={s.shown.children}
 							options={s.options}

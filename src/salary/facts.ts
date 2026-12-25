@@ -4,10 +4,12 @@
 // its words through `useWords` and these straight from here (#108).
 
 import {
+	type AllowanceKind,
 	type Breakdown,
 	type Details,
 	type DetailsError,
 	type MaritalStatus,
+	OTHER_PAY_MAX,
 	type OtherPay,
 	taxedPart,
 	type VaryingKind,
@@ -50,6 +52,15 @@ export function taxTreatment(
 	const part = taxedPart(pay, year);
 	if (part === 0) return "not-taxed";
 	return part === pay.amount ? "taxed" : pay.amount - part;
+}
+
+/** How much a month of this kind isn't taxed when the answer is no: null when none of it is. */
+export function taxFreeLimit(kind: AllowanceKind, year: Year): Sen | null {
+	const treatment = taxTreatment(
+		{ id: 1, kind, amount: OTHER_PAY_MAX, epf: false, taxed: false },
+		year,
+	);
+	return typeof treatment === "number" ? treatment : null;
 }
 
 /** Which pay that can differ each month is counted: overtime, commission or both (#568). */

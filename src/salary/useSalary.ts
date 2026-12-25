@@ -14,6 +14,7 @@ import {
 	type Options,
 	type OtherPay,
 	type Sen,
+	withoutVarying,
 	type Year,
 } from "#/breakdown";
 import { commitmentsStorageKey } from "#/commitments/storage";
@@ -26,6 +27,7 @@ import {
 	saveUnsaved,
 	type Unsaved,
 } from "#/prefill/unsaved";
+import { varyingIn } from "./facts";
 import { shownDetails, shownStatus } from "./shown";
 import {
 	clear,
@@ -183,6 +185,12 @@ export function useSalary() {
 		setShown(settled);
 
 	const result: Breakdown | null = shown ? breakdown(shown, options) : null;
+	/** The take-home in a month without overtime and commission (#569), or null with neither. */
+	const kinds = shown ? varyingIn(shown.otherPay) : null;
+	const varying =
+		shown && kinds
+			? { kinds, without: breakdown(withoutVarying(shown), options).takeHome }
+			: null;
 	const errors = checkDetails(live);
 	const salaryBad = errors.some((e) => e.startsWith("salary-"));
 	const ageBad = errors.some((e) => e.startsWith("age-"));
@@ -433,6 +441,7 @@ export function useSalary() {
 		ageBad,
 		options,
 		result,
+		varying,
 		/** The Details the breakdown shows, which may be older than what's typed. */
 		shown,
 		stale: result !== null && (salaryBad || ageBad),
@@ -460,6 +469,7 @@ export function useSalary() {
 		/** Leaving the salary or age: what's typed settles now, not after the pause (#504). */
 		settleNow: () => afterPress(() => setEpoch((n) => n + 1)),
 		setSalary: edit(setSalary),
+		setOtherPay: edit(setOtherPay),
 		setAge: edit(setAge),
 		setStatus: edit(setStatus),
 		setChildren: edit(setChildren),

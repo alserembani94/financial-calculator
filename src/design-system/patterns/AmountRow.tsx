@@ -8,7 +8,9 @@ const row = tv({
 		// Wraps: when the title (at least 12rem) and the amount don't fit side by side, the amount
 		// drops to its own line, still right-aligned.
 		root: "flex flex-wrap items-baseline gap-x-4 py-3",
-		title: "min-w-0 flex-1 basis-48 text-body text-content-primary",
+		// A long name typed without spaces breaks rather than run past the card (#567).
+		title:
+			"min-w-0 flex-1 basis-48 wrap-break-word text-body text-content-primary",
 		amount:
 			"ms-auto shrink-0 whitespace-nowrap text-end font-numeric text-amount-row text-content-primary",
 		basis: "mt-0.5 basis-full max-w-reading text-small text-content-secondary",

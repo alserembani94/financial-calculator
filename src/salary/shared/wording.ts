@@ -42,7 +42,8 @@ export const TERMS = {
  */
 export const ASSUMPTIONS = {
 	sameSalary: "The same salary every month, January to December.",
-	noExtras: "No allowances or overtime, and no bonus.",
+	noExtras:
+		"Allowances, overtime and commission count only if you add them. No bonus.",
 	oneEmployer: "A private-sector job with one employer.",
 } as const;
 
