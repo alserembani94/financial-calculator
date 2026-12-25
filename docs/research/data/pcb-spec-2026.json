@@ -175,6 +175,11 @@
     },
     "halfShareNote": "s.48(4): two or more people entitled to the same child get 50% each, so C can be fractional. Calculator tested at under-18 only."
   },
+  "taxFreeAllowances": {
+    "$comment": "Spec section E.9: left out of PCB remuneration up to these amounts a year, and what's above them is taxed. Travel is petrol, travel or toll for official duties. Childcare is up to age 12 in the spec; P.U.(A) 113/2025 widens it to parents and grandparents, with one combined limit, from YA2025. Checked 2026-12-25 (2026 spec, printed pages 20 to 22).",
+    "travelAnnualRm": 6000,
+    "childcareAnnualRm": 3000
+  },
   "epf": {
     "annualCapRm": 4000,
     "voluntaryEpfViaTp1": "LP1. Mandatory + voluntary under s.49(1)(b) <= 4,000. With no mandatory EPF, the 7,000 total needs voluntary EPF of at least 4,000; life insurance alone stays at 3,000.",

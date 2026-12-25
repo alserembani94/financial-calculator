@@ -154,6 +154,7 @@ describe("the figures", () => {
 			...settings,
 			details: {
 				salary: RM(5000),
+				otherPay: [],
 				age: 30,
 				status: "single" as const,
 				children: 0,

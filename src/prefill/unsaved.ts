@@ -397,6 +397,8 @@ export function recordFrom({ values }: Unsaved): Saved {
 		// A married link without the spouse is never saved (`saveUnsaved`); for Your map's
 		// projection, which doesn't use the status, it reads as Salary's default.
 		status: status === null || status === "married" ? "single" : status,
+		// A link carries the salary only, and saves over the whole record (#561).
+		otherPay: [],
 		children: children ?? 0,
 		skbbk: values.skbbk ?? DEFAULT_OPTIONS.skbbk,
 		zakat: values.zakat ?? DEFAULT_OPTIONS.zakat,

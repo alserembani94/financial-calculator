@@ -137,7 +137,13 @@ export function pageCases(W: PageWords) {
 				expect(read(card)).toContain(norm(`${W.also} ${f(epf.path[30] ?? 0)}`));
 				// What the tiers are set against: Your map's EPF retirement savings, as Your map shows it.
 				const map = projection(
-					{ salary: 500_000, age: 30, status: "single", children: 0 },
+					{
+						salary: 500_000,
+						otherPay: [],
+						age: 30,
+						status: "single",
+						children: 0,
+					},
 					4_500_000,
 					{ savings: "conventional", year: 2026 },
 				);

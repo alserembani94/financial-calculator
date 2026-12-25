@@ -620,6 +620,7 @@ describe("Save and Replace (#184)", () => {
 		expect(screen.getByRole("status").textContent).toBe(SAVED_DONE);
 		expect(record()).toEqual({
 			salary: 512345,
+			otherPay: [],
 			age: 37,
 			status: "married-spouse-working",
 			children: 2,
@@ -667,6 +668,7 @@ describe("Save and Replace (#184)", () => {
 		await waitFor(() => expect(text(document.activeElement)).toBe(SAVED_DONE));
 		expect(record()).toEqual({
 			salary: 800000,
+			otherPay: [],
 			age: 40,
 			status: "single",
 			children: 0,

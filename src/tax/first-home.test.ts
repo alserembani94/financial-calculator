@@ -319,7 +319,13 @@ describe("the married example with a first home (#331): worked by hand", () => {
 	// loan: reliefs self 9,000 + child 2,000 + EPF 4,000 + SOCSO and EIS 350 = RM15,350, so
 	// chargeable RM56,650, in the 11% band above RM50,000.
 	const from = fromSalary(
-		{ salary: 600_000, age: 32, status: "married-spouse-working", children: 1 },
+		{
+			salary: 600_000,
+			otherPay: [],
+			age: 32,
+			status: "married-spouse-working",
+			children: 1,
+		},
 		{ skbbk: true },
 		2026,
 	);

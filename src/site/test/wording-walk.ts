@@ -75,20 +75,69 @@ export const MODULES = {
 // Sample values for every function, by its path, each under a label: enough to reach each wording
 // branch. A function with no samples fails the walk, so a new one can't go unchecked.
 const DETAILS: Record<string, Details> = {
-	base: { salary: 500000, age: 30, status: "single", children: 0 },
+	base: {
+		salary: 500000,
+		otherPay: [],
+		age: 30,
+		status: "single",
+		children: 0,
+	},
 	married: {
 		salary: 500000,
+		otherPay: [],
 		age: 30,
 		status: "married-spouse-working",
 		children: 2,
 	},
-	floor: { salary: 120000, age: 30, status: "single", children: 0 },
-	high: { salary: 2500000, age: 30, status: "single", children: 0 },
-	ceiling: { salary: 700000, age: 30, status: "single", children: 0 },
-	lowTax: { salary: 200000, age: 30, status: "single", children: 0 },
-	under18: { salary: 200000, age: 16, status: "single", children: 0 },
-	age60: { salary: 700000, age: 62, status: "single", children: 0 },
-	age75: { salary: 500000, age: 76, status: "single", children: 0 },
+	floor: {
+		salary: 120000,
+		otherPay: [],
+		age: 30,
+		status: "single",
+		children: 0,
+	},
+	high: {
+		salary: 2500000,
+		otherPay: [],
+		age: 30,
+		status: "single",
+		children: 0,
+	},
+	ceiling: {
+		salary: 700000,
+		otherPay: [],
+		age: 30,
+		status: "single",
+		children: 0,
+	},
+	lowTax: {
+		salary: 200000,
+		otherPay: [],
+		age: 30,
+		status: "single",
+		children: 0,
+	},
+	under18: {
+		salary: 200000,
+		otherPay: [],
+		age: 16,
+		status: "single",
+		children: 0,
+	},
+	age60: {
+		salary: 700000,
+		otherPay: [],
+		age: 62,
+		status: "single",
+		children: 0,
+	},
+	age75: {
+		salary: 500000,
+		otherPay: [],
+		age: 76,
+		status: "single",
+		children: 0,
+	},
 };
 const OPTIONS: Record<string, Options> = {
 	latest: DEFAULT_OPTIONS,

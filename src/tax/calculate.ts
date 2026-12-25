@@ -74,7 +74,7 @@ export type SalaryOptions = Pick<Options, "skbbk"> &
  */
 export interface FromSalary {
 	year: Year;
-	/** Gross salary a month. */
+	/** Taxed pay a month: the salary with other pay, less an allowance's tax-free part (#561). */
 	salary: Sen;
 	status: MaritalStatus;
 	/** Children under 18, as Salary counts them: 0 for a single person. */
@@ -109,7 +109,7 @@ export function fromSalary(
 	});
 	return {
 		year,
-		salary: details.salary,
+		salary: b.pay.taxed,
 		status: details.status,
 		children: CATEGORY[details.status] === 1 ? 0 : details.children,
 		employeeEpf: b.epf.employee,

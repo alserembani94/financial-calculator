@@ -128,7 +128,13 @@ describe.each<Era>(["modern", "legacy"])(
 				"employerCost",
 			].map((key) => out[key]);
 			const expected = breakdown(
-				{ salary: 800000, age: 30, status: "single", children: 0 },
+				{
+					salary: 800000,
+					otherPay: [],
+					age: 30,
+					status: "single",
+					children: 0,
+				},
 				DEFAULT_OPTIONS,
 			).takeHome;
 			expect(out.takeHome).toEqual({
