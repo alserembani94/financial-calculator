@@ -33,7 +33,7 @@
 // never read from or written to storage. Things (property, vehicles, other things) are listed, never
 // projected.
 
-import type { Details, Sen, Year } from "#/breakdown";
+import { countedPay, type Details, type Sen, type Year } from "#/breakdown";
 import { EPF_STOPS_AT_AGE, epf } from "#/breakdown/rules";
 import {
 	inRinggitOfTheYear,
@@ -291,13 +291,10 @@ export function contributionsByYear(
 	settings: Pick<SimulatorSettings, "raise" | "inflation">,
 	rulesYear: Year,
 ): Sen[] {
+	// The pay EPF counts, so the increase applies to allowances and commission too (#561).
+	const counted = countedPay(details, rulesYear).epf;
 	return Array.from({ length: years }, (_, i) => {
-		const salary = salaryIn(
-			details.salary,
-			settings.raise,
-			settings.inflation,
-			i,
-		);
+		const salary = salaryIn(counted, settings.raise, settings.inflation, i);
 		const { employee, employer } = epf(salary, age + i, rulesYear);
 		return (employee + employer) * 12;
 	});

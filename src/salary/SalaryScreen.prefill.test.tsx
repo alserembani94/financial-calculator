@@ -213,6 +213,7 @@ describe("Salary from a prefilled link (#185): Save, Replace and Discard", () =>
 		await waitFor(() => expect(text(document.activeElement)).toBe(SAVED_DONE));
 		expect(record()).toEqual({
 			salary: 800000,
+			otherPay: [],
 			age: 40,
 			status: "single",
 			children: 0,

@@ -43,6 +43,8 @@ export {
 	type DetailsInput,
 	isComplete,
 	type Options,
+	OTHER_ALLOWANCES_MAX,
+	OTHER_PAY_MAX,
 	type OtherPay,
 	type OtherPayKind,
 	SALARY_MAX,
@@ -145,7 +147,10 @@ export function taxedPart(pay: OtherPay, year: Year): Sen {
 }
 
 /** The one place other pay is added up for each deduction. */
-function countedPay({ salary, otherPay }: Details, year: Year): CountedPay {
+export function countedPay(
+	{ salary, otherPay }: Details,
+	year: Year,
+): CountedPay {
 	const add = (part: (pay: OtherPay) => Sen) =>
 		otherPay.reduce((sum, pay) => sum + part(pay), salary);
 	return {

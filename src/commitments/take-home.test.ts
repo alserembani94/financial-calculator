@@ -6,6 +6,7 @@ import { savedTakeHome } from "./take-home";
 /** RM 5,000.00 at 30, single, SKBBK on: RM 4,268.20 take-home under the latest rules. */
 const record: Saved = {
 	salary: 500000,
+	otherPay: [],
 	age: 30,
 	status: "single",
 	children: 0,

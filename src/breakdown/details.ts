@@ -132,6 +132,10 @@ export const SALARY_MAX: Sen = 10_000_000;
 export const AGE_MIN = 15;
 export const AGE_MAX = 99;
 export const CHILDREN_MAX = 20;
+/** The most one other pay amount can be: the salary's own most (#561). */
+export const OTHER_PAY_MAX: Sen = SALARY_MAX;
+/** The most allowances of the "allowance" kind; there's one line for each other kind (#561). */
+export const OTHER_ALLOWANCES_MAX = 5;
 
 /**
  * Checks Details as typed (or restored from storage). An empty list means they can be passed to

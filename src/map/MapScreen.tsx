@@ -104,8 +104,8 @@ function mapDetails(
 		};
 	}
 	if (saved.kind === "empty" || saved.saved === null) return null;
-	const { salary, age, status, children, savingsType } = saved.saved;
-	const input = { salary, otherPay: [], age, status, children };
+	const { salary, otherPay, age, status, children, savingsType } = saved.saved;
+	const input = { salary, otherPay, age, status, children };
 	// A link of What you own with EPF keys, without details (#320): its figure shows, unsaved.
 	return isComplete(input)
 		? {

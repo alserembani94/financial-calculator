@@ -8,6 +8,7 @@ import {
 	DEFAULT_OPTIONS,
 	isMaritalStatus,
 	type MaritalStatus,
+	type OtherPay,
 	type Sen,
 } from "#/breakdown";
 import { EPF_ACCOUNTS_CHANGE_AT_AGE } from "#/breakdown/details";
@@ -18,6 +19,7 @@ import { clearSimulator } from "#/simulator/storage";
 import { deviceStorage, isRecord } from "#/site/device-storage";
 import { clearTax } from "#/tax/storage";
 import { clearWhatYouOwn } from "#/what-you-own/storage";
+import { otherPayFrom } from "./other-pay";
 
 export const salaryStorageKey = "petawang-salary";
 
@@ -39,6 +41,8 @@ export interface SavingsNow {
 /** What's saved. The financial year isn't: a return visit opens on the latest (§6). */
 export interface Saved {
 	salary: Sen | null;
+	/** Allowances, overtime and commission; a record saved before #563 has none. */
+	otherPay: readonly OtherPay[];
 	age: number | null;
 	status: MaritalStatus;
 	children: number;
@@ -137,6 +141,7 @@ export function load(): Loaded {
 		kind: "saved",
 		saved: {
 			salary: salaryBad ? null : num(r.salary),
+			otherPay: otherPayFrom(r.otherPay),
 			age: ageBad ? null : num(r.age),
 			status,
 			// Checked even for Single, where it's kept while hidden.

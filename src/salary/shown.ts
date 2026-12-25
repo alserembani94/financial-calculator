@@ -50,6 +50,6 @@ export function shownInput({ saved, unsaved }: Shown): DetailsInput | null {
 		};
 	}
 	if (saved.kind === "empty" || saved.saved === null) return null;
-	const { salary, age, status, children } = saved.saved;
-	return { salary, otherPay: [], age, status, children };
+	const { salary, otherPay, age, status, children } = saved.saved;
+	return { salary, otherPay, age, status, children };
 }

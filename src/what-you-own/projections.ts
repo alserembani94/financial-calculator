@@ -107,7 +107,7 @@ export function savedSettings(): ProjectionSettings {
 	const input = kept
 		? {
 				salary: kept.salary,
-				otherPay: [],
+				otherPay: kept.otherPay,
 				age: kept.age,
 				status: kept.status,
 				children: kept.children,

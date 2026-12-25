@@ -84,9 +84,17 @@ export function salaryFrom({ saved, unsaved }: Shown): SalaryShown | null {
 		};
 	}
 	if (saved.kind === "empty" || saved.saved === null) return null;
-	const { salary, age, status, children, skbbk, zakat, wifeDeduction } =
-		saved.saved;
-	const details = { salary, otherPay: [], age, status, children };
+	const {
+		salary,
+		otherPay,
+		age,
+		status,
+		children,
+		skbbk,
+		zakat,
+		wifeDeduction,
+	} = saved.saved;
+	const details = { salary, otherPay, age, status, children };
 	if (!isComplete(details)) return null;
 	return { details, options: { skbbk, zakat, wifeDeduction } };
 }

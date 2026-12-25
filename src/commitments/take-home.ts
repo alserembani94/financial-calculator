@@ -100,8 +100,8 @@ export function savedTakeHome(shown: Shown = shownDetails()): TakeHome | null {
 function savedPay(shown: Shown): Pay | null {
 	const { saved } = shown;
 	if (saved.kind === "empty" || saved.saved === null) return null;
-	const { salary, age, status, children } = saved.saved;
-	return payOf({ salary, otherPay: [], age, status, children }, saved.saved);
+	const { salary, otherPay, age, status, children } = saved.saved;
+	return payOf({ salary, otherPay, age, status, children }, saved.saved);
 }
 
 /**
