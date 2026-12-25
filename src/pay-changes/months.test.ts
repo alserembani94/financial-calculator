@@ -45,6 +45,14 @@ const why = (
 	});
 };
 
+const childcare = {
+	id: 9,
+	kind: "childcare",
+	amount: 50_000,
+	epf: false,
+	taxed: false,
+} as const;
+
 describe("the two months set side by side (#578)", () => {
 	it("are the ones around the latest salary change", () => {
 		const past = [earlier(1, 400_000, 3), earlier(2, 500_000, 6)];
@@ -76,6 +84,36 @@ describe("the two months set side by side (#578)", () => {
 		expect(openingPair(worked, list)).toEqual({ first: 8, second: 9 });
 	});
 
+	it("set January's bonus against the next month with pay", () => {
+		const once = [{ id: 2, kind: "bonus", amount: 100_000, month: 1 }] as const;
+		const { worked, list } = work(details(), { once });
+		expect(openingPair(worked, list)).toEqual({ first: 2, second: 1 });
+	});
+
+	it("aren't around a bonus in a month without pay", () => {
+		const { worked, list } = work(details(), {
+			past: [earlier(1, 0, 3)],
+			once: [{ id: 2, kind: "bonus", amount: 100_000, month: 2 }],
+		});
+		expect(openingPair(worked, list)).toEqual({ first: 3, second: 4 });
+		expect(changesByMonth(worked)).toEqual([]);
+	});
+
+	it("have a group for the month an allowance stops, too", () => {
+		const { worked } = work(details(), {
+			parts: [{ id: 1, item: childcare, from: 3, to: 5 }],
+		});
+		expect(
+			changesByMonth(worked).map(({ month, changes }) => [
+				month,
+				changes[0].type,
+			]),
+		).toEqual([
+			[3, "allowance"],
+			[6, "allowance-stops"],
+		]);
+	});
+
 	it("have one group for each month something changed in", () => {
 		const { worked } = work(details(), {
 			past: [earlier(1, 500_000, 6)],
@@ -85,7 +123,7 @@ describe("the two months set side by side (#578)", () => {
 			],
 		});
 		expect(
-			changesByMonth(worked.steps).map(({ month, changes }) => [
+			changesByMonth(worked).map(({ month, changes }) => [
 				month,
 				changes.map(({ id }) => id),
 			]),
@@ -247,6 +285,14 @@ describe("a full year on the new pay (#579)", () => {
 		// in 12 parts.
 		expect(whole?.pcb).toBe(20_750);
 		expect(worked.months[6].pcb).toBeLessThan(20_750);
+	});
+
+	it("isn't given when a full year would pass an allowance's yearly limit and this one doesn't", () => {
+		// RM500 for six months is RM3,000, all of it untaxed; for twelve, RM3,000 is over (#581).
+		const year = work(d, {
+			parts: [{ id: 1, item: childcare, from: 7, to: 12 }],
+		}).worked;
+		expect(fullYear(year, year.months[6], d, OPTIONS)).toBeNull();
 	});
 
 	it("isn't given for a month on another salary, or a year that didn't change", () => {

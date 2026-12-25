@@ -46,7 +46,7 @@ export const mostOnce = (kind: OneMonthPay["kind"]): Sen =>
 /** When one of Salary's allowances started. Its amount and answers stay on Salary. */
 export interface AllowanceStart {
 	id: number;
-	/** The allowance's id on Salary, which is given again once it's free, so its kind is kept too. */
+	/** The allowance's id on Salary, and its kind, in case a hand edit gave the id to another. */
 	item: number;
 	kind: AllowanceKind;
 	from: Month;
@@ -218,6 +218,20 @@ export const nextEntryId = (entries: readonly Entry[]) =>
 
 /** Clears this page's changes only. Salary's "Clear saved details" calls it too. */
 export const clearPayChanges = record.clear;
+
+/** Salary's allowances the kept changes name, by id: a new one there can't be given one of these. */
+export const salaryIdsNamed = (): ReadonlySet<number> =>
+	new Set(
+		record
+			.load()
+			.items.flatMap((entry) =>
+				entry.type === "start"
+					? [entry.item]
+					: isSalaryEntry(entry)
+						? entry.keeps
+						: [],
+			),
+	);
 
 /** The entries that still apply: an allowance removed on Salary takes its first month with it. */
 export const standing = (

@@ -4,6 +4,9 @@ import { useWords } from "#/site/page-language";
 import { PAY_CHANGES_WORDS } from "./words";
 import { totals, type YearWorked } from "./year";
 
+/** Each month's PCB is rounded up to 5 sen, so a year's can be this far from its tax. */
+const ROUNDING = 12 * 5;
+
 /**
  * PCB with and without Form TP3, for a year with a new employer (#580). It says what the form does,
  * and leaves handing it in to the person (ADR-0001).
@@ -20,7 +23,19 @@ export function Tp3Card({
 	const pcb = (all: typeof months) => (
 		<span data-sen={all[from - 1].pcb}>{formatRinggit(all[from - 1].pcb)}</span>
 	);
-	const settled = (all: typeof months) => TP3.settled(totals(all).pcb - tax);
+	// The amount has a line of its own, so the Malay words fit beside it on a phone.
+	const settled = (all: typeof months) => {
+		const back = totals(all).pcb - tax;
+		const none = Math.abs(back) <= ROUNDING;
+		return (
+			<>
+				{none ? null : (
+					<span className="block">{formatRinggit(Math.abs(back))}</span>
+				)}{" "}
+				{TP3.settled(none ? 0 : back)}
+			</>
+		);
+	};
 	return (
 		<section aria-labelledby={headingId}>
 			<Card>

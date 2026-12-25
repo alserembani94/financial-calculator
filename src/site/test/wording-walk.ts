@@ -276,7 +276,21 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	// Pay changes (#578, #579): one month and several, and every reason a row can differ.
 	"payChanges.PAGE.estimate": { year: [2026] },
 	"payChanges.LIST.heading": { year: [2026] },
-	"payChanges.LIST.onSalary": { all: [1], some: [7] },
+	"payChanges.LIST.onSalary": {
+		all: [[[1, 12]]],
+		some: [
+			[
+				[1, 3],
+				[7, 12],
+			],
+		],
+		none: [[]],
+	},
+	"payChanges.LIST.extra": { amount: [30_000] },
+	"payChanges.SHEET.taxedHelp": {
+		travel: ["travel", 2026],
+		childcare: ["childcare", 2026],
+	},
 	"payChanges.LIST.inMonth": { bonus: [12, 0], instead: [9, 30_000] },
 	"payChanges.LIST.limit": Object.fromEntries(
 		["travel", "childcare"].map((kind) => [
@@ -335,8 +349,14 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		moved: salaryChange(5, 6, true),
 		none: salaryChange(5, 0),
 		again: salaryChange(0, 5),
-		allowance: [[{ type: "allowance" }], 9],
-		stops: [[{ type: "allowance-stops" }], 9],
+		allowance: [
+			[
+				{ type: "allowance", item: { kind: "meal" } },
+				{ type: "allowance", item: { kind: "parking" } },
+			],
+			9,
+		],
+		stops: [[{ type: "allowance-stops", item: { kind: "childcare" } }], 9],
 		bonus: oneMonth("bonus"),
 		overtime: oneMonth("overtime"),
 		commission: oneMonth("commission"),

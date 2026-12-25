@@ -13,6 +13,7 @@ import {
 	RadioGroup,
 	TextField,
 } from "#/design-system";
+import { salaryIdsNamed } from "#/pay-changes/storage";
 import { NAME_MAX } from "#/site/device-list";
 import { useWords } from "#/site/page-language";
 import { InlineConfirm } from "#/site/sheet/InlineConfirm";
@@ -181,7 +182,13 @@ export function OtherPayFields({
 						onBack={() => setSheet({ at: "pick", from: sheet.kind })}
 						onCancel={close}
 						onSave={(typed) => {
-							const next = withPay(items, sheet.kind, typed, sheet.item?.id);
+							const next = withPay(
+								items,
+								sheet.kind,
+								typed,
+								sheet.item?.id,
+								salaryIdsNamed(),
+							);
 							onChange(next);
 							close();
 							setFocusTo(sheet.item ? editId(sheet.item) : ADD_ID);
@@ -346,6 +353,7 @@ export function PayFields({
 	typed,
 	year,
 	tried,
+	help = {},
 	onChange,
 }: {
 	kind: OtherPayKind;
@@ -353,6 +361,8 @@ export function PayFields({
 	year: Year;
 	/** Save was pressed, so what's wrong with the amount shows. */
 	tried: boolean;
+	/** Words for a page where Salary's own don't hold: Pay changes counts a limit by the year. */
+	help?: { taxed?: string; name?: string };
 	onChange: (part: Partial<OtherPayTyped>) => void;
 }) {
 	const { OTHER_PAY } = useWords(SALARY_WORDS);
@@ -380,7 +390,7 @@ export function PayFields({
 					/>
 					<YesNo
 						label={OTHER_PAY.taxed}
-						help={OTHER_PAY.taxedHelp(kind, year)}
+						help={help.taxed ?? OTHER_PAY.taxedHelp(kind, year)}
 						value={typed.taxed}
 						onChange={(taxed) => onChange({ taxed })}
 					/>
@@ -390,7 +400,7 @@ export function PayFields({
 				<TextField
 					id={NAME_ID}
 					label={OTHER_PAY.name}
-					description={OTHER_PAY.nameHelp}
+					description={help.name ?? OTHER_PAY.nameHelp}
 					value={typed.name}
 					onChange={(name) =>
 						onChange({ name: name.trimStart().slice(0, NAME_MAX) })

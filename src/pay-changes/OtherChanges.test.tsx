@@ -2,10 +2,11 @@
 // overtime or commission in one month (#582). The rules are in other-form.test.ts, change-form.test.ts
 // and storage.test.ts, and the figures in year.test.ts.
 
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { text } from "#/design-system/test/text";
+import { saved } from "#/salary/test/salary-screen";
 import { clearPayChanges, type Entry } from "./storage";
 import {
 	button,
@@ -94,6 +95,10 @@ describe("a new employer (#580)", () => {
 			},
 		]);
 		expect(main()).toContain("July to December, 6 months New employer");
+		expect(main()).toContain("Other allowances there: RM 100.00 a month");
+		// Travel wasn't ticked, so it's only in the months here.
+		expect(main()).toContain("Travel allowance July to December. Its amount");
+		expect(main()).toContain("Housing Every month, from Salary");
 		expect(tp3()).toBeVisible();
 	});
 
@@ -169,6 +174,10 @@ describe("an allowance for some months (#581)", () => {
 		const user = await open([], { otherPay: [travel, housing] });
 		expect(main()).toContain("Travel allowance Every month, from Salary");
 		await start(user, /An allowance on Salary/);
+		expect(dialog().getByRole("link", { name: "Salary" })).toHaveAttribute(
+			"href",
+			"/salary#edit",
+		);
 		await user.click(dialog().getByRole("radio", { name: "Housing" }));
 		expect(dialog().queryByRole("textbox")).toBeNull();
 		await user.click(dialog().getByRole("button", { name: "Add" }));
@@ -179,8 +188,47 @@ describe("an allowance for some months (#581)", () => {
 			{ type: "start", id: 1, item: 2, kind: "allowance", from: 9 },
 		]);
 		expect(main()).toContain(
-			"Housing From September. Its amount is on Salary.",
+			"Housing September to December. Its amount is on Salary.",
 		);
+	});
+
+	it("gives the yearly limit, not Salary's monthly one, for an untaxed one", async () => {
+		const user = await open();
+		await start(user, /An allowance for part of the year/);
+		await user.click(dialog().getByRole("button", { name: /Childcare/ }));
+		expect(sheet()).toContain("the first RM 3,000.00 a year");
+		expect(sheet()).not.toContain("a month (");
+	});
+
+	it("closes the first month's form when Salary's last allowance goes in another tab", async () => {
+		const user = await open([], { otherPay: [housing] });
+		await start(user, /An allowance on Salary/);
+		saved({ salary: 600_000, age: 30 });
+		act(() => {
+			window.dispatchEvent(new StorageEvent("storage", { key: null }));
+		});
+		await closed();
+		await waitFor(() => expect(button("Add a change")).toHaveFocus());
+	});
+
+	it("keeps a new change when the list is full only by a removed allowance's", async () => {
+		const bonuses = Array.from({ length: 19 }, (_, i) => ({
+			type: "once" as const,
+			id: i + 1,
+			kind: "bonus" as const,
+			amount: 100_000,
+			month: 5,
+		}));
+		const user = await open([
+			...bonuses,
+			{ type: "start", id: 20, item: 7, kind: "meal", from: 4 },
+		]);
+		await start(user, /A bonus/);
+		await user.type(dialog().getByRole("textbox"), "2000");
+		await choose(user, "Month it's paid", "June");
+		await add(user);
+		expect(kept()).toHaveLength(20);
+		expect(kept().at(-1)).toMatchObject({ amount: 200_000, month: 6 });
 	});
 
 	it("says how the yearly limit was used once part of an untaxed one is taxed", async () => {
@@ -239,7 +287,7 @@ describe("pay in one month (#582)", () => {
 		const user = await open([
 			{ type: "once", id: 1, kind: "bonus", amount: 600_000, month: 12 },
 		]);
-		await user.click(button("Edit bonus, December"));
+		await user.click(button(/^Edit bonus, December, RM.6,000.00$/));
 		await user.click(
 			dialog().getByRole("button", { name: "Remove this change" }),
 		);

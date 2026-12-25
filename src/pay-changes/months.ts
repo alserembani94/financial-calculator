@@ -22,12 +22,22 @@ export interface Pair {
  * month, so a new job is compared with the old one and not with nothing.
  */
 export function pairAround(months: readonly Payslip[], month: Month): Pair {
+	// January has none before it, so its bonus is set against the next month with pay (#582).
+	if (month === 1)
+		return {
+			first: months.find((m) => m.month > 1 && m.pay > 0)?.month ?? 2,
+			second: 1,
+		};
 	const paid = months.filter((m) => m.month < month && m.pay > 0).at(-1)?.month;
 	return {
 		first: months[month - 1].pay > 0 && paid ? paid : month - 1,
 		second: month,
 	};
 }
+
+/** Whether a change shows in the month it starts: only a salary's does when there's no pay in it. */
+const shows = (change: Change, months: readonly Payslip[]) =>
+	change.type === "salary" || months[change.month - 1].pay > 0;
 
 /**
  * The pair the page opens on: around the latest salary change, else the latest other change. A year
@@ -38,23 +48,48 @@ export function openingPair(
 	{ months, steps }: YearWorked,
 	list: readonly Stretch[],
 ): Pair | null {
+	const changes = steps
+		.map(({ change }) => change)
+		.filter((change) => shows(change, months));
 	const latest =
-		steps.filter(({ change }) => change.type === "salary").at(-1) ??
-		steps.at(-1);
-	const month = latest?.change.month ?? list.at(-1)?.from ?? 1;
-	return month > 1 ? pairAround(months, month) : null;
+		changes.filter(({ type }) => type === "salary").at(-1) ?? changes.at(-1);
+	if (latest) return pairAround(months, latest.month);
+	const from = list.at(-1)?.from ?? 1;
+	return from > 1 ? pairAround(months, from) : null;
 }
 
-/** The changes grouped by the month they start in, for a button each; January has no month before. */
-export function changesByMonth(
-	steps: YearWorked["steps"],
-): { month: Month; changes: Change[] }[] {
+/**
+ * The changes grouped by the month they start in, for a button each. An allowance for some months
+ * has one for the month it stops too.
+ */
+export function changesByMonth({
+	steps,
+	months,
+}: Pick<YearWorked, "steps" | "months">): {
+	month: Month;
+	changes: Change[];
+}[] {
+	const all = steps
+		.flatMap(({ change }): Change[] =>
+			change.type === "allowance" && change.to !== null && change.to < 12
+				? [
+						change,
+						{
+							type: "allowance-stops",
+							id: change.id,
+							month: change.to + 1,
+							item: change.item,
+						},
+					]
+				: [change],
+		)
+		.filter((change) => shows(change, months))
+		.sort((a, b) => a.month - b.month);
 	const groups: { month: Month; changes: Change[] }[] = [];
-	for (const { change } of steps) {
+	for (const change of all) {
 		const last = groups.at(-1);
 		if (last?.month === change.month) last.changes.push(change);
-		else if (change.month > 1)
-			groups.push({ month: change.month, changes: [change] });
+		else groups.push({ month: change.month, changes: [change] });
 	}
 	return groups;
 }
@@ -95,7 +130,7 @@ export type Reason =
 	| { why: "noTax" }
 	/** `year`: how the tax for the year moved with this month's pay; null when neither explains it. */
 	| { why: "pcb"; taxed: [Sen, Sen]; year: "more" | "less" | null }
-	/** A month with a bonus: its PCB has a part of its own. */
+	/** A month with a bonus, or both: its PCB has a part of its own. */
 	| { why: "bonusPcb"; taxed: [Sen, Sen] }
 	| { why: "takeHome"; pay: Sen; deductions: Sen }
 	/** `rates`: the pay EPF counts went over, or under, the line where the employer's minimum rate changes. */
@@ -135,7 +170,7 @@ export function reasonFor(
 		}
 		case "pcb": {
 			if (a.pcb + b.pcb === 0) return { why: "noTax" };
-			if (a.bonus !== b.bonus)
+			if (a.bonus + b.bonus > 0)
 				return { why: "bonusPcb", taxed: [a.taxed, b.taxed] };
 			const pay = Math.sign(b.taxed - a.taxed);
 			const same = pay === Math.sign(b.pcb - a.pcb);
@@ -168,7 +203,9 @@ const ROUNDING = 10;
 
 /**
  * A full year on the pay the year ends with, when its PCB isn't what `second` has: this year's PCB
- * also counts what was paid before (#579). Null when it's the same, or `second` has other pay.
+ * also counts what was paid before (#579). Null when it's the same, or `second` has other
+ * pay, or a full year would pass a yearly allowance limit this one doesn't: that, and not the months
+ * before, is then why PCB differs (#581).
  */
 export function fullYear(
 	{ months, steps }: YearWorked,
@@ -195,5 +232,8 @@ export function fullYear(
 		NO_CHANGES,
 		options,
 	).months;
-	return Math.abs(month.pcb - second.pcb) > ROUNDING ? month : null;
+	return month.taxed === second.taxed &&
+		Math.abs(month.pcb - second.pcb) > ROUNDING
+		? month
+		: null;
 }

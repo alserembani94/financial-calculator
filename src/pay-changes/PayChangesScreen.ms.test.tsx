@@ -153,9 +153,13 @@ describe("Perubahan gaji (#578)", () => {
 				],
 			},
 		);
-		expect(main()).toContain("Dari bulan Julai. Jumlahnya di halaman Gaji.");
+		expect(main()).toContain(
+			"Julai hingga Disember. Jumlahnya di halaman Gaji.",
+		);
 		expect(main()).toContain("jadi RM 1,200.00 dikenakan cukai");
-		expect(button("Majikan baharu, elaun bermula, Julai")).toBeVisible();
+		expect(
+			button("Majikan baharu, elaun perjalanan bermula, Julai"),
+		).toBeVisible();
 		expect(
 			screen.getByRole("table", { name: "Dengan dan tanpa Borang TP3" }),
 		).toBeVisible();
@@ -165,7 +169,7 @@ describe("Perubahan gaji (#578)", () => {
 		);
 		await allMalay();
 		await user.keyboard("{Escape}");
-		await user.click(button("Edit bonus, Disember"));
+		await user.click(button(/^Edit bonus, Disember/));
 		expect(text(screen.getByRole("dialog"))).toContain(
 			"PERKESO dan SIP tidak dipotong daripada bonus.",
 		);

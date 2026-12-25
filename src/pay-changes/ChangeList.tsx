@@ -9,7 +9,13 @@ import { isUnpaid } from "./other-form";
 import { CHANGES_MAX, type Entry, isSalaryEntry } from "./storage";
 import { PAY_CHANGES_WORDS } from "./words";
 import { shade, YearBlocks } from "./YearBlocks";
-import { limitsPassed, type Payslip, type Stretch, TODAY } from "./year";
+import {
+	limitsPassed,
+	type Payslip,
+	runsOf,
+	type Stretch,
+	TODAY,
+} from "./year";
 
 export const ADD_ID = "pay-change-add";
 export const FULL_ID = "pay-change-full";
@@ -61,7 +67,9 @@ export function ChangeList({
 				<p className="text-body">{LIST.intro}</p>
 				{list.length > 1 ? <YearBlocks list={list} /> : null}
 				<ul aria-labelledby={headingId} className="flex flex-col">
-					{list.map(({ id, from, to, pay, moved }, at) => {
+					{list.map(({ id, from, to, pay, moved, otherPay }, at) => {
+						// `stretches` gives another employer's one amount an id below 0.
+						const extra = otherPay.find((each) => each.id < 0);
 						const entry = salaries.find((each) => each.id === id);
 						const kind =
 							pay === 0
@@ -94,6 +102,9 @@ export function ChangeList({
 										{moved ? (
 											<span className="block">{LIST.newEmployer}</span>
 										) : null}
+										{extra ? (
+											<span className="block">{LIST.extra(extra.amount)}</span>
+										) : null}
 									</span>
 								</div>
 								<span
@@ -112,7 +123,7 @@ export function ChangeList({
 						{LIST.todayUnused(details.salary, year)}
 					</p>
 				)}
-				<OtherLines {...{ details, entries, months, year, onEdit }} />
+				<OtherLines {...{ details, entries, list, months, year, onEdit }} />
 				{full ? (
 					<p
 						id={FULL_ID}
@@ -165,12 +176,14 @@ export function ChangeList({
 function OtherLines({
 	details,
 	entries,
+	list,
 	months,
 	year,
 	onEdit,
 }: {
 	details: Details;
 	entries: readonly Entry[];
+	list: readonly Stretch[];
 	months: readonly Payslip[];
 	year: Year;
 	onEdit: (entry: Entry) => void;
@@ -202,7 +215,7 @@ function OtherLines({
 							amount={pay.amount}
 							edit={start && { entry: start, from, to: 12, onEdit }}
 						>
-							{LIST.onSalary(from)}
+							{LIST.onSalary(runsOf(pay.id, list, from))}
 						</Line>
 					);
 				})}
@@ -214,6 +227,9 @@ function OtherLines({
 						edit={{ entry, from: entry.from, to: entry.to, onEdit }}
 					>
 						{LIST.when(entry.from, entry.to)}
+						{months.slice(entry.from - 1, entry.to).some(({ pay }) => pay === 0)
+							? `. ${LIST.unpaidMonths}`
+							: null}
 					</Line>
 				))}
 				{once.map((entry) => (
@@ -266,7 +282,7 @@ function Line({
 					<Button
 						id={editId(edit.entry.id)}
 						variant="tertiary"
-						aria-label={LIST.editLabel(name, edit.from, edit.to)}
+						aria-label={`${LIST.editLabel(name, edit.from, edit.to)}, ${formatRinggit(amount)}`}
 						className="max-w-full min-w-11 justify-start px-0 text-start wrap-anywhere"
 						onPress={() => edit.onEdit(edit.entry)}
 					>

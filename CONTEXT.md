@@ -108,6 +108,18 @@ _Avoid in Malay_: catatan blog, berita
 **Pay changes**:
 What was different about a person's pay in one calendar year, and the page that shows it. If next January's payslip will still have it, it belongs on Salary; if not, it belongs here. It never changes another page (ADR-0012).
 _Avoid_: your year, pay history, salary timeline
+
+**New employer**:
+On Pay changes, a salary that came with a move to another employer. It has its own allowances, and its PCB depends on Form TP3 (#580).
+_Avoid_: new company, job hop
+
+**Form TP3**:
+The LHDN form that tells a new employer what someone was paid earlier in the year, and the EPF and PCB taken from it. Petawang says what it does and never whether to hand it in (ADR-0001). Malay: Borang TP3.
+_Avoid_: TP3 slip
+
+**Bonus**:
+Pay in one month of a year on Pay changes, counted for EPF and PCB and not for SOCSO or EIS. One paid more than once a year is entered as commission (#582).
+_Avoid_: extra pay, 13th month
 _Malay_: perubahan gaji (draft)
 _Avoid in Malay_: sejarah gaji
 

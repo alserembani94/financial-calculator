@@ -22,7 +22,7 @@ import { salaryFrom } from "#/tax/figures";
 import { ADD_ID, ChangeList, editId, FULL_ID } from "./ChangeList";
 import { type Build, ChangeSheet, type Sheet } from "./ChangeSheet";
 import { openingPair, type Pair } from "./months";
-import { isFull, kindOf, kindsLeft } from "./other-form";
+import { isFull, type Kind, kindOf, kindsLeft } from "./other-form";
 import { SideBySide } from "./SideBySide";
 import {
 	changesFrom,
@@ -142,7 +142,8 @@ function Year({ details, skbbk }: { details: Details; skbbk: boolean }) {
 	const setFocusTo = useFocusAfterClose(sheet.at === "closed", FOCUS_FALLBACKS);
 	const { blocked, unread } = loaded;
 	const entries = standing(loaded.entries, details);
-	const year = loaded.year ?? opening;
+	// With none left that apply, an allowance removed on Salary mustn't hold the page to an old year.
+	const year = (entries.length + unread > 0 && loaded.year) || opening;
 	const options = { year, skbbk };
 
 	const refresh = () => {
@@ -150,30 +151,29 @@ function Year({ details, skbbk }: { details: Details; skbbk: boolean }) {
 		setPicked(null);
 	};
 
-	// Another tab changed the list, or Clear saved details cleared it (#351): show what's kept now. An
-	// open form closes if its salary is gone; a new one's stays, checked against the list as it is.
+	// Another tab changed the list, or Clear saved details cleared it (#351): show what's kept now.
 	useEffect(() => {
 		const onStorage = ({ key }: StorageEvent) => {
 			if (key !== null && key !== payChangesStorageKey) return;
-			const now = loadPayChanges();
-			setLoaded(now);
+			setLoaded(loadPayChanges());
 			setPicked(null);
-			if (sheet.at === "closed") return;
-			const gone =
-				sheet.at === "edit"
-					? now.entries.every(({ id }) => id !== sheet.entry.id)
-					: isFull(now.entries, now.unread);
-			if (!gone) return;
-			setSheet({ at: "closed" });
-			setFocusTo(ADD_ID);
 		};
 		window.addEventListener("storage", onStorage);
 		return () => window.removeEventListener("storage", onStorage);
-	}, [sheet, setFocusTo]);
+	}, []);
+
+	// The change being edited, or the last place for the one being added, can go in another tab, here
+	// or on Salary. The sheet then closes, so nothing typed is lost only once Add is pressed.
+	const gone = isGone(sheet, kindsLeft(entries, unread, details), entries);
+	useEffect(() => {
+		if (!gone) return;
+		setSheet({ at: "closed" });
+		setFocusTo(ADD_ID);
+	}, [gone, setFocusTo]);
 
 	/** Saves a change to the list as it's kept now, so another tab's is never lost (#351). */
 	const store = (edit: (now: readonly Entry[]) => readonly Entry[]) => {
-		savePayChanges(edit(loadPayChanges().entries), {
+		savePayChanges(edit(standing(loadPayChanges().entries, details)), {
 			year,
 			pay: details.salary,
 		});
@@ -253,7 +253,7 @@ function Year({ details, skbbk }: { details: Details; skbbk: boolean }) {
 				</p>
 			</PageSide>
 			<ChangeSheet
-				sheet={sheet}
+				sheet={gone ? { at: "closed" } : sheet}
 				details={details}
 				entries={entries}
 				unread={unread}
@@ -264,6 +264,29 @@ function Year({ details, skbbk }: { details: Details; skbbk: boolean }) {
 			/>
 		</>
 	);
+}
+
+/** Whether what the sheet is about can no longer be edited or added. */
+function isGone(
+	sheet: Sheet,
+	left: readonly Kind[],
+	entries: readonly Entry[],
+): boolean {
+	switch (sheet.at) {
+		case "closed":
+			return false;
+		case "pick":
+			return left.length === 0;
+		case "allowances":
+			return !left.includes("part");
+		case "form":
+			return !left.includes(sheet.kind);
+		case "edit":
+			return !entries.some(
+				(entry) =>
+					entry.id === sheet.entry.id && kindOf(entry) === kindOf(sheet.entry),
+			);
+	}
 }
 
 /** The first figure: take-home after the change, and how far it is from the month before. */

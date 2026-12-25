@@ -203,6 +203,23 @@ export function stretches(
 	});
 }
 
+/** The months one of Salary's allowances is paid in, as runs: another employer may not pay it (#580). */
+export function runsOf(
+	item: number,
+	list: readonly Stretch[],
+	start: Month = 1,
+): [from: Month, to: Month][] {
+	const runs: [Month, Month][] = [];
+	for (const { from, to, pay, otherPay } of list) {
+		if (pay === 0 || to < start || otherPay.every(({ id }) => id !== item))
+			continue;
+		const last = runs.at(-1);
+		if (last?.[1] === from - 1) last[1] = to;
+		else runs.push([Math.max(from, start), to]);
+	}
+	return runs;
+}
+
 /** The stretch the year is compared from: the first with pay. */
 const firstPaid = (list: readonly Stretch[]) =>
 	Math.max(

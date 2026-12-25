@@ -4,11 +4,12 @@
 
 import { useState } from "react";
 import type { AllowanceKind, Sen } from "#/breakdown";
-import { MoneyField, Radio, RadioGroup } from "#/design-system";
+import { Link, MoneyField, Radio, RadioGroup } from "#/design-system";
 import { AMOUNT_ID, PayFields } from "#/salary/OtherPayFields";
 import { otherPayProblem } from "#/salary/other-pay-form";
 import { SALARY_WORDS } from "#/salary/words";
-import { useWords } from "#/site/page-language";
+import { usePageHref, useWords } from "#/site/page-language";
+import { EDIT_HASH } from "#/site/SiteHeader";
 import { useFocusOnOpen } from "#/site/sheet/sheet";
 import type { FormProps } from "./ChangeSheet";
 import type { Allowance, Month } from "./changes";
@@ -97,6 +98,7 @@ export function PartForm({
 				typed={typed}
 				year={year}
 				tried={tried}
+				help={{ taxed: SHEET.taxedHelp(kind, year), name: SHEET.nameHelp }}
 				onChange={change}
 			/>
 			<MonthSelect
@@ -135,6 +137,7 @@ export function StartForm({
 }: FormProps & { entry?: Extract<Entry, { type: "start" }> }) {
 	const { SHEET } = useWords(PAY_CHANGES_WORDS);
 	const { otherPayName } = useWords(SALARY_WORDS);
+	const href = usePageHref();
 	const left = canStart(details, others);
 	const [picked, setPicked] = useState(entry?.item ?? left[0]?.id);
 	const [from, setFrom] = useState<Month | null>(entry?.from ?? null);
@@ -148,6 +151,7 @@ export function StartForm({
 		onRemove,
 	);
 	if (!item) return null;
+	const [before, link, after] = SHEET.startAmount(item.amount);
 	const submit = () => {
 		if (from === null) {
 			setTried(true);
@@ -181,7 +185,11 @@ export function StartForm({
 			) : (
 				<p className="text-body font-semibold">{otherPayName(item)}</p>
 			)}
-			<p className="text-body">{SHEET.startAmount(item.amount)}</p>
+			<p className="text-body">
+				{before}
+				<Link href={href(`/salary${EDIT_HASH}`)}>{link}</Link>
+				{after}
+			</p>
 			<MonthSelect
 				id={FIRST_ID}
 				label={SHEET.startMonth}

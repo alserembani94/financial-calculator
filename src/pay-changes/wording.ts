@@ -1,8 +1,10 @@
 // Pay changes' words (spec #575). Drafts until the owner has read them. The calculation returns
 // figures and facts; this file turns them into the lines people read.
 
-import type { Sen, Year } from "#/breakdown";
+import type { AllowanceKind, Sen, Year } from "#/breakdown";
 import { formatRinggit } from "#/design-system/lib/money";
+import { taxFreeLimit } from "#/salary/facts";
+import { otherPayName } from "#/salary/wording";
 import { formatMonthName, shortMonthName } from "#/site/language";
 import type { LinkSentence } from "#/site/link-sentence";
 import { lowerFirst } from "#/site/lower-first";
@@ -28,6 +30,9 @@ const howLong = (from: Month, to: Month) => {
 	const n = to - from + 1;
 	return n === 1 ? "1 month" : `${n} months`;
 };
+
+const yearlyLimit = (kind: AllowanceKind, year: Year) =>
+	formatRinggit((taxFreeLimit(kind, year) ?? 0) * 12);
 
 /** An amount without its "RM", for a column that says its unit once: "-43.00". */
 const bare = (sen: Sen) => formatRinggit(sen).replace(/RM\s*/u, "");
@@ -74,17 +79,24 @@ export const LIST = {
 	/** After a salary's months, when it's with another employer than the one before it. */
 	newEmployer: "New employer",
 	once: ONCE,
-	/** Under a line of Salary's own other pay: when it's paid, and where its amount is. */
-	onSalary: (from: Month) =>
-		from === 1
+	/** The one amount for another employer's other allowances, under its salary. */
+	extra: (amount: Sen) =>
+		`Other allowances there: ${formatRinggit(amount)} a month`,
+	/** Under a line of Salary's own other pay: the months it's paid in, and where its amount is. */
+	onSalary: (runs: readonly (readonly [Month, Month])[]) => {
+		if (runs.length === 0) return "Not paid in any month here";
+		const [[from, to]] = runs;
+		return from === 1 && to === 12
 			? "Every month, from Salary"
-			: `From ${monthName(from)}. Its amount is on Salary.`,
+			: `${runs.map((run) => months(...run)).join(", ")}. Its amount is on Salary.`;
+	},
 	/** Under one month's pay: the month, and the usual amount it takes the place of. */
 	inMonth: (month: Month, usual: Sen) =>
 		usual > 0
 			? `${monthName(month)}, instead of your usual ${formatRinggit(usual)}`
 			: monthName(month),
 	unpaidMonth: "There's no pay that month, so this isn't counted.",
+	unpaidMonths: "Months without pay aren't counted.",
 	/** When a year's untaxed travel or childcare allowance goes past what LHDN leaves untaxed. */
 	limit: ({ kind, paid, limit, over }: YearLimit, year: Year) =>
 		`LHDN doesn't tax the first ${formatRinggit(limit)} a year of a ${kind === "travel" ? "travel allowance for official duties" : "childcare allowance"}. Yours comes to ${formatRinggit(paid)} in ${year}, so ${formatRinggit(over)} of it is taxed, shared over the months you get it.`,
@@ -254,8 +266,20 @@ export const SHEET = {
 	} satisfies Record<MonthsProblem, string>,
 	which: "Which allowance?",
 	startMonth: "First month you got it",
-	startAmount: (amount: Sen) =>
-		`${formatRinggit(amount)} a month. You can change the amount on Salary.`,
+	startAmount: (amount: Sen): LinkSentence => [
+		`${formatRinggit(amount)} a month. You can change the amount on `,
+		"Salary",
+		".",
+	],
+	/** In place of Salary's, whose limit is a month's: here it's the year's (#581). */
+	taxedHelp: (kind: AllowanceKind, year: Year): string | undefined => {
+		const limit = yearlyLimit(kind, year);
+		if (kind === "travel")
+			return `LHDN doesn't tax the first ${limit} a year of an allowance for official duties. With No, only what's above it in the year is taxed.`;
+		if (kind === "childcare")
+			return `LHDN doesn't tax the first ${limit} a year, for children up to 12. With No, only what's above it in the year is taxed.`;
+	},
+	nameHelp: "Such as Housing or Phone.",
 	onceAmount: {
 		bonus: "Bonus before deductions",
 		overtime: "Overtime that month",
@@ -331,8 +355,11 @@ export const COMPARE = {
 	jump: "Go to a change",
 	change: (changes: readonly Change[], month: Month) =>
 		`${changes
-			.map(changeName)
-			.map((name, i) => (i === 0 ? name : lowerFirst(name)))
+			.map((change, i) =>
+				i === 0 || ("item" in change && "name" in change.item)
+					? changeName(change)
+					: lowerFirst(changeName(change)),
+			)
 			.join(", ")}, ${monthName(month)}`,
 	first: "Compare",
 	second: "With",
@@ -392,7 +419,7 @@ export const COMPARE = {
 			case "takeHome":
 				return `${moreOrLess("Your pay", reason.pay, "is")}, and ${moreOrLess("your deductions", reason.deductions, "are")}.`;
 			case "intoEpf":
-				return `From your pay: ${inBoth(reason.you, first, second)}. From your employer: ${inBoth(reason.employer, first, second)}. ${reason.rates ? "An employer's minimum is 13% while the pay EPF counts is RM5,000 or less, and 12% above that. " : ""}Some employers pay more than the minimum.`;
+				return `From your pay: ${inBoth(reason.you, first, second)}. From your employer: ${inBoth(reason.employer, first, second)}. ${reason.rates ? "An employer's minimum is 13% while the pay EPF counts, without a bonus, is RM5,000 or less, and 12% above that. " : ""}Some employers pay more than the minimum.`;
 		}
 	},
 	/** When a full year on this pay has a different PCB from this year's (#579). */
@@ -410,10 +437,9 @@ export const TP3 = {
 	without: "Without it",
 	pcb: (month: Month) => `PCB in ${monthName(month)}`,
 	yearEnd: "After the year ends",
+	/** Under the amount, when there is one. */
 	settled: (sen: Sen) =>
-		sen === 0
-			? "Nothing to settle"
-			: `${formatRinggit(Math.abs(sen))} ${sen > 0 ? "refund" : "to pay"}`,
+		sen === 0 ? "Nothing to settle" : sen > 0 ? "refund" : "to pay",
 	why: "Without the form, the new employer works out PCB as if you had no pay before. That can be too little for the whole year's pay, and the rest of the tax is settled when you file.",
 	reliefs:
 		"The tax here counts only the reliefs PCB counts, so other reliefs you claim lower it.",
@@ -429,9 +455,9 @@ function changeName(change: Change): string {
 			if (change.after === change.before) return "Same salary";
 			return change.after > change.before ? "Raise" : "Lower salary";
 		case "allowance":
-			return "Allowance starts";
+			return `${otherPayName(change.item)} starts`;
 		case "allowance-stops":
-			return "Allowance stops";
+			return `${otherPayName(change.item)} stops`;
 		case "one-month":
 			return ONCE[change.kind];
 	}
