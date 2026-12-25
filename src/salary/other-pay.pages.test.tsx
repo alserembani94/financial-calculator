@@ -367,6 +367,23 @@ describe("what this tab holds follows what's saved (#563, #565)", () => {
 		expect(stored()).toMatchObject({ salary: 600_000, otherPay: [] });
 	});
 
+	it("writes nothing when another tab only tries storage out, so two tabs never answer each other (#565)", async () => {
+		// With no salary saved, reading it tries storage out.
+		await visit("/tax-relief");
+		const write = vi.spyOn(localStorage, "setItem");
+		const event = (key: string) =>
+			act(() => {
+				window.dispatchEvent(new StorageEvent("storage", { key }));
+			});
+		// Shows the page does read, and so write, when the salary itself changes.
+		event(salaryStorageKey);
+		expect(write).toHaveBeenCalled();
+		write.mockClear();
+		event(`${salaryStorageKey}-probe`);
+		expect(write).not.toHaveBeenCalled();
+		write.mockRestore();
+	});
+
 	it("an edit after another tab took the other pay out keeps it out", async () => {
 		save({ salary: 500_000, otherPay: OTHER_PAY });
 		await visit("/salary");

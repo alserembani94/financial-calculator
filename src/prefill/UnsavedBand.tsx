@@ -3,6 +3,7 @@ import { Link as RACLink } from "react-aria-components";
 import { LATEST_YEAR } from "#/breakdown";
 import { Button, buttonStyles, InlineAlert, Link } from "#/design-system";
 import { shownDetails } from "#/salary/shown";
+import { salaryStorageKey } from "#/salary/storage";
 import { usePageHref, useWords } from "#/site/page-language";
 import { EDIT_HASH } from "#/site/SiteHeader";
 import { isEpfItem } from "#/what-you-own/index";
@@ -109,7 +110,13 @@ export function UnsavedBand({
 	// clear it.
 	const [otherPaySaved, setOtherPaySaved] = useState(hasSavedOtherPay);
 	useEffect(() => {
-		const read = () => setOtherPaySaved(hasSavedOtherPay());
+		// Only when the salary record changes, or all of storage is cleared (a null key). Reading it
+		// tries storage out with a write of its own, so answering every key would have two tabs
+		// answer each other without end (#565).
+		const read = ({ key }: StorageEvent) => {
+			if (key === null || key === salaryStorageKey)
+				setOtherPaySaved(hasSavedOtherPay());
+		};
 		window.addEventListener("storage", read);
 		return () => window.removeEventListener("storage", read);
 	}, []);
