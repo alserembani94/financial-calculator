@@ -22,6 +22,7 @@ import { EDIT_HASH, SiteHeader } from "#/site/SiteHeader";
 import { ToolLinkLine } from "#/site/ToolLinkLine";
 import { BREAKDOWN_ID, BreakdownView } from "./BreakdownView";
 import { DetailsCard, FIELD_ID } from "./DetailsCard";
+import { hasOtherPay } from "./facts";
 import { SourcesSection } from "./SourcesSection";
 import { useErrorTiming } from "./timing";
 import { useSalary } from "./useSalary";
@@ -240,6 +241,7 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 										s.shown.age,
 										s.shown.status,
 										s.shown.children,
+										s.result ? s.result.pay.total - s.result.grossSalary : 0,
 									)
 								: null
 						}
@@ -281,6 +283,7 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 							s.result && open && !wide
 								? {
 										amount: s.result.takeHome,
+										usual: hasOtherPay(s.result),
 										onSee: () => {
 											if (done()) setFocusTarget({ id: BREAKDOWN_ID });
 										},
@@ -334,6 +337,7 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 					{s.result && s.shown ? (
 						<BreakdownView
 							result={s.result}
+							otherPay={s.shown.otherPay}
 							status={s.shown.status}
 							childrenCount={s.shown.children}
 							options={s.options}

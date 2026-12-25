@@ -46,6 +46,7 @@ export function Result({
 	figures,
 	year,
 	fromLink,
+	otherPay,
 	workingOpen,
 	onWorkingOpen,
 }: {
@@ -53,6 +54,8 @@ export function Result({
 	year: Year;
 	/** The salary is a prefilled link's, unsaved (#332): the lines naming it say so (PM332-1). */
 	fromLink: boolean;
+	/** Allowances, overtime or commission are in the pay (#566). */
+	otherPay: boolean;
 	/** "How this is worked out" is open: the page's, so it stays open as the result moves. */
 	workingOpen: boolean;
 	onWorkingOpen: (open: boolean) => void;
@@ -118,10 +121,11 @@ export function Result({
 					<Working
 						figures={figures}
 						year={year}
+						otherPay={otherPay}
 						open={workingOpen}
 						onOpen={onWorkingOpen}
 					/>
-					<p>{RESULT.mayOwe}</p>
+					<p>{otherPay ? RESULT.mayOweOtherPay : RESULT.mayOwe}</p>
 					<p data-note="rules">
 						{fromLink ? RESULT.rulesFromLink(year) : RESULT.rules(year)}
 					</p>
@@ -143,18 +147,24 @@ export function Result({
 function Working({
 	figures,
 	year,
+	otherPay,
 	open,
 	onOpen,
 }: {
 	figures: TaxYear;
 	year: Year;
+	otherPay: boolean;
 	open: boolean;
 	onOpen: (open: boolean) => void;
 }) {
 	const { WORKING } = useWords(TAX_WORDS);
 	const w = figures.working;
 	const rows: [string, Sen, string][] = [
-		[WORKING.salary(w.salaryYear / 12), w.salaryYear, "salary-year"],
+		[
+			(otherPay ? WORKING.taxedPay : WORKING.salary)(w.salaryYear / 12),
+			w.salaryYear,
+			"salary-year",
+		],
 		[WORKING.donations, w.donations, "donations"],
 		[WORKING.totalIncome, w.totalIncome, "total-income"],
 		[WORKING.reliefs, w.reliefs, "reliefs"],
@@ -191,7 +201,7 @@ function Working({
 				))}
 			</ul>
 			<p className="mt-2 text-small text-content-secondary">
-				{WORKING.salaryOnly}
+				{otherPay ? WORKING.payOnly : WORKING.salaryOnly}
 			</p>
 		</Disclosure>
 	);

@@ -114,6 +114,9 @@ export const RESULT = {
 	/** Under tax after reliefs, once alimony earns the spouse rebate (draft, CR328-3, s.6A(2)(c)). */
 	alimonyRebate: (rebate: Sen, threshold: Sen) =>
 		`Tax after reliefs includes the ${formatRinggit(rebate)} spouse rebate, which alimony earns when chargeable income is ${formatRinggit(threshold)} or less. PCB doesn't count it, so it can come back when you file.`,
+	/** With allowances, overtime or commission counted (#566). */
+	mayOweOtherPay:
+		"You could still owe tax when you file, for reasons Petawang doesn't know about, such as a bonus, rent you receive, or PCB taken too low.",
 	mayOwe:
 		"You could still owe tax when you file, for reasons Petawang doesn't know about, such as a bonus, allowances, rent you receive, or PCB taken too low.",
 	/** Draft (PM443-1): Salary shows an average month; a payslip's PCB moves by month (pcb.md §3.11). */
@@ -172,6 +175,8 @@ export const ZAKAT = {
 export const WORKING = {
 	title: "How this is worked out",
 	salary: (gross: Sen) => `Salary for the year (${formatRinggit(gross)} × 12)`,
+	/** With allowances, overtime or commission counted (#566): the part of the pay that's taxed. */
+	taxedPay: (pay: Sen) => `Taxed pay for the year (${formatRinggit(pay)} × 12)`,
 	donations: "Less donations",
 	// Draft (#329): the step the guide names between donations and reliefs.
 	totalIncome: "Total income",
@@ -198,6 +203,7 @@ export const WORKING = {
 	pcb: "PCB for the year",
 	refund: "Possible refund",
 	salaryOnly: "Salary only: no bonus, allowances or other income.",
+	payOnly: "Your salary and other pay only: no bonus or other income.",
 } as const;
 
 /** "Already counted from Salary", folded into one line (copy §5, #288). */

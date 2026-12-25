@@ -68,8 +68,9 @@ export const LEFT: Words<typeof en.LEFT> = {
 export const TAKE_HOME: Words<typeof en.TAKE_HOME> = {
 	noSalary: "Masukkan gaji dan umur untuk melihat gaji bersih anda.",
 	from: (gross) => `Daripada gaji kasar ${formatRinggit(gross)}`,
-	strip: (gross, parts) =>
-		`Daripada gaji kasar ${formatRinggit(gross)}: ${parts
+	fromTotal: (pay) => `Daripada jumlah gaji ${formatRinggit(pay)}`,
+	strip: (pay, parts, otherPay = false) =>
+		`Daripada ${otherPay ? "jumlah gaji" : "gaji kasar"} ${formatRinggit(pay)}: ${parts
 			.map(({ label, amount }) => `${label} ${formatRinggit(amount)}`)
 			.join(", ")}.`,
 };
@@ -126,7 +127,8 @@ export const RETIRE: Words<typeof en.RETIRE> = {
 	source: (publisher, title, checkedOn) =>
 		`${CONTROLS.source}: ${publisher}, ${title}. ${CONTROLS.checked} ${formatDate(checkedOn, "ms")}.`,
 	assumptions: ({
-		salary,
+		pay,
+		otherPay,
 		rulesYear,
 		rates,
 		savings,
@@ -134,7 +136,7 @@ export const RETIRE: Words<typeof en.RETIRE> = {
 		inflation,
 		priceYears,
 	}) =>
-		`Andaian: gaji anda ${formatRinggit(salary)} sebulan naik seiring harga sahaja; kadar caruman KWSP tahun ${rulesYear}, 75% ke Akaun Persaraan sebelum umur 55, kemudian semuanya ke Akaun Emas; dividen ${twoDecimals(rates.low)} hingga ${twoDecimals(rates.high)}, kadar terendah dan tertinggi KWSP untuk ${RECORD[savings]}, ${dividendYears.from} hingga ${dividendYears.to}; harga naik ${oneDecimal(inflation)} setahun, purata DOSM, ${priceYears.from} hingga ${priceYears.to}.`,
+		`Andaian: ${otherPay ? `gaji dan tambahan gaji yang dikira untuk KWSP, ${formatRinggit(pay)} sebulan,` : `gaji anda ${formatRinggit(pay)} sebulan`} naik seiring harga sahaja; kadar caruman KWSP tahun ${rulesYear}, 75% ke Akaun Persaraan sebelum umur 55, kemudian semuanya ke Akaun Emas; dividen ${twoDecimals(rates.low)} hingga ${twoDecimals(rates.high)}, kadar terendah dan tertinggi KWSP untuk ${RECORD[savings]}, ${dividendYears.from} hingga ${dividendYears.to}; harga naik ${oneDecimal(inflation)} setahun, purata DOSM, ${priceYears.from} hingga ${priceYears.to}.`,
 	curve: (age, now, at60, basic) =>
 		`Simpanan persaraan KWSP anda, berdasarkan dividen median: ${wholeRinggit(now)} sekarang, pada umur ${age}, dan lebih kurang ${wholeRinggit(at60)} pada umur 60. Garis putus-\u2060putus menunjukkan Simpanan Asas KWSP pada umur 60, iaitu ${wholeRinggit(basic)}.`,
 	allAccounts:

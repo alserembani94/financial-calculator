@@ -3,7 +3,14 @@
 // each language's sentence names. They sit apart from the words (wording.ts), so a screen reads
 // its words through `useWords` and these straight from here (#108).
 
-import type { DetailsError, MaritalStatus } from "#/breakdown";
+import {
+	type Breakdown,
+	type DetailsError,
+	type MaritalStatus,
+	type OtherPay,
+	taxedPart,
+	type Year,
+} from "#/breakdown";
 import type { Sen } from "#/design-system";
 
 /** The order the marital status options appear in. */
@@ -24,3 +31,19 @@ export const isRequiredError = (errors: DetailsError[]) =>
 
 /** The most a payslip's EPF can differ from the Third Schedule's rounding: a language-free fact, passed to each language's sentence. */
 export const EPF_ROUNDING_GAP: Sen = 100;
+
+/** Whether allowances, overtime or commission are in this breakdown (#566). */
+export const hasOtherPay = (b: Breakdown) => b.pay.total !== b.grossSalary;
+
+/**
+ * How an other pay's tax reads: all of it is taxed, none is, or what's above its tax-free limit is
+ * (then the limit).
+ */
+export function taxTreatment(
+	pay: OtherPay,
+	year: Year,
+): "taxed" | "not-taxed" | Sen {
+	const part = taxedPart(pay, year);
+	if (part === 0) return "not-taxed";
+	return part === pay.amount ? "taxed" : pay.amount - part;
+}

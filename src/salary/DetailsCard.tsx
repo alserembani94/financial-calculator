@@ -77,7 +77,7 @@ export interface DetailsCardProps {
 	status: Field<StatusInput>;
 	childrenCount: Field<number>;
 	/** The take-home line under the age field while the form is open on a phone (§3). */
-	takeHome: { amount: Sen; onSee: () => void } | null;
+	takeHome: { amount: Sen; usual: boolean; onSee: () => void } | null;
 	returnVisit: boolean;
 	/** The Details are unsaved ones from a prefilled link: the summary says so (#185). */
 	fromLink: boolean;
@@ -272,7 +272,12 @@ export function DetailsCard({
 						/>
 						{takeHome ? (
 							<div className="flex flex-col gap-3">
-								<AmountRow title={DETAILS.takeHome} amount={takeHome.amount} />
+								<AmountRow
+									title={
+										takeHome.usual ? DETAILS.takeHomeUsual : DETAILS.takeHome
+									}
+									amount={takeHome.amount}
+								/>
 								<Button
 									variant="secondary"
 									onPress={takeHome.onSee}

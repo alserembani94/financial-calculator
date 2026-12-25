@@ -8,6 +8,8 @@ import {
 	LATEST_YEAR,
 	type MaritalStatus,
 	type Options,
+	type OtherPay,
+	type OtherPayKind,
 	PCB_MINIMUM,
 	type Year,
 	yearFacts,
@@ -16,7 +18,7 @@ import { formatRinggit, type Sen } from "#/design-system/lib/money";
 import { formatDate } from "#/site/language";
 import type { LinkSentence } from "#/site/link-sentence";
 import { CONTROLS, sourcePublisher, sourceTitle } from "#/site/wording";
-import { EPF_ROUNDING_GAP } from "./facts";
+import { EPF_ROUNDING_GAP, hasOtherPay, taxTreatment } from "./facts";
 
 // The words other pages read too, in their own module so those pages don't load the rest.
 export { ASSUMPTIONS, DEVICE, PRIVACY, TERMS } from "./shared/wording";
@@ -27,6 +29,28 @@ export const STATUS_LABEL: Record<MaritalStatus, string> = {
 	"married-spouse-not-working": "Married, spouse doesn't work",
 	"divorced-or-widowed": "Divorced or widowed",
 };
+
+/** Allowances, overtime and commission by kind (#561). */
+export const OTHER_PAY_NAME: Record<OtherPayKind, string> = {
+	travel: "Travel allowance",
+	meal: "Meal allowance",
+	parking: "Parking allowance",
+	childcare: "Childcare allowance",
+	allowance: "Allowance",
+	overtime: "Overtime",
+	commission: "Commission",
+};
+
+/** What isn't deducted from this other pay: "No EPF, SOCSO or EIS. Taxed above RM 500.00". */
+export function otherPayBasis(pay: OtherPay, year: Year): string | undefined {
+	if (!("epf" in pay)) return pay.kind === "overtime" ? "No EPF" : undefined;
+	const tax = taxTreatment(pay, year);
+	const parts: string[] = [];
+	if (!pay.epf) parts.push("No EPF, SOCSO or EIS");
+	if (tax === "not-taxed") parts.push("Not taxed");
+	else if (tax !== "taxed") parts.push(`Taxed above ${formatRinggit(tax)}`);
+	return parts.length > 0 ? parts.join(". ") : undefined;
+}
 
 export const FIELDS = {
 	salary: {
@@ -85,15 +109,18 @@ export function summary(
 	age: number,
 	status: MaritalStatus,
 	children: number,
+	otherPay: Sen = 0,
 ) {
-	const parts = [`${formatRinggit(salary)} a month`, `age ${age}`];
+	const parts = [`${formatRinggit(salary)} a month`];
+	if (otherPay > 0) parts.push(`${formatRinggit(otherPay)} other pay`);
+	parts.push(`age ${age}`);
 	parts.push(STATUS_LABEL[status]);
 	if (status !== "single")
 		parts.push(children === 1 ? "1 child" : `${children} children`);
 	return parts.join(" · ");
 }
 
-/** The share of the gross salary, to one decimal place: "85.4%". */
+/** The share of the pay, to one decimal place: "85.4%". */
 export const percent = (part: Sen, whole: Sen) =>
 	`${(Math.round((part / whole) * 1000) / 10).toLocaleString("en-MY")}%`;
 
@@ -129,15 +156,22 @@ export function yearHelp(calendarYear: number) {
 /** EPF's basis line. One line only: the age line wins (§4.3). */
 export function epfBasis(b: Breakdown, year: Year) {
 	const { reasons } = b.epf;
+	const pay = formatRinggit(b.pay.epf);
+	const partOfPay = b.pay.epf !== b.pay.total;
 	if (reasons.includes("age-75")) return "None from age 75";
 	if (reasons.includes("age-60"))
 		return "None from age 60. Your employer still pays 4%";
 	if (reasons.includes("above-20000"))
-		return "11%, rounded up to the next ringgit";
+		return partOfPay
+			? `11% of ${pay}, the pay EPF counts, rounded up to the next ringgit`
+			: "11%, rounded up to the next ringgit";
 	if (reasons.includes("wage-floor"))
 		return `11% of the ${formatRinggit(yearFacts(year).minimumWage)} minimum wage`;
-	return `11% of ${formatRinggit(b.grossSalary)}`;
+	return partOfPay ? `11% of ${pay}, the pay EPF counts` : `11% of ${pay}`;
 }
+
+/** A salary only, or with other pay (#566). */
+const yourPay = (b: Breakdown) => (hasOtherPay(b) ? "your pay" : "your salary");
 
 /** SOCSO's basis line: the 60+ line replaces the usual one, after the ceiling line when both apply. */
 export function socsoBasis(b: Breakdown, options: Options) {
@@ -152,11 +186,20 @@ export function socsoBasis(b: Breakdown, options: Options) {
 				? "All of it is LINDUNG 24 Jam from age 60. Your employer still pays for injury at work"
 				: "None from age 60. Your employer still pays for injury at work",
 		);
-	if (lines.length > 0) return lines.join(". ");
-	if (!facts.hasSkbbk) return "About 0.5% of your salary";
-	return options.skbbk
-		? `Includes LINDUNG 24 Jam, ${formatRinggit(b.socso.skbbk)}`
-		: "LINDUNG 24 Jam not included";
+	const counted = `${formatRinggit(b.pay.socsoEis)}, the pay SOCSO counts`;
+	const partOfPay = b.pay.socsoEis !== b.pay.total;
+	if (lines.length === 0 && !facts.hasSkbbk)
+		return `About 0.5% of ${partOfPay ? counted : yourPay(b)}`;
+	if (lines.length === 0)
+		lines.push(
+			options.skbbk
+				? `Includes LINDUNG 24 Jam, ${formatRinggit(b.socso.skbbk)}`
+				: "LINDUNG 24 Jam not included",
+		);
+	// Above the ceiling the pay it counts changes nothing.
+	if (partOfPay && b.socso.employee > 0 && !reasons.includes("ceiling"))
+		lines.push(`Worked out on ${counted}`);
+	return lines.join(". ");
 }
 
 export function eisBasis(b: Breakdown, year: Year) {
@@ -165,7 +208,9 @@ export function eisBasis(b: Breakdown, year: Year) {
 	if (reasons.includes("age-60")) return "None from age 60";
 	if (reasons.includes("ceiling"))
 		return `Stops rising above ${formatRinggit(yearFacts(year).eisCeiling)}`;
-	return "About 0.2% of your salary";
+	return b.pay.socsoEis !== b.pay.total
+		? `About 0.2% of ${formatRinggit(b.pay.socsoEis)}, the pay EIS counts`
+		: `About 0.2% of ${yourPay(b)}`;
 }
 
 /**
@@ -174,9 +219,14 @@ export function eisBasis(b: Breakdown, year: Year) {
  */
 export function pcbBasis(b: Breakdown, year: Year) {
 	const { reasons } = b.pcb;
-	if (reasons.includes("none")) return "No tax at this salary";
+	if (reasons.includes("none"))
+		return hasOtherPay(b) ? "No tax on this pay" : "No tax at this salary";
 	const source = `${CONTROLS.source}: ${sourcePublisher("lhdn")}, ${sourceTitle("lhdn", year)}`;
-	const basis = `Your year's tax ÷ 12, rounded up to the next 5 sen (${source})`;
+	const taxed =
+		b.pay.taxed === b.pay.total
+			? ""
+			: `Worked out on ${formatRinggit(b.pay.taxed)} a month, the pay that's taxed. `;
+	const basis = `${taxed}Your year's tax ÷ 12, rounded up to the next 5 sen (${source})`;
 	// Draft (Atif, 2026-12-21): the whole year's tax is under the minimum, so no month reaches it.
 	if (reasons.includes("year-under-minimum"))
 		return `${basis}. LHDN deducts nothing when a month's PCB would be under ${formatRinggit(PCB_MINIMUM)}. Your whole year's tax is under that too, so no PCB is deducted this year. The tax is worked out when you file your return.`;
@@ -240,8 +290,13 @@ export function notes(
 }
 
 /** The zakat card's row for RM 0.00: why there's none (§4.5). */
-export function zakatNoneBasis(counted: Sen, nisab: Sen, year: Year) {
-	return `None. PPZ counts ${formatRinggit(counted)} of your year's salary, after EPF and its allowances. That's below the nisab, the least zakat is due on: ${formatRinggit(nisab)} for ${year}.`;
+export function zakatNoneBasis(
+	counted: Sen,
+	nisab: Sen,
+	year: Year,
+	otherPay = false,
+) {
+	return `None. PPZ counts ${formatRinggit(counted)} of your year's ${otherPay ? "pay" : "salary"}, after EPF and its allowances. That's below the nisab, the least zakat is due on: ${formatRinggit(nisab)} for ${year}.`;
 }
 
 export const OPTIONS_TEXT = {
@@ -265,6 +320,9 @@ export const OPTIONS_TEXT = {
 /** The Gross salary row's basis line. Not in spec #13 §4.3: wording for the owner to settle. */
 export const GROSS_BASIS = "Before deductions, without allowances";
 
+/** The same, when other pay is listed under it (#566). */
+export const GROSS_BASIS_LISTED = "Before deductions";
+
 export const EMPLOYER_CAPTION = "What you and your employer pay each month";
 
 /** The Salary page's own heading, for screen readers (the page shows its parts' headings). */
@@ -282,6 +340,7 @@ export const DETAILS = {
 	checkAge: "Check your age is still right.",
 	editAge: "Edit your age",
 	takeHome: "Take-home a month",
+	takeHomeUsual: "Take-home in a usual month",
 	seeBreakdown: "See your breakdown",
 } as const;
 
@@ -290,11 +349,16 @@ export const BREAKDOWN = {
 	/** The section's name for screen readers. */
 	name: "Your breakdown",
 	takeHome: "Take-home a month",
-	/** The take-home as a share of the gross salary: "85.4% of RM 5,000.00". */
-	share: (takeHome: Sen, gross: Sen) =>
-		`${percent(takeHome, gross)} of ${formatRinggit(gross)}`,
+	/** With other pay, which is entered as a usual month's (#566). */
+	takeHomeUsual: "Take-home in a usual month",
+	/** The take-home as a share of all the pay: "85.4% of RM 5,000.00". */
+	share: (takeHome: Sen, pay: Sen) =>
+		`${percent(takeHome, pay)} of ${formatRinggit(pay)}`,
 	year: "Financial year",
 	where: "Where your salary goes",
+	/** The salary and other pay together (#566). */
+	totalPay: "Total pay",
+	whereUsual: "Where your pay goes in a usual month",
 	/** The bar's legend names. */
 	bar: {
 		takehome: "Take-home",
@@ -352,6 +416,12 @@ export const BREAKDOWN = {
 		epfRounding: (gap: Sen) =>
 			`EPF may differ from your payslip by up to ${formatRinggit(gap)}.`,
 	},
+} as const;
+
+/** The first two of "How this is worked out", with other pay (#566). */
+export const OTHER_PAY_ASSUMPTIONS = {
+	samePay: "The same pay every month, January to December.",
+	otherPay: "Your other pay as you entered it, for a usual month. No bonus.",
 } as const;
 
 /** The sources card, with the breakdown and before one (§4.2 item 8). */

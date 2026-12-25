@@ -15,7 +15,7 @@ import {
 	Wallet,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import type { Details, Year } from "#/breakdown";
+import { countedPay, type Details, type Year } from "#/breakdown";
 import { EPF_STOPS_AT_AGE } from "#/breakdown/details";
 import type { Line } from "#/commitments/index";
 import { KIND_ICONS } from "#/commitments/kind-icons";
@@ -54,6 +54,7 @@ import {
 	type Side,
 	shownAmount,
 } from "#/projection";
+import { hasOtherPay } from "#/salary/facts";
 import { SALARY_WORDS } from "#/salary/words";
 import { usePageHref, useWords } from "#/site/page-language";
 import { SITE_WORDS } from "#/site/words";
@@ -404,6 +405,7 @@ function useTakeHomeTile(pay: Pay | null): TileContent {
 			line: TAKE_HOME.noSalary,
 		};
 	const b = pay.breakdown;
+	const usual = hasOtherPay(b);
 	const segments: BreakdownSegment[] = [
 		{ series: "takehome", label: BREAKDOWN.bar.takehome, amount: b.takeHome },
 		{ series: "epf", label: BREAKDOWN.bar.epf, amount: b.epf.employee },
@@ -424,8 +426,10 @@ function useTakeHomeTile(pay: Pay | null): TileContent {
 			</TileFigure>
 		),
 		line: (
-			<p data-figure="gross" data-sen={b.grossSalary}>
-				{TAKE_HOME.from(b.grossSalary)}
+			<p data-figure={usual ? "total-pay" : "gross"} data-sen={b.pay.total}>
+				{usual
+					? TAKE_HOME.fromTotal(b.pay.total)
+					: TAKE_HOME.from(b.grossSalary)}
 			</p>
 		),
 		children: (
@@ -434,7 +438,7 @@ function useTakeHomeTile(pay: Pay | null): TileContent {
 					<BreakdownBar
 						variant="strip"
 						segments={segments}
-						label={TAKE_HOME.strip(b.grossSalary, segments)}
+						label={TAKE_HOME.strip(b.pay.total, segments, usual)}
 					/>
 				</div>
 				<div data-picture="breakdown" className="hidden @tile-lg/tile:block">
@@ -773,6 +777,7 @@ function useRetireTile(
 			line: PROMPT.retire,
 		};
 	const { scenarios, tiers, side } = result;
+	const epfPay = countedPay(details, result.rulesYear).epf;
 	const basic = tiers.basic.amount;
 	const from55 = details.age >= ALL_COUNTED_FROM_AGE;
 	const median = shownAmount(scenarios.median.todaysMoney, basic);
@@ -890,7 +895,8 @@ function useRetireTile(
 						>
 							{withFigures(
 								RETIRE.assumptions({
-									salary: details.salary,
+									pay: epfPay,
+									otherPay: epfPay !== details.salary,
 									rulesYear: result.rulesYear,
 									rates: {
 										low: scenarios.low.dividend,

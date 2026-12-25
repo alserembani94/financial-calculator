@@ -26,6 +26,28 @@ _Avoid_: basic pay, income, wage
 _Malay_: gaji kasar (as defined here: without allowances, overtime or bonus, though common use often includes them)
 _Avoid in Malay_: upah, saraan, pendapatan, gaji pokok
 
+**Other pay**:
+What an employer usually pays every month on top of the gross salary: allowances, usual overtime and usual commission. Not a bonus, a one-off payment, or claims for money already spent.
+_Avoid_: extras, additional income, benefits
+_Malay_: tambahan gaji (draft; never "bayaran lain", which Commitments uses for payments going out)
+_Avoid in Malay_: pendapatan sampingan
+
+**Usual month**:
+A typical month for someone whose pay varies: the month other pay is entered for, and the month the breakdown shows once there's other pay.
+_Avoid_: average month, normal month
+_Malay_: bulan biasa (draft)
+
+**Usual overtime**, **Usual commission**:
+The overtime or commission of a usual month, entered as one amount each. EPF isn't taken from overtime; every deduction counts commission.
+_Avoid_: OT, incentive
+_Malay_: kerja lebih masa, komisen (draft)
+
+**Total pay**:
+Gross salary and all other pay, a month. Each deduction counts its own part of it: overtime isn't in EPF's, and an allowance is in or out as its payslip says.
+_Avoid_: total income, gross pay
+_Malay_: jumlah gaji (draft)
+_Avoid in Malay_: jumlah pendapatan
+
 **Prefilled link**:
 A link to a Petawang page that carries Details, Options, commitments and what the person owns after the `#`, so the page opens already filled in. Anyone can make one, an AI included; Petawang doesn't check where the values came from. A link carries only the crucial part of each commitment, its kind and amount, and of each thing owned, its type and value; the person adds the rest on the page.
 _Avoid_: share link, deep link, magic link, AI link
@@ -44,19 +66,19 @@ _Avoid_: API, endpoint, MCP (in anything people read), AI feature, integration
 _Malay_: alat pengiraan (a draft for Atif's review; not "kalkulator", which reads as Petawang's pages)
 
 **Breakdown**:
-The split of a gross salary into the employee's statutory deductions (EPF, SOCSO, EIS, PCB), take-home, and the employer's contributions.
+The split of a gross salary, and any other pay, into the employee's statutory deductions (EPF, SOCSO, EIS, PCB), take-home, and the employer's contributions.
 _Avoid_: payslip, summary
 _Malay_: pecahan gaji
 _Avoid in Malay_: slip gaji, ringkasan
 
 **Take-home**:
-Gross salary less the employee's EPF, SOCSO, EIS and PCB for the month.
+Total pay less the employee's EPF, SOCSO, EIS and PCB for the month. With no other pay, total pay is the gross salary.
 _Avoid_: net pay, net income, bring-home
 _Malay_: gaji bersih (as defined here: only EPF, SOCSO, EIS and PCB taken off, though common use takes off every payslip deduction)
 _Avoid in Malay_: gaji bawa pulang, pendapatan bersih
 
 **Employer's total cost**:
-Gross salary plus the employer's EPF, SOCSO and EIS for the month: what employing the person costs the employer.
+Total pay plus the employer's EPF, SOCSO and EIS for the month: what employing the person costs the employer.
 _Avoid_: cost to company, CTC, total package
 _Malay_: jumlah kos majikan
 _Avoid in Malay_: kos kepada syarikat, CTC, pakej

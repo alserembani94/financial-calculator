@@ -325,6 +325,7 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 			figures={figures}
 			year={year}
 			fromLink={shown.unsaved !== null}
+			otherPay={salary !== null && salary.details.otherPay.length > 0}
 			workingOpen={workingOpen}
 			onWorkingOpen={setWorkingOpen}
 		/>

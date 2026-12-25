@@ -74,6 +74,8 @@ export const RESULT: Words<typeof en.RESULT> = {
 		"Pelepasan anda sudah diambil kira dalam PCB bulanan melalui Borang TP1, jadi bayaran balik di sini hanya datang daripada derma, zakat yang dibayar di luar potongan gaji, dan rebat pasangan yang diperoleh melalui alimoni.",
 	alimonyRebate: (rebate, threshold) =>
 		`Cukai selepas pelepasan termasuk rebat pasangan ${formatRinggit(rebate)}, yang diperoleh melalui alimoni apabila pendapatan bercukai ${formatRinggit(threshold)} atau kurang. PCB tidak mengambil kira rebat ini, jadi ia boleh dikembalikan semasa anda mengisi borang cukai.`,
+	mayOweOtherPay:
+		"Cukai tambahan masih boleh dikenakan semasa anda mengisi borang cukai, atas sebab yang Petawang tidak tahu, seperti bonus, sewa yang diterima, atau PCB yang dipotong terlalu rendah.",
 	mayOwe:
 		"Cukai tambahan masih boleh dikenakan semasa anda mengisi borang cukai, atas sebab yang Petawang tidak tahu, seperti bonus, elaun, sewa yang diterima, atau PCB yang dipotong terlalu rendah.",
 	takeHome:
@@ -123,6 +125,7 @@ export const ZAKAT: Words<typeof en.ZAKAT> = {
 export const WORKING: Words<typeof en.WORKING> = {
 	title: "Cara ia dikira",
 	salary: (gross) => `Gaji setahun (${formatRinggit(gross)} × 12)`,
+	taxedPay: (pay) => `Gaji bercukai setahun (${formatRinggit(pay)} × 12)`,
 	donations: "Tolak derma",
 	totalIncome: "Jumlah pendapatan",
 	reliefs: "Tolak pelepasan cukai",
@@ -144,6 +147,8 @@ export const WORKING: Words<typeof en.WORKING> = {
 	pcb: "PCB setahun",
 	refund: "Anggaran bayaran balik",
 	salaryOnly: "Gaji sahaja: tanpa bonus, elaun atau wang lain yang diterima.",
+	payOnly:
+		"Gaji dan tambahan gaji sahaja: tanpa bonus atau wang lain yang diterima.",
 };
 
 export const COUNTED: Words<typeof en.COUNTED> = {

@@ -104,9 +104,15 @@ export const TAKE_HOME = {
 	noSalary: "Add your salary and age to see your take-home.",
 	/** Under the figure. */
 	from: (gross: Sen) => `From ${formatRinggit(gross)} gross`,
+	/** The two below, with other pay in it (#566): Salary's "Total pay". */
+	fromTotal: (pay: Sen) => `From ${formatRinggit(pay)} total pay`,
 	/** The strip's text alternative: every part, as the BreakdownBar's legend gives them. */
-	strip: (gross: Sen, parts: readonly { label: string; amount: Sen }[]) =>
-		`Of ${formatRinggit(gross)} gross: ${parts
+	strip: (
+		pay: Sen,
+		parts: readonly { label: string; amount: Sen }[],
+		otherPay = false,
+	) =>
+		`Of ${formatRinggit(pay)} ${otherPay ? "total pay" : "gross"}: ${parts
 			.map(({ label, amount }) => `${label} ${formatRinggit(amount)}`)
 			.join(", ")}.`,
 } as const;
@@ -170,8 +176,10 @@ const oneDecimal = (bp: number) => `${(Math.round(bp / 10) / 10).toFixed(1)}%`;
 
 /** What the EPF tile's figure rests on (CR421-2, PM421-1): Your map's old working, in one line. */
 export interface RetireAssumptions {
-	/** The salary shown (Salary's, or a link's), a month. */
-	salary: Sen;
+	/** The pay shown that EPF counts (Salary's, or a link's), a month. */
+	pay: Sen;
+	/** That's more than the salary: allowances or commission are in it (#566). */
+	otherPay: boolean;
 	/** EPF's contribution rules year used for every year. */
 	rulesYear: number;
 	/** The low and high scenarios' dividends, in basis points. */
@@ -212,7 +220,8 @@ export const RETIRE = {
 	 * inflation. So the estimate line after it ("the assumptions shown") is true.
 	 */
 	assumptions: ({
-		salary,
+		pay,
+		otherPay,
 		rulesYear,
 		rates,
 		savings,
@@ -220,7 +229,7 @@ export const RETIRE = {
 		inflation,
 		priceYears,
 	}: RetireAssumptions) =>
-		`Assumes your salary of ${formatRinggit(salary)} a month rises only with prices; EPF's ${rulesYear} contribution rates, 75% to Akaun Persaraan until 55, then all to Akaun Emas; dividends of ${twoDecimals(rates.low)} to ${twoDecimals(rates.high)}, EPF's lowest and highest for ${savings === "syariah" ? "Syariah" : "conventional"} savings, ${dividendYears.from} to ${dividendYears.to}; prices rising ${oneDecimal(inflation)} a year, DOSM's average, ${priceYears.from} to ${priceYears.to}.`,
+		`Assumes ${otherPay ? `the ${formatRinggit(pay)} a month of your pay that EPF counts` : `your salary of ${formatRinggit(pay)} a month`} rises only with prices; EPF's ${rulesYear} contribution rates, 75% to Akaun Persaraan until 55, then all to Akaun Emas; dividends of ${twoDecimals(rates.low)} to ${twoDecimals(rates.high)}, EPF's lowest and highest for ${savings === "syariah" ? "Syariah" : "conventional"} savings, ${dividendYears.from} to ${dividendYears.to}; prices rising ${oneDecimal(inflation)} a year, DOSM's average, ${priceYears.from} to ${priceYears.to}.`,
 	/** The curve's text alternative: from now to 60 at the median, against Basic Savings, dashed. */
 	curve: (age: number, now: Sen, at60: Sen, basic: Sen) =>
 		`Your EPF retirement savings from ${wholeRinggit(now)} now, at ${age}, to about ${wholeRinggit(at60)} at 60 at the median dividend. The dashed line is EPF's Basic Savings at 60, ${wholeRinggit(basic)}.`,

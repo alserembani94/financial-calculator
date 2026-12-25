@@ -6,11 +6,16 @@
 // that's missing, or a function with other arguments, fails `tsc`. Malay has no plural forms, so
 // "1 anak" and "2 anak" need no second wording.
 
-import { LATEST_YEAR, PCB_MINIMUM, yearFacts } from "#/breakdown";
+import {
+	type Breakdown,
+	LATEST_YEAR,
+	PCB_MINIMUM,
+	yearFacts,
+} from "#/breakdown";
 import { formatRinggit } from "#/design-system/lib/money";
 import { formatDate, type Words } from "#/site/language";
 import { CONTROLS, sourcePublisher, sourceTitle } from "#/site/wording.ms";
-import { EPF_ROUNDING_GAP } from "./facts";
+import { EPF_ROUNDING_GAP, hasOtherPay, taxTreatment } from "./facts";
 import type * as en from "./wording";
 
 export { ASSUMPTIONS, DEVICE, PRIVACY, TERMS } from "./shared/wording.ms";
@@ -20,6 +25,28 @@ export const STATUS_LABEL: Words<typeof en.STATUS_LABEL> = {
 	"married-spouse-working": "Berkahwin, pasangan bekerja",
 	"married-spouse-not-working": "Berkahwin, pasangan tidak bekerja",
 	"divorced-or-widowed": "Bercerai atau kematian pasangan",
+};
+
+export const OTHER_PAY_NAME: Words<typeof en.OTHER_PAY_NAME> = {
+	travel: "Elaun perjalanan",
+	meal: "Elaun makan",
+	parking: "Elaun parkir",
+	childcare: "Elaun penjagaan anak",
+	allowance: "Elaun",
+	overtime: "Kerja lebih masa",
+	commission: "Komisen",
+};
+
+export const otherPayBasis: Words<typeof en.otherPayBasis> = (pay, year) => {
+	if (!("epf" in pay))
+		return pay.kind === "overtime" ? "Tiada KWSP" : undefined;
+	const tax = taxTreatment(pay, year);
+	const parts: string[] = [];
+	if (!pay.epf) parts.push("Tiada KWSP, PERKESO dan SIP");
+	if (tax === "not-taxed") parts.push("Tidak dikenakan cukai");
+	else if (tax !== "taxed")
+		parts.push(`Dikenakan cukai bagi jumlah melebihi ${formatRinggit(tax)}`);
+	return parts.length > 0 ? parts.join(". ") : undefined;
 };
 
 export const FIELDS: Words<typeof en.FIELDS> = {
@@ -72,14 +99,17 @@ export const summary: Words<typeof en.summary> = (
 	age,
 	status,
 	children,
+	otherPay = 0,
 ) => {
-	const parts = [`${formatRinggit(salary)} sebulan`, `umur ${age}`];
+	const parts = [`${formatRinggit(salary)} sebulan`];
+	if (otherPay > 0) parts.push(`tambahan gaji ${formatRinggit(otherPay)}`);
+	parts.push(`umur ${age}`);
 	parts.push(STATUS_LABEL[status]);
 	if (status !== "single") parts.push(`${children} anak`);
 	return parts.join(" · ");
 };
 
-/** The share of the gross salary, to one decimal place: "85.4%", as in English (brand.md). */
+/** The share of the pay, to one decimal place: "85.4%", as in English (brand.md). */
 export const percent: Words<typeof en.percent> = (part, whole) =>
 	`${(Math.round((part / whole) * 1000) / 10).toLocaleString("ms-MY")}%`;
 
@@ -113,15 +143,24 @@ export const yearHelp: Words<typeof en.yearHelp> = (calendarYear) => {
 
 export const epfBasis: Words<typeof en.epfBasis> = (b, year) => {
 	const { reasons } = b.epf;
+	const pay = formatRinggit(b.pay.epf);
+	const partOfPay = b.pay.epf !== b.pay.total;
 	if (reasons.includes("age-75")) return "Tiada caruman mulai umur 75";
 	if (reasons.includes("age-60"))
 		return "Tiada caruman mulai umur 60. Majikan anda masih membayar 4%";
 	if (reasons.includes("above-20000"))
-		return "11%, dibundarkan ke atas kepada ringgit berikutnya";
+		return partOfPay
+			? `11% daripada ${pay} yang dikira untuk KWSP, dibundarkan ke atas kepada ringgit berikutnya`
+			: "11%, dibundarkan ke atas kepada ringgit berikutnya";
 	if (reasons.includes("wage-floor"))
 		return `11% daripada gaji minimum ${formatRinggit(yearFacts(year).minimumWage)}`;
-	return `11% daripada ${formatRinggit(b.grossSalary)}`;
+	return partOfPay
+		? `11% daripada ${pay} yang dikira untuk KWSP`
+		: `11% daripada ${pay}`;
 };
+
+const yourPay = (b: Breakdown) =>
+	hasOtherPay(b) ? "jumlah gaji anda" : "gaji anda";
 
 export const socsoBasis: Words<typeof en.socsoBasis> = (b, options) => {
 	const facts = yearFacts(options.year);
@@ -137,11 +176,19 @@ export const socsoBasis: Words<typeof en.socsoBasis> = (b, options) => {
 				? "Mulai umur 60, anda hanya membayar LINDUNG 24 Jam. Majikan anda masih mencarum untuk kecederaan kerja"
 				: "Tiada caruman mulai umur 60. Majikan anda masih membayar bagi kecederaan kerja",
 		);
-	if (lines.length > 0) return lines.join(". ");
-	if (!facts.hasSkbbk) return "Lebih kurang 0.5% daripada gaji anda";
-	return options.skbbk
-		? `Termasuk LINDUNG 24 Jam, ${formatRinggit(b.socso.skbbk)}`
-		: "Tidak termasuk LINDUNG 24 Jam";
+	const counted = `${formatRinggit(b.pay.socsoEis)} yang dikira untuk PERKESO`;
+	const partOfPay = b.pay.socsoEis !== b.pay.total;
+	if (lines.length === 0 && !facts.hasSkbbk)
+		return `Lebih kurang 0.5% daripada ${partOfPay ? counted : yourPay(b)}`;
+	if (lines.length === 0)
+		lines.push(
+			options.skbbk
+				? `Termasuk LINDUNG 24 Jam, ${formatRinggit(b.socso.skbbk)}`
+				: "Tidak termasuk LINDUNG 24 Jam",
+		);
+	if (partOfPay && b.socso.employee > 0 && !reasons.includes("ceiling"))
+		lines.push(`Berdasarkan ${counted}`);
+	return lines.join(". ");
 };
 
 export const eisBasis: Words<typeof en.eisBasis> = (b, year) => {
@@ -150,15 +197,24 @@ export const eisBasis: Words<typeof en.eisBasis> = (b, year) => {
 	if (reasons.includes("age-60")) return "Tiada caruman mulai umur 60";
 	if (reasons.includes("ceiling"))
 		return `Tidak bertambah bagi gaji melebihi ${formatRinggit(yearFacts(year).eisCeiling)}`;
-	return "Lebih kurang 0.2% daripada gaji anda";
+	return b.pay.socsoEis !== b.pay.total
+		? `Lebih kurang 0.2% daripada ${formatRinggit(b.pay.socsoEis)} yang dikira untuk SIP`
+		: `Lebih kurang 0.2% daripada ${yourPay(b)}`;
 };
 
 /** Draft (#443): the rounding and minimum lines are for Atif to settle. */
 export const pcbBasis: Words<typeof en.pcbBasis> = (b, year) => {
 	const { reasons } = b.pcb;
-	if (reasons.includes("none")) return "Tiada cukai pada gaji ini";
+	if (reasons.includes("none"))
+		return hasOtherPay(b)
+			? "Tiada cukai pada jumlah gaji ini"
+			: "Tiada cukai pada gaji ini";
 	const source = `${CONTROLS.source}: ${sourcePublisher("lhdn")}, ${sourceTitle("lhdn", year)}`;
-	const basis = `Cukai setahun anda ÷ 12, dibundarkan ke atas kepada 5 sen berikutnya (${source})`;
+	const taxed =
+		b.pay.taxed === b.pay.total
+			? ""
+			: `Berdasarkan ${formatRinggit(b.pay.taxed)} sebulan yang dikenakan cukai. `;
+	const basis = `${taxed}Cukai setahun anda ÷ 12, dibundarkan ke atas kepada 5 sen berikutnya (${source})`;
 	if (reasons.includes("year-under-minimum"))
 		return `${basis}. LHDN tidak memotong PCB apabila PCB sebulan kurang daripada ${formatRinggit(PCB_MINIMUM)}. Cukai setahun anda pun kurang daripada jumlah itu, jadi tiada PCB dipotong tahun ini. Cukai ini dikira semasa anda mengisi borang cukai.`;
 	if (reasons.includes("under-minimum"))
@@ -213,8 +269,9 @@ export const zakatNoneBasis: Words<typeof en.zakatNoneBasis> = (
 	counted,
 	nisab,
 	year,
+	otherPay = false,
 ) =>
-	`Tiada. Selepas ditolak KWSP dan potongan lain yang dibenarkan PPZ, gaji setahun anda yang dikira untuk zakat ialah ${formatRinggit(counted)}. Jumlah ini di bawah nisab tahun ${year}, iaitu ${formatRinggit(nisab)}, had paling rendah yang dikenakan zakat.`;
+	`Tiada. Selepas ditolak KWSP dan potongan lain yang dibenarkan PPZ, ${otherPay ? "jumlah gaji" : "gaji"} setahun anda yang dikira untuk zakat ialah ${formatRinggit(counted)}. Jumlah ini di bawah nisab tahun ${year}, iaitu ${formatRinggit(nisab)}, had paling rendah yang dikenakan zakat.`;
 
 export const OPTIONS_TEXT: Words<typeof en.OPTIONS_TEXT> = {
 	skbbk: {
@@ -235,6 +292,9 @@ export const OPTIONS_TEXT: Words<typeof en.OPTIONS_TEXT> = {
 export const GROSS_BASIS: Words<typeof en.GROSS_BASIS> =
 	"Sebelum potongan, tanpa elaun";
 
+export const GROSS_BASIS_LISTED: Words<typeof en.GROSS_BASIS_LISTED> =
+	"Sebelum potongan";
+
 export const EMPLOYER_CAPTION: Words<typeof en.EMPLOYER_CAPTION> =
 	"Caruman anda dan majikan setiap bulan";
 
@@ -248,16 +308,20 @@ export const DETAILS: Words<typeof en.DETAILS> = {
 	checkAge: "Pastikan umur anda masih betul.",
 	editAge: "Edit umur anda",
 	takeHome: "Gaji bersih sebulan",
+	takeHomeUsual: "Gaji bersih pada bulan biasa",
 	seeBreakdown: "Lihat pecahan gaji",
 };
 
 export const BREAKDOWN: Words<typeof en.BREAKDOWN> = {
 	name: "Pecahan gaji anda",
 	takeHome: "Gaji bersih sebulan",
-	share: (takeHome, gross) =>
-		`${percent(takeHome, gross)} daripada ${formatRinggit(gross)}`,
+	takeHomeUsual: "Gaji bersih pada bulan biasa",
+	share: (takeHome, pay) =>
+		`${percent(takeHome, pay)} daripada ${formatRinggit(pay)}`,
 	year: "Tahun",
 	where: "Ke mana perginya gaji anda",
+	totalPay: "Jumlah gaji",
+	whereUsual: "Ke mana perginya gaji anda pada bulan biasa",
 	bar: {
 		takehome: "Gaji bersih",
 		epf: "KWSP",
@@ -309,6 +373,12 @@ export const BREAKDOWN: Words<typeof en.BREAKDOWN> = {
 		epfRounding: (gap) =>
 			`KWSP mungkin berbeza daripada slip gaji anda sehingga ${formatRinggit(gap)}.`,
 	},
+};
+
+export const OTHER_PAY_ASSUMPTIONS: Words<typeof en.OTHER_PAY_ASSUMPTIONS> = {
+	samePay: "Jumlah gaji yang sama setiap bulan, Januari hingga Disember.",
+	otherPay:
+		"Tambahan gaji seperti yang anda masukkan, untuk bulan biasa. Tiada bonus.",
 };
 
 export const SOURCES: Words<typeof en.SOURCES> = { heading: "Sumber" };

@@ -138,6 +138,31 @@ const DETAILS: Record<string, Details> = {
 		status: "single",
 		children: 0,
 	},
+	// Every deduction on part of the pay (#566), then all of it, then above EPF's RM20,000.
+	otherPay: {
+		salary: 400000,
+		otherPay: [
+			{ id: 1, kind: "travel", amount: 60000, epf: false, taxed: false },
+			{ id: 2, kind: "overtime", amount: 30000 },
+		],
+		age: 30,
+		status: "single",
+		children: 0,
+	},
+	commission: {
+		salary: 200000,
+		otherPay: [{ id: 1, kind: "commission", amount: 30000 }],
+		age: 30,
+		status: "single",
+		children: 0,
+	},
+	highOvertime: {
+		salary: 2500000,
+		otherPay: [{ id: 1, kind: "overtime", amount: 30000 }],
+		age: 30,
+		status: "single",
+		children: 0,
+	},
 };
 const OPTIONS: Record<string, Options> = {
 	latest: DEFAULT_OPTIONS,
@@ -271,10 +296,20 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		salary: [true, false],
 		age: [false, true],
 	},
-	"salary.summary": Object.fromEntries(
-		STATUSES.flatMap((s) =>
-			[0, 1, 2].map((n) => [`${s}-${n}`, [500000, 30, s, n]]),
+	"salary.summary": {
+		...Object.fromEntries(
+			STATUSES.flatMap((s) =>
+				[0, 1, 2].map((n) => [`${s}-${n}`, [500000, 30, s, n]]),
+			),
 		),
+		otherPay: [500000, 30, "single", 0, 50000],
+	},
+	"salary.otherPayBasis": Object.fromEntries(
+		[
+			{ id: 1, kind: "travel", amount: 60000, epf: false, taxed: false },
+			{ id: 1, kind: "meal", amount: 20000, epf: true, taxed: false },
+			{ id: 1, kind: "overtime", amount: 20000 },
+		].map((pay) => [pay.kind, [pay, LATEST_YEAR]]),
 	),
 	"salary.percent": { share: [426820, 500000] },
 	"salary.takeHomeSecondLine": Object.fromEntries(
@@ -297,7 +332,10 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"salary.eisBasis": byCase(([, b, o]) => [b, o.year]),
 	"salary.pcbBasis": byCase(([, b]) => [b]),
 	"salary.notes": byCase(([, b, o]) => [b, o, LATEST_YEAR + 1]),
-	"salary.zakatNoneBasis": { none: [1000000, 2000000, 2026] },
+	"salary.zakatNoneBasis": {
+		none: [1000000, 2000000, 2026],
+		otherPay: [1000000, 2000000, 2026, true],
+	},
 	"salary.DETAILS.savedOn": { day: ["2026-06-05"] },
 	"salary.BREAKDOWN.share": { share: [426820, 500000] },
 	"salary.BREAKDOWN.employer.intoEpf": { epf: [120000, 55000, 65000] },
@@ -437,6 +475,7 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		withSpouseZakat: [{ personal: "withSpouse", zakat: true }],
 	},
 	"tax.WORKING.salary": { gross: [600_000] },
+	"tax.WORKING.taxedPay": { pay: [600_000] },
 	"tax.WORKING.tax": Object.fromEntries(YEARS.map((y) => [y, [y]])),
 	"tax.RESULT.rules": Object.fromEntries(YEARS.map((y) => [y, [y]])),
 	"tax.RESULT.rulesFromLink": Object.fromEntries(YEARS.map((y) => [y, [y]])),
@@ -616,7 +655,9 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	),
 	"overview.LEFT.ndi": { usual: [428_453], under: [62_720] },
 	"overview.TAKE_HOME.from": { usual: [500_000] },
+	"overview.TAKE_HOME.fromTotal": { usual: [550_000] },
 	"overview.TAKE_HOME.strip": {
+		otherPay: [550_000, [{ label: "PCB", amount: 14_715 }], true],
 		usual: [
 			500_000,
 			[
@@ -641,7 +682,8 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"overview.RETIRE.assumptions": {
 		usual: [
 			{
-				salary: 500_000,
+				pay: 500_000,
+				otherPay: false,
 				rulesYear: 2026,
 				rates: { low: 520, high: 690 },
 				savings: "conventional",
@@ -652,7 +694,8 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		],
 		syariah: [
 			{
-				salary: 170_000,
+				pay: 170_000,
+				otherPay: true,
 				rulesYear: 2026,
 				rates: { low: 475, high: 640 },
 				savings: "syariah",

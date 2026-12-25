@@ -144,6 +144,46 @@ describe("the saved record", () => {
 	});
 });
 
+describe("says what the figures are (#566)", () => {
+	it("Salary lists the salary, each other pay and the total, for a usual month", async () => {
+		const page = await read("/salary", 500_000, [
+			...OTHER_PAY,
+			{
+				id: 3,
+				kind: "allowance",
+				amount: 10_000,
+				epf: false,
+				taxed: true,
+				name: "Site",
+			},
+		]);
+		expect(page).toContain("Take-home in a usual month");
+		expect(page).toContain("of RM 5,600.00");
+		expect(page).toMatch(
+			/Where your pay goes in a usual month .* Gross salary RM 5,000\.00 Before deductions Meal allowance RM 200\.00 Not taxed Overtime RM 300\.00 No EPF Site RM 100\.00 No EPF, SOCSO or EIS Total pay RM 5,600\.00 Employees Provident Fund \(EPF\) RM 572\.00 11% of RM 5,200\.00, the pay EPF counts/,
+		);
+		expect(page).toContain("Your other pay as you entered it");
+		expect(page).not.toMatch(/No allowances|without allowances/);
+	});
+
+	it("Your map gives the total pay, and the pay EPF counts", async () => {
+		const page = await read("/map", 500_000, OTHER_PAY);
+		expect(page).toContain("From RM 5,500.00 total pay");
+		expect(page).toContain(
+			"Assumes the RM 5,200.00 a month of your pay that EPF counts rises only with prices",
+		);
+	});
+
+	it("Tax relief doesn't say allowances are left out", async () => {
+		save(500_000, OTHER_PAY);
+		await visit("/tax-relief");
+		const page = text(await screen.findByRole("main"));
+		expect(page).toContain("Taxed pay for the year (RM 5,300.00 × 12)");
+		expect(page).toContain("Your salary and other pay only");
+		expect(page).not.toMatch(/no bonus, allowances|a bonus, allowances/);
+	});
+});
+
 describe("a prefilled link over saved other pay (#565)", () => {
 	const LINK = "#gross=6000&age=30&status=single";
 	const CLEARS =
