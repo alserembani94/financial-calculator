@@ -105,6 +105,7 @@ describe("why a row differs (#579)", () => {
 			why: "limit",
 			limit: 600_000,
 			same: false,
+			bonus: false,
 		});
 		// RM6,000 already pays the most, so nothing of a raise to RM7,000 counts.
 		for (const before of [650_000, 600_000])
@@ -112,6 +113,7 @@ describe("why a row differs (#579)", () => {
 				why: "limit",
 				limit: 600_000,
 				same: true,
+				bonus: false,
 			});
 		// RM6,000 exactly isn't above it.
 		expect(why("socso", details(), raise, [6, 7])).toMatchObject({
@@ -200,6 +202,37 @@ describe("why a row differs (#579)", () => {
 			pay: 100_000,
 			deductions: 20_950,
 		});
+	});
+});
+
+describe("a month with a bonus (#582)", () => {
+	const once = [{ id: 2, kind: "bonus", amount: 600_000, month: 12 }] as const;
+	const { worked } = work(details({ salary: 500_000 }), { once });
+	const [november, december] = worked.months.slice(10);
+	const reason = (row: Row) =>
+		reasonFor(row, november, december, { age: 30, year: 2026 });
+
+	it("says its PCB is worked out separately, and SOCSO and EIS leave it out", () => {
+		expect(reason("pcb")).toEqual({
+			why: "bonusPcb",
+			taxed: [500_000, 1_100_000],
+		});
+		expect(reason("socso")).toMatchObject({
+			counted: [500_000, 500_000],
+			bonus: true,
+		});
+	});
+
+	it("keeps the employer's EPF rate, as the usual wage decides it", () => {
+		// 13% of RM11,000: RM5,000 without the bonus.
+		expect(reason("intoEpf")).toMatchObject({
+			employer: [65_000, 143_000],
+			rates: false,
+		});
+	});
+
+	it("isn't what a full year would have", () => {
+		expect(fullYear(worked, december, details(), OPTIONS)).toBeNull();
 	});
 });
 

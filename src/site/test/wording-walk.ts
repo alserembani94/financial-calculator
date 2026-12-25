@@ -276,6 +276,24 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	// Pay changes (#578, #579): one month and several, and every reason a row can differ.
 	"payChanges.PAGE.estimate": { year: [2026] },
 	"payChanges.LIST.heading": { year: [2026] },
+	"payChanges.LIST.onSalary": { all: [1], some: [7] },
+	"payChanges.LIST.inMonth": { bonus: [12, 0], instead: [9, 30_000] },
+	"payChanges.LIST.limit": Object.fromEntries(
+		["travel", "childcare"].map((kind) => [
+			kind,
+			[{ kind, paid: 700_000, limit: 600_000, over: 100_000 }, 2026],
+		]),
+	),
+	"payChanges.SHEET.salariesFull": { six: [6] },
+	"payChanges.SHEET.startAmount": { amount: [50_000] },
+	"payChanges.SHEET.onceHelp": {
+		bonus: ["bonus", 0],
+		usual: ["overtime", 30_000],
+		none: ["commission", 0],
+	},
+	"payChanges.SHEET.removeOtherConfirm": { some: ["Name", 8, 10] },
+	"payChanges.TP3.pcb": { july: [7] },
+	"payChanges.TP3.settled": { back: [100], due: [-100], none: [0] },
 	"payChanges.LIST.when": { all: [1, 12], some: [1, 6], one: [8, 8] },
 	"payChanges.LIST.editLabel": { some: ["Pay", 1, 6] },
 	"payChanges.LIST.full": { six: [6] },
@@ -330,16 +348,28 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 			age: ["epf", { why: "age", from: 60 }],
 			underAge: ["eis", { why: "underAge" }],
 			epf: ["epf", { why: "epf", counted: [500_000, 600_000] }],
-			bothOver: ["socso", { why: "limit", limit: 600_000, same: true }],
-			oneOver: ["eis", { why: "limit", limit: 600_000, same: false }],
+			bothOver: [
+				"socso",
+				{ why: "limit", limit: 600_000, same: true, bonus: true },
+			],
+			oneOver: [
+				"eis",
+				{ why: "limit", limit: 600_000, same: false, bonus: false },
+			],
 			counted: [
 				"socso",
-				{ why: "counted", counted: [500_000, 600_000], limit: 600_000 },
+				{
+					why: "counted",
+					counted: [500_000, 600_000],
+					limit: 600_000,
+					bonus: true,
+				},
 			],
 			noTax: ["pcb", { why: "noTax" }],
 			taxMore: ["pcb", { why: "pcb", taxed: [5, 6], year: "more" }],
 			taxLess: ["pcb", { why: "pcb", taxed: [6, 5], year: "less" }],
 			taxApart: ["pcb", { why: "pcb", taxed: [5, 5], year: null }],
+			bonusTax: ["pcb", { why: "bonusPcb", taxed: [5, 6] }],
 			homeMore: ["takeHome", { why: "takeHome", pay: 5, deductions: 2 }],
 			homeLess: ["takeHome", { why: "takeHome", pay: -5, deductions: 0 }],
 			intoEpf: [

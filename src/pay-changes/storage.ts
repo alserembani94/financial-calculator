@@ -6,12 +6,18 @@
 // Kept light: Salary's "Clear saved details" imports `clearPayChanges`.
 
 import {
+	type AllowanceKind,
+	type Details,
+	OTHER_PAY_MAX,
+	type OtherPay,
 	SALARY_MAX,
 	SALARY_MIN,
 	type Sen,
 	YEARS,
 	type Year,
 } from "#/breakdown";
+import { otherPayFrom } from "#/salary/other-pay";
+import { asksQuestions, KINDS } from "#/salary/other-pay-form";
 import { isId, isWhole, listRecord } from "#/site/device-list";
 import { isRecord } from "#/site/device-storage";
 import {
@@ -19,6 +25,8 @@ import {
 	type LaterSalary,
 	type Month,
 	NO_CHANGES,
+	type OneMonthPay,
+	type PartYearAllowance,
 	type PayChanges,
 } from "./changes";
 
@@ -28,9 +36,40 @@ export const payChangesStorageKey = "petawang-pay-changes";
 export const CHANGES_MAX = 20;
 export const SALARY_CHANGES_MAX = 6;
 
+/** The most a bonus can be: several months of the highest salary. */
+export const BONUS_MAX: Sen = SALARY_MAX * 10;
+
+/** The most one month's pay of a kind can be. */
+export const mostOnce = (kind: OneMonthPay["kind"]): Sen =>
+	kind === "bonus" ? BONUS_MAX : OTHER_PAY_MAX;
+
+/** When one of Salary's allowances started. Its amount and answers stay on Salary. */
+export interface AllowanceStart {
+	id: number;
+	/** The allowance's id on Salary, which is given again once it's free, so its kind is kept too. */
+	item: number;
+	kind: AllowanceKind;
+	from: Month;
+}
+
+/** Whether it's about this allowance on Salary. */
+export const isStartOf = (
+	{ item, kind }: Pick<AllowanceStart, "item" | "kind">,
+	pay: OtherPay,
+) => pay.id === item && pay.kind === kind;
+
+export type SalaryEntry =
+	({ type: "earlier" } & EarlierSalary) | ({ type: "later" } & LaterSalary);
+
 /** One change, as the list keeps it. `type` says which of `PayChanges`' lists it goes in. */
 export type Entry =
-	({ type: "earlier" } & EarlierSalary) | ({ type: "later" } & LaterSalary);
+	| SalaryEntry
+	| ({ type: "part" } & PartYearAllowance)
+	| ({ type: "start" } & AllowanceStart)
+	| ({ type: "once" } & OneMonthPay);
+
+export const isSalaryEntry = (entry: Entry): entry is SalaryEntry =>
+	entry.type === "earlier" || entry.type === "later";
 
 const isMonthNumber = (value: unknown): value is Month =>
 	isWhole(value) && value >= 1 && value <= 12;
@@ -41,7 +80,51 @@ const isSalary = (value: unknown, orNone: boolean): value is Sen =>
 	((orNone && value === 0) || (value >= SALARY_MIN && value <= SALARY_MAX));
 
 function entryFrom(value: unknown): Entry | null {
-	if (!isRecord(value)) return null;
+	if (!isRecord(value) || !isId(value.id)) return null;
+	const { id } = value;
+	switch (value.type) {
+		case "earlier":
+		case "later":
+			return salaryFrom(value);
+		case "part": {
+			const [item] = otherPayFrom([value.item]);
+			const { from, to } = value;
+			return item &&
+				"epf" in item &&
+				isMonthNumber(from) &&
+				isMonthNumber(to) &&
+				from <= to &&
+				to - from < 11
+				? { type: "part", id, item, from, to }
+				: null;
+		}
+		case "start": {
+			const { item, kind, from } = value;
+			return isId(item) && isAllowance(kind) && isMonthNumber(from) && from > 1
+				? { type: "start", id, item, kind, from }
+				: null;
+		}
+		case "once": {
+			const { kind, amount, month } = value;
+			return (kind === "bonus" ||
+				kind === "overtime" ||
+				kind === "commission") &&
+				isWhole(amount) &&
+				amount >= (kind === "bonus" ? 1 : 0) &&
+				amount <= mostOnce(kind) &&
+				isMonthNumber(month)
+				? { type: "once", id, kind, amount, month }
+				: null;
+		}
+	}
+	return null;
+}
+
+const ALLOWANCES: readonly unknown[] = KINDS.filter(asksQuestions);
+const isAllowance = (value: unknown): value is AllowanceKind =>
+	ALLOWANCES.includes(value);
+
+function salaryFrom(value: Record<string, unknown>): SalaryEntry | null {
 	const { id, type, pay, until, from, moved, keeps, extra } = value;
 	if (
 		!isId(id) ||
@@ -77,24 +160,35 @@ export interface LoadedChanges {
 	unread: number;
 }
 
+/** Two salaries whose months run into each other. */
+function salariesClash(a: SalaryEntry, b: SalaryEntry): boolean {
+	if (a.type === "earlier")
+		return b.type === "earlier" ? a.until === b.until : b.from <= a.until;
+	return b.type === "earlier" ? b.until >= a.from : a.from === b.from;
+}
+
+/** Whether two changes can't both stand: one overtime and one commission a month (#582), too. */
+export function clash(a: Entry, b: Entry): boolean {
+	if (isSalaryEntry(a)) return isSalaryEntry(b) && salariesClash(a, b);
+	if (a.type === "start")
+		return b.type === "start" && a.item === b.item && a.kind === b.kind;
+	return (
+		a.type === "once" &&
+		b.type === "once" &&
+		a.kind !== "bonus" &&
+		a.kind === b.kind &&
+		a.month === b.month
+	);
+}
+
 /**
- * The entries whose months fit together. The page never saves two that clash, so only a hand edit
- * or two tabs saving at once can: the first one stays.
+ * The entries that fit together. The page never saves two that clash, so only a hand edit or two
+ * tabs saving at once can: the first one stays.
  */
 function fitting(entries: readonly Entry[]): Entry[] {
 	const fit: Entry[] = [];
-	for (const entry of entries) {
-		const clashes = fit.some((other) =>
-			entry.type === "earlier"
-				? other.type === "earlier"
-					? other.until === entry.until
-					: other.from <= entry.until
-				: other.type === "earlier"
-					? other.until >= entry.from
-					: other.from === entry.from,
-		);
-		if (!clashes) fit.push(entry);
-	}
+	for (const entry of entries)
+		if (!fit.some((other) => clash(entry, other))) fit.push(entry);
 	return fit;
 }
 
@@ -125,11 +219,26 @@ export const nextEntryId = (entries: readonly Entry[]) =>
 /** Clears this page's changes only. Salary's "Clear saved details" calls it too. */
 export const clearPayChanges = record.clear;
 
+/** The entries that still apply: an allowance removed on Salary takes its first month with it. */
+export const standing = (
+	entries: readonly Entry[],
+	{ otherPay }: Pick<Details, "otherPay">,
+) =>
+	entries.filter(
+		(entry) =>
+			entry.type !== "start" || otherPay.some((pay) => isStartOf(entry, pay)),
+	);
+
 /** The entries as the calculation takes them. */
-export function changesFrom(entries: readonly Entry[]): PayChanges {
-	return {
-		...NO_CHANGES,
-		past: entries.filter((entry) => entry.type === "earlier"),
-		later: entries.filter((entry) => entry.type === "later"),
-	};
-}
+export const changesFrom = (entries: readonly Entry[]): PayChanges => ({
+	...NO_CHANGES,
+	past: entries.filter((entry) => entry.type === "earlier"),
+	later: entries.filter((entry) => entry.type === "later"),
+	parts: entries.filter((entry) => entry.type === "part"),
+	once: entries.filter((entry) => entry.type === "once"),
+	starts: Object.fromEntries(
+		entries.flatMap((entry) =>
+			entry.type === "start" ? [[entry.item, entry.from]] : [],
+		),
+	),
+});

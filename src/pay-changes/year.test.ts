@@ -11,8 +11,8 @@ import type {
 	PartYearAllowance,
 	PayChanges,
 } from "./changes";
-import { NO_CHANGES } from "./changes";
-import { type Payslip, totals, workOutYear } from "./year";
+import { type Allowance, NO_CHANGES } from "./changes";
+import { limitsPassed, type Payslip, totals, workOutYear } from "./year";
 
 const details = (salary: number, more: Partial<Details> = {}): Details => ({
 	salary: rm(salary),
@@ -42,7 +42,7 @@ const allowance = (
 	id: number,
 	amount: number,
 	kind: "allowance" | "travel" | "childcare" = "allowance",
-): OtherPay => ({
+): Allowance => ({
 	id,
 	kind,
 	amount: rm(amount),
@@ -56,7 +56,7 @@ const usual = (
 ): OtherPay => ({ id, kind, amount: rm(amount) });
 const part = (
 	id: number,
-	item: OtherPay,
+	item: Allowance,
 	from: number,
 	to: number,
 ): PartYearAllowance => ({ id, item, from, to });
@@ -338,7 +338,7 @@ it("leaves LINDUNG 24 Jam out when Salary does", () => {
 });
 
 describe("the yearly tax-free limits", () => {
-	const taxedFrom = (item: OtherPay, from: number, to: number) =>
+	const taxedFrom = (item: Allowance, from: number, to: number) =>
 		year(details(5000), { parts: [part(1, item, from, to)] })
 			.months.slice(from - 1, to)
 			.map((month) => month.taxed - rm(5000));
@@ -387,5 +387,23 @@ describe("age", () => {
 			rm(240),
 		]);
 		expect([at(75).epf, at(75).employerEpf]).toEqual([0, 0]);
+	});
+});
+
+describe("the yearly limits passed (#581)", () => {
+	it("are added up over the year, for allowances said to be untaxed", () => {
+		const months = (from: number, to: number, taxed = false) =>
+			year(details(5000), {
+				parts: [
+					part(1, { ...allowance(1, 1000, "travel"), taxed }, from, to),
+					part(2, allowance(2, 500, "childcare"), 1, 6),
+				],
+			}).months;
+		// RM7,000 of travel against RM6,000. Childcare is RM3,000, its limit to the sen.
+		expect(limitsPassed(months(2, 8), 2026)).toEqual([
+			{ kind: "travel", paid: rm(7000), limit: rm(6000), over: rm(1000) },
+		]);
+		expect(limitsPassed(months(2, 7), 2026)).toEqual([]);
+		expect(limitsPassed(months(2, 8, true), 2026)).toEqual([]);
 	});
 });

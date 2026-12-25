@@ -74,6 +74,9 @@ export type Row = (typeof ROWS)[number];
 export const amountOf = (row: Row, m: Payslip): Sen =>
 	row === "intoEpf" ? m.epf + m.employerEpf : m[row];
 
+/** What EPF counts without a bonus, which never moves an employer off 13% (`EPF_BONUS_NOTE`). */
+const usual = (m: Payslip) => m.epfPay - m.bonus;
+
 const deductions = (m: Payslip) => m.pay - m.takeHome;
 
 /** Why a row differs between two months, or doesn't. */
@@ -85,13 +88,15 @@ export type Reason =
 	| { why: "age"; from: 60 | 75 }
 	| { why: "underAge" }
 	| { why: "epf"; counted: [Sen, Sen] }
-	/** SOCSO and EIS stop rising at `limit`: the two months are the same, or only part of the rise counts. */
-	| { why: "limit"; limit: Sen; same: boolean }
+	/** `bonus`: one of the months has one, which SOCSO and EIS leave out (#582). They stop rising at `limit`: the two months are the same, or only part of the rise counts. */
+	| { why: "limit"; limit: Sen; same: boolean; bonus: boolean }
 	/** They follow the pay they count, up to `limit`. */
-	| { why: "counted"; counted: [Sen, Sen]; limit: Sen }
+	| { why: "counted"; counted: [Sen, Sen]; limit: Sen; bonus: boolean }
 	| { why: "noTax" }
 	/** `year`: how the tax for the year moved with this month's pay; null when neither explains it. */
 	| { why: "pcb"; taxed: [Sen, Sen]; year: "more" | "less" | null }
+	/** A month with a bonus: its PCB has a part of its own. */
+	| { why: "bonusPcb"; taxed: [Sen, Sen] }
 	| { why: "takeHome"; pay: Sen; deductions: Sen }
 	/** `rates`: the pay EPF counts went over, or under, the line where the employer's minimum rate changes. */
 	| {
@@ -122,13 +127,16 @@ export function reasonFor(
 			const { socsoCeiling, eisCeiling } = yearFacts(year);
 			const limit = row === "socso" ? socsoCeiling : eisCeiling;
 			const counted: [Sen, Sen] = [a.socsoEisPay, b.socsoEisPay];
+			const bonus = a.bonus + b.bonus > 0;
 			// A salary just under the limit already pays the most, so the amounts decide, not the pay.
 			return counted.some((pay) => pay > limit)
-				? { why: "limit", limit, same: a[row] === b[row] }
-				: { why: "counted", counted, limit };
+				? { why: "limit", limit, same: a[row] === b[row], bonus }
+				: { why: "counted", counted, limit, bonus };
 		}
 		case "pcb": {
 			if (a.pcb + b.pcb === 0) return { why: "noTax" };
+			if (a.bonus !== b.bonus)
+				return { why: "bonusPcb", taxed: [a.taxed, b.taxed] };
 			const pay = Math.sign(b.taxed - a.taxed);
 			const same = pay === Math.sign(b.pcb - a.pcb);
 			return {
@@ -150,7 +158,7 @@ export function reasonFor(
 				employer: [a.employerEpf, b.employerEpf],
 				rates:
 					age < 60 &&
-					a.epfPay > EPF_BONUS_NOTE.upTo !== b.epfPay > EPF_BONUS_NOTE.upTo,
+					usual(a) > EPF_BONUS_NOTE.upTo !== usual(b) > EPF_BONUS_NOTE.upTo,
 			};
 	}
 }
@@ -163,13 +171,20 @@ const ROUNDING = 10;
  * also counts what was paid before (#579). Null when it's the same, or `second` has other pay.
  */
 export function fullYear(
-	{ months }: YearWorked,
+	{ months, steps }: YearWorked,
 	second: Payslip,
 	details: Details,
 	options: { year: Year; skbbk: boolean },
 ): Payslip | null {
 	const last = months[11];
+	/** Pay in one month only isn't what a full year would have. */
+	const oneOff = (m: Payslip) =>
+		steps.some(
+			({ change }) => change.type === "one-month" && change.month === m.month,
+		);
 	if (
+		oneOff(second) ||
+		oneOff(last) ||
 		second.pay !== last.pay ||
 		second.salary !== last.salary ||
 		last.pay === 0

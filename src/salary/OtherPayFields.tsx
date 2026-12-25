@@ -27,6 +27,7 @@ import {
 import {
 	asksQuestions,
 	kindsLeft,
+	type OtherPayTyped,
 	openingTyped,
 	otherPayProblem,
 	withPay,
@@ -36,7 +37,7 @@ import { SALARY_WORDS } from "./words";
 
 const ADD_ID = "other-pay-add";
 const FULL_ID = "other-pay-full";
-const AMOUNT_ID = "other-pay-amount";
+export const AMOUNT_ID = "other-pay-amount";
 const NAME_ID = "other-pay-name";
 /** Where focus goes after the sheet when its element is gone: Add, or the message in its place. */
 const FOCUS_FALLBACKS = [ADD_ID, FULL_ID] as const;
@@ -301,45 +302,13 @@ function OtherPayForm({
 					<ArrowLeft aria-hidden="true" />
 				</Button>
 			)}
-			<MoneyField
-				id={AMOUNT_ID}
-				label={OTHER_PAY.amount[kind]}
-				description={OTHER_PAY.amountHelp(kind)}
-				defaultValue={typed.amount ?? undefined}
-				onLiveChange={(amount) => change({ amount })}
-				onChange={(amount) => change({ amount })}
-				isInvalid={tried && problem !== null}
-				errorMessage={problem === null ? undefined : OTHER_PAY.errors[problem]}
-				className="max-w-sm"
+			<PayFields
+				kind={kind}
+				typed={typed}
+				year={year}
+				tried={tried}
+				onChange={change}
 			/>
-			{asksQuestions(kind) ? (
-				<>
-					<YesNo
-						label={OTHER_PAY.epf}
-						help={OTHER_PAY.epfHelp(kind)}
-						value={typed.epf}
-						onChange={(epf) => change({ epf })}
-					/>
-					<YesNo
-						label={OTHER_PAY.taxed}
-						help={OTHER_PAY.taxedHelp(kind, year)}
-						value={typed.taxed}
-						onChange={(taxed) => change({ taxed })}
-					/>
-				</>
-			) : null}
-			{kind === "allowance" ? (
-				<TextField
-					id={NAME_ID}
-					label={OTHER_PAY.name}
-					description={OTHER_PAY.nameHelp}
-					value={typed.name}
-					onChange={(name) =>
-						change({ name: name.trimStart().slice(0, NAME_MAX) })
-					}
-					className="max-w-sm"
-				/>
-			) : null}
 			<div className="flex flex-wrap gap-2">
 				<Button type="submit">
 					{item ? OTHER_PAY.saveEdit : OTHER_PAY.saveAdd}
@@ -368,6 +337,68 @@ function OtherPayForm({
 				</div>
 			) : null}
 		</form>
+	);
+}
+
+/** What's asked about a kind: the amount, an allowance's two questions, and its name if it has one. */
+export function PayFields({
+	kind,
+	typed,
+	year,
+	tried,
+	onChange,
+}: {
+	kind: OtherPayKind;
+	typed: OtherPayTyped;
+	year: Year;
+	/** Save was pressed, so what's wrong with the amount shows. */
+	tried: boolean;
+	onChange: (part: Partial<OtherPayTyped>) => void;
+}) {
+	const { OTHER_PAY } = useWords(SALARY_WORDS);
+	const problem = otherPayProblem(typed.amount);
+	return (
+		<>
+			<MoneyField
+				id={AMOUNT_ID}
+				label={OTHER_PAY.amount[kind]}
+				description={OTHER_PAY.amountHelp(kind)}
+				defaultValue={typed.amount ?? undefined}
+				onLiveChange={(amount) => onChange({ amount })}
+				onChange={(amount) => onChange({ amount })}
+				isInvalid={tried && problem !== null}
+				errorMessage={problem === null ? undefined : OTHER_PAY.errors[problem]}
+				className="max-w-sm"
+			/>
+			{asksQuestions(kind) ? (
+				<>
+					<YesNo
+						label={OTHER_PAY.epf}
+						help={OTHER_PAY.epfHelp(kind)}
+						value={typed.epf}
+						onChange={(epf) => onChange({ epf })}
+					/>
+					<YesNo
+						label={OTHER_PAY.taxed}
+						help={OTHER_PAY.taxedHelp(kind, year)}
+						value={typed.taxed}
+						onChange={(taxed) => onChange({ taxed })}
+					/>
+				</>
+			) : null}
+			{kind === "allowance" ? (
+				<TextField
+					id={NAME_ID}
+					label={OTHER_PAY.name}
+					description={OTHER_PAY.nameHelp}
+					value={typed.name}
+					onChange={(name) =>
+						onChange({ name: name.trimStart().slice(0, NAME_MAX) })
+					}
+					className="max-w-sm"
+				/>
+			) : null}
+		</>
 	);
 }
 

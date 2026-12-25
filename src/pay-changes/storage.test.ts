@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { OtherPay } from "#/breakdown";
 import { clear } from "#/salary/storage";
 import {
 	changesFrom,
@@ -8,6 +9,7 @@ import {
 	loadPayChanges,
 	nextEntryId,
 	savePayChanges,
+	standing,
 } from "./storage";
 import { refuseWrites } from "./test/page";
 
@@ -26,6 +28,27 @@ const october: Entry = {
 	from: 10,
 	...job,
 };
+const housing: Entry = {
+	type: "part",
+	id: 3,
+	from: 8,
+	to: 10,
+	item: { id: 1, kind: "allowance", amount: 30_000, epf: true, taxed: true },
+};
+const travelFrom: Entry = {
+	type: "start",
+	id: 4,
+	item: 2,
+	kind: "travel",
+	from: 7,
+};
+const overtime: Entry = {
+	type: "once",
+	id: 5,
+	kind: "overtime",
+	amount: 0,
+	month: 9,
+};
 const AT = { year: 2026, pay: 600_000 } as const;
 const put = (changes: unknown[], more: Record<string, unknown> = {}) =>
 	localStorage.setItem(
@@ -38,9 +61,10 @@ beforeEach(() => clearPayChanges());
 
 describe("Pay changes' record (#578)", () => {
 	it("comes back as it was saved, with its year and the salary it was entered against", () => {
-		expect(savePayChanges([june, october], AT)).toBe(true);
+		const all = [june, october, housing, travelFrom, overtime];
+		expect(savePayChanges(all, AT)).toBe(true);
 		expect(loadPayChanges()).toEqual({
-			entries: [june, october],
+			entries: all,
 			year: 2026,
 			blocked: false,
 			unread: 0,
@@ -69,6 +93,20 @@ describe("Pay changes' record (#578)", () => {
 		["no answer about the employer", { ...june, moved: undefined }],
 		["a broken list of allowances", { ...june, keeps: ["1"] }],
 		["a kind from a later build", { id: 1, type: "bonus", amount: 1 }],
+		["an allowance for the whole year", { ...housing, from: 1, to: 12 }],
+		["an allowance that ends before it starts", { ...housing, to: 7 }],
+		[
+			"an allowance with no answers",
+			{ ...housing, item: { id: 1, kind: "meal", amount: 1 } },
+		],
+		[
+			"overtime for part of the year",
+			{ ...housing, item: { id: 1, kind: "overtime", amount: 1 } },
+		],
+		["an allowance's start in January", { ...travelFrom, from: 1 }],
+		["a start for usual overtime", { ...travelFrom, kind: "overtime" }],
+		["a bonus of nothing", { ...overtime, kind: "bonus" }],
+		["overtime above the most", { ...overtime, amount: 10_000_001 }],
 	])("leaves out %s and keeps the rest", (_, broken) => {
 		put([{ ...broken, id: 5 }, october]);
 		expect(loadPayChanges()).toMatchObject({ entries: [october], unread: 1 });
@@ -82,6 +120,34 @@ describe("Pay changes' record (#578)", () => {
 	it("shows the first of two salaries whose months clash", () => {
 		put([june, { ...june, id: 3 }, { ...october, id: 4, from: 6 }, october]);
 		expect(loadPayChanges().entries).toEqual([june, october]);
+	});
+
+	it("shows the first of two that say the same thing twice (#581, #582)", () => {
+		put([
+			overtime,
+			{ ...overtime, id: 6, amount: 500 },
+			travelFrom,
+			{ ...travelFrom, id: 7, from: 8 },
+			{ ...overtime, id: 8, kind: "bonus", amount: 100 },
+			{ ...overtime, id: 9, kind: "bonus", amount: 200 },
+		]);
+		expect(loadPayChanges().entries.map(({ id }) => id)).toEqual([5, 4, 8, 9]);
+	});
+
+	it("leaves out the start of an allowance that's gone from Salary (#581)", () => {
+		const travel = {
+			id: 2,
+			kind: "travel",
+			amount: 1,
+			epf: false,
+			taxed: true,
+		};
+		const on = (...otherPay: object[]) =>
+			standing([june, travelFrom], { otherPay: otherPay as OtherPay[] });
+		expect(on(travel)).toEqual([june, travelFrom]);
+		expect(on()).toEqual([june]);
+		// Its id went to another kind.
+		expect(on({ ...travel, kind: "meal" })).toEqual([june]);
 	});
 
 	it("never writes over a later version's record", () => {
@@ -118,12 +184,15 @@ describe("Pay changes' record (#578)", () => {
 		expect(localStorage.getItem(KEY)).toBeNull();
 	});
 
-	it("gives the calculation its two lists of salaries", () => {
-		expect(changesFrom([october, june])).toMatchObject({
+	it("gives the calculation each list", () => {
+		expect(
+			changesFrom([overtime, october, travelFrom, june, housing]),
+		).toMatchObject({
 			past: [june],
 			later: [october],
-			parts: [],
-			once: [],
+			parts: [housing],
+			once: [overtime],
+			starts: { 2: 7 },
 		});
 	});
 });

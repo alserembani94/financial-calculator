@@ -73,26 +73,34 @@ describe("the month (#578)", () => {
 	});
 });
 
-describe("a saved salary (#578)", () => {
-	it("isn't made while the amount or month is wrong", () => {
+describe("a saved salary (#578, #580)", () => {
+	const typed = { pay: 500_000, month: 5, moved: true, keeps: [4], extra: 0 };
+
+	it("isn't made while the amount, the month or the other allowances' amount is wrong", () => {
 		const others = [earlier(1, 6)];
-		expect(
-			entryFromTyped("earlier", { pay: 1, month: 3 }, others, 2),
-		).toBeNull();
-		expect(
-			entryFromTyped("earlier", { pay: 0, month: 6 }, others, 2),
-		).toBeNull();
+		const make = (part: object) =>
+			entryFromTyped("earlier", { ...typed, ...part }, others, 2);
+		expect(make({ pay: 1 })).toBeNull();
+		expect(make({ month: 6 })).toBeNull();
+		expect(make({ extra: 10_000_001 })).toBeNull();
+		expect(make({ extra: 10_000_000 })).toMatchObject({ extra: 10_000_000 });
 	});
 
-	it("keeps what the form doesn't show when edited", () => {
-		const edited: Entry = {
-			...earlier(1, 6),
-			moved: true,
-			keeps: [4],
-			extra: 20_000,
-		};
+	it("keeps what the other employer pays only when the person moved, and was paid", () => {
+		const { pay: _, month: until, ...job } = typed;
+		expect(entryFromTyped("earlier", typed, [], 1)).toEqual({
+			type: "earlier",
+			id: 1,
+			pay: 500_000,
+			until,
+			...job,
+			extra: null,
+		});
 		expect(
-			entryFromTyped("earlier", { pay: 0, month: 5 }, [], 1, edited),
-		).toEqual({ ...edited, pay: 0, until: 5 });
+			entryFromTyped("later", { ...typed, moved: false }, [], 1),
+		).toMatchObject({ moved: false, keeps: [], extra: null });
+		expect(
+			entryFromTyped("earlier", { ...typed, pay: 0 }, [], 1),
+		).toMatchObject({ moved: true, keeps: [], extra: null });
 	});
 });

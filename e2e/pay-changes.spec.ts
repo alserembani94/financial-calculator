@@ -21,6 +21,11 @@ const WORDS = {
 	"/pay-changes": {
 		add: "Add a change",
 		later: /My salary will change/,
+		moved: "I moved to a new employer",
+		part: /An allowance for part of the year/,
+		childcare: /Childcare allowance/,
+		bonus: "Edit bonus, December",
+		tp3: "With and without Form TP3",
 		edit: /^Edit/,
 		remove: "Remove this salary",
 		reset: "Reset your changes",
@@ -29,6 +34,11 @@ const WORDS = {
 	"/ms/pay-changes": {
 		add: "Tambah perubahan",
 		later: /akan berubah/,
+		moved: "Saya berpindah ke majikan baharu",
+		part: /Elaun untuk sebahagian tahun/,
+		childcare: /Elaun penjagaan anak/,
+		bonus: "Edit bonus, Disember",
+		tp3: "Dengan dan tanpa Borang TP3",
 		edit: /^Edit/,
 		remove: "Buang gaji ini",
 		reset: "Kosongkan perubahan",
@@ -39,8 +49,12 @@ const PATHS = ["/pay-changes", "/ms/pay-changes"] as const;
 
 const job = { moved: false, keeps: [], extra: null };
 /** Three changes with long figures: RM100,000.00 a month now. */
-async function seed(page: Page, pay = 10_000_000) {
-	await seedOnce(page, SALARY_KEY, savedRecord({ salary: pay }));
+async function seed(
+	page: Page,
+	pay = 10_000_000,
+	{ otherPay = [] as object[], changes = [] as object[] } = {},
+) {
+	await seedOnce(page, SALARY_KEY, savedRecord({ salary: pay, otherPay }));
 	await seedOnce(
 		page,
 		"petawang-pay-changes",
@@ -49,16 +63,69 @@ async function seed(page: Page, pay = 10_000_000) {
 			year: 2026,
 			pay,
 			changes: [
-				{ type: "earlier", id: 1, pay: pay * 0.8, until: 2, ...job },
+				{
+					type: "earlier",
+					id: 1,
+					pay: pay * 0.8,
+					until: 2,
+					...job,
+					moved: changes.length > 0,
+				},
 				{ type: "earlier", id: 2, pay: 0, until: 4, ...job },
 				{ type: "later", id: 3, pay: pay * 1.2, from: 9, ...job },
+				...changes,
 			],
 		}),
 	);
 }
-const table = (page: Page) => page.locator("main table");
+/** The first table: the two months. */
+const table = (page: Page) => page.locator("main table").first();
+/** Every other kind of change (#580 to #582), with the longest name and amounts. */
+const OTHERS = {
+	otherPay: [
+		{ id: 1, kind: "travel", amount: 9_999_999, epf: false, taxed: false },
+		{
+			id: 2,
+			kind: "allowance",
+			amount: 9_999_999,
+			epf: true,
+			taxed: true,
+			name: "W".repeat(40),
+		},
+	],
+	changes: [
+		{ type: "start", id: 4, item: 1, kind: "travel", from: 9 },
+		{
+			type: "part",
+			id: 5,
+			from: 5,
+			to: 9,
+			item: {
+				id: 1,
+				kind: "childcare",
+				amount: 9_999_999,
+				epf: true,
+				taxed: false,
+			},
+		},
+		{ type: "once", id: 6, kind: "bonus", amount: 100_000_000, month: 12 },
+	],
+};
 const display = (page: Page) =>
 	table(page).evaluate((el) => getComputedStyle(el).display);
+
+/** Adds to `wide` what runs off sideways or is cut off, on the page and in an open sheet. */
+const checker =
+	(page: Page, path: string, wide: string[]) => async (at: string) => {
+		const by = await sideways(page);
+		if (by > 0) wide.push(`${path} ${at}: sideways by ${by}px`);
+		// The figure card's contour lines are drawn past its edge, which clips them.
+		for (const el of await runsPast(page, "main *:not(svg *)", "main"))
+			wide.push(`${path} ${at}: ${el}`);
+		for (const el of await runsPast(page)) wide.push(`${path} ${at}: ${el}`);
+		for (const el of await clippedIn(page))
+			wide.push(`${path} ${at}: clipped ${el}`);
+	};
 
 for (const width of [320, 375] as const)
 	test(`at ${width}px with 200% text: the list, both months, the sheets and the reset stay in view, in both languages`, async ({
@@ -74,17 +141,7 @@ for (const width of [320, 375] as const)
 			await page.goto(path);
 			await table(page).waitFor();
 			await page.evaluate(() => document.fonts.ready);
-			const check = async (at: string) => {
-				const by = await sideways(page);
-				if (by > 0) wide.push(`${path} ${at}: sideways by ${by}px`);
-				// The figure card's contour lines are drawn past its edge, which clips them.
-				for (const el of await runsPast(page, "main *:not(svg *)", "main"))
-					wide.push(`${path} ${at}: ${el}`);
-				for (const el of await runsPast(page))
-					wide.push(`${path} ${at}: ${el}`);
-				for (const el of await clippedIn(page))
-					wide.push(`${path} ${at}: clipped ${el}`);
-			};
+			const check = checker(page, path, wide);
 			await check("page");
 			for (const name of W.rows) {
 				await page.getByRole("button", { name, exact: true }).click();
@@ -113,6 +170,48 @@ for (const width of [320, 375] as const)
 			await expect(page.getByRole("dialog")).toHaveCount(0);
 			await page.getByRole("button", { name: W.reset }).click();
 			await check("reset");
+		}
+		expect(wide).toEqual([]);
+	});
+
+for (const width of [320, 375] as const)
+	test(`at ${width}px with 200% text: another employer, allowances, a bonus and Form TP3 stay in view, in both languages (#580 to #582)`, async ({
+		page,
+	}) => {
+		await fixClock(page);
+		await page.setViewportSize({ width, height: 900 });
+		await setTextSize(page, 200);
+		await seed(page, 10_000_000, OTHERS);
+		const wide: string[] = [];
+		for (const path of PATHS) {
+			const W = WORDS[path];
+			await page.goto(path);
+			await page.getByRole("heading", { name: W.tp3 }).waitFor();
+			await page.evaluate(() => document.fonts.ready);
+			const check = checker(page, path, wide);
+			await check("page");
+			const sheet = page.getByRole("dialog");
+			const close = async () => {
+				await page.keyboard.press("Escape");
+				await expect(sheet).toHaveCount(0);
+			};
+			await page.getByRole("button", { name: W.edit }).first().click();
+			await expect(sheet.getByRole("radio", { name: W.moved })).toBeChecked();
+			await atRest(page);
+			await check("another employer");
+			await close();
+			await page.getByRole("button", { name: W.bonus }).click();
+			await atRest(page);
+			await check("bonus");
+			await close();
+			await page.getByRole("button", { name: W.add }).click();
+			await sheet.getByRole("button", { name: W.part }).click();
+			await atRest(page);
+			await check("kinds of allowance");
+			await sheet.getByRole("button", { name: W.childcare }).click();
+			await atRest(page);
+			await check("allowance");
+			await close();
 		}
 		expect(wide).toEqual([]);
 	});
@@ -152,7 +251,7 @@ for (const path of PATHS)
 				([key, value]) => localStorage.setItem(key, value),
 				[THEME_KEY, theme],
 			);
-			await seed(page, 600_000);
+			await seed(page, 600_000, OTHERS);
 			await page.goto(path);
 			await page.getByRole("button", { name: "PCB", exact: true }).click();
 			await atRest(page);

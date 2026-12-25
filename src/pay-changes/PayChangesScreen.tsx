@@ -20,14 +20,9 @@ import { SiteHeader } from "#/site/SiteHeader";
 import { useFocusAfterClose } from "#/site/sheet/sheet";
 import { salaryFrom } from "#/tax/figures";
 import { ADD_ID, ChangeList, editId, FULL_ID } from "./ChangeList";
-import { ChangeSheet, type Sheet } from "./ChangeSheet";
-import {
-	type EntryType,
-	entryFromTyped,
-	isFull,
-	type Typed,
-} from "./change-form";
+import { type Build, ChangeSheet, type Sheet } from "./ChangeSheet";
 import { openingPair, type Pair } from "./months";
+import { isFull, kindOf, kindsLeft } from "./other-form";
 import { SideBySide } from "./SideBySide";
 import {
 	changesFrom,
@@ -37,7 +32,9 @@ import {
 	nextEntryId,
 	payChangesStorageKey,
 	savePayChanges,
+	standing,
 } from "./storage";
+import { Tp3Card } from "./Tp3Card";
 import { PAY_CHANGES_WORDS } from "./words";
 import { stretches, workOutYear } from "./year";
 
@@ -143,7 +140,8 @@ function Year({ details, skbbk }: { details: Details; skbbk: boolean }) {
 	/** The two months picked; the page's own until then, and again after a change to the list. */
 	const [picked, setPicked] = useState<Pair | null>(null);
 	const setFocusTo = useFocusAfterClose(sheet.at === "closed", FOCUS_FALLBACKS);
-	const { entries, blocked, unread } = loaded;
+	const { blocked, unread } = loaded;
+	const entries = standing(loaded.entries, details);
 	const year = loaded.year ?? opening;
 	const options = { year, skbbk };
 
@@ -161,10 +159,10 @@ function Year({ details, skbbk }: { details: Details; skbbk: boolean }) {
 			setLoaded(now);
 			setPicked(null);
 			if (sheet.at === "closed") return;
-			const entry = sheet.at === "form" ? sheet.entry : undefined;
-			const gone = entry
-				? now.entries.every(({ id }) => id !== entry.id)
-				: isFull(now.entries, now.unread);
+			const gone =
+				sheet.at === "edit"
+					? now.entries.every(({ id }) => id !== sheet.entry.id)
+					: isFull(now.entries, now.unread);
 			if (!gone) return;
 			setSheet({ at: "closed" });
 			setFocusTo(ADD_ID);
@@ -175,24 +173,24 @@ function Year({ details, skbbk }: { details: Details; skbbk: boolean }) {
 
 	/** Saves a change to the list as it's kept now, so another tab's is never lost (#351). */
 	const store = (edit: (now: readonly Entry[]) => readonly Entry[]) => {
-		const { entries, unread } = loadPayChanges();
-		const next = edit(entries);
-		// Another tab may have filled the list while this one's form was open.
-		if (next.length > entries.length && isFull(entries, unread))
-			return refresh();
-		savePayChanges(next, { year, pay: details.salary });
+		savePayChanges(edit(loadPayChanges().entries), {
+			year,
+			pay: details.salary,
+		});
 		refresh();
 	};
-	const onSave = (type: EntryType, typed: Typed, edited?: Entry) => {
+	const onSave = (build: Build, edited?: Entry) => {
 		store((now) => {
 			const others = now.filter(({ id }) => id !== edited?.id);
-			const id = edited?.id ?? nextEntryId(now);
-			const entry = entryFromTyped(type, typed, others, id, edited);
-			return entry ? [...others, entry] : now;
+			const entry = build(others, edited?.id ?? nextEntryId(now));
+			// Another tab may have used the last place while this one's form was open.
+			const fits =
+				entry &&
+				(edited || kindsLeft(now, unread, details).includes(kindOf(entry)));
+			return fits ? [...others, entry] : now;
 		});
 		setSheet({ at: "closed" });
-		if (edited) setFocusTo(editId(edited.id));
-		else setFocusTo(ADD_ID);
+		setFocusTo(edited ? editId(edited.id) : ADD_ID);
 	};
 	const onRemove = (entry: Entry) => {
 		store((now) => now.filter(({ id }) => id !== entry.id));
@@ -212,12 +210,13 @@ function Year({ details, skbbk }: { details: Details; skbbk: boolean }) {
 					details={details}
 					entries={entries}
 					list={list}
+					months={worked.months}
 					year={year}
 					full={isFull(entries, unread)}
 					blocked={blocked}
 					canReset={entries.length + unread > 0}
 					onAdd={() => setSheet({ at: "pick" })}
-					onEdit={(entry) => setSheet({ at: "form", type: entry.type, entry })}
+					onEdit={(entry) => setSheet({ at: "edit", entry })}
 					onReset={() => {
 						clearPayChanges();
 						refresh();
@@ -248,6 +247,7 @@ function Year({ details, skbbk }: { details: Details; skbbk: boolean }) {
 						onPair={setPicked}
 					/>
 				) : null}
+				<Tp3Card worked={worked} />
 				<p className="text-small text-content-secondary">
 					{PAGE.estimate(year)}
 				</p>
@@ -256,6 +256,7 @@ function Year({ details, skbbk }: { details: Details; skbbk: boolean }) {
 				sheet={sheet}
 				details={details}
 				entries={entries}
+				unread={unread}
 				year={year}
 				onSheet={setSheet}
 				onSave={onSave}
