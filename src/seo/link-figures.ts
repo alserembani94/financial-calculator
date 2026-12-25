@@ -46,7 +46,7 @@ export function linkFigures(hash: string): LinkFigures {
 		wifeDeduction: wifeDeduction ?? DEFAULT_OPTIONS.wifeDeduction,
 	};
 	const b = breakdown(
-		{ salary, age, status, children: children ?? 0 },
+		{ salary, otherPay: [], age, status, children: children ?? 0 },
 		options,
 	);
 	return {
