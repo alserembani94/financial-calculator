@@ -1,10 +1,26 @@
 // What the form for an earlier or a later salary holds, checks and saves (#578, #580), with no React:
 // SalaryForm.tsx lays it out. The other changes' forms are ./other-form.ts's.
 
-import { OTHER_PAY_MAX, SALARY_MAX, SALARY_MIN, type Sen } from "#/breakdown";
+import {
+	type Details,
+	OTHER_PAY_MAX,
+	SALARY_MAX,
+	SALARY_MIN,
+	type Sen,
+} from "#/breakdown";
 import type { Month } from "./changes";
-import type { Entry } from "./storage";
-import { isSalaryEntry, type SalaryEntry } from "./storage";
+import {
+	type UnpaidProblem,
+	unpaidFromTyped,
+	unpaidProblem,
+} from "./other-form";
+import {
+	changesFrom,
+	type Entry,
+	isSalaryEntry,
+	type SalaryEntry,
+} from "./storage";
+import { stretches } from "./year";
 
 export type EntryType = SalaryEntry["type"];
 
@@ -37,13 +53,12 @@ export const openingTyped = (entry?: SalaryEntry): Typed =>
 export const monthOf = (entry: SalaryEntry): Month =>
 	entry.type === "earlier" ? entry.until : entry.from;
 
-/** `none`: RM0, which has a change of its own (#593). */
-export type PayProblem = "empty" | "none" | "belowMinimum" | "tooLarge";
+export type PayProblem = "empty" | "belowMinimum" | "tooLarge";
 
-/** Why the amount can't be saved, or null. */
+/** Why the amount can't be saved, or null. RM0 can: it's saved as months without pay (#593). */
 export function payProblem(pay: Sen | null): PayProblem | null {
 	if (pay === null) return "empty";
-	if (pay === 0) return "none";
+	if (pay === 0) return null;
 	if (pay < SALARY_MIN) return "belowMinimum";
 	return pay > SALARY_MAX ? "tooLarge" : null;
 }
@@ -75,6 +90,38 @@ export function monthProblem(
 	return month === 1 ? { why: "january" } : null;
 }
 
+/** The year with one more salary in it, and that salary's own months, if any are left for it. */
+export function withSalary(
+	type: EntryType,
+	month: Month,
+	others: readonly Entry[],
+	details: Details,
+	{ id, pay }: { id: number; pay: Sen } = { id: -1, pay: 0 },
+) {
+	const job = { id, pay, moved: false, keeps: [], extra: null };
+	const changes = changesFrom([
+		...others,
+		type === "earlier"
+			? { type, until: month, ...job }
+			: { type, from: month, ...job },
+	]);
+	const list = stretches(details, changes);
+	return { changes, list, own: list.find((each) => each.id === id) };
+}
+
+/** Why a salary of RM0 can't be saved as months without pay, or null (#593). */
+export function noPayProblem(
+	type: EntryType,
+	{ pay, month }: Pick<Typed, "pay" | "month">,
+	others: readonly Entry[],
+	details: Details,
+): UnpaidProblem | null {
+	if (pay !== 0 || month === null || monthProblem(type, month, others))
+		return null;
+	const { own } = withSalary(type, month, others, details);
+	return own ? unpaidProblem(own, others) : null;
+}
+
 /** Whether the other allowances' one amount can be saved: it's optional, and RM0 is none. */
 export const extraTooLarge = (extra: Sen | null) =>
 	extra !== null && extra > OTHER_PAY_MAX;
@@ -85,15 +132,20 @@ export function entryFromTyped(
 	{ pay, month, moved, keeps, extra }: Typed,
 	others: readonly Entry[],
 	id: number,
-): SalaryEntry | null {
+	details: Details,
+): Entry | null {
 	if (
 		pay === null ||
 		month === null ||
 		payProblem(pay) ||
-		monthProblem(type, month, others) ||
-		(moved && extraTooLarge(extra))
+		monthProblem(type, month, others)
 	)
 		return null;
+	if (pay === 0) {
+		const { own } = withSalary(type, month, others, details);
+		return own ? unpaidFromTyped(own, others, id) : null;
+	}
+	if (moved && extraTooLarge(extra)) return null;
 	const job = moved
 		? { id, pay, moved, keeps, extra: extra || null }
 		: { id, pay, moved, keeps: [], extra: null };

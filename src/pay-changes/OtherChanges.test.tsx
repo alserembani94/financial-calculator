@@ -227,12 +227,38 @@ describe("months without pay (#593)", () => {
 		expect(button("Edit earlier salary, May to June")).toBeVisible();
 	});
 
-	it("says where they go when a salary of RM0 is typed", async () => {
-		const user = await open();
+	it("takes a salary of RM0 as months without pay, from either salary form", async () => {
+		const user = await open([earlier(1, 500_000, 4)]);
 		await start(user, /was different/);
 		await user.type(dialog().getByRole("textbox"), "0");
+		expect(sheet()).toContain(
+			"With RM0, these are added as months without pay.",
+		);
+		expect(dialog().queryByRole("radio")).toBeNull();
+		await choose(user, "Last month at that salary", /^June/);
+		await add(user);
+		expect(kept()).toEqual([earlier(1, 500_000, 4), unpaid(2, 5, 6)]);
+		await start(user, /will change/);
+		await user.type(dialog().getByRole("textbox"), "0");
+		await choose(user, "First month at that salary", "June");
 		await user.click(dialog().getByRole("button", { name: "Add" }));
-		expect(sheet()).toContain('their own choice, "Months without pay"');
+		expect(sheet()).toContain("You've already added months without pay");
+		await choose(user, "First month at that salary", "November");
+		await add(user);
+		expect(kept()).toContainEqual(unpaid(3, 11, 12));
+	});
+
+	it("turns a salary edited to RM0 into months without pay", async () => {
+		const user = await open([earlier(1, 500_000, 4)]);
+		await user.click(button(/^Edit earlier/));
+		await user.clear(dialog().getByRole("textbox"));
+		await user.type(dialog().getByRole("textbox"), "0");
+		await user.click(dialog().getByRole("button", { name: "Save changes" }));
+		await closed();
+		expect(kept()).toEqual([unpaid(1, 1, 4)]);
+		await waitFor(() =>
+			expect(button("Edit no pay, January to April")).toHaveFocus(),
+		);
 	});
 });
 

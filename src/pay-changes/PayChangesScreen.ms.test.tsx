@@ -147,8 +147,8 @@ describe("Perubahan gaji (#578)", () => {
 		await user.click(button("Tambah perubahan"));
 		await user.click(dialog().getByRole("button", { name: /akan berubah/ }));
 		await user.type(dialog().getByRole("textbox"), "0");
-		await user.click(dialog().getByRole("button", { name: "Tambah" }));
-		expect(said()).toContain('gunakan pilihan "Bulan tanpa gaji"');
+		expect(said()).toContain("tempoh ini ditambah sebagai bulan tanpa gaji.");
+		await allMalay();
 	});
 
 	it("asks before it removes or resets, and says when nothing is kept", async () => {

@@ -222,6 +222,8 @@ export const SHEET = {
 		later: (now: Sen | null) =>
 			`Before deductions, without other pay.${now === null ? "" : ` Your pay on Salary is ${formatRinggit(now)}.`}`,
 	},
+	/** In place of the help once RM0 is typed (#593). */
+	noPay: "With RM0, these are added as months without pay.",
 	month: {
 		earlier: "Last month at that salary",
 		later: "First month at that salary",
@@ -241,7 +243,6 @@ export const SHEET = {
 	},
 	payErrors: {
 		empty: "Enter the salary",
-		none: 'Enter an amount above RM0. Months with no pay have their own choice, "Months without pay".',
 		belowMinimum: "Enter an amount from RM1,700, the minimum wage",
 		tooLarge: "Enter an amount up to RM100,000",
 	} satisfies Record<PayProblem, string>,

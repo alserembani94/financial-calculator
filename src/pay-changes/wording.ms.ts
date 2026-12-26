@@ -194,6 +194,7 @@ export const SHEET: Words<typeof en.SHEET> = {
 		later: (now) =>
 			`Sebelum potongan, tanpa bayaran tambahan.${now === null ? "" : ` Gaji di halaman Gaji ${formatRinggit(now)}.`}`,
 	},
+	noPay: "Dengan RM0, tempoh ini ditambah sebagai bulan tanpa gaji.",
 	month: {
 		earlier: "Bulan terakhir dengan gaji itu",
 		later: "Bulan pertama dengan gaji itu",
@@ -209,7 +210,6 @@ export const SHEET: Words<typeof en.SHEET> = {
 	},
 	payErrors: {
 		empty: "Sila masukkan gaji",
-		none: 'Sila masukkan jumlah melebihi RM0. Bagi bulan yang tiada gaji, gunakan pilihan "Bulan tanpa gaji".',
 		belowMinimum:
 			"Sila masukkan sekurang-\u2060kurangnya RM1,700, iaitu gaji minimum",
 		tooLarge: "Sila masukkan jumlah tidak melebihi RM100,000",
