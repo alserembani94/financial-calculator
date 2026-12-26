@@ -393,7 +393,8 @@ function payWith(
 			s.from <= month && has("salary", s.id) ? s : at,
 		);
 		const gap = unpaidIn(month, changes);
-		if (gap && has("unpaid", gap.id))
+		// By its month: a salary of RM0 can be more than one of these (#596).
+		if (gap && [...on].some((c) => c.type === "unpaid" && c.month === gap.from))
 			return { salary: 0, otherPay: [], bonus: 0 };
 		const once = changes.once.filter(
 			(o) => o.month === month && has("one-month", o.id),

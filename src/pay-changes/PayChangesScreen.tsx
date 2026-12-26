@@ -200,7 +200,14 @@ function Year({
 	// Salary may already hold the new year's pay, so an old year keeps the salary it was filled with.
 	const keptPay = isOld ? was : null;
 	const details =
-		keptPay === null ? onSalary : { ...onSalary, salary: keptPay };
+		keptPay === null
+			? onSalary
+			: {
+					...onSalary,
+					salary: keptPay,
+					// Someone without a job then hadn't the other pay they have now (#596).
+					otherPay: keptPay === 0 ? [] : onSalary.otherPay,
+				};
 	const asks = isOld ? null : was;
 	const old = asks === null ? null : oldSalary(entries, asks, details.salary);
 	/** Whether there's a place for the old salary, once a plan it replaces is gone. */

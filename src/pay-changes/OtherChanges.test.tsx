@@ -289,6 +289,23 @@ describe("months without pay (#593)", () => {
 		expect(main()).not.toContain("minimum wage");
 	});
 
+	it("names each month once when some were added before Salary had RM0 (#596)", async () => {
+		await open([earlier(1, 500_000, 6), unpaid(2, 7, 12)], { salary: 0 });
+		expect(lines()).toHaveLength(2);
+	});
+
+	it("takes a salary of RM0 while there's other pay all year (#596)", async () => {
+		const user = await open([], {
+			salary: 0,
+			otherPay: [{ id: 1, kind: "commission", amount: 300_000 }],
+		});
+		await start(user, /was different/);
+		await user.type(dialog().getByRole("textbox"), "0");
+		await choose(user, "Last month at that salary", /^June/);
+		expect(sheet()).not.toContain("Leave at least one month");
+		await add(user);
+	});
+
 	it("refuses a salary of RM0 that leaves no month with pay", async () => {
 		const user = await open([unpaid(1, 1, 6)]);
 		await start(user, /will change/);

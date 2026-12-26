@@ -5,7 +5,7 @@ import { SALARY_WORDS } from "#/salary/words";
 import { usePageHref, useWords } from "#/site/page-language";
 import { EDIT_HASH } from "#/site/SiteHeader";
 import { InlineConfirm } from "#/site/sheet/InlineConfirm";
-import { type PayChanges, TODAY } from "./changes";
+import { noPay, type PayChanges, TODAY } from "./changes";
 import { isUnpaid } from "./other-form";
 import { CHANGES_MAX, type Entry, isSalaryEntry } from "./storage";
 import { PAY_CHANGES_WORDS } from "./words";
@@ -73,8 +73,15 @@ export function ChangeList({
 	const headingId = useId();
 	const all = stretches(details, changes);
 	const list = paidRuns(all, changes);
-	/** A salary with none of its months paid has no block, and keeps its line so it can be edited. */
-	const unseen = all.filter((s) => list.every(({ id }) => id !== s.id));
+	/**
+	 * A salary with none of its months paid has no block, and keeps its line so it can be edited.
+	 * Salary's own RM0 can't be edited here, and the months added say the same (#596).
+	 */
+	const unseen = all.filter(
+		(s) =>
+			list.every(({ id }) => id !== s.id) &&
+			!(s.id === TODAY && noPay(details)),
+	);
 	const lines = [...list, ...unseen].sort((a, b) => a.from - b.from);
 	const least = yearFacts(year).minimumWage;
 	/** Paid, below the minimum wage. That's for basic pay, so other pay doesn't lift one over it (#596). */

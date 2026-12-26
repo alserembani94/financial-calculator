@@ -109,6 +109,17 @@ describe("After the salary on Salary changes (#585)", () => {
 		},
 	);
 
+	it("keeps an old year without a job free of the other pay Salary has now (#596)", async () => {
+		savePayChanges([earlier(1, 500_000, 6)], { year: 2026, pay: 0 });
+		on("2027-01-02");
+		await open([], {
+			otherPay: [
+				{ id: 1, kind: "meal", amount: 30_000, epf: false, taxed: true },
+			],
+		});
+		expect(main()).toContain("No pay July to December, 6 months RM 0.00");
+	});
+
 	it("takes the month from a planned salary of the same amount, which then goes", async () => {
 		const user = await openWith(650_000, [later(1, 650_000, 10)]);
 		await user.click(button("Yes, it changed"));

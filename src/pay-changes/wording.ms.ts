@@ -287,6 +287,8 @@ export const SHEET: Words<typeof en.SHEET> = {
 		backwards: "Sila pilih bulan pertama atau bulan selepasnya",
 		taken:
 			"Anda sudah menambah bulan tanpa gaji dalam tempoh ini. Sila pilih bulan lain, atau edit yang sedia ada.",
+		noPay:
+			"Sebahagian bulan ini memang tiada gaji kerana gajinya RM0. Sila pilih bulan lain.",
 		wholeYear: "Sekurang-\u2060kurangnya satu bulan perlu ada gaji",
 	},
 	which: "Elaun yang mana?",

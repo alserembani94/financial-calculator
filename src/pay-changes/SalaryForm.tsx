@@ -105,7 +105,9 @@ export function SalaryForm({
 			: placed(type, month, id, others, details, pay ?? undefined);
 	const monthWrong: MonthProblem | null =
 		monthProblem(type, month, others) ??
-		(place?.runs.every((run) => run.pay === 0) ? { why: "noPay" } : null);
+		(place?.runs.every((run) => run.pay === 0 && run.otherPay.length === 0)
+			? { why: "noPay" }
+			: null);
 	/** RM0 is a time without a job (#593). */
 	const noPay = pay === 0;
 	const own = place?.own;

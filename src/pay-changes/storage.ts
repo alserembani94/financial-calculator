@@ -335,7 +335,7 @@ export const standing = (
 /**
  * The months of each salary of RM0, today's too (#596), which count as months without pay (#593).
  * They follow from the salaries beside it, whichever was added first. Months also added on their own
- * count once, there.
+ * count once, there, so a salary with some of those in the middle is in parts, with its id on each.
  */
 function unpaidSalaries(
 	entries: readonly Entry[],
@@ -361,12 +361,14 @@ function unpaidSalaries(
 		none.push({ id: TODAY, from: firstAfter(ends), to: lastBefore(starts) });
 	const added = entries.filter((entry) => entry.type === "unpaid");
 	return none.flatMap(({ id, from, to }) => {
-		const own = Array.from(
-			{ length: Math.max(0, to - from + 1) },
-			(_, i) => from + i,
-		).filter((month) => !added.some((a) => a.from <= month && month <= a.to));
-		const [first] = own;
-		return first ? { id, from: first, to: own[own.length - 1] } : [];
+		const parts: UnpaidMonths[] = [];
+		for (let month = from; month <= to; month++) {
+			if (added.some((a) => a.from <= month && month <= a.to)) continue;
+			const last = parts.at(-1);
+			if (last?.to === month - 1) last.to = month;
+			else parts.push({ id, from: month, to: month });
+		}
+		return parts;
 	});
 }
 

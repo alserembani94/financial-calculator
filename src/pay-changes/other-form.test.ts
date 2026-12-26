@@ -72,6 +72,7 @@ describe("the kinds that can be added", () => {
 	it("are only salaries until there's pay to change (#596)", () => {
 		const jobless = { ...details(), salary: 0 };
 		expect(kindsLeft([], 0, jobless)).toEqual(["earlier", "later"]);
+		expect(kindsLeft([later(1, 0, 8)], 0, jobless)).toHaveLength(2);
 		expect(kindsLeft([later(1, 700_000, 8)], 0, jobless)).toEqual(all);
 		expect(kindsLeft([], 0, { ...jobless, otherPay: [travel] })).toContain(
 			"bonus",
@@ -188,7 +189,7 @@ describe("pay in one month (#582)", () => {
 		};
 		expect(onceMonthProblem("bonus", 9, [noJob], today)).toBe("unpaid");
 		// Nor can they be added a second time as months without pay.
-		expect(unpaidProblem({ from: 8, to: 9 }, [noJob], today)).toBe("taken");
+		expect(unpaidProblem({ from: 8, to: 9 }, [noJob], today)).toBe("noPay");
 		expect(unpaidProblem({ from: 7, to: 8 }, [noJob], today)).toBeNull();
 		expect(onceMonthProblem("bonus", null, [], today)).toBe("empty");
 	});

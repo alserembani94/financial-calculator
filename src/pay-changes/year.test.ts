@@ -291,6 +291,18 @@ describe("months without pay", () => {
 		expect(each(unchanged, "pay")).toEqual(runs([6000, 12]));
 	});
 
+	it("of one salary, in two stretches, each take away their own (#596)", () => {
+		const { steps } = year(details(0), {
+			past: [past(1, 5000, 6)],
+			unpaid: [none(TODAY, 7, 7), none(2, 8, 9), none(TODAY, 10, 12)],
+		});
+		expect(steps.map(({ adds }) => adds.pay)).toEqual([
+			rm(-5000),
+			rm(-10_000),
+			rm(-15_000),
+		]);
+	});
+
 	it("change nothing in a year with no pay on Salary either (#596)", () => {
 		const { months, unchanged, steps } = year(details(0), {
 			unpaid: [none(TODAY, 1, 12)],

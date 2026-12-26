@@ -322,6 +322,8 @@ export const SHEET = {
 		backwards: "Choose the first month or a later one",
 		taken:
 			"You've already added months without pay in this time. Choose other months, or edit the ones you added.",
+		noPay:
+			"Some of these months have no pay already, from a salary of RM0. Choose other months.",
 		wholeYear: "Leave at least one month of the year with pay",
 	} satisfies Record<UnpaidProblem, string>,
 	which: "Which allowance?",

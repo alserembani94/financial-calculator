@@ -351,6 +351,12 @@ describe("Pay changes' record (#578)", () => {
 		expect(months([])).toEqual([[1, 12]]);
 		expect(months([june])).toEqual([[7, 12]]);
 		expect(months([october])).toEqual([[1, 9]]);
+		// Months added in the middle split them, so each month is counted once.
+		expect(changesFrom([august], jobless).unpaid).toEqual([
+			august,
+			{ id: 0, from: 1, to: 7 },
+			{ id: 0, from: 10, to: 12 },
+		]);
 		// Another salary follows straight on, so today's has no month here.
 		expect(months([june, { ...october, from: 7 } as Entry])).toEqual([]);
 		// RM0 with a commission is pay, as on Salary.

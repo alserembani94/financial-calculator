@@ -12,7 +12,7 @@ import { usePageHref, useWords } from "#/site/page-language";
 import { EDIT_HASH } from "#/site/SiteHeader";
 import { useFocusOnOpen } from "#/site/sheet/sheet";
 import type { FormProps } from "./ChangeSheet";
-import type { Allowance, Month } from "./changes";
+import { type Allowance, type Month, noPay } from "./changes";
 import {
 	ChangeForm,
 	focusMonth,
@@ -176,7 +176,8 @@ export function UnpaidForm({
 			onSubmit={submit}
 			onCancel={onCancel}
 		>
-			<p className="text-body">{SHEET.unpaidHelp}</p>
+			{/* With RM0 on Salary, there's no salary to come back to (#596). */}
+			{noPay(details) ? null : <p className="text-body">{SHEET.unpaidHelp}</p>}
 			<MonthSelect
 				id={FIRST_ID}
 				label={SHEET.firstMonth}

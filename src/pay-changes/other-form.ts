@@ -8,16 +8,11 @@ import {
 	otherPayProblem,
 	withPay,
 } from "#/salary/other-pay-form";
-import {
-	type Allowance,
-	type Month,
-	noPay,
-	type OneMonthPay,
-	type Today,
-} from "./changes";
+import type { Allowance, Month, OneMonthPay, Today } from "./changes";
 import {
 	CHANGES_MAX,
 	changesFrom,
+	clash,
 	type Entry,
 	isSalaryEntry,
 	isStartOf,
@@ -72,8 +67,8 @@ export const kindsLeft = (
 		: KINDS.filter((kind) => {
 				if (kind === "earlier" || kind === "later")
 					return !salariesFull(entries);
-				// Without a salary yet, no month has pay for the others to change (#596).
-				if (noPay(today) && !entries.some(isSalaryEntry)) return false;
+				// Without pay in any month, there's nothing for the others to change (#596).
+				if (!hasPay(entries, today) && !salariesFull(entries)) return false;
 				return kind !== "start" || canStart(today, entries).length > 0;
 			});
 
@@ -124,7 +119,11 @@ export function partFromTyped(
 /** Two kinds of change that ask for a first and a last month. */
 export type FirstAndLast = Pick<PartTyped, "from" | "to">;
 
-export type UnpaidProblem = MonthsProblem | "taken";
+export type UnpaidProblem =
+	| MonthsProblem
+	| "taken"
+	/** They're a salary of RM0's, so they have no pay already (#596). */
+	| "noPay";
 
 /** Why the last month without pay can't be saved with the others, or null (#593). */
 export function unpaidProblem(
@@ -134,9 +133,10 @@ export function unpaidProblem(
 ): UnpaidProblem | null {
 	const wrong = monthsProblem({ from, to });
 	if (wrong || from === null || to === null) return wrong;
-	const months = Array.from({ length: to - from + 1 }, (_, i) => from + i);
-	if (months.some((month) => isUnpaid(month, others, today))) return "taken";
 	const gap: Entry = { type: "unpaid", id: 0, from, to };
+	if (others.some((other) => clash(gap, other))) return "taken";
+	const months = Array.from({ length: to - from + 1 }, (_, i) => from + i);
+	if (months.some((month) => isUnpaid(month, others, today))) return "noPay";
 	return hasPay([...others, gap], today) ? null : "wholeYear";
 }
 

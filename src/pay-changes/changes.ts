@@ -74,7 +74,7 @@ export interface OneMonthPay {
 
 /**
  * The year's changes. An id is used once across the five lists, since a result names a change by it,
- * except that a salary of RM0 is in `unpaid` too (#593), and today's is there as `TODAY` (#596).
+ * except that a salary of RM0 is in `unpaid` too (#593), once for each stretch of its months, and today's is there as `TODAY` (#596).
  * `keeps` and `starts` hold Salary's own ids.
  */
 export interface PayChanges {
