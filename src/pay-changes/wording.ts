@@ -62,6 +62,9 @@ export const LIST = {
 	heading: (year: Year) => `Your pay in ${year}`,
 	intro:
 		"This starts from your pay on Salary. Add what changed during the year.",
+	/** In its place while a prefilled link's unsaved details show (#585). */
+	introLink:
+		"This starts from the pay in the link you opened, which isn't saved yet. What you add here is saved only if you save the link's details.",
 	/** A salary's months, and how long it lasted. */
 	when: (from: Month, to: Month) =>
 		from === 1 && to === 12
@@ -70,6 +73,8 @@ export const LIST = {
 	kind: {
 		earlier: "Earlier salary",
 		today: "Your salary now",
+		/** In an old year, once Salary has another (#585). */
+		before: "Your salary then",
 		later: "New salary",
 		none: "No pay",
 	},
@@ -116,6 +121,28 @@ export const LIST = {
 	saved: "Saved on this device.",
 	blocked:
 		"This browser isn't saving details, so what you add here lasts only while this tab is open.",
+} as const;
+
+/** After Salary's salary changes: whether that belongs in the year (#585). */
+export const CHANGED = {
+	heading: (year: Year) => `Did your salary change in ${year}?`,
+	since: (now: Sen, was: Sen) =>
+		`Your pay on Salary is ${formatRinggit(now)} now. It was ${formatRinggit(was)} when you added the changes here.`,
+	yesKeeps: (was: Sen) =>
+		`If it changed, ${formatRinggit(was)} can stay here as an earlier salary.`,
+	yes: "Yes, it changed",
+	no: "No, add nothing",
+} as const;
+
+/** From 1 January, while the changes are still the year before's (#585). */
+export const OLD_YEAR = {
+	heading: (year: Year) => `This page is still for ${year}`,
+	ready: (year: Year, next: Year) =>
+		`Your changes stay here until you choose to start ${next}. To start, use "${LIST.reset}" below. It removes what you added for ${year}.`,
+	waiting: (thisYear: number) =>
+		`Petawang doesn't have the rules for ${thisYear} yet. Once it does, you can start ${thisYear} here. What you add stays until you reset it.`,
+	kept: (pay: Sen, now: Sen) =>
+		`This page uses ${formatRinggit(pay)}, your salary when you added these changes. Your pay on Salary is ${formatRinggit(now)} now.`,
 } as const;
 
 export const SHEET = {
@@ -171,15 +198,21 @@ export const SHEET = {
 			overtime: "Edit one month's overtime",
 			commission: "Edit one month's commission",
 		},
-	} satisfies Record<"add" | "edit", Record<Kind, string>>,
+		oldSalary: "Add your earlier salary",
+	} satisfies Record<"add" | "edit", Record<Kind, string>> & {
+		oldSalary: string;
+	},
+	/** Above the form when a planned salary has come true (#585). */
+	fromPlan: (from: Month) =>
+		`This takes the place of the new salary you planned from ${monthName(from)}, since it's on Salary now.`,
 	/** The back button's name for screen readers: it shows an arrow only. */
 	back: "Back to the kinds of change",
 	pay: { earlier: "Monthly salary then", later: "New monthly salary" },
 	payHelp: {
 		earlier: () =>
 			"Before deductions, without other pay. Enter 0 for months without pay.",
-		later: (now: Sen) =>
-			`Before deductions, without other pay. Your salary now is ${formatRinggit(now)}.`,
+		later: (now: Sen | null) =>
+			`Before deductions, without other pay.${now === null ? "" : ` Your salary now is ${formatRinggit(now)}.`}`,
 	},
 	month: {
 		earlier: "Last month at that salary",
@@ -442,7 +475,103 @@ export const TP3 = {
 		sen === 0 ? "Nothing to settle" : sen > 0 ? "refund" : "to pay",
 	why: "Without the form, the new employer works out PCB as if you had no pay before. That can be too little for the whole year's pay, and the rest of the tax is settled when you file.",
 	reliefs:
-		"The tax here counts only the reliefs PCB counts, so other reliefs you claim lower it.",
+		'The tax here counts only the reliefs PCB counts, so the relief for SOCSO and EIS, and any others you claim, lower it. "Check the details" counts them.',
+} as const;
+
+/** How the changes add up over the year (#583). */
+export const ADDS = {
+	heading: (year: Year) => `How your changes add up in ${year}`,
+	difference: (sen: Sen) =>
+		sen === 0
+			? "You take home the same this year as if nothing had changed."
+			: `You take home ${formatRinggit(Math.abs(sen))} ${sen > 0 ? "more" : "less"} this year than if nothing had changed.`,
+	unchanged: "If nothing had changed",
+	/** `from` is the first month with pay. */
+	unchangedBasis: (from: Month) =>
+		from === 1
+			? "January's pay for 12 months"
+			: `Your first pay of the year, from ${monthName(from)} to December`,
+	/** The list's name for screen readers. */
+	list: "What each change adds or takes away",
+	total: (year: Year) => `Your take-home in ${year}`,
+	/** Above where one change's money goes. */
+	split: (pay: Sen) =>
+		pay === 0
+			? "The same pay for the year before deductions. What moves:"
+			: `${formatRinggit(Math.abs(pay))} ${pay > 0 ? "more" : "less"} pay for the year before deductions. Where it shows:`,
+	epf: (now: Sen, more: Sen) =>
+		`${formatRinggit(now)} goes into your EPF this year, ${more === 0 ? "the same as" : `${formatRinggit(Math.abs(more))} ${more > 0 ? "more" : "less"} than`} if nothing had changed.`,
+	epfNote:
+		"That's your share and your employer's. It isn't your EPF balance, which also has earlier savings and dividends.",
+} as const;
+
+export const CHART = {
+	heading: (year: Year) => `Your pay in ${year}, month by month`,
+	part: {
+		takeHome: "Take-home",
+		epf: "EPF",
+		socsoEis: "SOCSO and EIS",
+		pcb: "PCB",
+	},
+	/** `exact` when every month is the same to the sen. */
+	line: (sen: Sen, exact: boolean) =>
+		`Take-home if nothing had changed: ${exact ? "" : "about "}${formatRinggit(sen)} a month`,
+	/** One month's bar, for screen readers. */
+	month: (m: Payslip) =>
+		m.pay === 0
+			? `${monthName(m.month)}: no pay`
+			: `${monthName(m.month)}: take-home ${formatRinggit(m.takeHome)}, EPF ${formatRinggit(m.epf)}, SOCSO and EIS ${formatRinggit(m.socso + m.eis)}, PCB ${formatRinggit(m.pcb)}`,
+} as const;
+
+/** The details a person checks against their payslips, closed at first (#584). */
+export const CHECK = {
+	title: "Check the details",
+	settled: {
+		title: (back: Sen, year: Year) =>
+			back < 0 ? `Tax left to pay for ${year}` : `Possible refund for ${year}`,
+		pcb: "PCB for the year",
+		/** When the year's PCB counts reliefs the payslips here don't. */
+		pcbWith: {
+			tp1: "With the reliefs on your Form TP1, as you answered on Tax relief. The breakdowns on this page don't count them.",
+			withoutTp1:
+				"With the disabled person's relief, which payroll counts once your employer knows. The breakdowns on this page don't count it.",
+		},
+		tax: "Tax for the year",
+		withReliefs: (year: Year) =>
+			`After the reliefs you've added for ${year} on Tax relief, and the ones that come from your pay and family`,
+		noReliefs: (year: Year) =>
+			`After the reliefs that come from your pay and family. You haven't added others for ${year} on Tax relief`,
+		result: (back: Sen) => (back < 0 ? "Left to pay" : "Possible refund"),
+		estimate:
+			"This is an estimate. LHDN decides what counts when it assesses your return.",
+		sameAllYear:
+			"Tax relief's own refund uses your pay on Salary for all 12 months, so it can be different.",
+		noZakat: "Your zakat isn't counted on this page. Tax relief counts it.",
+		edit: ["Add or change your reliefs on ", "Tax relief", "."] as LinkSentence,
+	},
+	payslips: {
+		title: "Each month's breakdown",
+		months: "Months",
+		when: months,
+		/** When months with the same pay have PCB a few sen apart. */
+		rounding:
+			"Months with the same pay can have PCB a few sen apart, because each month's PCB is rounded up to 5 sen.",
+		lindung:
+			"LINDUNG 24 Jam only started in June 2026. Your payslips from January to May didn't have it, so SOCSO was a little lower and take-home a little higher than here.",
+	},
+	toDate: {
+		title: "Year to date",
+		upTo: "Up to the end of",
+	},
+	differs: {
+		title: "Why your payslip can differ",
+		reasons: [
+			"You started, left or took unpaid leave partway through a month. This page counts whole months.",
+			"Your payslip has something this page doesn't, such as claims, back pay or benefits in kind.",
+			"You or your employer pay more than the minimum into EPF.",
+			"Your payslip's PCB can count reliefs from Form TP1, or zakat taken from your pay. The breakdowns here don't.",
+		],
+	},
 } as const;
 
 /** What a change is called on its button. */

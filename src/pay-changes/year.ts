@@ -117,7 +117,10 @@ export interface YearLimit {
 	over: Sen;
 }
 
-type YearOptions = Pick<Options, "year" | "skbbk">;
+type YearOptions = Pick<Options, "year" | "skbbk"> & {
+	/** Reliefs PCB counts beyond its usual ones, for the year's refund (#584). */
+	pcbRelief?: Sen;
+};
 
 /** Added up over the months given. */
 export function totals(months: readonly Payslip[]): Totals {
@@ -428,6 +431,7 @@ function payslips(
 			options.year,
 			status,
 			children,
+			options.pcbRelief,
 		).slice(0, to - from);
 	const pcb = [...run(0, restart - 1), ...run(restart - 1, 12)];
 	return worked.map(({ forPcb: _, ...m }, i) => ({

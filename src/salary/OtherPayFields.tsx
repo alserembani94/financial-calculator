@@ -13,7 +13,7 @@ import {
 	RadioGroup,
 	TextField,
 } from "#/design-system";
-import { salaryIdsNamed } from "#/pay-changes/storage";
+import { salaryIdsNamed } from "#/pay-changes/shown";
 import { NAME_MAX } from "#/site/device-list";
 import { useWords } from "#/site/page-language";
 import { InlineConfirm } from "#/site/sheet/InlineConfirm";

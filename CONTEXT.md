@@ -141,6 +141,16 @@ Two months of a year next to each other, like two payslips, with the reason each
 _Avoid_: before and after, versus
 _Malay_: bersebelahan (draft)
 
+**If nothing had changed**:
+The year's take-home had January's pay stayed for all 12 months. What each change adds is counted from it. In a year that starts without pay, it's the first pay (#583).
+_Avoid_: baseline, projected
+_Malay_: jika tiada perubahan (draft)
+
+**Year to date**:
+A month's payslip total for each deduction since January, with the same employer or not, to set beside a payslip's own (#584).
+_Avoid_: YTD, cumulative
+_Malay_: jumlah setakat ini (draft)
+
 ### Insights
 
 **Insight**:

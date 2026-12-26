@@ -70,6 +70,7 @@ const SAME_IN_MALAY: Record<string, string> = {
 	"payChanges.LIST.once.bonus": "Bonus is the standard Malay word (#371)",
 	"payChanges.SHEET.title.edit.bonus":
 		"Edit and bonus are both standard Malay words (#371)",
+	"payChanges.CHART.part.pcb": "PCB is LHDN's own acronym in Malay too",
 	"payChanges.COMPARE.row.pcb": "PCB is LHDN's own acronym in Malay too",
 	"salary.BREAKDOWN.bar.pcb": "PCB is LHDN's own acronym in Malay too",
 	"salary.TERMS.lindung.title":

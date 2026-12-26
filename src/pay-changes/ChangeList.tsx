@@ -34,6 +34,8 @@ export function ChangeList({
 	year,
 	full,
 	blocked,
+	link,
+	oldSalary,
 	canReset,
 	onAdd,
 	onEdit,
@@ -48,6 +50,10 @@ export function ChangeList({
 	year: Year;
 	full: boolean;
 	blocked: boolean;
+	/** The pay is an unsaved link's, and what's added waits for it (#585). */
+	link: boolean;
+	/** The salary is the old year's, no longer Salary's (#585). */
+	oldSalary: boolean;
 	/** There's something to clear, a change this build can't show included. */
 	canReset: boolean;
 	onAdd: () => void;
@@ -64,7 +70,7 @@ export function ChangeList({
 				<h2 id={headingId} className="text-title-sm">
 					{LIST.heading(year)}
 				</h2>
-				<p className="text-body">{LIST.intro}</p>
+				<p className="text-body">{link ? LIST.introLink : LIST.intro}</p>
 				{list.length > 1 ? <YearBlocks list={list} /> : null}
 				<ul aria-labelledby={headingId} className="flex flex-col">
 					{list.map(({ id, from, to, pay, moved, otherPay }, at) => {
@@ -74,7 +80,9 @@ export function ChangeList({
 						const kind =
 							pay === 0
 								? LIST.kind.none
-								: LIST.kind[id === TODAY || !entry ? "today" : entry.type];
+								: LIST.kind[
+										entry ? entry.type : oldSalary ? "before" : "today"
+									];
 						return (
 							<li key={id} className={ROW} data-change={entry?.type ?? "today"}>
 								<span
@@ -118,7 +126,7 @@ export function ChangeList({
 						);
 					})}
 				</ul>
-				{list.some(({ id }) => id === TODAY) ? null : (
+				{oldSalary || list.some(({ id }) => id === TODAY) ? null : (
 					<p className="text-small text-content-secondary">
 						{LIST.todayUnused(details.salary, year)}
 					</p>
@@ -145,7 +153,7 @@ export function ChangeList({
 						{LIST.toSalary}
 					</Link>
 				</p>
-				{blocked || entries.length > 0 ? (
+				{blocked || (entries.length > 0 && !link) ? (
 					<p className="border-t border-line-neutral pt-(--gap-stack) text-small text-content-secondary">
 						{blocked ? LIST.blocked : LIST.saved}
 					</p>

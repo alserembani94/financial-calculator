@@ -62,16 +62,23 @@ const NEW_ID = -1;
 export function SalaryForm({
 	type,
 	entry,
+	opening,
 	details,
+	salaryNow,
 	others,
 	year,
 	back,
 	onCancel,
 	onSave,
 	onRemove,
-}: FormProps & { type: EntryType; entry?: SalaryEntry }) {
+}: FormProps & {
+	type: EntryType;
+	entry?: SalaryEntry;
+	/** What a new one starts with, when the page knows some of it (#585). */
+	opening?: Typed;
+}) {
 	const { SHEET } = useWords(PAY_CHANGES_WORDS);
-	const [typed, setTyped] = useState(() => openingTyped(entry));
+	const [typed, setTyped] = useState(() => opening ?? openingTyped(entry));
 	const change = (part: Partial<Typed>) =>
 		setTyped((before) => ({ ...before, ...part }));
 	// An amount's error shows once Add is pressed; a month's as soon as it's picked.
@@ -128,7 +135,7 @@ export function SalaryForm({
 			<MoneyField
 				id={PAY_ID}
 				label={SHEET.pay[type]}
-				description={SHEET.payHelp[type](details.salary)}
+				description={SHEET.payHelp[type](salaryNow)}
 				defaultValue={typed.pay ?? undefined}
 				onLiveChange={(pay) => change({ pay })}
 				onChange={(pay) => change({ pay })}

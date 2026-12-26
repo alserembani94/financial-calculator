@@ -94,6 +94,36 @@ export function changesByMonth({
 	return groups;
 }
 
+/** Months in a row whose payslips are the same to the sen (#584). */
+export function samePayslips(
+	months: readonly Payslip[],
+): { from: Month; to: Month; slip: Payslip }[] {
+	const groups: { from: Month; to: Month; slip: Payslip }[] = [];
+	for (const slip of months) {
+		const last = groups.at(-1);
+		if (last && PRINTED.every((row) => last.slip[row] === slip[row]))
+			last.to = slip.month;
+		else groups.push({ from: slip.month, to: slip.month, slip });
+	}
+	return groups;
+}
+const PRINTED = [
+	"salary",
+	"bonus",
+	"pay",
+	"epf",
+	"socso",
+	"eis",
+	"pcb",
+] as const;
+
+/** Whether the year has a shape to draw: a bonus, or two changes. One raise is only two levels (#583). */
+export const hasChart = ({ steps }: Pick<YearWorked, "steps">) =>
+	steps.length > 1 ||
+	steps.some(
+		({ change }) => change.type === "one-month" && change.kind === "bonus",
+	);
+
 /** The rows of the two payslips, in order. */
 export const ROWS = [
 	"pay",

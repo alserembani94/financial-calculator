@@ -49,6 +49,8 @@ export const LIST: Words<typeof en.LIST> = {
 	heading: (year) => `Gaji anda pada tahun ${year}`,
 	intro:
 		"Senarai ini bermula daripada gaji anda di halaman Gaji. Tambah apa yang berubah sepanjang tahun.",
+	introLink:
+		"Senarai ini bermula daripada gaji dalam pautan yang anda buka, yang belum disimpan. Apa yang anda tambah di sini hanya disimpan jika anda menyimpan butiran daripada pautan itu.",
 	when: (from, to) =>
 		from === 1 && to === 12
 			? "Sepanjang tahun"
@@ -56,6 +58,7 @@ export const LIST: Words<typeof en.LIST> = {
 	kind: {
 		earlier: "Gaji terdahulu",
 		today: "Gaji sekarang",
+		before: "Gaji ketika itu",
 		later: "Gaji baharu",
 		none: "Tiada gaji",
 	},
@@ -95,6 +98,26 @@ export const LIST: Words<typeof en.LIST> = {
 	saved: "Disimpan pada peranti ini.",
 	blocked:
 		"Pelayar ini tidak menyimpan butiran, jadi apa yang anda tambah di sini kekal selagi tab ini dibuka sahaja.",
+};
+
+export const CHANGED: Words<typeof en.CHANGED> = {
+	heading: (year) => `Adakah gaji anda berubah pada tahun ${year}?`,
+	since: (now, was) =>
+		`Gaji di halaman Gaji sekarang ${formatRinggit(now)}. Semasa anda menambah perubahan di sini, gaji itu ${formatRinggit(was)}.`,
+	yesKeeps: (was) =>
+		`Jika berubah, ${formatRinggit(was)} boleh kekal di sini sebagai gaji terdahulu.`,
+	yes: "Ya, gaji berubah",
+	no: "Tidak, jangan tambah",
+};
+
+export const OLD_YEAR: Words<typeof en.OLD_YEAR> = {
+	heading: (year) => `Halaman ini masih untuk tahun ${year}`,
+	ready: (year, next) =>
+		`Perubahan anda kekal di sini sehingga anda mahu bermula dengan tahun ${next}. Untuk bermula, gunakan "${LIST.reset}" di bawah. Apa yang anda tambah untuk tahun ${year} akan dibuang.`,
+	waiting: (thisYear) =>
+		`Petawang belum ada peraturan tahun ${thisYear}. Apabila sudah ada, anda boleh bermula dengan tahun ${thisYear} di sini. Apa yang anda tambah kekal sehingga anda tekan "${LIST.reset}".`,
+	kept: (pay, now) =>
+		`Halaman ini menggunakan ${formatRinggit(pay)}, iaitu gaji anda semasa menambah perubahan ini. Gaji di halaman Gaji sekarang ${formatRinggit(now)}.`,
 };
 
 export const SHEET: Words<typeof en.SHEET> = {
@@ -153,14 +176,17 @@ export const SHEET: Words<typeof en.SHEET> = {
 			overtime: "Edit bayaran kerja lebih masa",
 			commission: "Edit komisen",
 		},
+		oldSalary: "Tambah gaji terdahulu anda",
 	},
+	fromPlan: (from) =>
+		`Gaji ini menggantikan gaji baharu yang anda rancang mulai ${monthName(from)}, kerana gaji itu sudah ada di halaman Gaji.`,
 	back: "Kembali ke jenis perubahan",
 	pay: { earlier: "Gaji bulanan ketika itu", later: "Gaji bulanan baharu" },
 	payHelp: {
 		earlier: () =>
 			"Sebelum potongan, tanpa bayaran tambahan. Masukkan 0 bagi bulan tanpa gaji.",
 		later: (now) =>
-			`Sebelum potongan, tanpa bayaran tambahan. Gaji anda sekarang ${formatRinggit(now)}.`,
+			`Sebelum potongan, tanpa bayaran tambahan.${now === null ? "" : ` Gaji anda sekarang ${formatRinggit(now)}.`}`,
 	},
 	month: {
 		earlier: "Bulan terakhir dengan gaji itu",
@@ -412,7 +438,102 @@ export const TP3: Words<typeof en.TP3> = {
 		sen === 0 ? "Tiada baki" : sen > 0 ? "dipulangkan" : "perlu dibayar",
 	why: "Tanpa borang itu, majikan baharu mengira PCB seolah-\u2060olah anda tiada gaji sebelum ini. Jumlahnya mungkin terlalu sedikit bagi gaji setahun, dan baki cukai diselesaikan semasa anda mengemukakan borang cukai.",
 	reliefs:
-		"Cukai di sini hanya mengambil kira pelepasan yang dikira dalam PCB, jadi pelepasan lain yang anda tuntut akan mengurangkannya.",
+		'Cukai di sini hanya mengambil kira pelepasan yang dikira dalam PCB, jadi pelepasan PERKESO dan SIP, serta pelepasan lain yang anda tuntut, akan mengurangkannya. "Semak butiran" mengambil kira semua itu.',
+};
+
+export const ADDS: Words<typeof en.ADDS> = {
+	heading: (year) => `Kesan semua perubahan pada tahun ${year}`,
+	difference: (sen) =>
+		sen === 0
+			? "Gaji bersih anda tahun ini sama seperti jika tiada perubahan."
+			: `Gaji bersih anda tahun ini ${sen > 0 ? "lebih" : "kurang"} ${formatRinggit(Math.abs(sen))} berbanding jika tiada perubahan.`,
+	unchanged: "Jika tiada perubahan",
+	unchangedBasis: (from) =>
+		from === 1
+			? "Gaji Januari untuk 12 bulan"
+			: `Gaji pertama anda tahun ini, dari ${monthName(from)} hingga Disember`,
+	list: "Kesan setiap perubahan",
+	total: (year) => `Gaji bersih anda pada tahun ${year}`,
+	split: (pay) =>
+		pay === 0
+			? "Gaji setahun sebelum potongan tidak berubah. Yang berubah:"
+			: `Gaji setahun sebelum potongan ${pay > 0 ? "bertambah" : "berkurang"} ${formatRinggit(Math.abs(pay))}. Kesannya:`,
+	epf: (now, more) =>
+		`${formatRinggit(now)} masuk ke KWSP anda tahun ini, ${more === 0 ? "sama seperti" : `${more > 0 ? "lebih" : "kurang"} ${formatRinggit(Math.abs(more))} berbanding`} jika tiada perubahan.`,
+	epfNote:
+		"Jumlah ini ialah caruman anda dan majikan. Ini bukan simpanan KWSP anda, yang turut merangkumi simpanan terdahulu dan dividen.",
+};
+
+export const CHART: Words<typeof en.CHART> = {
+	heading: (year) => `Gaji anda pada tahun ${year}, bulan demi bulan`,
+	part: {
+		takeHome: "Gaji bersih",
+		epf: "KWSP",
+		socsoEis: "PERKESO dan SIP",
+		pcb: "PCB",
+	},
+	line: (sen, exact) =>
+		`Gaji bersih jika tiada perubahan: ${exact ? "" : "kira-\u2060kira "}${formatRinggit(sen)} sebulan`,
+	month: (m) =>
+		m.pay === 0
+			? `${monthName(m.month)}: tiada gaji`
+			: `${monthName(m.month)}: gaji bersih ${formatRinggit(m.takeHome)}, KWSP ${formatRinggit(m.epf)}, PERKESO dan SIP ${formatRinggit(m.socso + m.eis)}, PCB ${formatRinggit(m.pcb)}`,
+};
+
+export const CHECK: Words<typeof en.CHECK> = {
+	title: "Semak butiran",
+	settled: {
+		title: (back, year) =>
+			back < 0
+				? `Cukai yang perlu dibayar bagi tahun ${year}`
+				: `Anggaran bayaran balik bagi tahun ${year}`,
+		pcb: "PCB setahun",
+		pcbWith: {
+			tp1: "Termasuk pelepasan dalam Borang TP1, seperti jawapan anda di halaman Pelepasan cukai. Pecahan gaji di halaman ini tidak mengiranya.",
+			withoutTp1:
+				"Termasuk pelepasan orang kurang upaya, yang dikira dalam PCB selepas majikan mengetahuinya. Pecahan gaji di halaman ini tidak mengiranya.",
+		},
+		tax: "Cukai setahun",
+		withReliefs: (year) =>
+			`Selepas pelepasan yang anda tambah bagi tahun ${year} di halaman Pelepasan cukai, serta pelepasan berdasarkan gaji dan keluarga anda`,
+		noReliefs: (year) =>
+			`Selepas pelepasan berdasarkan gaji dan keluarga anda. Anda belum menambah pelepasan lain bagi tahun ${year} di halaman Pelepasan cukai`,
+		result: (back) => (back < 0 ? "Perlu dibayar" : "Anggaran bayaran balik"),
+		estimate:
+			"Ini anggaran sahaja. LHDN menentukan apa yang dikira apabila menyemak borang cukai anda.",
+		sameAllYear:
+			"Bayaran balik di halaman Pelepasan cukai menggunakan gaji di halaman Gaji untuk kesemua 12 bulan, jadi jumlahnya mungkin berbeza.",
+		noZakat:
+			"Zakat anda tidak dikira di halaman ini, tetapi dikira di halaman Pelepasan cukai.",
+		edit: [
+			// "halaman" stays out of the link, which doesn't wrap: with it, it runs past a 320px phone (#584).
+			"Tambah atau ubah pelepasan anda di halaman ",
+			"Pelepasan cukai",
+			".",
+		] as LinkSentence,
+	},
+	payslips: {
+		title: "Pecahan gaji bulanan",
+		months: "Bulan",
+		when: months,
+		rounding:
+			"PCB bagi bulan-\u2060bulan yang gajinya sama mungkin berbeza beberapa sen, kerana PCB setiap bulan dibundarkan ke atas kepada 5 sen.",
+		lindung:
+			"LINDUNG 24 Jam hanya bermula pada Jun 2026. Ia tidak dipotong daripada gaji anda dari Januari hingga Mei, jadi potongan PERKESO lebih rendah sedikit dan gaji bersih lebih tinggi sedikit daripada angka di sini.",
+	},
+	toDate: {
+		title: "Jumlah setakat ini",
+		upTo: "Hingga akhir bulan",
+	},
+	differs: {
+		title: "Mengapa slip gaji anda mungkin berbeza",
+		reasons: [
+			"Anda mula bekerja, berhenti atau mengambil cuti tanpa gaji di pertengahan bulan. Halaman ini mengira bulan penuh.",
+			"Slip gaji anda ada bayaran yang tiada di halaman ini, seperti tuntutan, tunggakan gaji atau manfaat berupa barangan.",
+			"Anda atau majikan mencarum lebih daripada kadar minimum KWSP.",
+			"PCB dalam slip gaji anda mungkin mengambil kira pelepasan dalam Borang TP1, atau zakat yang dipotong daripada gaji. Pecahan gaji di sini tidak mengiranya.",
+		],
+	},
 };
 
 function changeName(change: Change): string {
@@ -426,7 +547,7 @@ function changeName(change: Change): string {
 		case "allowance":
 			return `${otherPayName(change.item)} bermula`;
 		case "allowance-stops":
-			return `${otherPayName(change.item)} terhenti`;
+			return `${otherPayName(change.item)} tamat`;
 		case "one-month":
 			return ONCE[change.kind];
 	}

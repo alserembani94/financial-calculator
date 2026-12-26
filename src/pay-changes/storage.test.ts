@@ -5,9 +5,11 @@ import {
 	changesFrom,
 	clearPayChanges,
 	type Entry,
+	heldChangesFrom,
 	payChangesStorageKey as KEY,
 	loadPayChanges,
 	nextEntryId,
+	saveHeldChanges,
 	savePayChanges,
 	standing,
 } from "./storage";
@@ -66,6 +68,7 @@ describe("Pay changes' record (#578)", () => {
 		expect(loadPayChanges()).toEqual({
 			entries: all,
 			year: 2026,
+			pay: 600_000,
 			blocked: false,
 			unread: 0,
 		});
@@ -182,6 +185,76 @@ describe("Pay changes' record (#578)", () => {
 		savePayChanges([june], AT);
 		clear();
 		expect(localStorage.getItem(KEY)).toBeNull();
+	});
+
+	describe("held with a link's details, then saved (#585)", () => {
+		const base = [june, october];
+		const about = { year: 2026, pay: 700_000 } as const;
+		const bonus: Entry = { ...overtime, id: 3, kind: "bonus", amount: 100 };
+		const juneTo = (until: number): Entry => ({ ...june, until }) as Entry;
+
+		it.each<[string, Entry[], Entry[], Entry[]]>([
+			[
+				"what was added here",
+				[june, october, bonus],
+				base,
+				[june, october, bonus],
+			],
+			["what was edited or removed here", [juneTo(5)], base, [juneTo(5)]],
+			[
+				"another tab's edit",
+				[june, october, bonus],
+				[juneTo(4), october],
+				[juneTo(4), october, bonus],
+			],
+			[
+				"another tab's removal",
+				[june, october, bonus],
+				[october],
+				[october, bonus],
+			],
+			["another tab's clearing", [june, october, bonus], [], [bonus]],
+			[
+				"another tab's edit of one removed here",
+				[october],
+				[juneTo(4), october],
+				[october, juneTo(4)],
+			],
+			[
+				"this tab's edit when both edited one",
+				[juneTo(5), october],
+				[juneTo(4), october],
+				[juneTo(5), october],
+			],
+			[
+				"both additions, when they took the same id",
+				[june, october, bonus],
+				[june, october, { ...overtime, id: 3 }],
+				[june, october, { ...bonus, id: 4 }, { ...overtime, id: 3 }],
+			],
+		])("keeps %s", (_, entries, theirs, all) => {
+			if (theirs.length > 0) savePayChanges(theirs, AT);
+			saveHeldChanges({ entries, base, ...about });
+			expect(loadPayChanges()).toMatchObject({ entries: all, ...about });
+		});
+
+		it("takes the place of a list for another year", () => {
+			savePayChanges([june], { year: 2025, pay: 600_000 });
+			saveHeldChanges({ entries: [june, bonus], base: [june], ...about });
+			expect(loadPayChanges()).toMatchObject({
+				entries: [june, bonus],
+				year: 2026,
+			});
+		});
+
+		it("reads back what it can, and never a broken list as an empty one", () => {
+			const held = { entries: [june, { id: 9 }], base: [june], ...about };
+			expect(heldChangesFrom(held)).toEqual({ ...held, entries: [june] });
+			expect(heldChangesFrom({ ...held, entries: [{ id: 9 }] })).toBeNull();
+			expect(heldChangesFrom({ ...held, entries: [] })?.entries).toEqual([]);
+			expect(heldChangesFrom({ ...held, pay: "1" })).toBeNull();
+			expect(heldChangesFrom({ ...held, year: 1999 })).toBeNull();
+		});
 	});
 
 	it("gives the calculation each list", () => {
