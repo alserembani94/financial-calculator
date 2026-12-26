@@ -1268,6 +1268,28 @@ function articlesEntry(lang: Lang): PageEntry {
 	};
 }
 
+/** Pay changes' description in each language (#578). Drafts. */
+const PAY_CHANGES_TEXT: Record<Lang, string> = {
+	en: "See what a raise, a lower salary or months without pay do to your take-home, month by month. What you enter stays on your device.",
+	ms: "Lihat kesan gaji naik, turun atau terhenti seketika pada gaji bersih anda, bulan demi bulan. Semuanya kekal pada peranti anda.",
+};
+
+/**
+ * Pay changes' entry (#578). Kept out of search and the sitemap, with the default card, until it's
+ * finished and linked from the site (#586).
+ */
+function payChangesEntry(lang: Lang): PageEntry {
+	return {
+		id: "pay-changes",
+		path: "/pay-changes",
+		file: "pay-changes.html",
+		title: pageTitle("pay-changes", lang),
+		description: PAY_CHANGES_TEXT[lang],
+		og: { title: ogTitle("pay-changes", lang) },
+		robots: "noindex",
+	};
+}
+
 /** The not-found page's description in each language. */
 const NOT_FOUND_TEXT: Record<Lang, string> = {
 	en: "The address you followed has no page. The salary breakdown is on Petawang's Salary page.",
@@ -1291,6 +1313,7 @@ function entriesIn(
 		taxReliefEntry(year, who, graph),
 		whatYouOwnEntry(who, graph),
 		simulatorEntry(who, graph),
+		payChangesEntry(lang),
 		mapEntry(year, who, graph),
 		...SCHEMES.map((scheme) => educationEntry(scheme, year, who, graph)),
 		...GUIDE_IDS.map((guide) => guideEntry(guide, who, graph)),

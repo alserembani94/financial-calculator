@@ -69,7 +69,7 @@ export function epf(
 }
 
 /** The bonus note's rate and the most wages it covers (docs/research/epf.md §3.4). */
-const EPF_BONUS_NOTE = { employerBp: 1300, upTo: 500_000 } as const;
+export const EPF_BONUS_NOTE = { employerBp: 1300, upTo: 500_000 } as const;
 
 /**
  * EPF for a month with a bonus: worked out on both together. The Third Schedule's note keeps the

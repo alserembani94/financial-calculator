@@ -316,6 +316,7 @@ describe("the route check", () => {
 			"/tax-relief",
 			"/what-you-own",
 			"/simulator",
+			"/pay-changes",
 			"/map",
 			"/epf",
 			"/socso",

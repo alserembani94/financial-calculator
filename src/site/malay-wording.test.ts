@@ -67,6 +67,7 @@ const SAME_IN_MALAY: Record<string, string> = {
 	"site.sourcePublisher(perkeso)": "PERKESO is the Malay acronym",
 	"site.sourcePublisher(lhdn)": "LHDN is the Malay acronym",
 	"site.sourcePublisher(ppz)": "PPZ is the Malay acronym",
+	"payChanges.COMPARE.row.pcb": "PCB is LHDN's own acronym in Malay too",
 	"salary.BREAKDOWN.bar.pcb": "PCB is LHDN's own acronym in Malay too",
 	"salary.TERMS.lindung.title":
 		"PERKESO's name for the scheme, and its acronym",

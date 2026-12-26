@@ -42,6 +42,7 @@ const FILLED = [
 	"/tax-relief",
 	"/what-you-own",
 	"/simulator",
+	"/pay-changes",
 ].flatMap((path) => [`${path}#${LINK}`, `/ms${path}#${LINK}`]);
 
 /** The page's width at a screen width: 42rem, 72rem from lg (72.5rem), 80rem from xl (85rem). */
@@ -350,6 +351,7 @@ for (const width of [1440, 1920] as const)
 			"/tax-relief",
 			"/what-you-own",
 			"/simulator",
+			"/pay-changes",
 			"/map",
 		].flatMap((p) => [p, `/ms${p}`])) {
 			await open(page, path);

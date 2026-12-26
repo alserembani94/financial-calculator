@@ -148,6 +148,7 @@ test("caching: hashed files for a year; the page, preferences.js, robots.txt and
 		"/reliefs",
 		"/what-you-own",
 		"/simulator",
+		"/pay-changes",
 		"/ccris",
 		"/interest",
 		"/savings-and-investments",

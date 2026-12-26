@@ -51,6 +51,7 @@ import { MALAY_PREFIX } from "../src/site/twin-href.ts";
 import {
 	byId,
 	count,
+	LISTED,
 	PATHS,
 	REDIRECTS,
 	routeTree,
@@ -132,8 +133,8 @@ describe("the plugin", () => {
 			`${ORIGIN}/og/${cards.find((c) => c.startsWith(prefix))}`;
 		for (const page of PAGES) {
 			// The not-found page and the list of articles show the site default (#166; its own card
-			// comes with #168).
-			const own = page.id !== "not-found" && page.id !== "articles";
+			// comes with #168). So does Pay changes until it's finished (#586).
+			const own = !["not-found", "articles", "pay-changes"].includes(page.id);
 			expect(readFileSync(join(out(), page.file), "utf8")).toBe(
 				shell(TEMPLATE, page, {
 					url: card(own ? `${page.id}.` : "default."),
@@ -353,7 +354,7 @@ describe("the plugin", () => {
 			expect(notFound).toContain('<html lang="ms-MY">');
 			expect(notFound).toContain('content="noindex"');
 			const sitemap = readFileSync(join(out(), "sitemap.xml"), "utf8");
-			for (const path of [...PATHS, ...MALAY_PATHS])
+			for (const path of [...LISTED, ...LISTED.map((p) => `/ms${p}`)])
 				expect(sitemap, path).toContain(`<loc>${ORIGIN}${path}</loc>`);
 			expect(readFileSync(join(out(), "_redirects"), "utf8")).toBe(
 				`# A comment\n\n${MALAY_BLOCK.start}\n/ms /ms/salary 302\n/ms/ /ms/salary 302\n${MALAY_BLOCK.end}\n`,
@@ -756,9 +757,9 @@ describe("the launch switch (launch-switch.ts, #108)", () => {
 	it("lists every Malay address in the sitemap only when on", () => {
 		const on = sitemapXml(builtPages(true));
 		const off = sitemapXml(builtPages(false));
-		for (const page of PAGES.filter((p) => p.path)) {
-			expect(on).toContain(`<loc>${ORIGIN}/ms${page.path}</loc>`);
-			expect(off).toContain(`<loc>${ORIGIN}${page.path}</loc>`);
+		for (const path of LISTED) {
+			expect(on).toContain(`<loc>${ORIGIN}/ms${path}</loc>`);
+			expect(off).toContain(`<loc>${ORIGIN}${path}</loc>`);
 		}
 		expect(off).not.toContain("/ms");
 		expect(off).toBe(sitemapXml(PAGES));

@@ -1,0 +1,141 @@
+// Pay changes on its Malay address (#578, #579): one test for each state with different words, typed
+// here, and no English left on the page.
+
+import { screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { axe } from "vitest-axe";
+import { text } from "#/design-system/test/text";
+import { supplyReactAriaStrings } from "#/site/react-aria-strings";
+import { englishIn } from "#/site/test/english-in";
+import { visit } from "#/site/test/visit";
+import * as siteMs from "#/site/wording.ms";
+import { clearPayChanges } from "./storage";
+import {
+	button,
+	choose,
+	dialog,
+	earlier,
+	later,
+	open as openIn,
+	refuseWrites,
+} from "./test/page";
+
+vi.mock("#/devtools", () => ({ default: () => null }));
+
+supplyReactAriaStrings("ms", siteMs.REACT_ARIA);
+
+beforeEach(() => {
+	vi.useFakeTimers({ toFake: ["Date"] });
+	vi.setSystemTime(new Date("2026-12-10T09:00:00"));
+});
+afterEach(() => {
+	vi.useRealTimers();
+	vi.unstubAllGlobals();
+	clearPayChanges();
+});
+
+const open = (changes: Parameters<typeof openIn>[0] = [], more = {}) =>
+	openIn(changes, { path: "/ms/pay-changes", ...more });
+const main = () => text(screen.getByRole("main"));
+const allMalay = async () => {
+	expect(englishIn(text(document.body))).toEqual([]);
+	expect(await axe(document.body)).toHaveNoViolations();
+};
+
+describe("Perubahan gaji (#578)", () => {
+	it("leads to the Malay Salary page without a salary", async () => {
+		await visit("/ms/pay-changes");
+		expect(
+			screen.getByRole("heading", { name: "Perubahan gaji" }),
+		).toBeVisible();
+		expect(main()).toContain("Mulakan dengan gaji anda");
+		expect(screen.getByRole("link", { name: "Masukkan gaji" })).toHaveAttribute(
+			"href",
+			"/ms/salary#edit",
+		);
+		await allMalay();
+	});
+
+	it("shows the usual take-home while nothing has changed", async () => {
+		await open();
+		expect(main()).toContain("Gaji bersih anda setiap bulan");
+		expect(main()).toContain("Gaji sama setiap bulan.");
+		expect(main()).toContain("Gaji sekarang Sepanjang tahun");
+		await allMalay();
+	});
+
+	it("shows the changes and the two months side by side", async () => {
+		const user = await open([
+			earlier(1, 500_000, 4),
+			earlier(2, 0, 6),
+			later(3, 700_000, 10),
+		]);
+		expect(main()).toContain("Gaji bersih anda pada bulan Oktober");
+		expect(main()).toMatch(/Lebih RM [\d.,]+ berbanding bulan September/);
+		expect(main()).toContain("Gaji terdahulu Januari hingga April, 4 bulan");
+		expect(main()).toContain("Tiada gaji Mei hingga Jun, 2 bulan");
+		expect(button("Gaji bermula semula, Julai")).toBeVisible();
+		const table = screen.getByRole("table", {
+			name: "September dan Oktober, bersebelahan",
+		});
+		expect(
+			within(table)
+				.getAllByRole("rowheader")
+				.map((th) => text(th)),
+		).toEqual([
+			"Gaji",
+			"KWSP",
+			"PERKESO",
+			"SIP",
+			"PCB",
+			"Gaji bersih",
+			"Masuk ke KWSP dengan majikan",
+		]);
+		await user.click(button("PCB"));
+		expect(main()).toContain(
+			"PCB membahagikan cukai setahun kepada setiap bulan.",
+		);
+		await allMalay();
+	});
+
+	it("adds a salary, with the errors beside the fields", async () => {
+		const user = await open([earlier(1, 500_000, 6)]);
+		await user.click(button("Tambah perubahan"));
+		expect(
+			screen.getByRole("dialog", {
+				name: "Apakah yang berubah, atau akan berubah, pada tahun 2026?",
+			}),
+		).toBeVisible();
+		await allMalay();
+		await user.click(dialog().getByRole("button", { name: /akan berubah/ }));
+		await user.click(dialog().getByRole("button", { name: "Tambah" }));
+		const said = () => text(screen.getByRole("dialog"));
+		expect(said()).toContain("Sila masukkan gaji");
+		expect(said()).toContain("Sila pilih bulan");
+		await choose(user, "Bulan pertama", "Mei");
+		expect(said()).toContain("Gaji terdahulu anda berakhir pada bulan Jun.");
+		await choose(user, "Bulan pertama", "Januari 2027 atau kemudian");
+		expect(
+			dialog().getByRole("link", { name: "halaman Gaji" }),
+		).toHaveAttribute("href", "/ms/salary#edit");
+		await allMalay();
+	});
+
+	it("asks before it removes or resets, and says when nothing is kept", async () => {
+		const user = await open([earlier(1, 500_000, 6)]);
+		refuseWrites();
+		await user.click(button("Edit gaji terdahulu, Januari hingga Jun"));
+		await user.click(dialog().getByRole("button", { name: "Buang gaji ini" }));
+		expect(text(screen.getByRole("dialog"))).toContain(
+			"Buang RM 5,000.00, Januari hingga Jun?",
+		);
+		await user.click(dialog().getByRole("button", { name: "Kekalkan" }));
+		await user.click(
+			dialog().getByRole("button", { name: "Simpan perubahan" }),
+		);
+		expect(main()).toContain("Pelayar ini tidak menyimpan butiran");
+		await user.click(button("Kosongkan perubahan"));
+		expect(main()).toContain("Buang semua perubahan yang anda tambah");
+		await allMalay();
+	});
+});

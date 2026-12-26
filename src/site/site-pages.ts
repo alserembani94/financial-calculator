@@ -36,6 +36,7 @@ export type SitePage =
 	| "tax-relief"
 	| "what-you-own"
 	| "simulator"
+	| "pay-changes"
 	| "map"
 	| "articles"
 	| "about"

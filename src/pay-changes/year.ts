@@ -118,7 +118,8 @@ export function totals(months: readonly Payslip[]): Totals {
 }
 
 /** A stretch of months on one salary, and the other pay that belongs to its employer. */
-interface Stretch {
+export interface Stretch {
+	/** The entry's id, or `TODAY` for Salary's own. */
 	id: number;
 	from: Month;
 	to: Month;
@@ -129,10 +130,13 @@ interface Stretch {
 }
 
 /** Today's salary among the stretches: the entries' own ids start at 1. */
-const TODAY = 0;
+export const TODAY = 0;
 
 /** The year as stretches of one salary each: the earlier ones, today's, then the later ones. */
-function stretches(details: Details, changes: PayChanges): Stretch[] {
+export function stretches(
+	details: Pick<Details, "salary" | "otherPay">,
+	changes: PayChanges,
+): Stretch[] {
 	const past = [...changes.past].sort((a, b) => a.until - b.until);
 	const later = [...changes.later].sort((a, b) => a.from - b.from);
 	/** Another employer pays the allowances said to be there. Usual overtime and commission stay. */
