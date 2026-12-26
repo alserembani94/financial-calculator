@@ -45,6 +45,14 @@ const why = (
 	});
 };
 
+const childcare = {
+	id: 9,
+	kind: "childcare",
+	amount: 50_000,
+	epf: false,
+	taxed: false,
+} as const;
+
 describe("the two months set side by side (#578)", () => {
 	it("are the ones around the latest salary change", () => {
 		const past = [earlier(1, 400_000, 3), earlier(2, 500_000, 6)];
@@ -76,6 +84,36 @@ describe("the two months set side by side (#578)", () => {
 		expect(openingPair(worked, list)).toEqual({ first: 8, second: 9 });
 	});
 
+	it("set January's bonus against the next month with pay", () => {
+		const once = [{ id: 2, kind: "bonus", amount: 100_000, month: 1 }] as const;
+		const { worked, list } = work(details(), { once });
+		expect(openingPair(worked, list)).toEqual({ first: 2, second: 1 });
+	});
+
+	it("aren't around a bonus in a month without pay", () => {
+		const { worked, list } = work(details(), {
+			past: [earlier(1, 0, 3)],
+			once: [{ id: 2, kind: "bonus", amount: 100_000, month: 2 }],
+		});
+		expect(openingPair(worked, list)).toEqual({ first: 3, second: 4 });
+		expect(changesByMonth(worked)).toEqual([]);
+	});
+
+	it("have a group for the month an allowance stops, too", () => {
+		const { worked } = work(details(), {
+			parts: [{ id: 1, item: childcare, from: 3, to: 5 }],
+		});
+		expect(
+			changesByMonth(worked).map(({ month, changes }) => [
+				month,
+				changes[0].type,
+			]),
+		).toEqual([
+			[3, "allowance"],
+			[6, "allowance-stops"],
+		]);
+	});
+
 	it("have one group for each month something changed in", () => {
 		const { worked } = work(details(), {
 			past: [earlier(1, 500_000, 6)],
@@ -85,7 +123,7 @@ describe("the two months set side by side (#578)", () => {
 			],
 		});
 		expect(
-			changesByMonth(worked.steps).map(({ month, changes }) => [
+			changesByMonth(worked).map(({ month, changes }) => [
 				month,
 				changes.map(({ id }) => id),
 			]),
@@ -105,6 +143,7 @@ describe("why a row differs (#579)", () => {
 			why: "limit",
 			limit: 600_000,
 			same: false,
+			bonus: false,
 		});
 		// RM6,000 already pays the most, so nothing of a raise to RM7,000 counts.
 		for (const before of [650_000, 600_000])
@@ -112,6 +151,7 @@ describe("why a row differs (#579)", () => {
 				why: "limit",
 				limit: 600_000,
 				same: true,
+				bonus: false,
 			});
 		// RM6,000 exactly isn't above it.
 		expect(why("socso", details(), raise, [6, 7])).toMatchObject({
@@ -203,6 +243,37 @@ describe("why a row differs (#579)", () => {
 	});
 });
 
+describe("a month with a bonus (#582)", () => {
+	const once = [{ id: 2, kind: "bonus", amount: 600_000, month: 12 }] as const;
+	const { worked } = work(details({ salary: 500_000 }), { once });
+	const [november, december] = worked.months.slice(10);
+	const reason = (row: Row) =>
+		reasonFor(row, november, december, { age: 30, year: 2026 });
+
+	it("says its PCB is worked out separately, and SOCSO and EIS leave it out", () => {
+		expect(reason("pcb")).toEqual({
+			why: "bonusPcb",
+			taxed: [500_000, 1_100_000],
+		});
+		expect(reason("socso")).toMatchObject({
+			counted: [500_000, 500_000],
+			bonus: true,
+		});
+	});
+
+	it("keeps the employer's EPF rate, as the usual wage decides it", () => {
+		// 13% of RM11,000: RM5,000 without the bonus.
+		expect(reason("intoEpf")).toMatchObject({
+			employer: [65_000, 143_000],
+			rates: false,
+		});
+	});
+
+	it("isn't what a full year would have", () => {
+		expect(fullYear(worked, december, details(), OPTIONS)).toBeNull();
+	});
+});
+
 describe("a full year on the new pay (#579)", () => {
 	const d = details();
 	const { worked } = work(d, { past: [earlier(1, 500_000, 6)] });
@@ -214,6 +285,14 @@ describe("a full year on the new pay (#579)", () => {
 		// in 12 parts.
 		expect(whole?.pcb).toBe(20_750);
 		expect(worked.months[6].pcb).toBeLessThan(20_750);
+	});
+
+	it("isn't given when a full year would pass an allowance's yearly limit and this one doesn't", () => {
+		// RM500 for six months is RM3,000, all of it untaxed; for twelve, RM3,000 is over (#581).
+		const year = work(d, {
+			parts: [{ id: 1, item: childcare, from: 7, to: 12 }],
+		}).worked;
+		expect(fullYear(year, year.months[6], d, OPTIONS)).toBeNull();
 	});
 
 	it("isn't given for a month on another salary, or a year that didn't change", () => {

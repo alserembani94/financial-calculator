@@ -34,10 +34,13 @@ export interface LaterSalary extends Job {
 	moved: boolean;
 }
 
+/** Other pay with its two answers, about EPF and tax: not overtime or commission. */
+export type Allowance = Extract<OtherPay, { epf: boolean }>;
+
 /** An allowance for part of the year. */
 export interface PartYearAllowance {
 	id: number;
-	item: OtherPay;
+	item: Allowance;
 	from: Month;
 	to: Month;
 }

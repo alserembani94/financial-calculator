@@ -84,6 +84,10 @@ describe("the list after Save", () => {
 	const typed = { amount: 30_000, epf: true, taxed: true, name: "  Shift " };
 
 	it("has a new pay at its end, under an id not in use", () => {
+		// 2 is the id of a removed one Pay changes still names (#580).
+		expect(
+			withPay([meal], "allowance", typed, undefined, new Set([2])).at(-1)?.id,
+		).toBe(3);
 		expect(withPay([meal, other(3)], "allowance", typed)).toEqual([
 			meal,
 			other(3),

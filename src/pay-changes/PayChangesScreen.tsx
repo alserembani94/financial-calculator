@@ -20,14 +20,9 @@ import { SiteHeader } from "#/site/SiteHeader";
 import { useFocusAfterClose } from "#/site/sheet/sheet";
 import { salaryFrom } from "#/tax/figures";
 import { ADD_ID, ChangeList, editId, FULL_ID } from "./ChangeList";
-import { ChangeSheet, type Sheet } from "./ChangeSheet";
-import {
-	type EntryType,
-	entryFromTyped,
-	isFull,
-	type Typed,
-} from "./change-form";
+import { type Build, ChangeSheet, type Sheet } from "./ChangeSheet";
 import { openingPair, type Pair } from "./months";
+import { isFull, type Kind, kindOf, kindsLeft } from "./other-form";
 import { SideBySide } from "./SideBySide";
 import {
 	changesFrom,
@@ -37,7 +32,9 @@ import {
 	nextEntryId,
 	payChangesStorageKey,
 	savePayChanges,
+	standing,
 } from "./storage";
+import { Tp3Card } from "./Tp3Card";
 import { PAY_CHANGES_WORDS } from "./words";
 import { stretches, workOutYear } from "./year";
 
@@ -143,8 +140,10 @@ function Year({ details, skbbk }: { details: Details; skbbk: boolean }) {
 	/** The two months picked; the page's own until then, and again after a change to the list. */
 	const [picked, setPicked] = useState<Pair | null>(null);
 	const setFocusTo = useFocusAfterClose(sheet.at === "closed", FOCUS_FALLBACKS);
-	const { entries, blocked, unread } = loaded;
-	const year = loaded.year ?? opening;
+	const { blocked, unread } = loaded;
+	const entries = standing(loaded.entries, details);
+	// With none left that apply, an allowance removed on Salary mustn't hold the page to an old year.
+	const year = (entries.length + unread > 0 && loaded.year) || opening;
 	const options = { year, skbbk };
 
 	const refresh = () => {
@@ -152,47 +151,46 @@ function Year({ details, skbbk }: { details: Details; skbbk: boolean }) {
 		setPicked(null);
 	};
 
-	// Another tab changed the list, or Clear saved details cleared it (#351): show what's kept now. An
-	// open form closes if its salary is gone; a new one's stays, checked against the list as it is.
+	// Another tab changed the list, or Clear saved details cleared it (#351): show what's kept now.
 	useEffect(() => {
 		const onStorage = ({ key }: StorageEvent) => {
 			if (key !== null && key !== payChangesStorageKey) return;
-			const now = loadPayChanges();
-			setLoaded(now);
+			setLoaded(loadPayChanges());
 			setPicked(null);
-			if (sheet.at === "closed") return;
-			const entry = sheet.at === "form" ? sheet.entry : undefined;
-			const gone = entry
-				? now.entries.every(({ id }) => id !== entry.id)
-				: isFull(now.entries, now.unread);
-			if (!gone) return;
-			setSheet({ at: "closed" });
-			setFocusTo(ADD_ID);
 		};
 		window.addEventListener("storage", onStorage);
 		return () => window.removeEventListener("storage", onStorage);
-	}, [sheet, setFocusTo]);
+	}, []);
+
+	// The change being edited, or the last place for the one being added, can go in another tab, here
+	// or on Salary. The sheet then closes, so nothing typed is lost only once Add is pressed.
+	const gone = isGone(sheet, kindsLeft(entries, unread, details), entries);
+	useEffect(() => {
+		if (!gone) return;
+		setSheet({ at: "closed" });
+		setFocusTo(ADD_ID);
+	}, [gone, setFocusTo]);
 
 	/** Saves a change to the list as it's kept now, so another tab's is never lost (#351). */
 	const store = (edit: (now: readonly Entry[]) => readonly Entry[]) => {
-		const { entries, unread } = loadPayChanges();
-		const next = edit(entries);
-		// Another tab may have filled the list while this one's form was open.
-		if (next.length > entries.length && isFull(entries, unread))
-			return refresh();
-		savePayChanges(next, { year, pay: details.salary });
+		savePayChanges(edit(standing(loadPayChanges().entries, details)), {
+			year,
+			pay: details.salary,
+		});
 		refresh();
 	};
-	const onSave = (type: EntryType, typed: Typed, edited?: Entry) => {
+	const onSave = (build: Build, edited?: Entry) => {
 		store((now) => {
 			const others = now.filter(({ id }) => id !== edited?.id);
-			const id = edited?.id ?? nextEntryId(now);
-			const entry = entryFromTyped(type, typed, others, id, edited);
-			return entry ? [...others, entry] : now;
+			const entry = build(others, edited?.id ?? nextEntryId(now));
+			// Another tab may have used the last place while this one's form was open.
+			const fits =
+				entry &&
+				(edited || kindsLeft(now, unread, details).includes(kindOf(entry)));
+			return fits ? [...others, entry] : now;
 		});
 		setSheet({ at: "closed" });
-		if (edited) setFocusTo(editId(edited.id));
-		else setFocusTo(ADD_ID);
+		setFocusTo(edited ? editId(edited.id) : ADD_ID);
 	};
 	const onRemove = (entry: Entry) => {
 		store((now) => now.filter(({ id }) => id !== entry.id));
@@ -212,12 +210,13 @@ function Year({ details, skbbk }: { details: Details; skbbk: boolean }) {
 					details={details}
 					entries={entries}
 					list={list}
+					months={worked.months}
 					year={year}
 					full={isFull(entries, unread)}
 					blocked={blocked}
 					canReset={entries.length + unread > 0}
 					onAdd={() => setSheet({ at: "pick" })}
-					onEdit={(entry) => setSheet({ at: "form", type: entry.type, entry })}
+					onEdit={(entry) => setSheet({ at: "edit", entry })}
 					onReset={() => {
 						clearPayChanges();
 						refresh();
@@ -248,14 +247,16 @@ function Year({ details, skbbk }: { details: Details; skbbk: boolean }) {
 						onPair={setPicked}
 					/>
 				) : null}
+				<Tp3Card worked={worked} />
 				<p className="text-small text-content-secondary">
 					{PAGE.estimate(year)}
 				</p>
 			</PageSide>
 			<ChangeSheet
-				sheet={sheet}
+				sheet={gone ? { at: "closed" } : sheet}
 				details={details}
 				entries={entries}
+				unread={unread}
 				year={year}
 				onSheet={setSheet}
 				onSave={onSave}
@@ -263,6 +264,29 @@ function Year({ details, skbbk }: { details: Details; skbbk: boolean }) {
 			/>
 		</>
 	);
+}
+
+/** Whether what the sheet is about can no longer be edited or added. */
+function isGone(
+	sheet: Sheet,
+	left: readonly Kind[],
+	entries: readonly Entry[],
+): boolean {
+	switch (sheet.at) {
+		case "closed":
+			return false;
+		case "pick":
+			return left.length === 0;
+		case "allowances":
+			return !left.includes("part");
+		case "form":
+			return !left.includes(sheet.kind);
+		case "edit":
+			return !entries.some(
+				(entry) =>
+					entry.id === sheet.entry.id && kindOf(entry) === kindOf(sheet.entry),
+			);
+	}
 }
 
 /** The first figure: take-home after the change, and how far it is from the month before. */

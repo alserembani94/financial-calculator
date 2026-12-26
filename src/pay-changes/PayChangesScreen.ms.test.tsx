@@ -9,7 +9,7 @@ import { supplyReactAriaStrings } from "#/site/react-aria-strings";
 import { englishIn } from "#/site/test/english-in";
 import { visit } from "#/site/test/visit";
 import * as siteMs from "#/site/wording.ms";
-import { clearPayChanges } from "./storage";
+import { clearPayChanges, type Entry } from "./storage";
 import {
 	button,
 	choose,
@@ -136,6 +136,43 @@ describe("Perubahan gaji (#578)", () => {
 		expect(main()).toContain("Pelayar ini tidak menyimpan butiran");
 		await user.click(button("Kosongkan perubahan"));
 		expect(main()).toContain("Buang semua perubahan yang anda tambah");
+		await allMalay();
+	});
+
+	it("shows another employer, other pay and Form TP3 (#580 to #582)", async () => {
+		const user = await open(
+			[
+				{ ...earlier(1, 500_000, 6), moved: true } as Entry,
+				{ type: "start", id: 2, item: 1, kind: "travel", from: 7 },
+				{ type: "once", id: 3, kind: "bonus", amount: 600_000, month: 12 },
+			],
+			{
+				otherPay: [
+					{ id: 1, kind: "travel", amount: 120_000, epf: false, taxed: false },
+					{ id: 2, kind: "overtime", amount: 30_000 },
+				],
+			},
+		);
+		expect(main()).toContain(
+			"Julai hingga Disember. Jumlahnya di halaman Gaji.",
+		);
+		expect(main()).toContain("jadi RM 1,200.00 dikenakan cukai");
+		expect(
+			button("Majikan baharu, elaun perjalanan bermula, Julai"),
+		).toBeVisible();
+		expect(
+			screen.getByRole("table", { name: "Dengan dan tanpa Borang TP3" }),
+		).toBeVisible();
+		await user.click(button("Edit gaji terdahulu, Januari hingga Jun"));
+		expect(text(screen.getByRole("dialog"))).toContain(
+			"Antara elaun ini, yang mana anda terima juga di sana?",
+		);
+		await allMalay();
+		await user.keyboard("{Escape}");
+		await user.click(button(/^Edit bonus, Disember/));
+		expect(text(screen.getByRole("dialog"))).toContain(
+			"PERKESO dan SIP tidak dipotong daripada bonus.",
+		);
 		await allMalay();
 	});
 });

@@ -1,11 +1,12 @@
-// What the forms for an earlier and a later salary hold, check and save (#578), with no React:
-// ChangeSheet.tsx lays them out.
+// What the form for an earlier or a later salary holds, checks and saves (#578, #580), with no React:
+// SalaryForm.tsx lays it out. The other changes' forms are ./other-form.ts's.
 
-import { SALARY_MAX, SALARY_MIN, type Sen } from "#/breakdown";
+import { OTHER_PAY_MAX, SALARY_MAX, SALARY_MIN, type Sen } from "#/breakdown";
 import type { Month } from "./changes";
-import { type Entry, SALARY_CHANGES_MAX } from "./storage";
+import type { Entry } from "./storage";
+import { isSalaryEntry, type SalaryEntry } from "./storage";
 
-export type EntryType = Entry["type"];
+export type EntryType = SalaryEntry["type"];
 
 /** Next January or later, which the month list offers so the page can say where it goes. */
 export const NEXT_YEAR = 13;
@@ -14,14 +15,26 @@ export interface Typed {
 	pay: Sen | null;
 	/** The last month of an earlier salary, or the first month of a later one. */
 	month: Month | typeof NEXT_YEAR | null;
+	/** It's with another employer than the salary beside it. */
+	moved: boolean;
+	/** Salary's allowances the person gets at that employer too, and one amount for any others. */
+	keeps: readonly number[];
+	extra: Sen | null;
 }
 
-export const openingTyped = (entry?: Entry): Typed =>
+/** Ticks start empty: another employer's allowances are its own until the person says otherwise. */
+export const openingTyped = (entry?: SalaryEntry): Typed =>
 	entry === undefined
-		? { pay: null, month: null }
-		: { pay: entry.pay, month: monthOf(entry) };
+		? { pay: null, month: null, moved: false, keeps: [], extra: null }
+		: {
+				pay: entry.pay,
+				month: monthOf(entry),
+				moved: entry.moved,
+				keeps: entry.keeps,
+				extra: entry.extra,
+			};
 
-export const monthOf = (entry: Entry): Month =>
+export const monthOf = (entry: SalaryEntry): Month =>
 	entry.type === "earlier" ? entry.until : entry.from;
 
 export type PayProblem = "empty" | "belowMinimum" | "tooLarge";
@@ -49,8 +62,9 @@ export function monthProblem(
 	others: readonly Entry[],
 ): MonthProblem | null {
 	if (month === null) return { why: "empty" };
-	const same = others.filter((other) => other.type === type);
-	const opposite = others.filter((other) => other.type !== type).map(monthOf);
+	const salaries = others.filter(isSalaryEntry);
+	const same = salaries.filter((other) => other.type === type);
+	const opposite = salaries.filter((other) => other.type !== type).map(monthOf);
 	if (type === "earlier" && month >= 12) return { why: "december" };
 	if (month === NEXT_YEAR) return { why: "nextYear" };
 	if (same.some((other) => monthOf(other) === month)) return { why: "taken" };
@@ -63,32 +77,31 @@ export function monthProblem(
 	return month === 1 ? { why: "january" } : null;
 }
 
-/** An entry from what was typed, once both checks pass; null before that. */
+/** Whether the other allowances' one amount can be saved: it's optional, and RM0 is none. */
+export const extraTooLarge = (extra: Sen | null) =>
+	extra !== null && extra > OTHER_PAY_MAX;
+
+/** An entry from what was typed, once every check passes; null before that. */
 export function entryFromTyped(
 	type: EntryType,
-	{ pay, month }: Typed,
+	{ pay, month, moved, keeps, extra }: Typed,
 	others: readonly Entry[],
 	id: number,
-	edited?: Entry,
-): Entry | null {
+): SalaryEntry | null {
 	if (
 		pay === null ||
 		month === null ||
 		payProblem(type, pay) ||
-		monthProblem(type, month, others)
+		monthProblem(type, month, others) ||
+		(moved && extraTooLarge(extra))
 	)
 		return null;
-	const { moved, keeps, extra } = edited ?? {
-		moved: false,
-		keeps: [],
-		extra: null,
-	};
-	const job = { id, pay, moved, keeps, extra };
+	// Months without pay have no allowances to ask about.
+	const job =
+		moved && pay > 0
+			? { id, pay, moved, keeps, extra: extra || null }
+			: { id, pay, moved, keeps: [], extra: null };
 	return type === "earlier"
 		? { type, until: month, ...job }
 		: { type, from: month, ...job };
 }
-
-/** Whether another salary can be added. `unread` ones count: they're kept, unseen. */
-export const isFull = (entries: readonly Entry[], unread: number) =>
-	entries.length + unread >= SALARY_CHANGES_MAX;

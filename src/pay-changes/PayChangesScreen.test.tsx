@@ -203,10 +203,18 @@ describe("Pay changes (#578)", () => {
 		expect(document.querySelectorAll("[data-change]")).toHaveLength(1);
 	});
 
-	it("stops at 6 salaries and says why", async () => {
-		await open([1, 2, 3, 4, 5, 6].map((n) => earlier(n, 500_000, n)));
+	it("stops at 20 changes and says why", async () => {
+		await open(
+			Array.from({ length: 20 }, (_, i) => ({
+				type: "once",
+				id: i + 1,
+				kind: "bonus",
+				amount: 100_000,
+				month: 12,
+			})),
+		);
 		expect(screen.queryByRole("button", { name: "Add a change" })).toBeNull();
-		expect(main()).toContain("You've added 6 salaries, the most");
+		expect(main()).toContain("You've added 20 changes, the most");
 	});
 
 	it("asks before a reset, then clears only this page", async () => {

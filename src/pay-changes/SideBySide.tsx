@@ -60,7 +60,7 @@ export function SideBySide({
 	const { months } = worked;
 	const a = months[pair.first - 1];
 	const b = months[pair.second - 1];
-	const changes = changesByMonth(worked.steps);
+	const changes = changesByMonth(worked);
 	const whole = fullYear(worked, b, details, options);
 	return (
 		<section aria-labelledby={headingId}>

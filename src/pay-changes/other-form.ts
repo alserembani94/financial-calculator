@@ -1,0 +1,157 @@
+// What the forms for an allowance in part of the year (#581), and for pay in one month (#582), hold,
+// check and save, with no React: OtherForms.tsx lays them out.
+
+import type { AllowanceKind, Details, Sen } from "#/breakdown";
+import {
+	type OtherPayTyped,
+	openingTyped,
+	otherPayProblem,
+	withPay,
+} from "#/salary/other-pay-form";
+import type { Allowance, Month, OneMonthPay } from "./changes";
+import {
+	CHANGES_MAX,
+	changesFrom,
+	type Entry,
+	isSalaryEntry,
+	isStartOf,
+	mostOnce,
+	SALARY_CHANGES_MAX,
+} from "./storage";
+import { stretches } from "./year";
+
+export type OnceKind = OneMonthPay["kind"];
+
+/** The kinds of change in the picker's order: salaries, then a bonus, allowances, and the rest. */
+export const KINDS = [
+	"earlier",
+	"later",
+	"bonus",
+	"part",
+	"start",
+	"overtime",
+	"commission",
+] as const;
+export type Kind = (typeof KINDS)[number];
+
+export const kindOf = (entry: Entry): Kind =>
+	entry.type === "once" ? entry.kind : entry.type;
+
+/** Salary's allowances that have no first month here yet, but for the entry being edited. */
+export const canStart = (
+	{ otherPay }: Pick<Details, "otherPay">,
+	others: readonly Entry[],
+) =>
+	otherPay.filter(
+		(pay): pay is Allowance =>
+			"epf" in pay &&
+			!others.some((other) => other.type === "start" && isStartOf(other, pay)),
+	);
+
+/** Whether nothing more can be added. `unread` ones count: they're kept, unseen. */
+export const isFull = (entries: readonly Entry[], unread: number) =>
+	entries.length + unread >= CHANGES_MAX;
+
+export const salariesFull = (entries: readonly Entry[]) =>
+	entries.filter(isSalaryEntry).length >= SALARY_CHANGES_MAX;
+
+/** The kinds that can still be added. */
+export const kindsLeft = (
+	entries: readonly Entry[],
+	unread: number,
+	details: Pick<Details, "otherPay">,
+): Kind[] =>
+	isFull(entries, unread)
+		? []
+		: KINDS.filter((kind) => {
+				if (kind === "earlier" || kind === "later")
+					return !salariesFull(entries);
+				return kind !== "start" || canStart(details, entries).length > 0;
+			});
+
+export interface PartTyped extends OtherPayTyped {
+	from: Month | null;
+	to: Month | null;
+}
+
+export const openingPart = (
+	kind: AllowanceKind,
+	entry?: Extract<Entry, { type: "part" }>,
+): PartTyped => ({
+	...openingTyped(kind, entry?.item),
+	from: entry?.from ?? null,
+	to: entry?.to ?? null,
+});
+
+export type MonthsProblem = "empty" | "backwards" | "wholeYear";
+
+/** Why an allowance's last month can't be saved, or null. All 12 months belong on Salary. */
+export function monthsProblem({
+	from,
+	to,
+}: Pick<PartTyped, "from" | "to">): MonthsProblem | null {
+	if (to === null) return "empty";
+	if (from === null) return null;
+	if (to < from) return "backwards";
+	return to - from === 11 ? "wholeYear" : null;
+}
+
+export function partFromTyped(
+	kind: AllowanceKind,
+	typed: PartTyped,
+	id: number,
+): Entry | null {
+	const { from, to } = typed;
+	if (
+		otherPayProblem(typed.amount) ||
+		from === null ||
+		to === null ||
+		monthsProblem(typed)
+	)
+		return null;
+	const [item] = withPay([], kind, typed);
+	return "epf" in item ? { type: "part", id, item, from, to } : null;
+}
+
+export type OnceProblem = "empty" | "zero" | "tooLarge" | "bonusTooLarge";
+
+/** Why the month's amount can't be saved, or null. Overtime and commission can be RM0: none came. */
+export function onceProblem(
+	kind: OnceKind,
+	amount: Sen | null,
+): OnceProblem | null {
+	if (amount === null) return "empty";
+	if (amount < 0 || (kind === "bonus" && amount === 0)) return "zero";
+	if (amount <= mostOnce(kind)) return null;
+	return kind === "bonus" ? "bonusTooLarge" : "tooLarge";
+}
+
+export type OnceMonthProblem = "empty" | "taken" | "unpaid";
+
+/** Why the month can't be saved with the other changes, or null. */
+export function onceMonthProblem(
+	kind: OnceKind,
+	month: Month | null,
+	others: readonly Entry[],
+	details: Details,
+): OnceMonthProblem | null {
+	if (month === null) return "empty";
+	if (isUnpaid(month, others, details)) return "unpaid";
+	return kind !== "bonus" &&
+		others.some(
+			(other) =>
+				other.type === "once" && other.kind === kind && other.month === month,
+		)
+		? "taken"
+		: null;
+}
+
+/** A month without pay counts nothing else that's entered in it (year.ts). */
+export const isUnpaid = (
+	month: Month,
+	entries: readonly Entry[],
+	details: Details,
+) =>
+	stretches(details, changesFrom(entries)).some(
+		({ from, to, pay }) => pay === 0 && from <= month && month <= to,
+	);

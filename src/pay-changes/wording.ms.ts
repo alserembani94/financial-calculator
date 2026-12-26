@@ -1,8 +1,12 @@
 // Pay changes in Malay (spec #575): drafts written from the meaning, for the owner to read.
 
+import type { AllowanceKind, Year } from "#/breakdown";
 import { formatRinggit, type Sen } from "#/design-system/lib/money";
+import { taxFreeLimit } from "#/salary/facts";
+import { otherPayName } from "#/salary/wording.ms";
 import { formatMonthName, shortMonthName, type Words } from "#/site/language";
 import type { LinkSentence } from "#/site/link-sentence";
+import { lowerFirst } from "#/site/lower-first";
 import type { Month } from "./changes";
 import type * as en from "./wording";
 import type { Change, Payslip } from "./year";
@@ -14,12 +18,22 @@ const months = (from: Month, to: Month) =>
 
 const howLong = (from: Month, to: Month) => `${to - from + 1} bulan`;
 
+const yearlyLimit = (kind: AllowanceKind, year: Year) =>
+	formatRinggit((taxFreeLimit(kind, year) ?? 0) * 12);
+
 const bare = (sen: Sen) => formatRinggit(sen).replace(/RM\s*/u, "");
+
+const ONCE: Words<typeof en.LIST.once> = {
+	bonus: "Bonus",
+	// As in Salary's own list, which it sits under.
+	overtime: "Kerja lebih masa",
+	commission: "Komisen",
+};
 
 export const PAGE: Words<typeof en.PAGE> = {
 	heading: "Perubahan gaji",
 	intro:
-		"Lihat kesannya pada gaji bersih anda, bulan demi bulan, apabila gaji naik, turun atau terhenti seketika.",
+		"Lihat kesannya pada gaji bersih anda, bulan demi bulan, apabila gaji naik, anda bertukar kerja, menerima bonus atau tiada gaji seketika.",
 	privacy:
 		"Apa yang anda masukkan kekal pada peranti ini. Petawang tidak menghantarnya ke mana-\u2060mana.",
 	noSalary: {
@@ -45,15 +59,34 @@ export const LIST: Words<typeof en.LIST> = {
 		later: "Gaji baharu",
 		none: "Tiada gaji",
 	},
-	editLabel: (kind, from, to) =>
-		`Edit ${kind.charAt(0).toLowerCase()}${kind.slice(1)}, ${months(from, to)}`,
+	editLabel: (what, from, to) =>
+		`Edit ${lowerFirst(what)}, ${months(from, to)}`,
+	newEmployer: "Majikan baharu",
+	once: ONCE,
+	extra: (amount) => `Elaun lain di sana: ${formatRinggit(amount)} sebulan`,
+	onSalary: (runs) => {
+		if (runs.length === 0)
+			return "Tidak dibayar pada mana-\u2060mana bulan di sini";
+		const [[from, to]] = runs;
+		return from === 1 && to === 12
+			? "Setiap bulan, dari halaman Gaji"
+			: `${runs.map((run) => months(...run)).join(", ")}. Jumlahnya di halaman Gaji.`;
+	},
+	inMonth: (month, usual) =>
+		usual > 0
+			? `${monthName(month)}, menggantikan jumlah biasa ${formatRinggit(usual)}`
+			: monthName(month),
+	unpaidMonth: "Tiada gaji pada bulan itu, jadi bayaran ini tidak dikira.",
+	unpaidMonths: "Bulan tanpa gaji tidak dikira.",
+	limit: ({ kind, paid, limit, over }, year) =>
+		`LHDN tidak mengenakan cukai ke atas ${formatRinggit(limit)} pertama setahun bagi ${kind === "travel" ? "elaun perjalanan untuk tugas rasmi" : "elaun penjagaan anak"}. Jumlah elaun anda ${formatRinggit(paid)} pada tahun ${year}, jadi ${formatRinggit(over)} dikenakan cukai, dibahagikan antara bulan anda menerimanya.`,
 	todayUnused: (pay, year) =>
 		`Gaji di halaman Gaji, ${formatRinggit(pay)}, tiada dalam senarai ini kerana gaji yang anda tambah sudah meliputi seluruh tahun ${year}.`,
-	otherPay: "Bayaran tambahan dari halaman Gaji, setiap bulan",
+	otherPay: "Elaun dan bayaran tambahan",
 	toSalary: "Ubah di halaman Gaji",
 	add: "Tambah perubahan",
 	full: (most) =>
-		`Anda sudah menambah ${most} gaji, iaitu had senarai ini. Buang satu untuk menambah yang lain.`,
+		`Anda sudah menambah ${most} perubahan, iaitu had senarai ini. Buang satu untuk menambah yang lain.`,
 	reset: "Kosongkan perubahan",
 	resetConfirm:
 		"Buang semua perubahan yang anda tambah di halaman ini? Halaman Gaji dan halaman lain tidak berubah.",
@@ -70,16 +103,56 @@ export const SHEET: Words<typeof en.SHEET> = {
 	pick: {
 		earlier: {
 			name: "Gaji saya berbeza sebelum ini",
-			help: "Sebelum gaji naik atau turun, atau semasa tiada gaji.",
+			help: "Sebelum gaji naik, turun atau bertukar kerja, atau semasa tiada gaji.",
 		},
 		later: {
 			name: "Gaji saya akan berubah",
-			help: "Gaji baharu yang akan bermula pada tahun ini. Halaman Gaji kekal dengan gaji sekarang.",
+			help: "Gaji akan naik atau anda akan bertukar kerja pada tahun ini. Halaman Gaji kekal dengan gaji sekarang.",
+		},
+		bonus: {
+			name: "Bonus",
+			help: "Dibayar sekali, seperti bonus tahunan.",
+		},
+		part: {
+			name: "Elaun untuk sebahagian tahun",
+			help: "Elaun yang bermula kemudian, atau sudah berhenti.",
+		},
+		start: {
+			name: "Elaun di halaman Gaji yang bermula tahun ini",
+			help: "Jumlahnya kekal di halaman Gaji. Anda tambah bulan pertamanya.",
+		},
+		overtime: {
+			name: "Bayaran kerja lebih masa untuk satu bulan",
+			help: "Bulan yang berbeza daripada biasa.",
+		},
+		commission: {
+			name: "Komisen untuk satu bulan",
+			help: "Bulan yang berbeza daripada biasa.",
 		},
 	},
+	salariesFull: (most) =>
+		`Anda sudah menambah ${most} gaji, iaitu had halaman ini. Buang satu untuk menambah yang lain.`,
+	allowanceTitle: "Apakah jenis elaun itu?",
+	backToAllowances: "Kembali ke jenis elaun",
 	title: {
-		add: { earlier: "Tambah gaji terdahulu", later: "Tambah gaji baharu" },
-		edit: { earlier: "Edit gaji terdahulu", later: "Edit gaji baharu" },
+		add: {
+			earlier: "Tambah gaji terdahulu",
+			later: "Tambah gaji baharu",
+			bonus: "Tambah bonus",
+			part: "Tambah elaun",
+			start: "Tambah bulan pertama elaun",
+			overtime: "Tambah bayaran kerja lebih masa",
+			commission: "Tambah komisen",
+		},
+		edit: {
+			earlier: "Edit gaji terdahulu",
+			later: "Edit gaji baharu",
+			bonus: "Edit bonus",
+			part: "Edit elaun",
+			start: "Edit bulan pertama elaun",
+			overtime: "Edit bayaran kerja lebih masa",
+			commission: "Edit komisen",
+		},
 	},
 	back: "Kembali ke jenis perubahan",
 	pay: { earlier: "Gaji bulanan ketika itu", later: "Gaji bulanan baharu" },
@@ -135,6 +208,79 @@ export const SHEET: Words<typeof en.SHEET> = {
 		"halaman Gaji",
 		".",
 	] as LinkSentence,
+	employer: {
+		label: {
+			earlier: "Apakah yang berlaku selepas itu?",
+			later: "Mengapa gaji berubah?",
+		},
+		same: {
+			earlier: "Gaji berubah, majikan sama",
+			later: "Gaji berubah, majikan sama",
+		},
+		moved: {
+			earlier: "Saya berpindah ke majikan baharu",
+			later: "Saya akan berpindah ke majikan baharu",
+		},
+	},
+	keeps: {
+		earlier: "Antara elaun ini, yang mana anda terima juga di sana?",
+		later: "Antara elaun ini, yang mana anda akan terima juga di sana?",
+	},
+	keepsHelp: "Ini elaun anda di halaman Gaji.",
+	extra: "Elaun lain di sana, sebulan (pilihan)",
+	extraHelp:
+		"Satu jumlah untuk semuanya. Petawang mengiranya untuk KWSP, PERKESO, SIP dan cukai.",
+	usualThere:
+		"Bayaran kerja lebih masa dan komisen biasa dari halaman Gaji turut dikira di sana. Anda boleh menambah bulan yang berbeza.",
+	partMonth:
+		"Jika anda mula bekerja di pertengahan bulan, slip gaji anda yang pertama mungkin lebih kecil. Halaman ini mengira bulan penuh.",
+	firstMonth: "Bulan pertama",
+	lastMonth: "Bulan terakhir",
+	monthsErrors: {
+		empty: "Sila pilih bulan",
+		backwards: "Sila pilih bulan pertama atau bulan selepasnya",
+		wholeYear: "Elaun untuk 12 bulan penuh tempatnya di halaman Gaji",
+	},
+	which: "Elaun yang mana?",
+	startMonth: "Bulan pertama anda menerimanya",
+	startAmount: (amount): LinkSentence => [
+		`${formatRinggit(amount)} sebulan. Jumlahnya boleh diubah di `,
+		"halaman Gaji",
+		".",
+	],
+	taxedHelp: (kind, year) => {
+		const limit = yearlyLimit(kind, year);
+		if (kind === "travel")
+			return `LHDN tidak mengenakan cukai ke atas ${limit} pertama setahun bagi elaun untuk tugas rasmi. Dengan jawapan Tidak, hanya jumlah yang melebihinya dalam tahun itu dikenakan cukai.`;
+		if (kind === "childcare")
+			return `LHDN tidak mengenakan cukai ke atas ${limit} pertama setahun, untuk anak berumur hingga 12 tahun. Dengan jawapan Tidak, hanya jumlah yang melebihinya dalam tahun itu dikenakan cukai.`;
+	},
+	nameHelp: "Contohnya Perumahan atau Telefon.",
+	onceAmount: {
+		bonus: "Bonus sebelum potongan",
+		overtime: "Bayaran kerja lebih masa pada bulan itu",
+		commission: "Komisen pada bulan itu",
+	},
+	onceHelp: (kind, usual) =>
+		kind === "bonus"
+			? "PERKESO dan SIP tidak dipotong daripada bonus. Jika bonus anda dibayar lebih daripada sekali setahun, tambah sebagai komisen."
+			: `Jumlah penuh untuk bulan itu, atau 0 jika tiada.${usual > 0 ? ` Ia menggantikan jumlah biasa ${formatRinggit(usual)}.` : ""}`,
+	onceMonth: "Bulan ia dibayar",
+	onceErrors: {
+		empty: "Sila masukkan jumlah",
+		zero: "Sila masukkan jumlah melebihi RM0",
+		tooLarge: "Sila masukkan jumlah tidak melebihi RM100,000",
+		bonusTooLarge: "Sila masukkan jumlah tidak melebihi RM1,000,000",
+	},
+	onceMonthErrors: {
+		empty: "Sila pilih bulan",
+		taken:
+			"Anda sudah menambah bayaran ini untuk bulan itu. Sila pilih bulan lain, atau edit yang sedia ada.",
+		unpaid: "Tiada gaji pada bulan itu. Sila pilih bulan yang bergaji.",
+	},
+	removeOther: "Buang perubahan ini",
+	removeOtherConfirm: (what, from, to) =>
+		`Buang ${lowerFirst(what)}, ${months(from, to)}?`,
 	saveAdd: "Tambah",
 	saveEdit: "Simpan perubahan",
 	cancel: "Batal",
@@ -191,7 +337,13 @@ export const COMPARE: Words<typeof en.COMPARE> = {
 	note: "Dalam ringgit. Buka satu baris untuk melihat sebab ia berubah.",
 	jump: "Pergi ke satu perubahan",
 	change: (changes, month) =>
-		`${changes.map(changeName).join(", ")}, ${monthName(month)}`,
+		`${changes
+			.map((change, i) =>
+				i === 0 || ("item" in change && "name" in change.item)
+					? changeName(change)
+					: lowerFirst(changeName(change)),
+			)
+			.join(", ")}, ${monthName(month)}`,
 	first: "Bandingkan",
 	second: "Dengan",
 	column: { figure: "Perkara", change: "Beza" },
@@ -204,6 +356,10 @@ export const COMPARE: Words<typeof en.COMPARE> = {
 		sen === 0 ? "Sama" : `${sen > 0 ? "+" : ""}${bare(sen)}`,
 	reason: (row, reason, first, second) => {
 		const name = ROW[row];
+		const bonus =
+			"bonus" in reason && reason.bonus
+				? ` Caruman ${name} tidak dipotong daripada bonus.`
+				: "";
 		switch (reason.why) {
 			case "unpaid":
 				return `Tiada gaji pada bulan ${monthName(reason.month)}, jadi tiada potongan atau caruman.`;
@@ -217,10 +373,10 @@ export const COMPARE: Words<typeof en.COMPARE> = {
 				return `Bahagian anda ialah 11% daripada gaji yang dikira oleh KWSP: ${inBoth(reason.counted, first, second)}.`;
 			case "limit":
 				return reason.same
-					? `Caruman ${name} tidak naik lagi apabila gaji melebihi ${formatRinggit(reason.limit)}, jadi jumlahnya sama pada kedua-\u2060dua bulan.`
-					: `Caruman ${name} tidak naik lagi apabila gaji melebihi ${formatRinggit(reason.limit)}, jadi hanya sebahagian daripada beza gaji dikira.`;
+					? `Caruman ${name} tidak naik lagi apabila gaji melebihi ${formatRinggit(reason.limit)}, jadi jumlahnya sama pada kedua-\u2060dua bulan.${bonus}`
+					: `Caruman ${name} tidak naik lagi apabila gaji melebihi ${formatRinggit(reason.limit)}, jadi hanya sebahagian daripada beza gaji dikira.${bonus}`;
 			case "counted":
-				return `Caruman ${name} mengikut gaji yang dikira: ${inBoth(reason.counted, first, second)}. Caruman tidak naik lagi apabila gaji melebihi ${formatRinggit(reason.limit)}.`;
+				return `Caruman ${name} mengikut gaji yang dikira: ${inBoth(reason.counted, first, second)}. Caruman tidak naik lagi apabila gaji melebihi ${formatRinggit(reason.limit)}.${bonus}`;
 			case "noTax":
 				return "Tiada PCB pada kedua-\u2060dua bulan. PCB tidak dipotong jika jumlahnya untuk sebulan kurang daripada RM10.";
 			case "pcb": {
@@ -231,14 +387,32 @@ export const COMPARE: Words<typeof en.COMPARE> = {
 					return `${how} Apabila gaji turun, cukai setahun turut turun.`;
 				return `${how} Gaji pada bulan-\u2060bulan sebelumnya turut dikira, jadi PCB tidak semestinya naik atau turun mengikut gaji.`;
 			}
+			case "bonusPcb":
+				return `Gaji yang dikenakan cukai ialah ${inBoth(reason.taxed, first, second)}. PCB bagi bonus dikira berasingan, iaitu cukai setahun dengan bonus, tolak cukai setahun tanpa bonus. Jumlahnya ditambah kepada PCB biasa bulan itu sekali gus.`;
 			case "takeHome":
 				return `${moreOrLess("Gaji anda", reason.pay)}, dan ${moreOrLess("potongan", reason.deductions)}.`;
 			case "intoEpf":
-				return `Daripada gaji anda: ${inBoth(reason.you, first, second)}. Daripada majikan: ${inBoth(reason.employer, first, second)}. ${reason.rates ? "Kadar minimum majikan ialah 13% jika gaji yang dikira oleh KWSP RM5,000 atau kurang, dan 12% jika lebih. " : ""}Ada majikan yang mencarum lebih daripada kadar minimum.`;
+				return `Daripada gaji anda: ${inBoth(reason.you, first, second)}. Daripada majikan: ${inBoth(reason.employer, first, second)}. ${reason.rates ? "Kadar minimum majikan ialah 13% jika gaji yang dikira oleh KWSP, tanpa bonus, RM5,000 atau kurang, dan 12% jika lebih. " : ""}Ada majikan yang mencarum lebih daripada kadar minimum.`;
 		}
 	},
 	fullYear: (pcb, takeHome, lowerNow, year) =>
 		`Jika gaji ini diterima selama setahun penuh, PCB ialah ${formatRinggit(pcb)} sebulan dan gaji bersih anda ${formatRinggit(takeHome)}, menggunakan peraturan tahun ${year}. PCB bagi baki tahun ini lebih ${lowerNow ? "rendah" : "tinggi"} kerana gaji pada bulan-\u2060bulan sebelumnya turut dikira.`,
+};
+
+export const TP3: Words<typeof en.TP3> = {
+	heading: "Dengan dan tanpa Borang TP3",
+	intro:
+		"Borang TP3 memberitahu majikan baharu tentang gaji anda sebelum itu pada tahun yang sama, serta KWSP dan PCB yang sudah dipotong. Angka di halaman ini mengambil kira borang itu.",
+	row: "Perkara",
+	with: "Dengan borang",
+	without: "Tanpa borang",
+	pcb: (month) => `PCB pada bulan ${monthName(month)}`,
+	yearEnd: "Selepas tahun berakhir",
+	settled: (sen) =>
+		sen === 0 ? "Tiada baki" : sen > 0 ? "dipulangkan" : "perlu dibayar",
+	why: "Tanpa borang itu, majikan baharu mengira PCB seolah-\u2060olah anda tiada gaji sebelum ini. Jumlahnya mungkin terlalu sedikit bagi gaji setahun, dan baki cukai diselesaikan semasa anda mengemukakan borang cukai.",
+	reliefs:
+		"Cukai di sini hanya mengambil kira pelepasan yang dikira dalam PCB, jadi pelepasan lain yang anda tuntut akan mengurangkannya.",
 };
 
 function changeName(change: Change): string {
@@ -250,14 +424,10 @@ function changeName(change: Change): string {
 			if (change.after === change.before) return "Gaji sama";
 			return change.after > change.before ? "Gaji naik" : "Gaji turun";
 		case "allowance":
-			return "Elaun bermula";
+			return `${otherPayName(change.item)} bermula`;
 		case "allowance-stops":
-			return "Elaun terhenti";
+			return `${otherPayName(change.item)} terhenti`;
 		case "one-month":
-			return {
-				bonus: "Bonus",
-				overtime: "Bayaran kerja lebih masa",
-				commission: "Komisen",
-			}[change.kind];
+			return ONCE[change.kind];
 	}
 }

@@ -109,6 +109,14 @@ export interface YearWorked {
 	withoutTp3: { from: Month; months: Payslip[] } | null;
 }
 
+/** An allowance LHDN limits by the year, added up over it, and how much of it is above the limit. */
+export interface YearLimit {
+	kind: "travel" | "childcare";
+	paid: Sen;
+	limit: Sen;
+	over: Sen;
+}
+
 type YearOptions = Pick<Options, "year" | "skbbk">;
 
 /** Added up over the months given. */
@@ -193,6 +201,23 @@ export function stretches(
 		const skipped = i > 0 && all[i - 1].from > all[i - 1].to;
 		return { ...s, moved: s.moved || (skipped && all[i - 1].moved) };
 	});
+}
+
+/** The months one of Salary's allowances is paid in, as runs: another employer may not pay it (#580). */
+export function runsOf(
+	item: number,
+	list: readonly Stretch[],
+	start: Month = 1,
+): [from: Month, to: Month][] {
+	const runs: [Month, Month][] = [];
+	for (const { from, to, pay, otherPay } of list) {
+		if (pay === 0 || to < start || otherPay.every(({ id }) => id !== item))
+			continue;
+		const last = runs.at(-1);
+		if (last?.[1] === from - 1) last[1] = to;
+		else runs.push([Math.max(from, start), to]);
+	}
+	return runs;
 }
 
 /** The stretch the year is compared from: the first with pay. */
@@ -315,6 +340,22 @@ function payWith(
 const limited = (pay: OtherPay, kind: "travel" | "childcare") =>
 	pay.kind === kind && !pay.taxed;
 
+const paidUntaxed = (
+	{ otherPay }: Pick<MonthPay, "otherPay">,
+	kind: YearLimit["kind"],
+) => otherPay.reduce((t, pay) => (limited(pay, kind) ? t + pay.amount : t), 0);
+
+/** The yearly limits the year's untaxed allowances go past (#581). */
+export const limitsPassed = (
+	months: readonly Pick<MonthPay, "otherPay">[],
+	year: Year,
+): YearLimit[] =>
+	(["travel", "childcare"] as const).flatMap((kind) => {
+		const paid = months.reduce((t, m) => t + paidUntaxed(m, kind), 0);
+		const limit = CONFIG[year].taxFreeMonthly[kind] * 12;
+		return paid > limit ? [{ kind, paid, limit, over: paid - limit }] : [];
+	});
+
 /**
  * Each month's taxed pay without the bonus. The travel and childcare limits are the year's (#575):
  * what the year's allowances come to above one is taxed, shared over the months by what each paid.
@@ -328,13 +369,8 @@ function taxedByMonth(year: readonly MonthPay[], options: YearOptions): Sen[] {
 			salary,
 		),
 	);
-	for (const kind of ["travel", "childcare"] as const) {
-		const paid = year.map(({ otherPay }) =>
-			otherPay.reduce((t, pay) => (limited(pay, kind) ? t + pay.amount : t), 0),
-		);
-		const all = paid.reduce((a, b) => a + b, 0);
-		const over = all - CONFIG[options.year].taxFreeMonthly[kind] * 12;
-		if (over <= 0) continue;
+	for (const { kind, paid: all, over } of limitsPassed(year, options.year)) {
+		const paid = year.map((month) => paidUntaxed(month, kind));
 		// Shared on the running total, so the shares add up to `over` to the sen.
 		let soFar = 0;
 		let shared = 0;

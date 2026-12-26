@@ -1,14 +1,24 @@
 // Pay changes' words (spec #575). Drafts until the owner has read them. The calculation returns
 // figures and facts; this file turns them into the lines people read.
 
-import type { Sen, Year } from "#/breakdown";
+import type { AllowanceKind, Sen, Year } from "#/breakdown";
 import { formatRinggit } from "#/design-system/lib/money";
+import { taxFreeLimit } from "#/salary/facts";
+import { otherPayName } from "#/salary/wording";
 import { formatMonthName, shortMonthName } from "#/site/language";
 import type { LinkSentence } from "#/site/link-sentence";
+import { lowerFirst } from "#/site/lower-first";
 import type { EntryType, MonthProblem, PayProblem } from "./change-form";
 import type { Month } from "./changes";
 import type { Reason, Row } from "./months";
-import type { Change, Payslip } from "./year";
+import type {
+	Kind,
+	MonthsProblem,
+	OnceKind,
+	OnceMonthProblem,
+	OnceProblem,
+} from "./other-form";
+import type { Change, Payslip, YearLimit } from "./year";
 
 const monthName = (month: Month) => formatMonthName(month, "en");
 
@@ -21,13 +31,22 @@ const howLong = (from: Month, to: Month) => {
 	return n === 1 ? "1 month" : `${n} months`;
 };
 
+const yearlyLimit = (kind: AllowanceKind, year: Year) =>
+	formatRinggit((taxFreeLimit(kind, year) ?? 0) * 12);
+
 /** An amount without its "RM", for a column that says its unit once: "-43.00". */
 const bare = (sen: Sen) => formatRinggit(sen).replace(/RM\s*/u, "");
+
+const ONCE = {
+	bonus: "Bonus",
+	overtime: "Overtime",
+	commission: "Commission",
+} satisfies Record<OnceKind, string>;
 
 export const PAGE = {
 	heading: "Pay changes",
 	intro:
-		"See what a raise, a lower salary or months without pay do to your take-home, month by month.",
+		"See what a raise, a new job, a bonus or months without pay do to your take-home, month by month.",
 	privacy:
 		"What you enter stays on this device. Petawang doesn't send it anywhere.",
 	noSalary: {
@@ -54,16 +73,41 @@ export const LIST = {
 		later: "New salary",
 		none: "No pay",
 	},
-	editLabel: (kind: string, from: Month, to: Month) =>
-		`Edit ${kind.charAt(0).toLowerCase()}${kind.slice(1)}, ${months(from, to)}`,
+	/** `what` is the change's name in the list: "Edit earlier salary, January to June". */
+	editLabel: (what: string, from: Month, to: Month) =>
+		`Edit ${lowerFirst(what)}, ${months(from, to)}`,
+	/** After a salary's months, when it's with another employer than the one before it. */
+	newEmployer: "New employer",
+	once: ONCE,
+	/** The one amount for another employer's other allowances, under its salary. */
+	extra: (amount: Sen) =>
+		`Other allowances there: ${formatRinggit(amount)} a month`,
+	/** Under a line of Salary's own other pay: the months it's paid in, and where its amount is. */
+	onSalary: (runs: readonly (readonly [Month, Month])[]) => {
+		if (runs.length === 0) return "Not paid in any month here";
+		const [[from, to]] = runs;
+		return from === 1 && to === 12
+			? "Every month, from Salary"
+			: `${runs.map((run) => months(...run)).join(", ")}. Its amount is on Salary.`;
+	},
+	/** Under one month's pay: the month, and the usual amount it takes the place of. */
+	inMonth: (month: Month, usual: Sen) =>
+		usual > 0
+			? `${monthName(month)}, instead of your usual ${formatRinggit(usual)}`
+			: monthName(month),
+	unpaidMonth: "There's no pay that month, so this isn't counted.",
+	unpaidMonths: "Months without pay aren't counted.",
+	/** When a year's untaxed travel or childcare allowance goes past what LHDN leaves untaxed. */
+	limit: ({ kind, paid, limit, over }: YearLimit, year: Year) =>
+		`LHDN doesn't tax the first ${formatRinggit(limit)} a year of a ${kind === "travel" ? "travel allowance for official duties" : "childcare allowance"}. Yours comes to ${formatRinggit(paid)} in ${year}, so ${formatRinggit(over)} of it is taxed, shared over the months you get it.`,
 	/** Today's salary when the other salaries cover the whole year. */
 	todayUnused: (pay: Sen, year: Year) =>
 		`Your pay on Salary, ${formatRinggit(pay)}, isn't in this list: the salaries you added cover all of ${year}.`,
-	otherPay: "Other pay from Salary, every month",
+	otherPay: "Other pay",
 	toSalary: "Change your pay on Salary",
 	add: "Add a change",
 	full: (most: number) =>
-		`You've added ${most} salaries, the most this list holds. Remove one to add another.`,
+		`You've added ${most} changes, the most this list holds. Remove one to add another.`,
 	reset: "Reset your changes",
 	resetConfirm:
 		"Remove every change you added on this page? Salary and the other pages stay as they are.",
@@ -79,17 +123,55 @@ export const SHEET = {
 	pick: {
 		earlier: {
 			name: "My salary was different earlier",
-			help: "Before a raise, a lower salary, or months without pay.",
+			help: "Before a raise, a lower salary or a new job, or months without pay.",
 		},
 		later: {
 			name: "My salary will change",
-			help: "A new salary that starts later this year. Salary keeps your pay now.",
+			help: "A raise or a new job later this year. Salary keeps your pay now.",
 		},
-	} satisfies Record<EntryType, { name: string; help: string }>,
+		bonus: { name: "A bonus", help: "Paid once, such as a yearly bonus." },
+		part: {
+			name: "An allowance for part of the year",
+			help: "One that starts later, or has stopped.",
+		},
+		start: {
+			name: "An allowance on Salary started this year",
+			help: "Its amount stays on Salary. You add its first month.",
+		},
+		overtime: {
+			name: "Overtime in one month",
+			help: "A month that was different from usual.",
+		},
+		commission: {
+			name: "Commission in one month",
+			help: "A month that was different from usual.",
+		},
+	} satisfies Record<Kind, { name: string; help: string }>,
+	/** In place of the two salary choices once every salary is used. */
+	salariesFull: (most: number) =>
+		`You've added ${most} salaries, the most this page holds. Remove one to add another.`,
+	allowanceTitle: "What kind of allowance?",
+	backToAllowances: "Back to the kinds of allowance",
 	title: {
-		add: { earlier: "Add an earlier salary", later: "Add a new salary" },
-		edit: { earlier: "Edit earlier salary", later: "Edit new salary" },
-	},
+		add: {
+			earlier: "Add an earlier salary",
+			later: "Add a new salary",
+			bonus: "Add a bonus",
+			part: "Add an allowance",
+			start: "Add an allowance's first month",
+			overtime: "Add one month's overtime",
+			commission: "Add one month's commission",
+		},
+		edit: {
+			earlier: "Edit earlier salary",
+			later: "Edit new salary",
+			bonus: "Edit bonus",
+			part: "Edit allowance",
+			start: "Edit an allowance's first month",
+			overtime: "Edit one month's overtime",
+			commission: "Edit one month's commission",
+		},
+	} satisfies Record<"add" | "edit", Record<Kind, string>>,
 	/** The back button's name for screen readers: it shows an arrow only. */
 	back: "Back to the kinds of change",
 	pay: { earlier: "Monthly salary then", later: "New monthly salary" },
@@ -150,6 +232,80 @@ export const SHEET = {
 		"Salary",
 		".",
 	] as LinkSentence,
+	/** Whether the employer changed with the salary (#580). */
+	employer: {
+		label: { earlier: "What came next?", later: "Why does it change?" },
+		same: {
+			earlier: "My pay changed, same employer",
+			later: "My pay changes, same employer",
+		},
+		moved: {
+			earlier: "I moved to a new employer",
+			later: "I'm moving to a new employer",
+		},
+	},
+	keeps: {
+		earlier: "Which of these did you get there too?",
+		later: "Which of these will you get there too?",
+	},
+	keepsHelp: "These are your allowances on Salary.",
+	extra: "Other allowances there, a month (optional)",
+	extraHelp:
+		"One amount for all of them. Petawang counts it for EPF, SOCSO, EIS and tax.",
+	/** When Salary has overtime or commission. */
+	usualThere:
+		"Your usual overtime and commission from Salary count there too. You can add a month that was different.",
+	partMonth:
+		"When a job starts partway through a month, its first payslip can be smaller. This page counts whole months.",
+	firstMonth: "First month",
+	lastMonth: "Last month",
+	monthsErrors: {
+		empty: "Choose a month",
+		backwards: "Choose the first month or a later one",
+		wholeYear: "An allowance for all 12 months goes on Salary",
+	} satisfies Record<MonthsProblem, string>,
+	which: "Which allowance?",
+	startMonth: "First month you got it",
+	startAmount: (amount: Sen): LinkSentence => [
+		`${formatRinggit(amount)} a month. You can change the amount on `,
+		"Salary",
+		".",
+	],
+	/** In place of Salary's, whose limit is a month's: here it's the year's (#581). */
+	taxedHelp: (kind: AllowanceKind, year: Year): string | undefined => {
+		const limit = yearlyLimit(kind, year);
+		if (kind === "travel")
+			return `LHDN doesn't tax the first ${limit} a year of an allowance for official duties. With No, only what's above it in the year is taxed.`;
+		if (kind === "childcare")
+			return `LHDN doesn't tax the first ${limit} a year, for children up to 12. With No, only what's above it in the year is taxed.`;
+	},
+	nameHelp: "Such as Housing or Phone.",
+	onceAmount: {
+		bonus: "Bonus before deductions",
+		overtime: "Overtime that month",
+		commission: "Commission that month",
+	} satisfies Record<OnceKind, string>,
+	onceHelp: (kind: OnceKind, usual: Sen) =>
+		kind === "bonus"
+			? "SOCSO and EIS aren't taken from a bonus. If yours is paid more than once a year, add it as commission."
+			: `The whole amount for that month, or 0 for none.${usual > 0 ? ` It replaces your usual ${formatRinggit(usual)}.` : ""}`,
+	onceMonth: "Month it's paid",
+	onceErrors: {
+		empty: "Enter the amount",
+		zero: "Enter an amount above RM0",
+		tooLarge: "Enter an amount up to RM100,000",
+		bonusTooLarge: "Enter an amount up to RM1,000,000",
+	} satisfies Record<OnceProblem, string>,
+	onceMonthErrors: {
+		empty: "Choose a month",
+		taken:
+			"You've already added this for that month. Choose a different month, or edit that one.",
+		unpaid: "There's no pay in that month. Choose a month with pay.",
+	} satisfies Record<OnceMonthProblem, string>,
+	removeOther: "Remove this change",
+	/** `what` is the change's name in the list. */
+	removeOtherConfirm: (what: string, from: Month, to: Month) =>
+		`Remove ${lowerFirst(what)}, ${months(from, to)}?`,
 	saveAdd: "Add",
 	saveEdit: "Save changes",
 	cancel: "Cancel",
@@ -198,7 +354,13 @@ export const COMPARE = {
 	/** The buttons that jump to a change's two months. */
 	jump: "Go to a change",
 	change: (changes: readonly Change[], month: Month) =>
-		`${changes.map(changeName).join(", ")}, ${monthName(month)}`,
+		`${changes
+			.map((change, i) =>
+				i === 0 || ("item" in change && "name" in change.item)
+					? changeName(change)
+					: lowerFirst(changeName(change)),
+			)
+			.join(", ")}, ${monthName(month)}`,
 	first: "Compare",
 	second: "With",
 	column: { figure: "Figure", change: "Change" },
@@ -221,6 +383,10 @@ export const COMPARE = {
 		sen === 0 ? "Same" : `${sen > 0 ? "+" : ""}${bare(sen)}`,
 	reason: (row: Row, reason: Reason, first: Month, second: Month): string => {
 		const name = COMPARE.row[row];
+		const bonus =
+			"bonus" in reason && reason.bonus
+				? ` ${name} isn't taken from the bonus.`
+				: "";
 		switch (reason.why) {
 			case "unpaid":
 				return `There was no pay in ${monthName(reason.month)}, so nothing was taken or paid in.`;
@@ -234,10 +400,10 @@ export const COMPARE = {
 				return `Your share is 11% of the pay EPF counts: ${inBoth(reason.counted, first, second)}.`;
 			case "limit":
 				return reason.same
-					? `${name} stops rising above ${formatRinggit(reason.limit)}, so it's the same in both months.`
-					: `${name} stops rising above ${formatRinggit(reason.limit)}, so only part of the difference in pay counts.`;
+					? `${name} stops rising above ${formatRinggit(reason.limit)}, so it's the same in both months.${bonus}`
+					: `${name} stops rising above ${formatRinggit(reason.limit)}, so only part of the difference in pay counts.${bonus}`;
 			case "counted":
-				return `${name} follows the pay it counts: ${inBoth(reason.counted, first, second)}. It stops rising above ${formatRinggit(reason.limit)}.`;
+				return `${name} follows the pay it counts: ${inBoth(reason.counted, first, second)}. It stops rising above ${formatRinggit(reason.limit)}.${bonus}`;
 			case "noTax":
 				return "No PCB in either month. None is taken when a month's PCB would be under RM10.";
 			case "pcb": {
@@ -248,15 +414,35 @@ export const COMPARE = {
 					return `${how} Less pay means less tax for the year.`;
 				return `${how} What you were paid earlier in the year counts too, so PCB doesn't always move with your pay.`;
 			}
+			case "bonusPcb":
+				return `Taxed pay is ${inBoth(reason.taxed, first, second)}. PCB on a bonus is worked out separately: the year's tax with the bonus, less the year's tax without it. It's added to that month's usual PCB, all in one month.`;
 			case "takeHome":
 				return `${moreOrLess("Your pay", reason.pay, "is")}, and ${moreOrLess("your deductions", reason.deductions, "are")}.`;
 			case "intoEpf":
-				return `From your pay: ${inBoth(reason.you, first, second)}. From your employer: ${inBoth(reason.employer, first, second)}. ${reason.rates ? "An employer's minimum is 13% while the pay EPF counts is RM5,000 or less, and 12% above that. " : ""}Some employers pay more than the minimum.`;
+				return `From your pay: ${inBoth(reason.you, first, second)}. From your employer: ${inBoth(reason.employer, first, second)}. ${reason.rates ? "An employer's minimum is 13% while the pay EPF counts, without a bonus, is RM5,000 or less, and 12% above that. " : ""}Some employers pay more than the minimum.`;
 		}
 	},
 	/** When a full year on this pay has a different PCB from this year's (#579). */
 	fullYear: (pcb: Sen, takeHome: Sen, lowerNow: boolean, year: Year) =>
 		`In a full year on this pay, PCB would be ${formatRinggit(pcb)} a month and your take-home ${formatRinggit(takeHome)}, using ${year} rules. PCB is ${lowerNow ? "lower" : "higher"} for the rest of this year because the months before count too.`,
+} as const;
+
+/** With and without the form that carries earlier pay to a new employer (#580). Described only. */
+export const TP3 = {
+	heading: "With and without Form TP3",
+	intro:
+		"Form TP3 tells a new employer what you were paid earlier in the year, and the EPF and PCB taken from it. The figures on this page count it.",
+	row: "Figure",
+	with: "With it",
+	without: "Without it",
+	pcb: (month: Month) => `PCB in ${monthName(month)}`,
+	yearEnd: "After the year ends",
+	/** Under the amount, when there is one. */
+	settled: (sen: Sen) =>
+		sen === 0 ? "Nothing to settle" : sen > 0 ? "refund" : "to pay",
+	why: "Without the form, the new employer works out PCB as if you had no pay before. That can be too little for the whole year's pay, and the rest of the tax is settled when you file.",
+	reliefs:
+		"The tax here counts only the reliefs PCB counts, so other reliefs you claim lower it.",
 } as const;
 
 /** What a change is called on its button. */
@@ -269,12 +455,10 @@ function changeName(change: Change): string {
 			if (change.after === change.before) return "Same salary";
 			return change.after > change.before ? "Raise" : "Lower salary";
 		case "allowance":
-			return "Allowance starts";
+			return `${otherPayName(change.item)} starts`;
 		case "allowance-stops":
-			return "Allowance stops";
+			return `${otherPayName(change.item)} stops`;
 		case "one-month":
-			return { bonus: "Bonus", overtime: "Overtime", commission: "Commission" }[
-				change.kind
-			];
+			return ONCE[change.kind];
 	}
 }

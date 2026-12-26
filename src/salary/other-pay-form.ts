@@ -79,9 +79,11 @@ export function withPay(
 	kind: OtherPayKind,
 	typed: OtherPayTyped,
 	editedId?: number,
+	/** Ids a new one can't have: removed pay's that Pay changes still names. */
+	taken: ReadonlySet<number> = new Set(),
 ): readonly OtherPay[] {
 	if (typed.amount === null) return items;
-	const id = editedId ?? freeId(items);
+	const id = editedId ?? freeId(items, taken);
 	const pay = payFrom(id, kind, typed.amount, typed);
 	return editedId === undefined
 		? [...items, pay]
@@ -101,11 +103,15 @@ function payFrom(
 }
 
 /**
- * The lowest id not in use. A form open in another tab can still hold an id given again, so it
- * closes when the kind differs (OtherPayFields).
+ * The lowest id not in use, here or on Pay changes: given again, it would hand a new allowance the
+ * removed one's months and employers there (#580). A form open in another tab can still hold an id
+ * given again, so it closes when the kind differs (OtherPayFields).
  */
-function freeId(items: readonly OtherPay[]): number {
+function freeId(
+	items: readonly OtherPay[],
+	taken: ReadonlySet<number>,
+): number {
 	let id = 1;
-	while (items.some((item) => item.id === id)) id += 1;
+	while (taken.has(id) || items.some((item) => item.id === id)) id += 1;
 	return id;
 }
