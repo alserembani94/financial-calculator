@@ -481,6 +481,8 @@ describe("what every result says about itself", () => {
 		expect(Object.keys(await call({ ...BASIC, zakat: true }))).toEqual([
 			"takeHome",
 			"grossSalary",
+			"otherPay",
+			"totalPay",
 			"epf",
 			"socso",
 			"eis",
@@ -507,7 +509,7 @@ describe("what every result says about itself", () => {
 			"en",
 			[
 				"The same salary every month, January to December.",
-				"No allowances or overtime, and no bonus.",
+				"No allowances, overtime or commission, and no bonus.",
 				"A private-sector job with one employer.",
 				"PCB may turn out lower once your reliefs are counted when you file.",
 			],
@@ -517,7 +519,7 @@ describe("what every result says about itself", () => {
 			"ms",
 			[
 				"Gaji yang sama setiap bulan, Januari hingga Disember.",
-				"Tiada elaun atau kerja lebih masa, dan tiada bonus.",
+				"Tanpa elaun, bayaran kerja lebih masa, komisen atau bonus.",
 				"Pekerjaan sektor swasta dengan seorang majikan.",
 				"Cukai anda mungkin lebih rendah selepas pelepasan dituntut dalam borang cukai.",
 			],
@@ -650,7 +652,9 @@ describe("the full breakdown in Malay (#239)", () => {
 		);
 		expect(out.sources[0].publisher).toBe("KWSP");
 		expect(out.sources.map((source) => source.title)).toEqual(
-			out.sources.map((source) => siteMs.sourceTitle(source.id, LATEST_YEAR)),
+			out.sources.map((source) =>
+				siteMs.sourceTitle(source.id as "epf", LATEST_YEAR),
+			),
 		);
 		// The figures, codes and links don't change with the language.
 		const english = await call({ ...args, language: "en" });
@@ -664,7 +668,7 @@ describe("the full breakdown in Malay (#239)", () => {
 		);
 		expect(english.sources.map((source) => source.title)).toEqual(
 			english.sources.map((source) =>
-				siteEn.sourceTitle(source.id, LATEST_YEAR),
+				siteEn.sourceTitle(source.id as "epf", LATEST_YEAR),
 			),
 		);
 		expect(out.link?.replace("/go/ms/", "/go/")).toBe(english.link);
