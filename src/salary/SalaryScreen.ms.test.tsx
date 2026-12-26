@@ -84,12 +84,10 @@ describe("Salary screen in Malay (#110)", () => {
 			screen.getByText("Gaji sahaja, sebelum sebarang potongan."),
 		).toBeInTheDocument();
 
-		await user.type(salaryBox(), "300");
+		await user.type(salaryBox(), "-300");
 		await user.tab();
 		expect(
-			screen.getByText(
-				"Sila masukkan sekurang-⁠kurangnya RM1,700, iaitu gaji minimum",
-			),
+			screen.getByText("Sila masukkan RM0 atau lebih"),
 		).toBeInTheDocument();
 		await user.clear(salaryBox());
 		await user.tab();

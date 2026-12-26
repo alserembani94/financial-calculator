@@ -75,6 +75,12 @@ describe("Totals", () => {
 		}
 	});
 
+	// Atif's own figures for pay under the minimum wage (#595).
+	it("below the minimum wage, the deductions are on the pay itself", () => {
+		expect(run(1500).takeHome).toBe(rm(1314));
+		expect(run(100).takeHome).toBe(rm(87.75));
+	});
+
 	it("RM5,000, age 30, single, 2026: the spec's worked figures", () => {
 		const r = run(5000);
 		expect([r.totalDeductions, r.takeHome, r.intoEpf, r.employerCost]).toEqual([
@@ -89,7 +95,6 @@ describe("Totals", () => {
 describe("Reason codes", () => {
 	it("EPF", () => {
 		expect(run(5000).epf.reasons).toEqual([]);
-		expect(run(1000).epf.reasons).toEqual(["wage-floor"]);
 		expect(run(1700).epf.reasons).toEqual([]);
 		expect(run(20000).epf.reasons).toEqual([]);
 		expect(run(20000.01).epf.reasons).toEqual(["above-20000"]);
@@ -102,15 +107,7 @@ describe("Reason codes", () => {
 	});
 
 	it("EPF lists the age reason first, so the screen's age line wins (spec §4.3)", () => {
-		// RM1,000 is below the salary minimum, so checkDetails refuses it today; wage-floor is kept
-		// for when the minimum wage rises above it (spec §5).
-		expect(run(1000, { age: 60 }).epf).toEqual({
-			employee: 0,
-			employer: rm(68),
-			reasons: ["age-60", "wage-floor"],
-		});
 		expect(run(25000, { age: 60 }).epf.reasons[0]).toBe("age-60");
-		expect(run(1000, { age: 75 }).epf.reasons).toEqual(["age-75"]);
 	});
 
 	it("SOCSO stops rising above RM6,000, and is employment injury only from 60", () => {
@@ -216,7 +213,7 @@ describe("checkDetails", () => {
 
 	it("accepts the limits", () => {
 		expect(check({})).toEqual([]);
-		expect(check({ salary: rm(1700) })).toEqual([]);
+		expect(check({ salary: 0 })).toEqual([]);
 		expect(check({ salary: rm(100000) })).toEqual([]);
 		expect(check({ age: 15 })).toEqual([]);
 		expect(check({ age: 99 })).toEqual([]);
@@ -226,10 +223,7 @@ describe("checkDetails", () => {
 
 	it("returns an error code for each problem", () => {
 		expect(check({ salary: null })).toEqual(["salary-required"]);
-		expect(check({ salary: rm(1700) - 1 })).toEqual(["salary-below-minimum"]);
-		expect(check({ salary: rm(30) })).toEqual(["salary-below-minimum"]);
-		expect(check({ salary: 0 })).toEqual(["salary-below-minimum"]);
-		expect(check({ salary: -100 })).toEqual(["salary-below-minimum"]);
+		expect(check({ salary: -1 })).toEqual(["salary-negative"]);
 		expect(check({ salary: rm(100000) + 1 })).toEqual(["salary-over-max"]);
 		expect(check({ salary: 100.5 })).toEqual(["salary-format"]);
 		expect(check({ age: null })).toEqual(["age-required"]);

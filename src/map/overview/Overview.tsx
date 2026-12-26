@@ -294,9 +294,13 @@ function useLeftTile(
 	);
 	const { amounts, over } = leftAfter;
 	// Saved with no loans and credit: RM 0 of them, a DSR of 0% and NDI of all of take-home (story
-	// 42). With loans, Commitments' own measures.
-	const dsr = measures?.dsr ?? { basisPoints: 0, side: "below" as const };
-	const ndi = measures?.ndi ?? { sen: takeHome.amount, side: "clear" as const };
+	// 42). With loans, Commitments' own measures. Neither with a take-home of RM0 or less: a DSR of
+	// 0% there would put loans on the good side of BNM's line.
+	const dsr =
+		measures && (measures.dsr ?? { basisPoints: 0, side: "below" as const });
+	const ndi =
+		measures &&
+		(measures.ndi ?? { sen: takeHome.amount, side: "clear" as const });
 	return {
 		variant: "hero",
 		href: href("/commitments"),
@@ -354,52 +358,65 @@ function useLeftTile(
 						]}
 					/>
 				</div>
-				<div className="flex flex-col gap-1">
-					<p className="text-small font-semibold">{DSR.title}</p>
-					<p
-						className="text-title-sm tabular-nums"
-						data-figure="dsr"
-						data-basis-points={dsr.basisPoints}
-					>
-						{DSR.percent(dsr.basisPoints)}
-					</p>
-					<Signal tone={DSR_TONE[dsr.side]} className="self-start">
-						{DSR.signal[dsr.side]}
-					</Signal>
-					<div data-picture="scale">
-						<BenchmarkScale
-							min={0}
-							max={SCALE_MAX}
-							value={dsr.basisPoints}
-							benchmark={BENCHMARKS.dsrHigh.basisPoints}
-							concernSide="above"
-							valueLabel={DSR.percent(dsr.basisPoints)}
-							benchmarkLabel={DSR.marker}
-							// PIDM's range, shaded and unlabelled (story 10): the sources line names PIDM.
-							band={{
-								from: BENCHMARKS.pidmAdvisable.from,
-								to: BENCHMARKS.pidmAdvisable.to,
-							}}
-							label={DSR.scale(dsr.basisPoints)}
-						/>
-					</div>
-					<p className="text-caption text-content-secondary">{LEFT.sources}</p>
-				</div>
-				<div className="flex flex-col gap-1">
+				{dsr && ndi ? (
+					<>
+						<div className="flex flex-col gap-1">
+							<p className="text-small font-semibold">{DSR.title}</p>
+							<p
+								className="text-title-sm tabular-nums"
+								data-figure="dsr"
+								data-basis-points={dsr.basisPoints}
+							>
+								{DSR.percent(dsr.basisPoints)}
+							</p>
+							<Signal tone={DSR_TONE[dsr.side]} className="self-start">
+								{DSR.signal[dsr.side]}
+							</Signal>
+							<div data-picture="scale">
+								<BenchmarkScale
+									min={0}
+									max={SCALE_MAX}
+									value={dsr.basisPoints}
+									benchmark={BENCHMARKS.dsrHigh.basisPoints}
+									concernSide="above"
+									valueLabel={DSR.percent(dsr.basisPoints)}
+									benchmarkLabel={DSR.marker}
+									// PIDM's range, shaded and unlabelled (story 10): the sources line names PIDM.
+									band={{
+										from: BENCHMARKS.pidmAdvisable.from,
+										to: BENCHMARKS.pidmAdvisable.to,
+									}}
+									label={DSR.scale(dsr.basisPoints)}
+								/>
+							</div>
+							<p className="text-caption text-content-secondary">
+								{LEFT.sources}
+							</p>
+						</div>
+						<div className="flex flex-col gap-1">
+							<p
+								className="text-small text-content-secondary"
+								data-figure="ndi"
+								data-sen={ndi.sen}
+							>
+								{LEFT.ndi(ndi.sen)}
+							</p>
+							{/* BNM's pair note, only when NDI is under RM 1,000 with a DSR above 60% (story 14). */}
+							{ndi.side === "concern" ? (
+								<Signal tone="concern" className="self-start">
+									{NDI.signal.concern}
+								</Signal>
+							) : null}
+						</div>
+					</>
+				) : (
 					<p
 						className="text-small text-content-secondary"
-						data-figure="ndi"
-						data-sen={ndi.sen}
+						data-note="no-measures"
 					>
-						{LEFT.ndi(ndi.sen)}
+						{HERO.noMeasures}
 					</p>
-					{/* BNM's pair note, only when NDI is under RM 1,000 with a DSR above 60% (story 14). */}
-					{ndi.side === "concern" ? (
-						<Signal tone="concern" className="self-start">
-							{NDI.signal.concern}
-						</Signal>
-					) : null}
-				</div>
+				)}
 			</div>
 		),
 	};

@@ -6,7 +6,6 @@ import {
 	EIS_BANDS,
 	EPF_PART_A,
 	EPF_PART_E,
-	LATEST_YEAR,
 	type SocsoBand,
 	type Year,
 } from "./data";
@@ -45,26 +44,25 @@ export const EPF_FORMULA_BP = {
 	partE: { employee: 0, employer: 400 },
 } as const;
 
-/** EPF: Third Schedule lookup on max(salary, wage floor); formula above RM20,000. */
-export function epf(
-	salary: Sen,
-	age: number,
-	year: Year = LATEST_YEAR,
-): Contribution {
+/**
+ * EPF: Third Schedule lookup on the pay itself; formula above RM20,000. The law's minimum for a full
+ * month (EPF Act s.43(1A)) isn't put in, because the hours aren't known and part-time pay under the
+ * minimum wage is lawful: Salary warns instead (Atif, 2026-12-26, #595).
+ */
+export function epf(salary: Sen, age: number): Contribution {
 	if (salary <= EPF_NONE_UP_TO || age >= EPF_STOPS_AT_AGE)
 		return { employee: 0, employer: 0 };
-	const base = Math.max(salary, CONFIG[year].epfWageFloor);
 	const under60 = age < AGE_60;
-	if (base <= EPF_FORMULA_ABOVE) {
+	if (salary <= EPF_FORMULA_ABOVE) {
 		const table = under60 ? EPF_PART_A : EPF_PART_E;
-		const row = table.find((r) => r.from <= base && base <= r.to);
-		if (!row) throw new Error(`No EPF row for ${base} sen`);
+		const row = table.find((r) => r.from <= salary && salary <= r.to);
+		if (!row) throw new Error(`No EPF row for ${salary} sen`);
 		return { employee: row.employee, employer: row.employer };
 	}
 	// Above RM20,000: the total is rounded up, and the employee/employer split is provisional (EPF4).
 	const bp = EPF_FORMULA_BP[under60 ? "partA" : "partE"];
-	const total = ceilToRinggit(base, bp.employee + bp.employer);
-	const employee = ceilToRinggit(base, bp.employee);
+	const total = ceilToRinggit(salary, bp.employee + bp.employer);
+	const employee = ceilToRinggit(salary, bp.employee);
 	return { employee, employer: total - employee };
 }
 
@@ -77,13 +75,8 @@ export const EPF_BONUS_NOTE = { employerBp: 1300, upTo: 500_000 } as const;
  * takes it above. Only under 60 (Part A); a commission doesn't bring the note in. Above RM20,000
  * the total is what's rounded up, as `epf` does (§3).
  */
-export function epfWithBonus(
-	wage: Sen,
-	bonus: Sen,
-	age: number,
-	year: Year = LATEST_YEAR,
-): Contribution {
-	const both = epf(wage + bonus, age, year);
+export function epfWithBonus(wage: Sen, bonus: Sen, age: number): Contribution {
+	const both = epf(wage + bonus, age);
 	const { employerBp, upTo } = EPF_BONUS_NOTE;
 	const all = wage + bonus;
 	if (age >= AGE_60 || wage > upTo || all <= upTo) return both;

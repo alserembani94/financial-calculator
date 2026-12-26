@@ -459,12 +459,8 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"articles.ARTICLE.ai": { claude: ["Claude"] },
 	"prefill.BAND.year": { unpublished: [2027, 2026] },
 	"tool.YEAR_NOTE.earlier": { earlier: [2024, 2026] },
-	"tool.WARNINGS.belowMinimumWage": {
-		epf: [170000, 170000],
-		noEpf: [170000, null],
-	},
-	"tool.WARNINGS.noPageLink.from": { minimum: [170000] },
-	"tool.WARNINGS.noPageLink.upTo": { maximum: [10000000] },
+	"tool.WARNINGS.belowMinimumWage": { usual: [170000] },
+	"tool.WARNINGS.noPageLink": { maximum: [10000000] },
 	"articles.ARTICLE.published": { day: ["9 December 2026"] },
 	"articles.ARTICLE.updated": { day: ["2 January 2027"] },
 	"articles.ARTICLE.source": {
@@ -501,7 +497,7 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	),
 	"salary.salaryError": {
 		required: [["salary-required"]],
-		below: [["salary-below-minimum"]],
+		negative: [["salary-negative"]],
 		over: [["salary-over-max"]],
 	},
 	"salary.ageError": {
@@ -658,6 +654,7 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"commitments.HERO.bar": {
 		under: [commitments(SAMPLE_LINES, 426_820).leftAfter],
 		over: [commitments(SAMPLE_LINES, 150_000).leftAfter],
+		noTakeHome: [commitments(SAMPLE_LINES, 0).leftAfter],
 	},
 	"commitments.HERO.rules": { year: [LATEST_YEAR] },
 	"commitments.HERO.rulesFromLink": { year: [LATEST_YEAR] },

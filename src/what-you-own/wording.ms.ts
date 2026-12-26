@@ -122,7 +122,9 @@ export const MEASURES: Words<typeof en.MEASURES> = {
 	takeHome: "Gaji bersih",
 	commitments: "Komitmen",
 	saving: (share) =>
-		`Simpanan dan pelaburan (${formatBasisPoints(share)} daripada gaji bersih)`,
+		share === null
+			? "Simpanan dan pelaburan"
+			: `Simpanan dan pelaburan (${formatBasisPoints(share)} daripada gaji bersih)`,
 	left: "Baki selepas simpanan dan pelaburan",
 	negative: "Komitmen dan simpanan anda melebihi gaji bersih.",
 	noSalary:

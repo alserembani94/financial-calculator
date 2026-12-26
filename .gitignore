@@ -23,3 +23,6 @@ playwright-report/
 
 # TypeScript incremental build info
 *.tsbuildinfo
+
+# Python's cache, from running the research scripts
+__pycache__/

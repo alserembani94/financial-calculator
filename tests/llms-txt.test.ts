@@ -275,7 +275,7 @@ describe("/llms.txt: the keys", () => {
 		const many = (pair: string, count: number) =>
 			Array.from({ length: count }, () => pair).join("&");
 		for (const [inside, outside] of [
-			["gross=1700", "gross=1699.99"],
+			["gross=0", "gross=-0.01"],
 			["gross=100000", "gross=100000.01"],
 			["gross=8000.50", "gross=8000.505"],
 			["age=15", "age=14"],

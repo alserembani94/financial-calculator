@@ -54,8 +54,13 @@ const SALARY_PARTS = [
 	[1160, 100],
 ] as const;
 
-/** RM 1,700, every round thousand from RM 2,000 to RM 100,000, RM 6,000.01 and RM 20,000.01. */
+/**
+ * RM 0, one below the minimum wage, RM 1,700, every round thousand from RM 2,000 to
+ * RM 100,000, RM 6,000.01 and RM 20,000.01.
+ */
 const SALARIES = [
+	rm(0),
+	rm(100),
 	rm(1700),
 	...Array.from({ length: 99 }, (_, i) => rm((i + 2) * 1000)),
 	rm(6000.01),
@@ -271,6 +276,8 @@ for (const [width, textSize] of SALARY_PARTS) {
 // Salary in Malay (#110): Malay words run longer. The first visit, then the breakdown for the cases
 // with the most lines (the ages' notes, 20 children, zakat above tax) and the largest figures.
 const MALAY_CASES = [
+	single(rm(0)),
+	single(rm(100)),
 	single(rm(1700)),
 	single(rm(100000)),
 	...[17, 60, 75].map((age) => single(rm(6000), age)),

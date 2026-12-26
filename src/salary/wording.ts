@@ -15,6 +15,7 @@ import {
 	type Year,
 	yearFacts,
 } from "#/breakdown";
+import { EPF_NONE_UP_TO } from "#/breakdown/rules";
 import { formatRinggit, type Sen } from "#/design-system/lib/money";
 import { formatDate } from "#/site/language";
 import type { LinkSentence } from "#/site/link-sentence";
@@ -22,6 +23,7 @@ import { CONTROLS, sourcePublisher, sourceTitle } from "#/site/wording";
 import {
 	EPF_ROUNDING_GAP,
 	hasOtherPay,
+	sharePercent,
 	taxFreeLimit,
 	taxTreatment,
 	type Varying,
@@ -191,8 +193,7 @@ export const FIELDS = {
 /** The salary field's error for a code, or `undefined` when the code isn't about salary or can't be typed. */
 export function salaryError(errors: DetailsError[]): string | undefined {
 	if (errors.includes("salary-required")) return "Enter your monthly salary";
-	if (errors.includes("salary-below-minimum"))
-		return "Enter an amount from RM1,700, the minimum wage";
+	if (errors.includes("salary-negative")) return "Enter RM0 or more";
 	if (errors.includes("salary-over-max"))
 		return "Enter an amount up to RM100,000";
 	return undefined;
@@ -234,9 +235,9 @@ export function summary(
 	return parts.join(" · ");
 }
 
-/** The share of the pay, to one decimal place: "85.4%". */
+/** The share of the pay, to one decimal place: "85.4%". 0% of no pay. */
 export const percent = (part: Sen, whole: Sen) =>
-	`${(Math.round((part / whole) * 1000) / 10).toLocaleString("en-MY")}%`;
+	`${sharePercent(part, whole).toLocaleString("en-MY")}%`;
 
 /** The take-home card's second line, when anything applies (§4.2). */
 export function takeHomeSecondLine(
@@ -268,19 +269,22 @@ export function yearHelp(calendarYear: number) {
 }
 
 /** EPF's basis line. One line only: the age line wins (§4.3). */
-export function epfBasis(b: Breakdown, year: Year) {
+export function epfBasis(b: Breakdown) {
 	const { reasons } = b.epf;
 	const pay = formatRinggit(b.pay.epf);
 	const partOfPay = b.pay.epf !== b.pay.total;
 	if (reasons.includes("age-75")) return "None from age 75";
+	// Before the age-60 line: the employer pays nothing on this either.
+	if (b.pay.epf <= EPF_NONE_UP_TO)
+		return partOfPay
+			? `None on ${pay}, the pay EPF counts`
+			: `None on ${formatRinggit(EPF_NONE_UP_TO)} or less`;
 	if (reasons.includes("age-60"))
 		return "None from age 60. Your employer still pays 4%";
 	if (reasons.includes("above-20000"))
 		return partOfPay
 			? `11% of ${pay}, the pay EPF counts, rounded up to the next ringgit`
 			: "11%, rounded up to the next ringgit";
-	if (reasons.includes("wage-floor"))
-		return `11% of the ${formatRinggit(yearFacts(year).minimumWage)} minimum wage`;
 	return partOfPay ? `11% of ${pay}, the pay EPF counts` : `11% of ${pay}`;
 }
 
@@ -291,6 +295,7 @@ const yourPay = (b: Breakdown) => (hasOtherPay(b) ? "your pay" : "your salary");
 export function socsoBasis(b: Breakdown, options: Options) {
 	const facts = yearFacts(options.year);
 	const { reasons } = b.socso;
+	if (b.pay.socsoEis === 0) return "None, as there's no pay SOCSO counts";
 	const lines: string[] = [];
 	if (reasons.includes("ceiling"))
 		lines.push(`Stops rising above ${formatRinggit(facts.socsoCeiling)}`);
@@ -320,6 +325,7 @@ export function eisBasis(b: Breakdown, year: Year) {
 	const { reasons } = b.eis;
 	if (reasons.includes("under-18")) return "None under 18";
 	if (reasons.includes("age-60")) return "None from age 60";
+	if (b.pay.socsoEis === 0) return "None, as there's no pay EIS counts";
 	if (reasons.includes("ceiling"))
 		return `Stops rising above ${formatRinggit(yearFacts(year).eisCeiling)}`;
 	return b.pay.socsoEis !== b.pay.total
@@ -356,7 +362,7 @@ export interface Note {
 	sentence?: string;
 }
 
-/** The notes that change this result, in §5's order. Each follows a reason code, not the row's line. */
+/** The notes that change this result, in §5's order. Each follows a reason code or a figure, not the row's line. */
 export function notes(
 	b: Breakdown,
 	options: Options,
@@ -370,10 +376,21 @@ export function notes(
 			title: `${calendarYear}'s rules aren't in Petawang yet`,
 			sentence: `This uses ${options.year}'s rules, so your ${calendarYear} payslip may differ.`,
 		});
-	if (b.epf.reasons.includes("wage-floor"))
+	// The minimum wage is for basic pay, so other pay doesn't lift a salary over it.
+	// No pay at all is someone without a job, so there's nothing to warn about. The least EPF for
+	// full-time work isn't given: a part-time worker would take it as theirs (Atif, #595).
+	if (b.pay.total > 0 && b.grossSalary < facts.minimumWage)
 		list.push({
-			id: "wage-floor",
-			title: `EPF is worked out on the ${formatRinggit(facts.minimumWage)} minimum wage`,
+			id: "below-minimum-wage",
+			title: `This salary is below the minimum wage, ${formatRinggit(facts.minimumWage)} a month`,
+			sentence:
+				"That's the rate for full-time work (Minimum Wages Order 2024). The deductions here are worked out on the pay you entered.",
+		});
+	if (b.takeHome < 0)
+		list.push({
+			id: "take-home-below-zero",
+			title: "The deductions are more than your pay",
+			sentence: "So the take-home is below zero.",
 		});
 	if (b.eis.reasons.includes("under-18"))
 		list.push({ id: "under-18", title: "No EIS under 18" });
@@ -388,7 +405,7 @@ export function notes(
 		});
 	if (b.epf.reasons.includes("age-75"))
 		list.push({ id: "age-75", title: "EPF stops from age 75" });
-	if (facts.hasSkbbk && options.skbbk)
+	if (b.socso.skbbk > 0)
 		list.push({
 			id: "skbbk",
 			title: "LINDUNG 24 Jam is counted for all 12 months",

@@ -293,7 +293,7 @@ export const RULES_SCHEMA = {
 					}),
 					noneUpTo: money("No EPF on a wage of this or less."),
 					wageFloor: money(
-						"A wage below this is looked up as this (the minimum wage).",
+						"The minimum wage. For a month of full-time work, EPF is at least the amounts for this wage. Petawang works EPF out on the wage itself, and warns when it's lower.",
 					),
 					partA: {
 						type: "array",

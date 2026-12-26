@@ -1,8 +1,8 @@
 // What the form for an earlier or a later salary holds, checks and saves (#578, #580), with no React:
 // SalaryForm.tsx lays it out. The other changes' forms are ./other-form.ts's.
 
-import { OTHER_PAY_MAX, SALARY_MAX, SALARY_MIN, type Sen } from "#/breakdown";
-import type { Month } from "./changes";
+import { OTHER_PAY_MAX, SALARY_MAX, type Sen } from "#/breakdown";
+import { ADDED_SALARY_MIN, type Month } from "./changes";
 import { hasPay } from "./other-form";
 import type { Entry } from "./storage";
 import { isSalaryEntry, type SalaryEntry } from "./storage";
@@ -44,7 +44,7 @@ export type PayProblem = "empty" | "belowMinimum" | "tooLarge";
 export function payProblem(pay: Sen | null): PayProblem | null {
 	if (pay === null) return "empty";
 	if (pay === 0) return null;
-	if (pay < SALARY_MIN) return "belowMinimum";
+	if (pay < ADDED_SALARY_MIN) return "belowMinimum";
 	return pay > SALARY_MAX ? "tooLarge" : null;
 }
 

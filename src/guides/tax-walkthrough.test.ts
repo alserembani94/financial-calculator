@@ -237,7 +237,7 @@ describe("the walkthrough's sentences (#371) stay true", () => {
 		// with only those reliefs, to within the round-up to 5 sen that the 12 months even out.
 		const onlyPcbs = annualTax({
 			salary: f.salary,
-			employeeEpf: epf(f.salary, TAX_WALKTHROUGH_EXAMPLE.age, year).employee,
+			employeeEpf: epf(f.salary, TAX_WALKTHROUGH_EXAMPLE.age).employee,
 			year,
 		});
 		expect(f.pcbOnSalary - onlyPcbs).toBeGreaterThanOrEqual(0);
@@ -252,7 +252,7 @@ describe("the walkthrough's sentences (#371) stay true", () => {
 		});
 		const tax = annualTax({
 			salary: f.salary,
-			employeeEpf: epf(f.salary, TAX_WALKTHROUGH_EXAMPLE.age, 2026).employee,
+			employeeEpf: epf(f.salary, TAX_WALKTHROUGH_EXAMPLE.age).employee,
 			year: 2026,
 		});
 		expect(f.pcbMonth).toBe(32_420);

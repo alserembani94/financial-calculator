@@ -64,6 +64,19 @@ describe("After the salary on Salary changes (#585)", () => {
 		expect(asked()).toBeNull();
 	});
 
+	it.each([0, 150_000])(
+		"takes a salary on Salary below the minimum wage, %i sen (#595)",
+		async (salary) => {
+			const user = await openWith(salary, [earlier(1, 500_000, 3)]);
+			expect(asked()).toBeVisible();
+			expect(main()).not.toMatch(/NaN|Infinity/);
+			await user.click(button("No, add nothing"));
+			expect(asked()).toBeNull();
+			// Kept with the changes, so it isn't asked again.
+			expect(record().pay).toBe(salary);
+		},
+	);
+
 	it("takes the month from a planned salary of the same amount, which then goes", async () => {
 		const user = await openWith(650_000, [later(1, 650_000, 10)]);
 		await user.click(button("Yes, it changed"));

@@ -12,6 +12,7 @@ import { rulesFile } from "#/seo/rules-file";
 import { escapeRegExp } from "../escape-reg-exp";
 import { SalaryScreen } from "./SalaryScreen";
 import { clearSaved } from "./shared/test/clear-saved";
+import { load } from "./storage";
 import {
 	ageBox,
 	salaryBox,
@@ -41,17 +42,38 @@ describe("Salary screen: first visit", () => {
 		expect(await axe(container)).toHaveNoViolations();
 	});
 
-	it("keeps the minimum-wage error until the field is left, then shows it", async () => {
+	it("works out a salary below the minimum wage, with a warning and no error", async () => {
 		const user = userEvent.setup();
 		renderInApp(<SalaryScreen />);
-		await user.type(salaryBox(), "300");
-		await act(() => new Promise((r) => setTimeout(r, 1100)));
-		expect(salaryBox()).not.toHaveAttribute("aria-invalid");
+		await user.type(ageBox(), "30");
+		await user.type(salaryBox(), "1500");
 		await user.tab();
-		expect(salaryBox()).toHaveAttribute("aria-invalid", "true");
+		await waitFor(() => expect(takeHome()).toBeInTheDocument());
+		expect(salaryBox()).not.toHaveAttribute("aria-invalid");
 		expect(
-			screen.getByText("Enter an amount from RM1,700, the minimum wage"),
+			screen.getByText(
+				/^This salary is below the minimum wage, RM\s1,700\.00 a month$/,
+			),
 		).toBeInTheDocument();
+	});
+
+	it("takes a salary of RM0: nothing is deducted, and it's saved", async () => {
+		const user = userEvent.setup();
+		const { container } = renderInApp(<SalaryScreen />);
+		const sen = (key: string) =>
+			container
+				.querySelector(`[data-figure="${key}"]`)
+				?.getAttribute("data-sen");
+		await user.type(ageBox(), "30");
+		await user.type(salaryBox(), "0");
+		await user.tab();
+		await waitFor(() => expect(takeHome()).toBeInTheDocument());
+		expect(sen("take-home")).toBe("0");
+		expect(sen("total-deductions")).toBe("0");
+		expect(screen.getByText(/^0% of RM\s0\.00/)).toBeInTheDocument();
+		expect(container).not.toHaveTextContent("NaN");
+		expect(load()).toMatchObject({ kind: "saved", saved: { salary: 0 } });
+		expect(await axe(container)).toHaveNoViolations();
 	});
 
 	it("shows an age out of range after a 1 s pause, without leaving the field", async () => {
@@ -89,9 +111,7 @@ describe("Salary screen: first visit", () => {
 		expect(salaryBox()).toHaveValue("-5000");
 		await user.tab();
 		expect(salaryBox()).toHaveAttribute("aria-invalid", "true");
-		expect(
-			screen.getByText("Enter an amount from RM1,700, the minimum wage"),
-		).toBeInTheDocument();
+		expect(screen.getByText("Enter RM0 or more")).toBeInTheDocument();
 	});
 
 	it("hides children for Single and keeps the count", async () => {

@@ -8,7 +8,7 @@ exact arithmetic throughout (integers and fractions, never floats for money):
   inflation rate (compound average of DOSM's CPI) are worked out here from the data files in
   this folder, in whole basis points;
 - each year's EPF comes from the Third Schedule's generating rule in verify-epf.py (Part A: band
-  top x rate, rounded up to the ringgit; the RM1,700 wage floor), not from the app's tables;
+  top x rate, rounded up to the ringgit), not from the app's tables;
 - each year, at each age from now to 59:
       balance = (balance x (10000 + d) + contributions x (10000 + d/2)) / (10000 + i),
   rounded half up to the sen, where contributions are 12 months of EPF employee + employer,
@@ -43,14 +43,13 @@ spec.loader.exec_module(verify_epf)
 # rules in the app don't change the cases; the app's test passes both.
 YEAR = 2026
 RULES_YEAR = 2026
-WAGE_FLOOR_RM = 1700  # Minimum Wages Order 2024 (P.U.(A) 376/2024), in force through 2026 (epf.md; v1-baseline.py)
 RETIREMENT_AGE = 60
 ALL_COUNTED_FROM = 55
 
 AGES = [30, 54, 55, 57, 59]
 SAVINGS_NOW = ["0", "45000"]
 KINDS = ["conventional", "syariah"]
-SALARIES = ["1500", "5000", "25000.50"]  # under the wage floor; 13% employer; above RM20,000
+SALARIES = ["1500", "5000", "25000.50"]  # under the minimum wage; 13% employer; above RM20,000
 
 
 def load(name):
@@ -119,8 +118,8 @@ def tiers(year):
 
 
 def epf_month(salary):
-    """(employee, employer) a month in sen under 60: Part A with the wage floor."""
-    employee, employer = verify_epf.contribution("A", D(salary), floor=WAGE_FLOOR_RM)
+    """(employee, employer) a month in sen under 60: Part A."""
+    employee, employer = verify_epf.contribution("A", D(salary))
     return int(employee * 100), int(employer * 100)
 
 

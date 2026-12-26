@@ -299,7 +299,7 @@ export function contributionsByYear(
 	const counted = countedPay(details, rulesYear).epf;
 	return Array.from({ length: years }, (_, i) => {
 		const salary = salaryIn(counted, settings.raise, settings.inflation, i);
-		const { employee, employer } = epf(salary, age + i, rulesYear);
+		const { employee, employer } = epf(salary, age + i);
 		return (employee + employer) * 12;
 	});
 }

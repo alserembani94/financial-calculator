@@ -181,8 +181,7 @@ const PAGES: Record<keyof typeof TODAY, Check[]> = {
 		],
 		[
 			"epfWageFloor",
-			({ epf: v }) =>
-				`a wage under ${v.floor}, the minimum wage, is counted as ${v.floor}.`,
+			({ epf: v }) => `at least the amounts for the minimum wage, ${v.floor}:`,
 		],
 		[
 			"AGE_60 and Part E's employer rate",

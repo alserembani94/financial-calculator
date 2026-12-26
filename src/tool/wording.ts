@@ -17,28 +17,18 @@ export const SALARY_ONLY = "No allowances or overtime, and no bonus.";
 
 /**
  * The warnings a result carries when it's still worked out but something about it is worth knowing:
- * a salary the Salary page refuses (under the minimum wage, or over its limit), or a detail that
- * was left out. Each says what is so, never what to do.
+ * a salary under the minimum wage, one over the Salary page's limit, or a detail that was left out. Each says what is so, never what to do.
  */
 export const WARNINGS = {
 	/**
 	 * `minimumWage` is the Minimum Wages Order 2024's monthly rate (P.U.(A) 376/2024, in force from
-	 * 1 February 2025). `epfOn` is the wage EPF is worked out on, given only when EPF really is worked
-	 * out on the minimum wage (the `wage-floor` reason): not from age 75, where there's no EPF.
+	 * 1 February 2025).
 	 */
-	belowMinimumWage: (minimumWage: Sen, epfOn: Sen | null) =>
-		`This salary is below the national minimum wage for full-time work, ${formatRinggit(minimumWage, { whole: true })} a month (Minimum Wages Order 2024).${epfOn === null ? "" : ` EPF is still worked out on ${formatRinggit(epfOn, { whole: true })}.`} Petawang doesn't cover part-time pay, so these figures may not match your payslip.`,
-	takeHomeBelowZero:
-		"The deductions are more than the salary, so the take-home is below zero.",
-	/** One warning, "no-page-link", in two wordings: below the page's lowest salary, or above its highest. */
-	noPageLink: {
-		/** `from` is the lowest salary the Salary page takes. */
-		from: (from: Sen) =>
-			`Petawang's Salary page takes a salary from ${formatRinggit(from, { whole: true })}, so there's no link to this breakdown.`,
-		/** `upTo` is the highest salary the Salary page takes. */
-		upTo: (upTo: Sen) =>
-			`Petawang's Salary page takes a salary up to ${formatRinggit(upTo, { whole: true })}, so there's no link to this breakdown.`,
-	},
+	belowMinimumWage: (minimumWage: Sen) =>
+		`This salary is below the national minimum wage for full-time work, ${formatRinggit(minimumWage, { whole: true })} a month (Minimum Wages Order 2024). The deductions here are worked out on this salary.`,
+	/** `upTo` is the highest salary the Salary page takes. */
+	noPageLink: (upTo: Sen) =>
+		`Petawang's Salary page takes a salary up to ${formatRinggit(upTo, { whole: true })}, so there's no link to this breakdown.`,
 	/** `spouse: "working"` with a status other than married: the breakdown is the same without it. */
 	spouseIgnored:
 		"Whether a spouse works only counts for someone who's married, so it was left out.",

@@ -1075,7 +1075,7 @@ function LeftAfterSaving({
 									className="ms-auto min-w-0 text-end tabular-nums"
 									data-figure="saving"
 									data-sen={waterfall.saving}
-									data-basis-points={waterfall.savingShare}
+									data-basis-points={waterfall.savingShare ?? undefined}
 								>
 									<span aria-hidden="true">-</span>
 									{breakAfterCommas(formatRinggit(waterfall.saving))}
@@ -1083,7 +1083,8 @@ function LeftAfterSaving({
 							</div>
 						</dl>
 						{/* Below zero, said plainly, in the card's own style (#281, 10). */}
-						{waterfall.left < 0 ? (
+						{waterfall.left < 0 &&
+						waterfall.commitments + waterfall.saving > 0 ? (
 							<p className="text-small text-content-secondary" data-note="over">
 								{MEASURES.negative}
 							</p>

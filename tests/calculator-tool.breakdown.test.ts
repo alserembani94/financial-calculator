@@ -121,7 +121,7 @@ describe("the full breakdown (#239)", () => {
 			expect(out.socso.reasons).toEqual(b.socso.reasons);
 			expect(out.eis.reasons).toEqual(b.eis.reasons);
 			expect(out.pcb.reasons).toEqual(b.pcb.reasons);
-			expect(out.epf.basis).toBe(salaryEn.epfBasis(b, LATEST_YEAR));
+			expect(out.epf.basis).toBe(salaryEn.epfBasis(b));
 			expect(out.socso.basis).toBe(salaryEn.socsoBasis(b, DEFAULT_OPTIONS));
 			expect(out.eis.basis).toBe(salaryEn.eisBasis(b, LATEST_YEAR));
 			expect(out.pcb.basis).toBe(salaryEn.pcbBasis(b, LATEST_YEAR));
@@ -636,7 +636,7 @@ describe("the full breakdown in Malay (#239)", () => {
 		const out = await call(args);
 		const b = breakdown(details, options);
 		expect(out.language).toBe("ms");
-		expect(out.epf.basis).toBe(salaryMs.epfBasis(b, LATEST_YEAR));
+		expect(out.epf.basis).toBe(salaryMs.epfBasis(b));
 		expect(out.socso.basis).toBe(salaryMs.socsoBasis(b, options));
 		expect(out.eis.basis).toBe(salaryMs.eisBasis(b, LATEST_YEAR));
 		expect(out.pcb.basis).toBe(salaryMs.pcbBasis(b, LATEST_YEAR));
@@ -729,7 +729,7 @@ describe("the full breakdown in Malay (#239)", () => {
 		expect(out.language).toBe("en");
 		expect(out.link?.startsWith(`${ORIGIN}/go/salary#`)).toBe(true);
 		expect(out.epf.basis).toBe(
-			salaryEn.epfBasis(breakdown(SINGLE, DEFAULT_OPTIONS), LATEST_YEAR),
+			salaryEn.epfBasis(breakdown(SINGLE, DEFAULT_OPTIONS)),
 		);
 	});
 });

@@ -3,6 +3,12 @@
 
 import type { OtherPay, Sen } from "#/breakdown";
 
+/**
+ * The least a salary added here can be, but for RM0, a time without a job (#593). Salary itself takes
+ * any amount from RM0 (#595).
+ */
+export const ADDED_SALARY_MIN: Sen = 170_000;
+
 /** A calendar month, 1 for January to 12 for December. */
 export type Month = number;
 

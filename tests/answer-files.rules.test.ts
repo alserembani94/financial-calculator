@@ -529,15 +529,14 @@ function byHand(
 	let epf = { employee: 0, employer: 0 };
 	if (salary > y.epf.noneUpTo && age < y.epf.ages.noneFromAge) {
 		const part = age < y.epf.ages.partEFromAge ? "partA" : "partE";
-		const wage = Math.max(salary, y.epf.wageFloor);
-		if (wage <= y.epf.aboveTable.above) {
-			const row = y.epf[part].find((r) => r.from <= wage && wage <= r.to);
+		if (salary <= y.epf.aboveTable.above) {
+			const row = y.epf[part].find((r) => r.from <= salary && salary <= r.to);
 			epf = { employee: row?.employee ?? NaN, employer: row?.employer ?? NaN };
 		} else {
 			const { employee, employer } = y.epf.aboveTable[part];
 			// Whole ringgit, rounded up: rates to basis points, so no step is in floating point.
 			const up = (rate: number) =>
-				Math.ceil((wage * Math.round(rate * 10000)) / 1_000_000) * 100;
+				Math.ceil((salary * Math.round(rate * 10000)) / 1_000_000) * 100;
 			const total = up(employee + employer);
 			epf = { employee: up(employee), employer: total - up(employee) };
 		}

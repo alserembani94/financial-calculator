@@ -14,12 +14,14 @@ import {
 	PCB_MINIMUM,
 	yearFacts,
 } from "#/breakdown";
+import { EPF_NONE_UP_TO } from "#/breakdown/rules";
 import { formatRinggit } from "#/design-system/lib/money";
 import { formatDate, type Words } from "#/site/language";
 import { CONTROLS, sourcePublisher, sourceTitle } from "#/site/wording.ms";
 import {
 	EPF_ROUNDING_GAP,
 	hasOtherPay,
+	sharePercent,
 	taxFreeLimit,
 	taxTreatment,
 	type Varying,
@@ -182,8 +184,7 @@ export const FIELDS: Words<typeof en.FIELDS> = {
 export const salaryError: Words<typeof en.salaryError> = (errors) => {
 	if (errors.includes("salary-required"))
 		return "Sila masukkan gaji bulanan anda";
-	if (errors.includes("salary-below-minimum"))
-		return "Sila masukkan sekurang-\u2060kurangnya RM1,700, iaitu gaji minimum";
+	if (errors.includes("salary-negative")) return "Sila masukkan RM0 atau lebih";
 	if (errors.includes("salary-over-max"))
 		return "Sila masukkan jumlah sehingga RM100,000";
 	return undefined;
@@ -222,7 +223,7 @@ export const summary: Words<typeof en.summary> = (
 
 /** The share of the pay, to one decimal place: "85.4%", as in English (brand.md). */
 export const percent: Words<typeof en.percent> = (part, whole) =>
-	`${(Math.round((part / whole) * 1000) / 10).toLocaleString("ms-MY")}%`;
+	`${sharePercent(part, whole).toLocaleString("ms-MY")}%`;
 
 export const takeHomeSecondLine: Words<typeof en.takeHomeSecondLine> = (
 	status,
@@ -252,19 +253,21 @@ export const yearHelp: Words<typeof en.yearHelp> = (calendarYear) => {
 		: help;
 };
 
-export const epfBasis: Words<typeof en.epfBasis> = (b, year) => {
+export const epfBasis: Words<typeof en.epfBasis> = (b) => {
 	const { reasons } = b.epf;
 	const pay = formatRinggit(b.pay.epf);
 	const partOfPay = b.pay.epf !== b.pay.total;
 	if (reasons.includes("age-75")) return "Tiada caruman mulai umur 75";
+	if (b.pay.epf <= EPF_NONE_UP_TO)
+		return partOfPay
+			? `Tiada caruman bagi ${pay} yang dikira untuk KWSP`
+			: `Tiada caruman bagi gaji ${formatRinggit(EPF_NONE_UP_TO)} atau kurang`;
 	if (reasons.includes("age-60"))
 		return "Tiada caruman mulai umur 60. Majikan anda masih membayar 4%";
 	if (reasons.includes("above-20000"))
 		return partOfPay
 			? `11% daripada ${pay} yang dikira untuk KWSP, dibundarkan ke atas kepada ringgit berikutnya`
 			: "11%, dibundarkan ke atas kepada ringgit berikutnya";
-	if (reasons.includes("wage-floor"))
-		return `11% daripada gaji minimum ${formatRinggit(yearFacts(year).minimumWage)}`;
 	return partOfPay
 		? `11% daripada ${pay} yang dikira untuk KWSP`
 		: `11% daripada ${pay}`;
@@ -276,6 +279,8 @@ const yourPay = (b: Breakdown) =>
 export const socsoBasis: Words<typeof en.socsoBasis> = (b, options) => {
 	const facts = yearFacts(options.year);
 	const { reasons } = b.socso;
+	if (b.pay.socsoEis === 0)
+		return "Tiada caruman kerana tiada gaji yang dikira untuk PERKESO";
 	const lines: string[] = [];
 	if (reasons.includes("ceiling"))
 		lines.push(
@@ -306,6 +311,8 @@ export const eisBasis: Words<typeof en.eisBasis> = (b, year) => {
 	const { reasons } = b.eis;
 	if (reasons.includes("under-18")) return "Tiada caruman bawah umur 18";
 	if (reasons.includes("age-60")) return "Tiada caruman mulai umur 60";
+	if (b.pay.socsoEis === 0)
+		return "Tiada caruman kerana tiada gaji yang dikira untuk SIP";
 	if (reasons.includes("ceiling"))
 		return `Tidak bertambah bagi gaji melebihi ${formatRinggit(yearFacts(year).eisCeiling)}`;
 	return b.pay.socsoEis !== b.pay.total
@@ -343,10 +350,18 @@ export const notes: Words<typeof en.notes> = (b, options, calendarYear) => {
 			title: `Peraturan tahun ${calendarYear} belum ada dalam Petawang`,
 			sentence: `Pecahan ini menggunakan peraturan tahun ${options.year}, jadi slip gaji anda bagi ${calendarYear} mungkin berbeza.`,
 		});
-	if (b.epf.reasons.includes("wage-floor"))
+	if (b.pay.total > 0 && b.grossSalary < facts.minimumWage)
 		list.push({
-			id: "wage-floor",
-			title: `KWSP dikira atas gaji minimum ${formatRinggit(facts.minimumWage)}`,
+			id: "below-minimum-wage",
+			title: `Gaji ini di bawah gaji minimum, iaitu ${formatRinggit(facts.minimumWage)} sebulan`,
+			sentence:
+				"Kadar ini untuk kerja sepenuh masa (Perintah Gaji Minimum 2024). Potongan di sini dikira atas gaji yang anda masukkan.",
+		});
+	if (b.takeHome < 0)
+		list.push({
+			id: "take-home-below-zero",
+			title: "Jumlah potongan melebihi gaji anda",
+			sentence: "Jadi, gaji bersih di bawah sifar.",
 		});
 	if (b.eis.reasons.includes("under-18"))
 		list.push({ id: "under-18", title: "Tiada SIP bawah umur 18" });
@@ -361,7 +376,7 @@ export const notes: Words<typeof en.notes> = (b, options, calendarYear) => {
 		});
 	if (b.epf.reasons.includes("age-75"))
 		list.push({ id: "age-75", title: "KWSP berhenti mulai umur 75" });
-	if (facts.hasSkbbk && options.skbbk)
+	if (b.socso.skbbk > 0)
 		list.push({
 			id: "skbbk",
 			title: "LINDUNG 24 Jam dikira untuk kesemua 12 bulan",

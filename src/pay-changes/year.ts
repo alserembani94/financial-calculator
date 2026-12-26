@@ -482,10 +482,8 @@ function payslips(
 	const taxed = taxedByMonth(year, options);
 	const worked = year.map(({ salary, otherPay, bonus }, i) => {
 		const counted = countedPay({ ...details, salary, otherPay }, options.year);
-		const usual = epf(counted.epf, age, options.year);
-		const both = bonus
-			? epfWithBonus(counted.epf, bonus, age, options.year)
-			: usual;
+		const usual = epf(counted.epf, age);
+		const both = bonus ? epfWithBonus(counted.epf, bonus, age) : usual;
 		return {
 			month: i + 1,
 			salary,

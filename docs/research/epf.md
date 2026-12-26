@@ -166,7 +166,7 @@ wage = wagesExclBonus + bonus + currentAdjustments        // EPF wages only, see
 if wage <= RM10.00: employer = employee = 0               // tested on actual wages
 part = selectPart(category, ageForWageMonth(birthMonth, wageMonth), wageMonth)   // §2, §3.1
 if part is none: employer = employee = 0
-base = max(wage, minWageFloor(wageMonth, payBasis, employerSize, daysOrHours))   // §3.2
+base = max(wage, minWageFloor(wageMonth, payBasis, employerSize, daysOrHours))   // §3.2; Petawang uses base = wage and warns
 
 noteApplies = part in {A, C} && bonus > 0
               && wagesExclBonus + currentAdjustments <= 5,000 && wage > 5,000    // §3.4
@@ -240,6 +240,8 @@ Act 452 s.43(1A), as quoted on KWSP's pages: the monthly contribution of everyon
 | Daily-rated | Daily rate for days per week × days worked | Medium |
 | Hourly or part-time | Hourly rate × hours worked | Medium: FAQ Q17 says the floor applies, with no formula |
 | No basic pay: piece, task, trip or commission only | Monthly rate, flat | High for full month; part month not addressed by any source |
+
+**What Petawang does (Atif, 2026-12-26, PR 595):** EPF is worked out on the pay entered, never on RM1,700, because Petawang doesn't ask for hours and lawful part-time pay is at or above its own floor. Salary and the calculator tool warn below RM1,700. They leave out the full-time minimum (RM187 and RM221 under 60), which a part-time worker would take as theirs.
 
 **Floor periods by wage month**
 
