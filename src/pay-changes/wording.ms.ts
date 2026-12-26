@@ -373,10 +373,8 @@ const ROW: Words<typeof en.COMPARE.row> = {
 	intoEpf: "Masuk ke KWSP",
 };
 
-const when = ([first, ...others]: readonly Moment[], month: Month) =>
-	first?.type === "unpaid" && others.length === 0
-		? months(first.month, first.to)
-		: monthName(month);
+const when = ([first]: readonly Moment[], month: Month) =>
+	first?.type === "unpaid" ? months(first.month, first.to) : monthName(month);
 
 export const COMPARE: Words<typeof en.COMPARE> = {
 	heading: (first, second) =>

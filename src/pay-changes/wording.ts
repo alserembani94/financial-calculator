@@ -398,11 +398,9 @@ const moreOrLess = (what: string, difference: Sen, are: "is" | "are") =>
 		? `${what} ${are} the same`
 		: `${what} ${are} ${formatRinggit(Math.abs(difference))} ${difference > 0 ? "more" : "less"}`;
 
-/** Months without pay say how far they go, unless something else changed in the first of them. */
-const when = ([first, ...others]: readonly Moment[], month: Month) =>
-	first?.type === "unpaid" && others.length === 0
-		? months(first.month, first.to)
-		: monthName(month);
+/** Months without pay say how far they go. Nothing else changes in the first of them (#593). */
+const when = ([first]: readonly Moment[], month: Month) =>
+	first?.type === "unpaid" ? months(first.month, first.to) : monthName(month);
 
 export const COMPARE = {
 	heading: (first: Month, second: Month) =>

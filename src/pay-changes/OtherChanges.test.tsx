@@ -212,9 +212,13 @@ describe("months without pay (#593)", () => {
 
 	it("keeps the line of a salary with none of its months paid", async () => {
 		await open([
-			earlier(1, 500_000, 4),
+			{ ...earlier(1, 500_000, 4), moved: true } as Entry,
 			earlier(2, 400_000, 6),
 			unpaid(3, 5, 6),
+		]);
+		// One move, said once: on the first pay after it.
+		expect(lines().filter((li) => li.includes("New employer"))).toEqual([
+			expect.stringContaining("July to December"),
 		]);
 		expect(lines()[1]).toBe("No pay May to June, 2 months RM 0.00");
 		expect(lines()[2]).toBe(

@@ -293,8 +293,8 @@ export function saveHeldChanges({ entries, year, pay, base }: HeldChanges) {
 		const began = by(base, id);
 		const now = by(theirs, id);
 		if (!began)
-			// New here. The other tab may have given its id away. `fitting` below leaves it out when it
-			// clashes with what that tab saved.
+			// New here. The other tab may have given its id away. `fitting` below keeps the
+			// first in this list of two that clash.
 			list.push(
 				now
 					? { ...entry, id: record.nextId([...list, ...entries, ...theirs]) }

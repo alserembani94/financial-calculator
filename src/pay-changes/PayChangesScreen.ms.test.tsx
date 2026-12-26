@@ -143,6 +143,12 @@ describe("Perubahan gaji (#578)", () => {
 		await choose(user, "Bulan terakhir", "Julai");
 		expect(said()).toContain("Anda sudah menambah bulan tanpa gaji");
 		await allMalay();
+		await user.keyboard("{Escape}");
+		await user.click(button("Tambah perubahan"));
+		await user.click(dialog().getByRole("button", { name: /akan berubah/ }));
+		await user.type(dialog().getByRole("textbox"), "0");
+		await user.click(dialog().getByRole("button", { name: "Tambah" }));
+		expect(said()).toContain('gunakan pilihan "Bulan tanpa gaji"');
 	});
 
 	it("asks before it removes or resets, and says when nothing is kept", async () => {

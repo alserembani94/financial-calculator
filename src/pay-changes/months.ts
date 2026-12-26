@@ -21,17 +21,15 @@ export interface Pair {
  * month, so a new job, or pay stopping, is compared with the old pay and not with nothing.
  */
 export function pairAround(months: readonly Payslip[], month: Month): Pair {
-	// January has none before it, so its bonus is set against the next month with pay (#582).
-	if (month === 1)
-		return {
-			first: months.find((m) => m.month > 1 && m.pay > 0)?.month ?? 2,
-			second: 1,
-		};
 	const paid = months.filter((m) => m.month < month && m.pay > 0).at(-1)?.month;
-	return {
-		first: paid ?? month - 1,
-		second: month,
-	};
+	// January has none before it, so it's set against the next month with pay (#582), and so are
+	// months without pay before the year's first (#593).
+	if (month === 1 || (!paid && months[month - 1].pay === 0))
+		return {
+			first: months.find((m) => m.month > month && m.pay > 0)?.month ?? 2,
+			second: month,
+		};
+	return { first: paid ?? month - 1, second: month };
 }
 
 /** What a payslip shows changing: a change, or its end. */

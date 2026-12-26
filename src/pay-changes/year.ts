@@ -97,7 +97,7 @@ export interface YearWorked {
 	months: Payslip[];
 	/**
 	 * "If nothing had changed": January's usual pay for 12 months. Someone without pay in January
-	 * gets their first pay from the month it came, not a year of nothing.
+	 * gets their first pay for all 12, not a year of nothing.
 	 */
 	unchanged: Payslip[];
 	/** Each change in date order, and what it adds to the year on top of the ones before it. */

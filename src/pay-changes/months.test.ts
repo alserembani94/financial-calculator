@@ -87,6 +87,8 @@ describe("the two months set side by side (#578)", () => {
 			unpaid: [none(1, 9, 10), none(2, 11, 12)],
 		});
 		expect(openingPair(worked)).toEqual({ first: 8, second: 11 });
+		const start = work(details(), { unpaid: [none(1, 1, 2), none(2, 3, 3)] });
+		expect(pairAround(start.worked.months, 3)).toEqual({ first: 4, second: 3 });
 		// The salary counts before a later bonus, from the first pay too.
 		const starts = work(details(), {
 			unpaid: [none(1, 1, 3)],
