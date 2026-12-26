@@ -15,7 +15,7 @@ import {
 	withYear,
 } from "#/tax/storage";
 import { clearPayChanges, type Entry } from "./storage";
-import { button, choose, earlier, open } from "./test/page";
+import { button, choose, earlier, open, unpaid } from "./test/page";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
@@ -99,7 +99,7 @@ describe("how the changes add up (#583)", () => {
 	});
 
 	it("isn't there with no changes, or in a year that only starts without pay", async () => {
-		await open([earlier(1, 0, 3)]);
+		await open([unpaid(1, 1, 3)]);
 		expect(adds()).toBeNull();
 	});
 });

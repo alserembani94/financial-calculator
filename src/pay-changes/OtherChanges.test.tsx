@@ -17,6 +17,7 @@ import {
 	figure,
 	kept,
 	open,
+	unpaid,
 } from "./test/page";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
@@ -124,6 +125,80 @@ describe("a new employer (#580)", () => {
 		await user.click(dialog().getByRole("button", { name: "Save changes" }));
 		expect(sheet()).toContain("Enter an amount up to RM100,000");
 		expect(extra).toHaveFocus();
+	});
+});
+
+describe("months without pay (#593)", () => {
+	const lines = () =>
+		[...document.querySelectorAll("[data-change]")].map((li) => text(li));
+
+	it("adds some still to come, and the year stops there", async () => {
+		const user = await open();
+		await start(user, /Months without pay/);
+		expect(sheet()).toContain("Your salary goes on after these months.");
+		await user.click(dialog().getByRole("button", { name: "Add" }));
+		expect(dialog().getByRole("button", { name: /First month/ })).toHaveFocus();
+		await choose(user, "First month", "October");
+		await choose(user, "Last month", "December");
+		await add(user);
+		expect(kept()).toEqual([unpaid(1, 10, 12)]);
+		expect(lines()).toEqual([
+			"Your salary now January to September, 9 months RM 6,000.00",
+			"No pay October to December, 3 months RM 0.00",
+		]);
+		expect(figure()).toBe("0");
+		expect(main()).toContain("less than in September");
+		expect(button(/^No pay, October to December/)).toBeVisible();
+	});
+
+	it("lets the same salary go on after them, and edits or removes them", async () => {
+		const user = await open([unpaid(1, 5, 6)]);
+		expect(lines()).toEqual([
+			"Your salary now January to April, 4 months RM 6,000.00",
+			"No pay May to June, 2 months RM 0.00",
+			"Your salary now July to December, 6 months RM 6,000.00",
+		]);
+		expect(button("Pay starts again, July")).toHaveAttribute(
+			"aria-pressed",
+			"true",
+		);
+		await user.click(button("Edit no pay, May to June"));
+		await choose(user, "Last month", "April");
+		expect(sheet()).toContain("Choose the first month or a later one");
+		await choose(user, "Last month", "May");
+		await user.click(dialog().getByRole("button", { name: "Save changes" }));
+		await closed();
+		await waitFor(() => expect(button("Edit no pay, May")).toHaveFocus());
+		await user.click(button("Edit no pay, May"));
+		expect(await axe(document.body)).toHaveNoViolations();
+		await user.click(
+			dialog().getByRole("button", { name: "Remove this change" }),
+		);
+		expect(sheet()).toContain("Remove the months without pay, May?");
+		await user.click(dialog().getByRole("button", { name: "Remove" }));
+		await closed();
+		expect(kept()).toEqual([]);
+	});
+
+	it("keeps the line of a salary with none of its months paid", async () => {
+		await open([
+			earlier(1, 500_000, 4),
+			earlier(2, 400_000, 6),
+			unpaid(3, 5, 6),
+		]);
+		expect(lines()[1]).toBe("No pay May to June, 2 months RM 0.00");
+		expect(lines()[2]).toBe(
+			"Earlier salary May to June, 2 months. Months without pay aren't counted. RM 4,000.00",
+		);
+		expect(button("Edit earlier salary, May to June")).toBeVisible();
+	});
+
+	it("says where they go when a salary of RM0 is typed", async () => {
+		const user = await open();
+		await start(user, /was different/);
+		await user.type(dialog().getByRole("textbox"), "0");
+		await user.click(dialog().getByRole("button", { name: "Add" }));
+		expect(sheet()).toContain('their own choice, "Months without pay"');
 	});
 });
 
@@ -273,7 +348,7 @@ describe("pay in one month (#582)", () => {
 	it("says a bonus isn't counted once its month has no pay", async () => {
 		const user = await open([
 			{ type: "once", id: 2, kind: "bonus", amount: 100_000, month: 3 },
-			earlier(1, 0, 4),
+			unpaid(1, 1, 4),
 		]);
 		expect(main()).toContain(
 			"There's no pay that month, so this isn't counted.",

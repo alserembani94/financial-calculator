@@ -18,6 +18,7 @@ import {
 	later,
 	open as openIn,
 	refuseWrites,
+	unpaid,
 } from "./test/page";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
@@ -67,14 +68,14 @@ describe("Perubahan gaji (#578)", () => {
 	it("shows the changes and the two months side by side", async () => {
 		const user = await open([
 			earlier(1, 500_000, 4),
-			earlier(2, 0, 6),
+			unpaid(2, 5, 6),
 			later(3, 700_000, 10),
 		]);
 		expect(main()).toContain("Gaji bersih anda pada bulan Oktober");
 		expect(main()).toMatch(/Lebih RM [\d.,]+ berbanding bulan September/);
 		expect(main()).toContain("Gaji terdahulu Januari hingga April, 4 bulan");
 		expect(main()).toContain("Tiada gaji Mei hingga Jun, 2 bulan");
-		expect(button("Gaji bermula semula, Julai")).toBeVisible();
+		expect(button("Gaji naik, Julai")).toBeVisible();
 		const table = screen.getByRole("table", {
 			name: "September dan Oktober, bersebelahan",
 		});

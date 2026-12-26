@@ -310,6 +310,7 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		usual: ["overtime", 30_000],
 		none: ["commission", 0],
 	},
+	"payChanges.SHEET.removeUnpaidConfirm": { some: [5, 6] },
 	"payChanges.SHEET.removeOtherConfirm": { some: ["Name", 8, 10] },
 	"payChanges.ADDS.heading": { year: [2026] },
 	"payChanges.ADDS.difference": { more: [100], less: [-100], same: [0] },
@@ -381,8 +382,8 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		cut: salaryChange(6, 5),
 		same: salaryChange(5, 5),
 		moved: salaryChange(5, 6, true),
-		none: salaryChange(5, 0),
-		again: salaryChange(0, 5),
+		none: [[{ type: "unpaid", month: 5, to: 6 }], 5],
+		again: [[{ type: "pay-again" }], 7],
 		allowance: [
 			[
 				{ type: "allowance", item: { kind: "meal" } },

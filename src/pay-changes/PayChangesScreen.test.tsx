@@ -21,6 +21,7 @@ import {
 	later,
 	open,
 	refuseWrites,
+	unpaid,
 } from "./test/page";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
@@ -108,8 +109,8 @@ describe("Pay changes (#578)", () => {
 		);
 	});
 
-	it("says what follows an earlier salary: another one, or no pay", async () => {
-		const user = await open([earlier(1, 0, 6)]);
+	it("says when months without pay follow an earlier salary", async () => {
+		const user = await open([unpaid(1, 5, 6)]);
 		await user.click(button("Add a change"));
 		await user.click(dialog().getByRole("button", { name: /was different/ }));
 		await choose(user, "Last month at that salary", /^April/);
@@ -119,7 +120,7 @@ describe("Pay changes (#578)", () => {
 	});
 
 	it("lists salaries in date order with their months", async () => {
-		await open([later(3, 700_000, 10), earlier(2, 0, 6), earlier(1, 5e5, 4)]);
+		await open([later(3, 700_000, 10), unpaid(2, 5, 6), earlier(1, 5e5, 4)]);
 		const items = [...document.querySelectorAll("[data-change]")].map((li) =>
 			text(li),
 		);

@@ -10,15 +10,16 @@ import type { LinkSentence } from "#/site/link-sentence";
 import { lowerFirst } from "#/site/lower-first";
 import type { EntryType, MonthProblem, PayProblem } from "./change-form";
 import type { Month } from "./changes";
-import type { Reason, Row } from "./months";
+import type { Moment, Reason, Row } from "./months";
 import type {
 	Kind,
 	MonthsProblem,
 	OnceKind,
 	OnceMonthProblem,
 	OnceProblem,
+	UnpaidProblem,
 } from "./other-form";
-import type { Change, Payslip, YearLimit } from "./year";
+import type { Payslip, YearLimit } from "./year";
 
 const monthName = (month: Month) => formatMonthName(month, "en");
 
@@ -76,7 +77,7 @@ export const LIST = {
 		/** In an old year, once Salary has another (#585). */
 		before: "Your salary then",
 		later: "New salary",
-		none: "No pay",
+		unpaid: "No pay",
 	},
 	/** `what` is the change's name in the list: "Edit earlier salary, January to June". */
 	editLabel: (what: string, from: Month, to: Month) =>
@@ -150,11 +151,15 @@ export const SHEET = {
 	pick: {
 		earlier: {
 			name: "My salary was different earlier",
-			help: "Before a raise, a lower salary or a new job, or months without pay.",
+			help: "Before a raise, a lower salary or a new job.",
 		},
 		later: {
 			name: "My salary will change",
 			help: "A raise or a new job later this year. Salary keeps your pay now.",
+		},
+		unpaid: {
+			name: "Months without pay",
+			help: "No job, or unpaid leave, in any months of the year.",
 		},
 		bonus: { name: "A bonus", help: "Paid once, such as a yearly bonus." },
 		part: {
@@ -183,6 +188,7 @@ export const SHEET = {
 		add: {
 			earlier: "Add an earlier salary",
 			later: "Add a new salary",
+			unpaid: "Add months without pay",
 			bonus: "Add a bonus",
 			part: "Add an allowance",
 			start: "Add an allowance's first month",
@@ -192,6 +198,7 @@ export const SHEET = {
 		edit: {
 			earlier: "Edit earlier salary",
 			later: "Edit new salary",
+			unpaid: "Edit months without pay",
 			bonus: "Edit bonus",
 			part: "Edit allowance",
 			start: "Edit an allowance's first month",
@@ -209,8 +216,7 @@ export const SHEET = {
 	back: "Back to the kinds of change",
 	pay: { earlier: "Monthly salary then", later: "New monthly salary" },
 	payHelp: {
-		earlier: () =>
-			"Before deductions, without other pay. Enter 0 for months without pay.",
+		earlier: () => "Before deductions, without other pay.",
 		later: (now: Sen | null) =>
 			`Before deductions, without other pay.${now === null ? "" : ` Your salary now is ${formatRinggit(now)}.`}`,
 	},
@@ -233,12 +239,10 @@ export const SHEET = {
 	},
 	payErrors: {
 		empty: "Enter the salary",
+		none: 'Enter an amount above RM0. Months with no pay have their own choice, "Months without pay".',
 		belowMinimum: "Enter an amount from RM1,700, the minimum wage",
 		tooLarge: "Enter an amount up to RM100,000",
 	} satisfies Record<PayProblem, string>,
-	/** An earlier salary's, where RM0 is allowed too. */
-	belowMinimumOrNone:
-		"Enter an amount from RM1,700, the minimum wage, or 0 for no pay",
 	monthError: (type: EntryType, problem: MonthProblem, year: Year) => {
 		switch (problem.why) {
 			case "empty":
@@ -297,6 +301,16 @@ export const SHEET = {
 		backwards: "Choose the first month or a later one",
 		wholeYear: "An allowance for all 12 months goes on Salary",
 	} satisfies Record<MonthsProblem, string>,
+	/** Above the first and last month without pay (#593). */
+	unpaidHelp:
+		"Your salary goes on after these months. If it's a different salary or a new employer by then, add that too.",
+	unpaidErrors: {
+		empty: "Choose a month",
+		backwards: "Choose the first month or a later one",
+		taken:
+			"You've already added months without pay in this time. Choose other months, or edit the ones you added.",
+		wholeYear: "Leave at least one month of the year with pay",
+	} satisfies Record<UnpaidProblem, string>,
 	which: "Which allowance?",
 	startMonth: "First month you got it",
 	startAmount: (amount: Sen): LinkSentence => [
@@ -339,6 +353,8 @@ export const SHEET = {
 	/** `what` is the change's name in the list. */
 	removeOtherConfirm: (what: string, from: Month, to: Month) =>
 		`Remove ${lowerFirst(what)}, ${months(from, to)}?`,
+	removeUnpaidConfirm: (from: Month, to: Month) =>
+		`Remove the months without pay, ${months(from, to)}?`,
 	saveAdd: "Add",
 	saveEdit: "Save changes",
 	cancel: "Cancel",
@@ -380,20 +396,26 @@ const moreOrLess = (what: string, difference: Sen, are: "is" | "are") =>
 		? `${what} ${are} the same`
 		: `${what} ${are} ${formatRinggit(Math.abs(difference))} ${difference > 0 ? "more" : "less"}`;
 
+/** Months without pay say how far they go, unless something else changed in the first of them. */
+const when = ([first, ...others]: readonly Moment[], month: Month) =>
+	first?.type === "unpaid" && others.length === 0
+		? months(first.month, first.to)
+		: monthName(month);
+
 export const COMPARE = {
 	heading: (first: Month, second: Month) =>
 		`${monthName(first)} and ${monthName(second)}, side by side`,
 	note: "In ringgit. Open a row to see why it changed.",
 	/** The buttons that jump to a change's two months. */
 	jump: "Go to a change",
-	change: (changes: readonly Change[], month: Month) =>
+	change: (changes: readonly Moment[], month: Month) =>
 		`${changes
 			.map((change, i) =>
 				i === 0 || ("item" in change && "name" in change.item)
 					? changeName(change)
 					: lowerFirst(changeName(change)),
 			)
-			.join(", ")}, ${monthName(month)}`,
+			.join(", ")}, ${when(changes, month)}`,
 	first: "Compare",
 	second: "With",
 	column: { figure: "Figure", change: "Change" },
@@ -575,14 +597,16 @@ export const CHECK = {
 } as const;
 
 /** What a change is called on its button. */
-function changeName(change: Change): string {
+function changeName(change: Moment): string {
 	switch (change.type) {
 		case "salary":
-			if (change.after === 0) return "No pay";
-			if (change.before === 0) return "Pay starts again";
 			if (change.newEmployer) return "New employer";
 			if (change.after === change.before) return "Same salary";
 			return change.after > change.before ? "Raise" : "Lower salary";
+		case "unpaid":
+			return "No pay";
+		case "pay-again":
+			return "Pay starts again";
 		case "allowance":
 			return `${otherPayName(change.item)} starts`;
 		case "allowance-stops":

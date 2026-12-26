@@ -51,6 +51,7 @@ const overtime: Entry = {
 	amount: 0,
 	month: 9,
 };
+const august: Entry = { type: "unpaid", id: 6, from: 8, to: 9 };
 const AT = { year: 2026, pay: 600_000 } as const;
 const put = (changes: unknown[], more: Record<string, unknown> = {}) =>
 	localStorage.setItem(
@@ -63,7 +64,7 @@ beforeEach(() => clearPayChanges());
 
 describe("Pay changes' record (#578)", () => {
 	it("comes back as it was saved, with its year and the salary it was entered against", () => {
-		const all = [june, october, housing, travelFrom, overtime];
+		const all = [june, october, housing, travelFrom, overtime, august];
 		expect(savePayChanges(all, AT)).toBe(true);
 		expect(loadPayChanges()).toEqual({
 			entries: all,
@@ -91,7 +92,9 @@ describe("Pay changes' record (#578)", () => {
 		["pay in part of a sen", { ...june, pay: 500_000.5 }],
 		["an earlier salary to December", { ...june, until: 12 }],
 		["a month that isn't one", { ...june, until: 0 }],
-		["a new salary of nothing", { ...october, pay: 0 }],
+		["a salary of nothing", { ...october, pay: 0 }],
+		["a whole year without pay", { ...august, from: 1, to: 12 }],
+		["months without pay that end before they start", { ...august, to: 7 }],
 		["a new salary from January", { ...october, from: 1 }],
 		["no answer about the employer", { ...june, moved: undefined }],
 		["a broken list of allowances", { ...june, keeps: ["1"] }],
@@ -135,6 +138,16 @@ describe("Pay changes' record (#578)", () => {
 			{ ...overtime, id: 9, kind: "bonus", amount: 200 },
 		]);
 		expect(loadPayChanges().entries.map(({ id }) => id)).toEqual([5, 4, 8, 9]);
+	});
+
+	it("never shows months without pay twice, or a year of them (#593)", () => {
+		const others = [
+			{ ...august, id: 7, from: 9, to: 10 },
+			{ ...august, id: 8, from: 1, to: 7 },
+			{ ...august, id: 9, from: 10, to: 12 },
+		];
+		put([august, ...others]);
+		expect(loadPayChanges().entries.map(({ id }) => id)).toEqual([6, 8]);
 	});
 
 	it("leaves out the start of an allowance that's gone from Salary (#581)", () => {
@@ -259,12 +272,13 @@ describe("Pay changes' record (#578)", () => {
 
 	it("gives the calculation each list", () => {
 		expect(
-			changesFrom([overtime, october, travelFrom, june, housing]),
+			changesFrom([overtime, october, travelFrom, june, housing, august]),
 		).toMatchObject({
 			past: [june],
 			later: [october],
 			parts: [housing],
 			once: [overtime],
+			unpaid: [august],
 			starts: { 2: 7 },
 		});
 	});

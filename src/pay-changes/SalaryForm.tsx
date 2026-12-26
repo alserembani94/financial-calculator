@@ -27,11 +27,12 @@ import {
 	payProblem,
 	type Typed,
 } from "./change-form";
-import { ChangeForm, focusMonth, MonthSelect } from "./FormParts";
+import { ChangeForm, focusMonth, MonthSelect, NEW_ID } from "./FormParts";
+import { isUnpaid } from "./other-form";
 import { changesFrom, type Entry, type SalaryEntry } from "./storage";
 import { PAY_CHANGES_WORDS } from "./words";
 import { YearBlocks } from "./YearBlocks";
-import { type Stretch, stretches } from "./year";
+import { paidRuns, type Stretch, stretches } from "./year";
 
 const PAY_ID = "pay-change-pay";
 const MONTH_ID = "pay-change-month";
@@ -45,19 +46,22 @@ function placed(
 	others: readonly Entry[],
 	details: Details,
 	pay = 0,
-): { list: Stretch[]; own?: Stretch } | null {
+): { runs: Stretch[]; own?: Stretch; paidAfter: boolean } | null {
 	if (monthProblem(type, month, others)) return null;
 	const job = { id, pay, moved: false, keeps: [], extra: null };
 	const entry: SalaryEntry =
 		type === "earlier"
 			? { type, until: month, ...job }
 			: { type, from: month, ...job };
-	const list = stretches(details, changesFrom([...others, entry]));
-	return { list, own: list.find((each) => each.id === id) };
+	const changes = changesFrom([...others, entry]);
+	const list = stretches(details, changes);
+	const own = list.find((each) => each.id === id);
+	return {
+		runs: paidRuns(list, changes),
+		own,
+		paidAfter: own !== undefined && !isUnpaid(own.to + 1, others),
+	};
 }
-
-/** An id no entry has, for the form's own salary before it's saved. */
-const NEW_ID = -1;
 
 export function SalaryForm({
 	type,
@@ -86,12 +90,11 @@ export function SalaryForm({
 	useFocusOnOpen(PAY_ID);
 	const id = entry?.id ?? NEW_ID;
 	const { pay, month, moved } = typed;
-	const payWrong = payProblem(type, pay);
+	const payWrong = payProblem(pay);
 	const monthWrong = monthProblem(type, month, others);
 	const place =
 		month === null ? null : placed(type, month, id, others, details, pay ?? 0);
 	const own = place?.own;
-	const next = own && place.list.find(({ from }) => from === own.to + 1);
 	const option = (to: number) => {
 		if (type === "later") return SHEET.monthName(to);
 		const there = placed(type, to, id, others, details)?.own;
@@ -140,13 +143,7 @@ export function SalaryForm({
 				onLiveChange={(pay) => change({ pay })}
 				onChange={(pay) => change({ pay })}
 				isInvalid={tried && payWrong !== null}
-				errorMessage={
-					payWrong === null
-						? undefined
-						: payWrong === "belowMinimum" && type === "earlier"
-							? SHEET.belowMinimumOrNone
-							: SHEET.payErrors[payWrong]
-				}
+				errorMessage={payWrong === null ? undefined : SHEET.payErrors[payWrong]}
 				className="max-w-sm"
 			/>
 			<div>
@@ -157,7 +154,7 @@ export function SalaryForm({
 					option={option}
 					description={
 						own
-							? SHEET.monthHelp[type](own.from, own.to, Boolean(next?.pay))
+							? SHEET.monthHelp[type](own.from, own.to, place.paidAfter)
 							: undefined
 					}
 					error={
@@ -175,7 +172,7 @@ export function SalaryForm({
 				</MonthSelect>
 				{month === NEXT_YEAR ? <ToSalary /> : null}
 			</div>
-			{place && payWrong === null ? <YearBlocks list={place.list} /> : null}
+			{place && payWrong === null ? <YearBlocks list={place.runs} /> : null}
 			<RadioGroup
 				label={SHEET.employer.label[type]}
 				value={moved ? "moved" : "same"}
@@ -184,7 +181,7 @@ export function SalaryForm({
 				<Radio value="same">{SHEET.employer.same[type]}</Radio>
 				<Radio value="moved">{SHEET.employer.moved[type]}</Radio>
 			</RadioGroup>
-			{moved && pay !== 0 ? (
+			{moved ? (
 				<OtherJob
 					type={type}
 					typed={typed}

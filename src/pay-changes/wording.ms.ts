@@ -8,8 +8,9 @@ import { formatMonthName, shortMonthName, type Words } from "#/site/language";
 import type { LinkSentence } from "#/site/link-sentence";
 import { lowerFirst } from "#/site/lower-first";
 import type { Month } from "./changes";
+import type { Moment } from "./months";
 import type * as en from "./wording";
-import type { Change, Payslip } from "./year";
+import type { Payslip } from "./year";
 
 const monthName = (month: Month) => formatMonthName(month, "ms");
 
@@ -60,7 +61,7 @@ export const LIST: Words<typeof en.LIST> = {
 		today: "Gaji sekarang",
 		before: "Gaji ketika itu",
 		later: "Gaji baharu",
-		none: "Tiada gaji",
+		unpaid: "Tiada gaji",
 	},
 	editLabel: (what, from, to) =>
 		`Edit ${lowerFirst(what)}, ${months(from, to)}`,
@@ -126,11 +127,15 @@ export const SHEET: Words<typeof en.SHEET> = {
 	pick: {
 		earlier: {
 			name: "Gaji saya berbeza sebelum ini",
-			help: "Sebelum gaji naik, turun atau bertukar kerja, atau semasa tiada gaji.",
+			help: "Sebelum gaji naik, turun atau bertukar kerja.",
 		},
 		later: {
 			name: "Gaji saya akan berubah",
 			help: "Gaji akan naik atau anda akan bertukar kerja pada tahun ini. Halaman Gaji kekal dengan gaji sekarang.",
+		},
+		unpaid: {
+			name: "Bulan tanpa gaji",
+			help: "Semasa tidak bekerja atau bercuti tanpa gaji, pada mana-\u2060mana bulan dalam setahun.",
 		},
 		bonus: {
 			name: "Bonus",
@@ -161,6 +166,7 @@ export const SHEET: Words<typeof en.SHEET> = {
 		add: {
 			earlier: "Tambah gaji terdahulu",
 			later: "Tambah gaji baharu",
+			unpaid: "Tambah bulan tanpa gaji",
 			bonus: "Tambah bonus",
 			part: "Tambah elaun",
 			start: "Tambah bulan pertama elaun",
@@ -170,6 +176,7 @@ export const SHEET: Words<typeof en.SHEET> = {
 		edit: {
 			earlier: "Edit gaji terdahulu",
 			later: "Edit gaji baharu",
+			unpaid: "Edit bulan tanpa gaji",
 			bonus: "Edit bonus",
 			part: "Edit elaun",
 			start: "Edit bulan pertama elaun",
@@ -183,8 +190,7 @@ export const SHEET: Words<typeof en.SHEET> = {
 	back: "Kembali ke jenis perubahan",
 	pay: { earlier: "Gaji bulanan ketika itu", later: "Gaji bulanan baharu" },
 	payHelp: {
-		earlier: () =>
-			"Sebelum potongan, tanpa bayaran tambahan. Masukkan 0 bagi bulan tanpa gaji.",
+		earlier: () => "Sebelum potongan, tanpa bayaran tambahan.",
 		later: (now) =>
 			`Sebelum potongan, tanpa bayaran tambahan.${now === null ? "" : ` Gaji anda sekarang ${formatRinggit(now)}.`}`,
 	},
@@ -203,12 +209,11 @@ export const SHEET: Words<typeof en.SHEET> = {
 	},
 	payErrors: {
 		empty: "Sila masukkan gaji",
+		none: 'Sila masukkan jumlah melebihi RM0. Bagi bulan yang tiada gaji, gunakan pilihan "Bulan tanpa gaji".',
 		belowMinimum:
 			"Sila masukkan sekurang-\u2060kurangnya RM1,700, iaitu gaji minimum",
 		tooLarge: "Sila masukkan jumlah tidak melebihi RM100,000",
 	},
-	belowMinimumOrNone:
-		"Sila masukkan sekurang-\u2060kurangnya RM1,700, iaitu gaji minimum, atau 0 jika tiada gaji",
 	monthError: (type, problem, year) => {
 		switch (problem.why) {
 			case "empty":
@@ -267,6 +272,15 @@ export const SHEET: Words<typeof en.SHEET> = {
 		backwards: "Sila pilih bulan pertama atau bulan selepasnya",
 		wholeYear: "Elaun untuk 12 bulan penuh tempatnya di halaman Gaji",
 	},
+	unpaidHelp:
+		"Selepas bulan-\u2060bulan ini, gaji anda bersambung seperti biasa. Jika gaji atau majikan sudah berbeza ketika itu, tambah perubahan itu juga.",
+	unpaidErrors: {
+		empty: "Sila pilih bulan",
+		backwards: "Sila pilih bulan pertama atau bulan selepasnya",
+		taken:
+			"Anda sudah menambah bulan tanpa gaji dalam tempoh ini. Sila pilih bulan lain, atau edit yang sedia ada.",
+		wholeYear: "Sekurang-\u2060kurangnya satu bulan perlu ada gaji",
+	},
 	which: "Elaun yang mana?",
 	startMonth: "Bulan pertama anda menerimanya",
 	startAmount: (amount): LinkSentence => [
@@ -307,6 +321,8 @@ export const SHEET: Words<typeof en.SHEET> = {
 	removeOther: "Buang perubahan ini",
 	removeOtherConfirm: (what, from, to) =>
 		`Buang ${lowerFirst(what)}, ${months(from, to)}?`,
+	removeUnpaidConfirm: (from, to) =>
+		`Buang bulan tanpa gaji, ${months(from, to)}?`,
 	saveAdd: "Tambah",
 	saveEdit: "Simpan perubahan",
 	cancel: "Batal",
@@ -357,6 +373,11 @@ const ROW: Words<typeof en.COMPARE.row> = {
 	intoEpf: "Masuk ke KWSP",
 };
 
+const when = ([first, ...others]: readonly Moment[], month: Month) =>
+	first?.type === "unpaid" && others.length === 0
+		? months(first.month, first.to)
+		: monthName(month);
+
 export const COMPARE: Words<typeof en.COMPARE> = {
 	heading: (first, second) =>
 		`${monthName(first)} dan ${monthName(second)}, bersebelahan`,
@@ -369,7 +390,7 @@ export const COMPARE: Words<typeof en.COMPARE> = {
 					? changeName(change)
 					: lowerFirst(changeName(change)),
 			)
-			.join(", ")}, ${monthName(month)}`,
+			.join(", ")}, ${when(changes, month)}`,
 	first: "Bandingkan",
 	second: "Dengan",
 	column: { figure: "Perkara", change: "Beza" },
@@ -536,14 +557,16 @@ export const CHECK: Words<typeof en.CHECK> = {
 	},
 };
 
-function changeName(change: Change): string {
+function changeName(change: Moment): string {
 	switch (change.type) {
 		case "salary":
-			if (change.after === 0) return "Tiada gaji";
-			if (change.before === 0) return "Gaji bermula semula";
 			if (change.newEmployer) return "Majikan baharu";
 			if (change.after === change.before) return "Gaji sama";
 			return change.after > change.before ? "Gaji naik" : "Gaji turun";
+		case "unpaid":
+			return "Tiada gaji";
+		case "pay-again":
+			return "Gaji bermula semula";
 		case "allowance":
 			return `${otherPayName(change.item)} bermula`;
 		case "allowance-stops":

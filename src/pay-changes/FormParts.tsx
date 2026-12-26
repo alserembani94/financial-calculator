@@ -7,6 +7,9 @@ import { InlineConfirm } from "#/site/sheet/InlineConfirm";
 import type { Month } from "./changes";
 import { PAY_CHANGES_WORDS } from "./words";
 
+/** An id no entry has, for a form's own change before it's saved. */
+export const NEW_ID = -1;
+
 /** Moves focus to a month's list, by the id of what it's in. */
 export const focusMonth = (id: string) =>
 	document.querySelector<HTMLElement>(`#${id} button`)?.focus();

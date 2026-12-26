@@ -4,6 +4,7 @@
 import {
 	ArrowLeft,
 	CalendarClock,
+	CalendarOff,
 	CalendarPlus,
 	Gift,
 	History,
@@ -18,7 +19,7 @@ import { OTHER_PAY_ICONS } from "#/salary/other-pay-icons";
 import { SALARY_WORDS } from "#/salary/words";
 import { useWords } from "#/site/page-language";
 import { AddSheet, PickList, PickTileBody, pickTile } from "#/site/sheet/sheet";
-import { OnceForm, PartForm, StartForm } from "./OtherForms";
+import { OnceForm, PartForm, StartForm, UnpaidForm } from "./OtherForms";
 import { type Kind, kindOf, kindsLeft, salariesFull } from "./other-form";
 import { SalaryForm } from "./SalaryForm";
 import { type OldSalary, without } from "./salary-changed";
@@ -43,6 +44,7 @@ export type Build = (others: readonly Entry[], id: number) => Entry | null;
 const ICONS: Record<Kind, LucideIcon> = {
 	earlier: History,
 	later: CalendarClock,
+	unpaid: CalendarOff,
 	bonus: Gift,
 	part: OTHER_PAY_ICONS.allowance,
 	start: CalendarPlus,
@@ -222,6 +224,8 @@ function Form({
 			return <PartForm kind={entry.item.kind} entry={entry} {...props} />;
 		case "start":
 			return <StartForm entry={entry} {...props} />;
+		case "unpaid":
+			return <UnpaidForm entry={entry} {...props} />;
 		case "once":
 			return <OnceForm kind={entry.kind} entry={entry} {...props} />;
 	}
@@ -236,6 +240,8 @@ function Form({
 			return <PartForm kind={sheet.allowance} {...props} />;
 		case "start":
 			return <StartForm {...props} />;
+		case "unpaid":
+			return <UnpaidForm {...props} />;
 		default:
 			return <OnceForm kind={sheet.kind} {...props} />;
 	}

@@ -28,6 +28,7 @@ import {
 	type OneMonthPay,
 	type PartYearAllowance,
 	type PayChanges,
+	type UnpaidMonths,
 } from "./changes";
 
 export const payChangesStorageKey = "petawang-pay-changes";
@@ -66,7 +67,8 @@ export type Entry =
 	| SalaryEntry
 	| ({ type: "part" } & PartYearAllowance)
 	| ({ type: "start" } & AllowanceStart)
-	| ({ type: "once" } & OneMonthPay);
+	| ({ type: "once" } & OneMonthPay)
+	| ({ type: "unpaid" } & UnpaidMonths);
 
 export const isSalaryEntry = (entry: Entry): entry is SalaryEntry =>
 	entry.type === "earlier" || entry.type === "later";
@@ -74,10 +76,13 @@ export const isSalaryEntry = (entry: Entry): entry is SalaryEntry =>
 const isMonthNumber = (value: unknown): value is Month =>
 	isWhole(value) && value >= 1 && value <= 12;
 
-/** Whether an amount can be a salary: Salary's own limits, or nothing for months without pay. */
-const isSalary = (value: unknown, orNone: boolean): value is Sen =>
-	isWhole(value) &&
-	((orNone && value === 0) || (value >= SALARY_MIN && value <= SALARY_MAX));
+/** Whether an amount can be a salary: Salary's own limits. */
+const isSalary = (value: unknown): value is Sen =>
+	isWhole(value) && value >= SALARY_MIN && value <= SALARY_MAX;
+
+/** Some months of a year in order, never all twelve. */
+const isPartOfYear = (from: unknown, to: unknown) =>
+	isMonthNumber(from) && isMonthNumber(to) && from <= to && to - from < 11;
 
 function entryFrom(value: unknown): Entry | null {
 	if (!isRecord(value) || !isId(value.id)) return null;
@@ -89,19 +94,20 @@ function entryFrom(value: unknown): Entry | null {
 		case "part": {
 			const [item] = otherPayFrom([value.item]);
 			const { from, to } = value;
-			return item &&
-				"epf" in item &&
-				isMonthNumber(from) &&
-				isMonthNumber(to) &&
-				from <= to &&
-				to - from < 11
-				? { type: "part", id, item, from, to }
+			return item && "epf" in item && isPartOfYear(from, to)
+				? { type: "part", id, item, from: Number(from), to: Number(to) }
 				: null;
 		}
 		case "start": {
 			const { item, kind, from } = value;
 			return isId(item) && isAllowance(kind) && isMonthNumber(from) && from > 1
 				? { type: "start", id, item, kind, from }
+				: null;
+		}
+		case "unpaid": {
+			const { from, to } = value;
+			return isPartOfYear(from, to)
+				? { type: "unpaid", id, from: Number(from), to: Number(to) }
 				: null;
 		}
 		case "once": {
@@ -135,9 +141,9 @@ function salaryFrom(value: Record<string, unknown>): SalaryEntry | null {
 	)
 		return null;
 	const job = { moved, keeps, extra };
-	if (type === "earlier" && isSalary(pay, true) && isMonthNumber(until))
+	if (type === "earlier" && isSalary(pay) && isMonthNumber(until))
 		return until < 12 ? { type, id, pay, until, ...job } : null;
-	if (type === "later" && isSalary(pay, false) && isMonthNumber(from))
+	if (type === "later" && isSalary(pay) && isMonthNumber(from))
 		return from > 1 ? { type, id, pay, from, ...job } : null;
 	return null;
 }
@@ -169,11 +175,20 @@ function salariesClash(a: SalaryEntry, b: SalaryEntry): boolean {
 	return b.type === "earlier" ? b.until >= a.from : a.from === b.from;
 }
 
+/** How many months of the year have no pay. */
+export const unpaidCount = (entries: readonly Entry[]) =>
+	entries.reduce(
+		(n, entry) => (entry.type === "unpaid" ? n + entry.to - entry.from + 1 : n),
+		0,
+	);
+
 /** Whether two changes can't both stand: one overtime and one commission a month (#582), too. */
 export function clash(a: Entry, b: Entry): boolean {
 	if (isSalaryEntry(a)) return isSalaryEntry(b) && salariesClash(a, b);
 	if (a.type === "start")
 		return b.type === "start" && a.item === b.item && a.kind === b.kind;
+	if (a.type === "unpaid")
+		return b.type === "unpaid" && a.from <= b.to && b.from <= a.to;
 	return (
 		a.type === "once" &&
 		b.type === "once" &&
@@ -184,13 +199,17 @@ export function clash(a: Entry, b: Entry): boolean {
 }
 
 /**
- * The entries that fit together. The page never saves two that clash, so only a hand edit or two
- * tabs saving at once can: the first one stays.
+ * The entries that fit together. The page never saves two that clash, or a year without any pay, so
+ * only a hand edit or two tabs saving at once can: the first one stays.
  */
 function fitting(entries: readonly Entry[]): Entry[] {
 	const fit: Entry[] = [];
 	for (const entry of entries)
-		if (!fit.some((other) => clash(entry, other))) fit.push(entry);
+		if (
+			!fit.some((other) => clash(entry, other)) &&
+			unpaidCount([...fit, entry]) < 12
+		)
+			fit.push(entry);
 	return fit;
 }
 
@@ -201,7 +220,7 @@ export function loadPayChanges(): LoadedChanges {
 	return {
 		entries: fitting(items),
 		year: YEARS.find((year) => year === kept?.year) ?? null,
-		pay: isSalary(kept?.pay, false) ? kept.pay : null,
+		pay: isSalary(kept?.pay) ? kept.pay : null,
 		blocked,
 		unread,
 	};
@@ -243,7 +262,7 @@ export function heldChangesFrom(value: unknown): HeldChanges | null {
 	const { pay, base } = value;
 	const year = YEARS.find((each) => each === value.year);
 	const entries = fitting(record.itemsFrom(value.entries));
-	if (!year || !isSalary(pay, false)) return null;
+	if (!year || !isSalary(pay)) return null;
 	if (value.entries.length > 0 && entries.length === 0) return null;
 	return {
 		entries,
@@ -317,6 +336,7 @@ export const changesFrom = (entries: readonly Entry[]): PayChanges => ({
 	later: entries.filter((entry) => entry.type === "later"),
 	parts: entries.filter((entry) => entry.type === "part"),
 	once: entries.filter((entry) => entry.type === "once"),
+	unpaid: entries.filter((entry) => entry.type === "unpaid"),
 	starts: Object.fromEntries(
 		entries.flatMap((entry) =>
 			entry.type === "start" ? [[entry.item, entry.from]] : [],

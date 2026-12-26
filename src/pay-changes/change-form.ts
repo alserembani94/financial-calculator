@@ -37,15 +37,13 @@ export const openingTyped = (entry?: SalaryEntry): Typed =>
 export const monthOf = (entry: SalaryEntry): Month =>
 	entry.type === "earlier" ? entry.until : entry.from;
 
-export type PayProblem = "empty" | "belowMinimum" | "tooLarge";
+/** `none`: RM0, which has a change of its own (#593). */
+export type PayProblem = "empty" | "none" | "belowMinimum" | "tooLarge";
 
-/** Why the amount can't be saved, or null. Only an earlier salary can be RM0, for no pay. */
-export function payProblem(
-	type: EntryType,
-	pay: Sen | null,
-): PayProblem | null {
+/** Why the amount can't be saved, or null. */
+export function payProblem(pay: Sen | null): PayProblem | null {
 	if (pay === null) return "empty";
-	if (type === "earlier" && pay === 0) return null;
+	if (pay === 0) return "none";
 	if (pay < SALARY_MIN) return "belowMinimum";
 	return pay > SALARY_MAX ? "tooLarge" : null;
 }
@@ -91,16 +89,14 @@ export function entryFromTyped(
 	if (
 		pay === null ||
 		month === null ||
-		payProblem(type, pay) ||
+		payProblem(pay) ||
 		monthProblem(type, month, others) ||
 		(moved && extraTooLarge(extra))
 	)
 		return null;
-	// Months without pay have no allowances to ask about.
-	const job =
-		moved && pay > 0
-			? { id, pay, moved, keeps, extra: extra || null }
-			: { id, pay, moved, keeps: [], extra: null };
+	const job = moved
+		? { id, pay, moved, keeps, extra: extra || null }
+		: { id, pay, moved, keeps: [], extra: null };
 	return type === "earlier"
 		? { type, until: month, ...job }
 		: { type, from: month, ...job };
