@@ -253,7 +253,7 @@ export const yearHelp: Words<typeof en.yearHelp> = (calendarYear) => {
 		: help;
 };
 
-export const epfBasis: Words<typeof en.epfBasis> = (b, year) => {
+export const epfBasis: Words<typeof en.epfBasis> = (b) => {
 	const { reasons } = b.epf;
 	const pay = formatRinggit(b.pay.epf);
 	const partOfPay = b.pay.epf !== b.pay.total;
@@ -268,8 +268,6 @@ export const epfBasis: Words<typeof en.epfBasis> = (b, year) => {
 		return partOfPay
 			? `11% daripada ${pay} yang dikira untuk KWSP, dibundarkan ke atas kepada ringgit berikutnya`
 			: "11%, dibundarkan ke atas kepada ringgit berikutnya";
-	if (reasons.includes("wage-floor"))
-		return `11% daripada gaji minimum ${formatRinggit(yearFacts(year).minimumWage)}`;
 	return partOfPay
 		? `11% daripada ${pay} yang dikira untuk KWSP`
 		: `11% daripada ${pay}`;
@@ -342,16 +340,20 @@ export const pcbBasis: Words<typeof en.pcbBasis> = (b, year) => {
 	return basis;
 };
 
-/** Draft, written from the meaning, with the calculator tool's own terms. */
-function belowMinimumWage(b: Breakdown) {
-	const order =
-		"Kadar ini untuk kerja sepenuh masa (Perintah Gaji Minimum 2024).";
-	const partTime =
-		"Petawang tidak meliputi gaji kerja separuh masa, jadi slip gaji anda mungkin berbeza.";
-	return b.epf.reasons.includes("wage-floor")
-		? `${order} KWSP tetap dikira atas kadar ini. ${partTime}`
-		: `${order} ${partTime}`;
-}
+/** Draft, written from the meaning. */
+export const fullTimeEpf: Words<typeof en.fullTimeEpf> = ({ epf, pay }) => {
+	if (!epf.fullTimeMinimum) return "";
+	const { employee, employer } = epf.fullTimeMinimum;
+	const base =
+		pay.epf === pay.total
+			? "gaji sebenar anda"
+			: "jumlah gaji yang dikira untuk KWSP";
+	const least =
+		employee > 0
+			? `caruman anda sekurang-\u2060kurangnya ${formatRinggit(employee)}`
+			: `caruman majikan anda sekurang-\u2060kurangnya ${formatRinggit(employer)}`;
+	return ` Di sini, KWSP dikira atas ${base}. Bagi kerja sepenuh masa, ${least} sebulan.`;
+};
 
 /** The notes that change this result, in the English module's order, under the same ids. */
 export const notes: Words<typeof en.notes> = (b, options, calendarYear) => {
@@ -367,7 +369,7 @@ export const notes: Words<typeof en.notes> = (b, options, calendarYear) => {
 		list.push({
 			id: "below-minimum-wage",
 			title: `Gaji ini di bawah gaji minimum, iaitu ${formatRinggit(facts.minimumWage)} sebulan`,
-			sentence: belowMinimumWage(b),
+			sentence: `Kadar ini untuk kerja sepenuh masa (Perintah Gaji Minimum 2024).${fullTimeEpf(b)}`,
 		});
 	if (b.takeHome < 0)
 		list.push({

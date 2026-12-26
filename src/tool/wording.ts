@@ -2,8 +2,9 @@
 // say. Everything else a result says (notes, each figure's basis, the zakat working, the sources)
 // comes from the Salary screen's and the site's wording, so the tool and the page read the same.
 
-import type { Sen } from "#/breakdown";
+import type { Breakdown, Sen } from "#/breakdown";
 import { formatRinggit } from "#/design-system/lib/money";
+import { fullTimeEpf } from "#/salary/wording";
 
 /** A note for a `year` before the earliest Petawang has: the latest rules are used instead. */
 export const YEAR_NOTE = {
@@ -22,13 +23,10 @@ export const SALARY_ONLY = "No allowances or overtime, and no bonus.";
 export const WARNINGS = {
 	/**
 	 * `minimumWage` is the Minimum Wages Order 2024's monthly rate (P.U.(A) 376/2024, in force from
-	 * 1 February 2025). `epfOn` is the wage EPF is worked out on, given only when EPF really is worked
-	 * out on the minimum wage (the `wage-floor` reason): not from age 75, where there's no EPF.
+	 * 1 February 2025). `b` adds the Salary page's own sentence on EPF for full-time work.
 	 */
-	belowMinimumWage: (minimumWage: Sen, epfOn: Sen | null) =>
-		`This salary is below the national minimum wage for full-time work, ${formatRinggit(minimumWage, { whole: true })} a month (Minimum Wages Order 2024).${epfOn === null ? "" : ` EPF is still worked out on ${formatRinggit(epfOn, { whole: true })}.`} Petawang doesn't cover part-time pay, so these figures may not match your payslip.`,
-	takeHomeBelowZero:
-		"The deductions are more than the salary, so the take-home is below zero.",
+	belowMinimumWage: (minimumWage: Sen, b: Pick<Breakdown, "epf" | "pay">) =>
+		`This salary is below the national minimum wage for full-time work, ${formatRinggit(minimumWage, { whole: true })} a month (Minimum Wages Order 2024).${fullTimeEpf(b)}`,
 	/** `upTo` is the highest salary the Salary page takes. */
 	noPageLink: (upTo: Sen) =>
 		`Petawang's Salary page takes a salary up to ${formatRinggit(upTo, { whole: true })}, so there's no link to this breakdown.`,

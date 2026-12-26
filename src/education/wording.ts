@@ -9,7 +9,7 @@ import type { RulesFile } from "#/seo/rules-file";
 import { formatDate } from "#/site/language";
 import type { LinkSentence } from "#/site/link-sentence";
 import { EPF_AGES, EPF_SPLIT } from "./epf-accounts";
-import { employerStep, rowPercent } from "./examples";
+import { employerStep, epfRowFor, rowPercent } from "./examples";
 
 /** One year's rules, as /rules.json holds them. */
 export type YearRules = RulesFile["years"][string];
@@ -185,6 +185,7 @@ export const EPF_ACCOUNTS = (() => {
 export function epfText(r: YearRules["epf"], year: number) {
 	const last = r.partA[r.partA.length - 1];
 	const step = employerStep(r.partA);
+	const minimum = epfRowFor(r.partA, r.wageFloor);
 	const age = r.ages.partEFromAge;
 	return {
 		scope: `These are the rates for Malaysian citizens: Part A of the Third Schedule under ${age}, and Part E from ${age}.`,
@@ -193,7 +194,7 @@ export function epfText(r: YearRules["epf"], year: number) {
 			? `You pay about ${rowPercent(last.employee, last)}% of your wage. Your employer pays about ${step.below}% on a wage up to ${formatRinggit(step.upTo)}, and about ${step.above}% above it.`
 			: `You pay about ${rowPercent(last.employee, last)}% of your wage, and your employer about ${rowPercent(last.employer, last)}%.`,
 		above: `Above ${formatRinggit(r.aboveTable.above)}, you pay ${percent(r.aboveTable.partA.employee)} and your employer ${percent(r.aboveTable.partA.employer)}, and the total is rounded up to the next ringgit.`,
-		floor: `For a full month's work, a wage under ${formatRinggit(r.wageFloor)}, the minimum wage, is counted as ${formatRinggit(r.wageFloor)}. Petawang counts it this way for every month of ${year}.`,
+		floor: `For full-time work, EPF is at least the amounts for the minimum wage, ${formatRinggit(r.wageFloor)}: ${formatRinggit(minimum.employee)} from you and ${formatRinggit(minimum.employer)} from your employer a month. For a lower wage, Petawang works EPF out on the wage itself, with a warning.`,
 		ages: [
 			`You pay none from age ${r.ages.partEFromAge}. Your employer still pays ${percent(r.aboveTable.partE.employer)}.`,
 			`None from age ${r.ages.noneFromAge}, from you or your employer.`,

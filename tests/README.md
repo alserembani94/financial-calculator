@@ -19,7 +19,7 @@ Money is whole sen throughout. `rm("4268.20")` turns ringgit into sen.
 
 | File | Locks |
 |---|---|
-| [epf.test.ts](epf.test.ts) | The Third Schedule rule (band top × rate, rounded up to the ringgit) for all 400 Part A rows and Part E; the 13% / 12% line at RM5,000; above RM20,000; the RM1,700 wage floor; ages 60 and 75 |
+| [epf.test.ts](epf.test.ts) | The Third Schedule rule (band top × rate, rounded up to the ringgit) for all 400 Part A rows and Part E; the 13% / 12% line at RM5,000; above RM20,000; nothing on RM10 or less; ages 60 and 75 |
 | [socso.test.ts](socso.test.ts) | The table's parts and rounding (nearest 5 sen, ties to even, with the known legacy bands); 2025 vs 2026 and the SKBBK opt-out; the RM6,000 ceiling; Second Category from 60 |
 | [eis.test.ts](eis.test.ts) | 0.2% of the assumed wage rounded up to 5 sen for all 65 bands; the ceiling; ages 18 to 59 |
 | [pcb.test.ts](pcb.test.ts) | LHDN's M, R, B table rebuilt from the tax brackets; reliefs by marital status and children; the RM400 rebate line; the whole-ringgit row rule; where PCB starts for each family type |

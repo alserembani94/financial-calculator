@@ -55,7 +55,7 @@ const SALARY_PARTS = [
 ] as const;
 
 /**
- * RM 0, one the deductions put below zero, RM 1,700, every round thousand from RM 2,000 to
+ * RM 0, one below the minimum wage, RM 1,700, every round thousand from RM 2,000 to
  * RM 100,000, RM 6,000.01 and RM 20,000.01.
  */
 const SALARIES = [

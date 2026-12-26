@@ -9,7 +9,7 @@
 import { formatRinggit, type Sen } from "#/design-system";
 import { formatDate, type Words } from "#/site/language";
 import { EPF_AGES, EPF_SPLIT } from "./epf-accounts";
-import { employerStep, rowPercent } from "./examples";
+import { employerStep, epfRowFor, rowPercent } from "./examples";
 import type * as en from "./wording";
 
 /** One amount as a share of another, to the hundredth of a percent, as in English. */
@@ -164,6 +164,7 @@ export const EPF_ACCOUNTS: Words<typeof en.EPF_ACCOUNTS> = (() => {
 export const epfText: Words<typeof en.epfText> = (r, year) => {
 	const last = r.partA[r.partA.length - 1];
 	const step = employerStep(r.partA);
+	const minimum = epfRowFor(r.partA, r.wageFloor);
 	const age = r.ages.partEFromAge;
 	return {
 		scope: `Kadar ini untuk warganegara Malaysia: Bahagian A Jadual Ketiga bagi pekerja berumur bawah ${age} tahun, dan Bahagian E mulai umur ${age}.`,
@@ -172,7 +173,7 @@ export const epfText: Words<typeof en.epfText> = (r, year) => {
 			? `Anda membayar lebih kurang ${rowPercent(last.employee, last)}% daripada gaji anda. Majikan anda membayar lebih kurang ${step.below}% bagi gaji sehingga ${formatRinggit(step.upTo)}, dan lebih kurang ${step.above}% bagi gaji melebihinya.`
 			: `Anda membayar lebih kurang ${rowPercent(last.employee, last)}% daripada gaji anda, dan majikan anda lebih kurang ${rowPercent(last.employer, last)}%.`,
 		above: `Bagi gaji melebihi ${formatRinggit(r.aboveTable.above)}, anda membayar ${percent(r.aboveTable.partA.employee)} dan majikan anda ${percent(r.aboveTable.partA.employer)}, dan jumlahnya dibundarkan ke atas kepada ringgit berikutnya.`,
-		floor: `Bagi pekerja yang bekerja sebulan penuh, gaji di bawah gaji minimum ${formatRinggit(r.wageFloor)} dikira sebagai ${formatRinggit(r.wageFloor)}. Petawang menggunakan kiraan ini untuk setiap bulan tahun ${year}.`,
+		floor: `Bagi kerja sepenuh masa, caruman KWSP sekurang-\u2060kurangnya sama dengan caruman bagi gaji minimum ${formatRinggit(r.wageFloor)}, iaitu ${formatRinggit(minimum.employee)} daripada anda dan ${formatRinggit(minimum.employer)} daripada majikan sebulan. Bagi gaji yang lebih rendah, Petawang mengira KWSP atas gaji itu sendiri, dengan amaran.`,
 		ages: [
 			`Anda tidak mencarum mulai umur ${r.ages.partEFromAge}. Majikan anda masih membayar ${percent(r.aboveTable.partE.employer)}.`,
 			`Mulai umur ${r.ages.noneFromAge}, anda dan majikan anda tidak lagi mencarum.`,

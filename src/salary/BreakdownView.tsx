@@ -295,7 +295,7 @@ export function BreakdownView({
 								as="li"
 								figure="epf"
 								title={BREAKDOWN.rows.epf}
-								basis={epfBasis(b, year)}
+								basis={epfBasis(b)}
 								amount={b.epf.employee}
 								hint={term("epf")}
 							/>

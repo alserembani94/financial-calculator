@@ -104,7 +104,7 @@ describe("golden cases from the research script (docs/research/data/projection-g
 		expected: unknown;
 	}[];
 
-	it("covers ages 30, 54, 55, 57 and 59, savings of 0 and RM45,000, both savings and a salary under the wage floor", () => {
+	it("covers ages 30, 54, 55, 57 and 59, savings of 0 and RM45,000, both savings and a salary under the minimum wage", () => {
 		expect(new Set(cases.map((c) => c.age))).toEqual(
 			new Set([30, 54, 55, 57, 59]),
 		);

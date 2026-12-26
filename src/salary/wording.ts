@@ -269,7 +269,7 @@ export function yearHelp(calendarYear: number) {
 }
 
 /** EPF's basis line. One line only: the age line wins (§4.3). */
-export function epfBasis(b: Breakdown, year: Year) {
+export function epfBasis(b: Breakdown) {
 	const { reasons } = b.epf;
 	const pay = formatRinggit(b.pay.epf);
 	const partOfPay = b.pay.epf !== b.pay.total;
@@ -285,8 +285,6 @@ export function epfBasis(b: Breakdown, year: Year) {
 		return partOfPay
 			? `11% of ${pay}, the pay EPF counts, rounded up to the next ringgit`
 			: "11%, rounded up to the next ringgit";
-	if (reasons.includes("wage-floor"))
-		return `11% of the ${formatRinggit(yearFacts(year).minimumWage)} minimum wage`;
 	return partOfPay ? `11% of ${pay}, the pay EPF counts` : `11% of ${pay}`;
 }
 
@@ -364,15 +362,20 @@ export interface Note {
 	sentence?: string;
 }
 
-/** What a salary below the minimum wage changes. */
-function belowMinimumWage(b: Breakdown) {
-	const order =
-		"That's the rate for full-time work (Minimum Wages Order 2024).";
-	const partTime =
-		"Petawang doesn't cover part-time pay, so your payslip may differ.";
-	return b.epf.reasons.includes("wage-floor")
-		? `${order} EPF is still worked out on it. ${partTime}`
-		: `${order} ${partTime}`;
+/**
+ * What EPF is worked out on below the minimum wage, and the least it can be for full-time work, as a
+ * sentence to add; empty when that minimum doesn't apply. From 60 only the employer pays. The
+ * calculator tool says it in the same words.
+ */
+export function fullTimeEpf({ epf, pay }: Pick<Breakdown, "epf" | "pay">) {
+	if (!epf.fullTimeMinimum) return "";
+	const { employee, employer } = epf.fullTimeMinimum;
+	const base = pay.epf === pay.total ? "your actual pay" : "the pay EPF counts";
+	const least =
+		employee > 0
+			? `your share is at least ${formatRinggit(employee)}`
+			: `your employer's share is at least ${formatRinggit(employer)}`;
+	return ` EPF here is worked out on ${base}. For full-time work, ${least} a month.`;
 }
 
 /** The notes that change this result, in §5's order. Each follows a reason code or a figure, not the row's line. */
@@ -395,7 +398,7 @@ export function notes(
 		list.push({
 			id: "below-minimum-wage",
 			title: `This salary is below the minimum wage, ${formatRinggit(facts.minimumWage)} a month`,
-			sentence: belowMinimumWage(b),
+			sentence: `That's the rate for full-time work (Minimum Wages Order 2024).${fullTimeEpf(b)}`,
 		});
 	if (b.takeHome < 0)
 		list.push({

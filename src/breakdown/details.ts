@@ -124,7 +124,7 @@ export type DetailsError =
 /**
  * The highest salary, in sen. The lowest is RM0: someone can be without pay, and a salary below the
  * minimum wage is worked out with a warning rather than refused (Atif, 2026-12-26, in place of spec
- * #13 §2). EPF is still worked out on the minimum wage there, so the take-home can go below zero.
+ * #13 §2). The deductions are on the pay itself (#595).
  */
 export const SALARY_MAX: Sen = 10_000_000;
 export const AGE_MIN = 15;

@@ -32,7 +32,7 @@ const ringgit = (sen: Sen) => String(sen / 100);
 
 /**
  * The least `gross` the tool takes: RM1. Below the minimum wage it still works the breakdown out,
- * with warnings, as the Salary page does.
+ * with a warning, as the Salary page does.
  */
 const GROSS_MIN: Sen = 100;
 /**
@@ -79,7 +79,7 @@ export const salaryBreakdownInput = z
 			.union([z.number(), z.string()], { error: GROSS })
 			.refine((value) => grossSen(value) !== null, { error: GROSS })
 			.describe(
-				`Monthly gross salary in ringgit, before any deduction: basic pay without allowances, overtime or bonus. Below ${MINIMUM_WAGE}, the minimum wage, it's still worked out, with warnings. Above ${PAGE_MAXIMUM}, the Salary page's limit, up to ${GROSS_LIMIT}, it's still worked out, with a warning and no link.`,
+				`Monthly gross salary in ringgit, before any deduction: basic pay without allowances, overtime or bonus. Below ${MINIMUM_WAGE}, the minimum wage, it's still worked out, with a warning. Above ${PAGE_MAXIMUM}, the Salary page's limit, up to ${GROSS_LIMIT}, it's still worked out, with a warning and no link.`,
 			),
 		age: z
 			.number({ error: AGE })
@@ -227,7 +227,7 @@ export const salaryBreakdownOutput = z.looseObject({
 	takeHome: amount.describe("Take-home: gross less EPF, SOCSO, EIS and PCB."),
 	grossSalary: amount,
 	epf: deduction(
-		["wage-floor", "above-20000", "age-60", "age-75"],
+		["above-20000", "age-60", "age-75"],
 		"EPF, the employee's share.",
 	),
 	socso: deduction(
@@ -262,7 +262,6 @@ export const salaryBreakdownOutput = z.looseObject({
 					.enum([
 						"year-not-available",
 						"below-minimum-wage",
-						"take-home-below-zero",
 						"no-page-link",
 						"spouse-ignored",
 					])
@@ -271,7 +270,7 @@ export const salaryBreakdownOutput = z.looseObject({
 			}),
 		)
 		.describe(
-			`What to know before relying on these figures: when the year asked for isn't in Petawang, or no year was asked and the calendar has passed the latest rules (year-not-available, the same words as the note with id calendar or earlier-year, so say it once), when the salary is below ${MINIMUM_WAGE}, the minimum wage (below-minimum-wage), when the deductions are more than the salary (take-home-below-zero), when the salary is above ${PAGE_MAXIMUM}, the Salary page's limit (no-page-link), and when spouse working was sent with a status other than married and left out (spouse-ignored). Otherwise empty.`,
+			`What to know before relying on these figures: when the year asked for isn't in Petawang, or no year was asked and the calendar has passed the latest rules (year-not-available, the same words as the note with id calendar or earlier-year, so say it once), when the salary is below ${MINIMUM_WAGE}, the minimum wage (below-minimum-wage), when the salary is above ${PAGE_MAXIMUM}, the Salary page's limit (no-page-link), and when spouse working was sent with a status other than married and left out (spouse-ignored). Otherwise empty.`,
 		),
 	link: z
 		.string()
@@ -422,10 +421,8 @@ export function salaryBreakdown(
 	// Copied, since an open output object's type doesn't accept the `Note` interface itself.
 	const pageNotes = words
 		.notes(b, options, later ? asked : calendarYear)
-		// Said by the warnings of the same ids, in the tool's own words.
-		.filter(
-			(n) => n.id !== "below-minimum-wage" && n.id !== "take-home-below-zero",
-		)
+		// Said by the warning of the same id, in the tool's own words.
+		.filter((n) => n.id !== "below-minimum-wage")
 		.map((n) => ({ ...n }));
 	const yearNote: z.infer<typeof note> | undefined = earlier
 		? { id: "earlier-year", title: words.yearNote.earlier(asked, year) }
@@ -447,21 +444,11 @@ export function salaryBreakdown(
 				? `${yearNote.title}. ${yearNote.sentence}`
 				: yearNote.title,
 		});
-	// EPF is still worked out on the minimum wage below it, so the take-home can go below zero. The
-	// EPF sentence only when EPF really is worked out on it (not from age 75, where there's none).
 	const { minimumWage } = yearFacts(year);
 	if (salary < minimumWage)
 		warnings.push({
 			id: "below-minimum-wage",
-			text: words.warnings.belowMinimumWage(
-				minimumWage,
-				b.epf.reasons.includes("wage-floor") ? minimumWage : null,
-			),
-		});
-	if (b.takeHome < 0)
-		warnings.push({
-			id: "take-home-below-zero",
-			text: words.warnings.takeHomeBelowZero,
+			text: words.warnings.belowMinimumWage(minimumWage, b),
 		});
 	if (abovePage)
 		warnings.push({
@@ -492,7 +479,7 @@ export function salaryBreakdown(
 		epf: {
 			...money(b.epf.employee),
 			reasons: [...b.epf.reasons],
-			basis: words.epfBasis(b, year),
+			basis: words.epfBasis(b),
 		},
 		socso: {
 			...money(b.socso.employee),

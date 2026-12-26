@@ -180,8 +180,6 @@ export interface RetireAssumptions {
 	pay: Sen;
 	/** That's more than the salary: allowances or commission are in it (#566). */
 	otherPay: boolean;
-	/** The minimum wage, when EPF is worked out on it because that pay is lower; null when not. */
-	wageFloor: Sen | null;
 	/** EPF's contribution rules year used for every year. */
 	rulesYear: number;
 	/** The low and high scenarios' dividends, in basis points. */
@@ -224,7 +222,6 @@ export const RETIRE = {
 	assumptions: ({
 		pay,
 		otherPay,
-		wageFloor,
 		rulesYear,
 		rates,
 		savings,
@@ -232,7 +229,7 @@ export const RETIRE = {
 		inflation,
 		priceYears,
 	}: RetireAssumptions) =>
-		`Assumes ${otherPay ? `the ${formatRinggit(pay)} a month of your pay that EPF counts` : `your salary of ${formatRinggit(pay)} a month`} rises only with prices; EPF's ${rulesYear} contribution rates${wageFloor === null ? "" : ` on the ${formatRinggit(wageFloor)} minimum wage`}, 75% to Akaun Persaraan until 55, then all to Akaun Emas; dividends of ${twoDecimals(rates.low)} to ${twoDecimals(rates.high)}, EPF's lowest and highest for ${savings === "syariah" ? "Syariah" : "conventional"} savings, ${dividendYears.from} to ${dividendYears.to}; prices rising ${oneDecimal(inflation)} a year, DOSM's average, ${priceYears.from} to ${priceYears.to}.`,
+		`Assumes ${otherPay ? `the ${formatRinggit(pay)} a month of your pay that EPF counts` : `your salary of ${formatRinggit(pay)} a month`} rises only with prices; EPF's ${rulesYear} contribution rates, 75% to Akaun Persaraan until 55, then all to Akaun Emas; dividends of ${twoDecimals(rates.low)} to ${twoDecimals(rates.high)}, EPF's lowest and highest for ${savings === "syariah" ? "Syariah" : "conventional"} savings, ${dividendYears.from} to ${dividendYears.to}; prices rising ${oneDecimal(inflation)} a year, DOSM's average, ${priceYears.from} to ${priceYears.to}.`,
 	/** The curve's text alternative: from now to 60 at the median, against Basic Savings, dashed. */
 	curve: (age: number, now: Sen, at60: Sen, basic: Sen) =>
 		`Your EPF retirement savings from ${wholeRinggit(now)} now, at ${age}, to about ${wholeRinggit(at60)} at 60 at the median dividend. The dashed line is EPF's Basic Savings at 60, ${wholeRinggit(basic)}.`,

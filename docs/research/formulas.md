@@ -7,8 +7,7 @@ Reference written 2026-11-06. It shows each line of the breakdown as a formula w
 ## 1. EPF
 
 ```
-base       = max(salary, wage floor)                  // floor = minimum wage, RM1,700
-band top   = base rounded up to the band width        // RM20 bands up to RM5,000, RM100 bands up to RM20,000
+band top   = salary rounded up to the band width        // RM20 bands up to RM5,000, RM100 bands up to RM20,000
 employee   = band top × employee rate, rounded up to the next ringgit
 employer   = band top × employer rate, rounded up to the next ringgit
                employer rate = 13% if salary ≤ RM5,000, otherwise 12%
@@ -20,7 +19,7 @@ above RM20,000: employee = salary × 11% rounded up; employer = (salary × 23% r
 | Employee rate | 11% | 0% at 60–74, nothing at 75+ |
 | Employer rate | 13% / 12% | 4% at 60–74 |
 | Line between 13% and 12% | RM5,000 | |
-| Wage floor | RM1,700 | |
+| Minimum wage (the least for a full month's work, shown in a warning, not calculated on) | RM1,700 | |
 | Band widths | RM20 / RM100 | |
 
 Example: at RM9,000 the band top is RM9,000. You pay RM9,000 × 11% = RM990, and your employer pays RM9,000 × 12% = RM1,080.

@@ -129,7 +129,6 @@ export const RETIRE: Words<typeof en.RETIRE> = {
 	assumptions: ({
 		pay,
 		otherPay,
-		wageFloor,
 		rulesYear,
 		rates,
 		savings,
@@ -137,7 +136,7 @@ export const RETIRE: Words<typeof en.RETIRE> = {
 		inflation,
 		priceYears,
 	}) =>
-		`Andaian: ${otherPay ? `gaji, elaun dan bayaran tambahan yang dikira untuk KWSP, ${formatRinggit(pay)} sebulan,` : `gaji anda ${formatRinggit(pay)} sebulan`} naik seiring harga sahaja; kadar caruman KWSP tahun ${rulesYear}${wageFloor === null ? "" : ` atas gaji minimum ${formatRinggit(wageFloor)}`}, 75% ke Akaun Persaraan sebelum umur 55, kemudian semuanya ke Akaun Emas; dividen ${twoDecimals(rates.low)} hingga ${twoDecimals(rates.high)}, kadar terendah dan tertinggi KWSP untuk ${RECORD[savings]}, ${dividendYears.from} hingga ${dividendYears.to}; harga naik ${oneDecimal(inflation)} setahun, purata DOSM, ${priceYears.from} hingga ${priceYears.to}.`,
+		`Andaian: ${otherPay ? `gaji, elaun dan bayaran tambahan yang dikira untuk KWSP, ${formatRinggit(pay)} sebulan,` : `gaji anda ${formatRinggit(pay)} sebulan`} naik seiring harga sahaja; kadar caruman KWSP tahun ${rulesYear}, 75% ke Akaun Persaraan sebelum umur 55, kemudian semuanya ke Akaun Emas; dividen ${twoDecimals(rates.low)} hingga ${twoDecimals(rates.high)}, kadar terendah dan tertinggi KWSP untuk ${RECORD[savings]}, ${dividendYears.from} hingga ${dividendYears.to}; harga naik ${oneDecimal(inflation)} setahun, purata DOSM, ${priceYears.from} hingga ${priceYears.to}.`,
 	curve: (age, now, at60, basic) =>
 		`Simpanan persaraan KWSP anda, berdasarkan dividen median: ${wholeRinggit(now)} sekarang, pada umur ${age}, dan lebih kurang ${wholeRinggit(at60)} pada umur 60. Garis putus-\u2060putus menunjukkan Simpanan Asas KWSP pada umur 60, iaitu ${wholeRinggit(basic)}.`,
 	allAccounts:

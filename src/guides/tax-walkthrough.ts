@@ -196,7 +196,7 @@ export function walkthroughFigures(
 	const epfOnBonus =
 		bonus === 0
 			? 0
-			: epf(salary + bonus, age, year).employee - salaryFigures.employeeEpf;
+			: epf(salary + bonus, age).employee - salaryFigures.employeeEpf;
 	const epfWithBonus = epfWithoutBonus + epfOnBonus;
 	const socsoEisCapYear = socsoEisCap(year);
 	const lifeCapRm = fileRelief(year, "lifeInsurance")?.capRm;

@@ -116,13 +116,13 @@ describe("salary growth, in today's money", () => {
 		);
 		yearly.forEach((amount, i) => {
 			const salary = salaryIn(RM(4_900), 500, 180, i);
-			const { employee, employer } = epfRates(salary, 30 + i, LATEST_YEAR);
+			const { employee, employer } = epfRates(salary, 30 + i);
 			expect(amount).toBe((employee + employer) * 12);
 		});
 		// Year 0 at RM4,900 (employer 13%); year 1 above RM5,000 (employer 12%).
-		const first = epfRates(RM(4_900), 30, LATEST_YEAR);
+		const first = epfRates(RM(4_900), 30);
 		const secondSalary = salaryIn(RM(4_900), 500, 180, 1);
-		const second = epfRates(secondSalary, 31, LATEST_YEAR);
+		const second = epfRates(secondSalary, 31);
 		expect(secondSalary).toBeGreaterThan(RM(5_000));
 		expect(first.employer / RM(4_900)).toBeCloseTo(0.13, 2);
 		expect(second.employer / secondSalary).toBeCloseTo(0.12, 2);
@@ -217,7 +217,7 @@ describe("after 60", () => {
 			{ raise: 0, inflation: 0 },
 			LATEST_YEAR,
 		);
-		const at60 = epfRates(RM(5_000), 60, LATEST_YEAR);
+		const at60 = epfRates(RM(5_000), 60);
 		expect(at60.employee).toBe(0);
 		expect(at60.employer).toBe(RM(200));
 		expect(yearly[1]).toBe(RM(200) * 12);

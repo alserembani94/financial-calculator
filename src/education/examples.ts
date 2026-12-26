@@ -36,6 +36,13 @@ export function employerStep(rows: readonly EpfRow[]) {
 	return undefined;
 }
 
+/** The Third Schedule row a wage falls in. */
+export function epfRowFor(rows: readonly EpfRow[], wage: Sen): EpfRow {
+	const row = rows.find((r) => r.from <= wage && wage <= r.to);
+	if (!row) throw new Error(`No EPF row for ${wage} sen`);
+	return row;
+}
+
 /**
  * The Third Schedule rows to show: the row the minimum wage falls in, each row that ends on a
  * whole RM1,000 up to the employer's step, the first row after it, then each that ends on a whole

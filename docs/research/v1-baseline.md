@@ -52,7 +52,7 @@ Amounts per month, unless stated. Work in sen to avoid floating-point errors.
 
 ### EPF
 
-1. **Base:** `max(salary, RM1,700)`, the minimum-wage floor ([epf.md §3.2](epf.md#32-minimum-wage-floor)).
+1. **Base:** the salary itself. RM1,700 is only the least for a full month's work, given in a warning ([epf.md §3.2](epf.md#32-minimum-wage-floor), #595).
 2. **Table:** under 60 uses Part A; 60 to 74 uses Part E; 75 and over pays nothing.
 3. **Up to RM20,000:** look up the employee and employer shares in the [Part A](data/epf-third-schedule-2025-10-partA.json) or [Part E](data/epf-third-schedule-2025-10-partE.json) table.
 4. **Above RM20,000:**
@@ -135,7 +135,7 @@ This is the with-deductions method (Kaedah 2). The wife deduction in V7 exists o
 | | 2025 | 2026 | 2027 |
 |---|---|---|---|
 | **EPF table** | Part A/E | Same | Same as 2026, with note |
-| **EPF floor** | RM1,700 | RM1,700 | RM1,700, with note. RM2,000 from June 2027 isn't gazetted |
+| **Minimum wage, for the warning** | RM1,700 | RM1,700 | RM1,700, with note. RM2,000 from June 2027 isn't gazetted |
 | **SOCSO** | No SKBBK | SKBBK Phase 1 for all 12 months (N1) | Same as 2026, with note |
 | **EIS** | Same table | Same table | Same as 2026, with note |
 | **Tax brackets, self relief** | Same; RM9,000 | Same; RM9,000 | Same as 2026, with note. Budget 2027 proposes RM12,000 and lower rates, so RM5,000 would show PCB of RM95 instead of RM110 if it passes |
@@ -307,7 +307,7 @@ The spouse-doesn't-work rows are closest because their tax starts at about RM600
 | Opted out of SKBBK in 2026 | v1 charges none for the year, but June 2026 was payable even for people who later opted out ([socso.md §2.3](socso.md#23-lindung-24-jam--skbbk-participation-rules-complete-timeline)). So the year is understated by one month, up to RM44.65 |
 | Allowances | Not entered (D4). Take-home on a real payslip is higher by the allowance, less any EPF, SOCSO, EIS and tax charged on it. Which allowances are charged depends on the allowance and the employer; fixed transport is still open (X1) |
 | Bonus and overtime | Not modelled (D4). A bonus month on a real payslip has more EPF and much more PCB than v1 shows, and the year's tax is higher too |
-| Salary below RM1,700 | EPF is charged on RM1,700. Part-timers actually have a lower floor |
+| Salary below RM1,700 | EPF is on the salary itself. Someone paid less than RM1,700 for a full month's work should have EPF of at least RM187, and a warning says so |
 | Above RM20,000 | Employee and employer EPF split is provisional, by up to RM1 |
 | Actual tax can be lower | Reliefs claimed at filing aren't included, so a refund is possible. This includes the RM350 relief (V3): RM1.75 a month at RM5,000 |
 | Children aged 18 or over, or registered as disabled | Tax relief can be up to RM16,000 a child, against the RM2,000 used here. Zakat allows RM5,000 for a child 18+ in higher education. Not modelled (V4) |
@@ -327,7 +327,7 @@ These are draft wording for the first iteration.
 - **PCB:** "Estimated as your year's tax divided by 12. Your actual tax may be lower once you claim reliefs when filing."
 - **2026:** "Includes the LINDUNG 24 Jam (SKBBK) contribution, which started in June 2026, for all 12 months."
 - **2027 (D6):** "2027 uses 2026 values until official figures are confirmed."
-- **Below RM1,700:** "EPF is charged as if you earned the RM1,700 minimum wage."
+- **Below RM1,700:** "EPF here is worked out on your actual pay. For full-time work, your share is at least RM187.00 a month."
 - **Age 60 and over:** "Contribution rules change at 60. This applies those rules to the whole year."
 - **Outside the baseline:** "Currently for Malaysian private-sector employees with one employer."
 - **Spouse doesn't work:** "Choose this if your spouse has no income, or you're assessed jointly."

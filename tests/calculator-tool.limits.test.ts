@@ -6,7 +6,6 @@ import {
 	DEFAULT_OPTIONS,
 	type Details,
 	LATEST_YEAR,
-	type Options,
 	yearFacts,
 } from "../src/breakdown";
 import { formatRinggit } from "../src/design-system/lib/money";
@@ -39,17 +38,17 @@ describe("a salary below the minimum wage", () => {
 		expect(figuresOf(out)).toEqual(
 			figuresFrom(details(150000), DEFAULT_OPTIONS),
 		);
-		expect(out.epf.reasons).toEqual(["wage-floor"]);
-		expect(out.epf.basis).toBe(salaryEn.epfBasis(b, LATEST_YEAR));
+		expect(out.epf.reasons).toEqual([]);
+		expect(out.epf.sen).toBe(16500);
+		expect(out.epf.basis).toBe(salaryEn.epfBasis(b));
 		// The warning says it: the page's own note would say it twice.
 		expect(out.notes.map((note) => note.id)).not.toContain(
 			"below-minimum-wage",
 		);
-		expect(b.takeHome).toBeGreaterThan(0);
 		expect(out.warnings).toEqual([
 			{
 				id: "below-minimum-wage",
-				text: toolEn.WARNINGS.belowMinimumWage(MINIMUM_WAGE, MINIMUM_WAGE),
+				text: toolEn.WARNINGS.belowMinimumWage(MINIMUM_WAGE, b),
 			},
 		]);
 		expect(out.warnings[0].text).toContain(
@@ -58,101 +57,9 @@ describe("a salary below the minimum wage", () => {
 		expect(out.warnings[0].text).toContain("RM\u00a01,700 a month");
 		expect(out.warnings[0].text).toContain("Minimum Wages Order 2024");
 		expect(out.warnings[0].text).toContain(
-			"EPF is still worked out on RM\u00a01,700.",
+			"EPF here is worked out on your actual pay. For full-time work, your share is at least RM\u00a0187.00 a month.",
 		);
 		expect(out.link?.startsWith(`${ORIGIN}/go/salary#`)).toBe(true);
-	});
-
-	it("says when the deductions are more than the salary, with the take-home below zero", async () => {
-		const out = await call({ gross: 100, age: 30, status: "single" });
-		const b = breakdown(details(10000, 30), DEFAULT_OPTIONS);
-		expect(b.takeHome).toBeLessThan(0);
-		expect(out.takeHome).toEqual({
-			sen: b.takeHome,
-			text: formatRinggit(b.takeHome),
-		});
-		expect(out.takeHome.text).toMatch(/^-RM\u00a0\d/);
-		expect(out.warnings.map((warning) => warning.id)).toEqual([
-			"below-minimum-wage",
-			"take-home-below-zero",
-		]);
-		expect(out.warnings[1].text).toBe(toolEn.WARNINGS.takeHomeBelowZero);
-		expect(out.link?.startsWith(`${ORIGIN}/go/salary#`)).toBe(true);
-	});
-
-	it("from age 60, says the employer's EPF is still worked out on the minimum wage", async () => {
-		const out = await call({ gross: 1500, age: 60, status: "single" });
-		expect(figuresOf(out)).toEqual(
-			figuresFrom(details(150000, 60), DEFAULT_OPTIONS),
-		);
-		expect(out.epf.reasons).toEqual(["age-60", "wage-floor"]);
-		expect(out.epf.sen).toBe(0);
-		expect(out.employer.epf.sen).toBe(6800);
-		expect(out.warnings).toEqual([
-			{
-				id: "below-minimum-wage",
-				text: toolEn.WARNINGS.belowMinimumWage(MINIMUM_WAGE, MINIMUM_WAGE),
-			},
-		]);
-	});
-
-	it("from age 75, where there's no EPF, leaves out the EPF sentence in both languages", async () => {
-		const args = { gross: 1500, age: 75, status: "single" };
-		const out = await call(args);
-		expect(out.epf.reasons).toEqual(["age-75"]);
-		expect(out.epf.sen).toBe(0);
-		expect(out.employer.epf.sen).toBe(0);
-		expect(out.warnings).toEqual([
-			{
-				id: "below-minimum-wage",
-				text: toolEn.WARNINGS.belowMinimumWage(MINIMUM_WAGE, null),
-			},
-		]);
-		expect(out.warnings[0].text).not.toContain("EPF");
-		const ms = await call({ ...args, language: "ms" });
-		expect(ms.warnings[0]).toEqual({
-			id: "below-minimum-wage",
-			text: toolMs.WARNINGS.belowMinimumWage(MINIMUM_WAGE, null),
-		});
-		expect(ms.warnings[0].text).not.toContain("KWSP");
-	});
-
-	it("at RM10 or less there's no EPF, so no minimum-wage EPF in the reasons, notes or warning", async () => {
-		for (const gross of ["5", "10", "10.00"]) {
-			const out = await call({ gross, age: 30, status: "single" });
-			expect(out.epf.sen).toBe(0);
-			expect(out.employer.epf.sen).toBe(0);
-			expect(out.epf.reasons).toEqual([]);
-			expect(out.warnings[0]).toEqual({
-				id: "below-minimum-wage",
-				text: toolEn.WARNINGS.belowMinimumWage(MINIMUM_WAGE, null),
-			});
-		}
-		const above = await call({ gross: "10.01", age: 30, status: "single" });
-		const b = breakdown(details(1001, 30), DEFAULT_OPTIONS);
-		expect(above.epf.sen).toBe(b.epf.employee);
-		expect(above.epf.sen).toBeGreaterThan(0);
-		expect(above.epf.reasons).toEqual(["wage-floor"]);
-		expect(above.warnings[0]).toEqual({
-			id: "below-minimum-wage",
-			text: toolEn.WARNINGS.belowMinimumWage(MINIMUM_WAGE, MINIMUM_WAGE),
-		});
-	});
-
-	it("gives no below-zero warning when the take-home is exactly zero", async () => {
-		const options: Options = { ...DEFAULT_OPTIONS, year: 2025 };
-		const b = breakdown(details(18820, 30), options);
-		expect(b.takeHome).toBe(0);
-		const out = await call({
-			gross: "188.20",
-			age: 30,
-			status: "single",
-			year: 2025,
-		});
-		expect(out.takeHome).toEqual({ sen: 0, text: formatRinggit(0) });
-		expect(out.warnings.map((warning) => warning.id)).toEqual([
-			"below-minimum-wage",
-		]);
 	});
 
 	it("starts at RM1.00; RM1,700 itself has no warning", async () => {
@@ -177,16 +84,16 @@ describe("a salary below the minimum wage", () => {
 		const args = { gross: 100, age: 30, status: "single" };
 		const out = await call({ ...args, language: "ms" });
 		const english = await call(args);
+		const b = breakdown(details(10000, 30), DEFAULT_OPTIONS);
 		expect(out.warnings).toEqual([
 			{
 				id: "below-minimum-wage",
-				text: toolMs.WARNINGS.belowMinimumWage(MINIMUM_WAGE, MINIMUM_WAGE),
+				text: toolMs.WARNINGS.belowMinimumWage(MINIMUM_WAGE, b),
 			},
-			{ id: "take-home-below-zero", text: toolMs.WARNINGS.takeHomeBelowZero },
 		]);
 		expect(out.warnings[0].text).toContain("Perintah Gaji Minimum 2024");
 		expect(out.warnings[0].text).toContain(
-			"KWSP tetap dikira atas RM\u00a01,700.",
+			"KWSP dikira atas gaji sebenar anda.",
 		);
 		expect(figuresOf(out)).toEqual(figuresOf(english));
 		expect(out.link?.startsWith(`${ORIGIN}/go/ms/salary#`)).toBe(true);

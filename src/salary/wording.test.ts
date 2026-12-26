@@ -50,16 +50,16 @@ const plain = (s: string) => s.replace(nbsp, " ");
 
 describe("basis lines (§4.3)", () => {
 	it("EPF: the usual line, above RM20,000, and the age line wins", () => {
-		expect(plain(epfBasis(run(5000).b, 2026))).toBe("11% of RM 5,000.00");
-		expect(epfBasis(run(20000.01).b, 2026)).toBe(
+		expect(plain(epfBasis(run(5000).b))).toBe("11% of RM 5,000.00");
+		expect(epfBasis(run(20000.01).b)).toBe(
 			"11%, rounded up to the next ringgit",
 		);
-		expect(epfBasis(run(30000, { age: 60 }).b, 2026)).toBe(
+		expect(epfBasis(run(30000, { age: 60 }).b)).toBe(
 			"None from age 60. Your employer still pays 4%",
 		);
-		expect(epfBasis(run(30000, { age: 75 }).b, 2026)).toBe("None from age 75");
-		expect(plain(epfBasis(run(10).b, 2026))).toBe("None on RM 10.00 or less");
-		expect(plain(epfBasis(run(0, { age: 60 }).b, 2026))).toBe(
+		expect(epfBasis(run(30000, { age: 75 }).b)).toBe("None from age 75");
+		expect(plain(epfBasis(run(10).b))).toBe("None on RM 10.00 or less");
+		expect(plain(epfBasis(run(0, { age: 60 }).b))).toBe(
 			"None on RM 10.00 or less",
 		);
 	});
@@ -155,7 +155,7 @@ describe("notes that change this result (§5)", () => {
 		]);
 	});
 
-	it("warn about a salary below the minimum wage, and say EPF is worked out on it only when it is", () => {
+	it("warn about a salary below the minimum wage, and give the least EPF can be for full-time work only when that applies", () => {
 		const below = (salary: number, more = {}) => {
 			const { b, options } = run(salary, more);
 			const note = notes(b, options, 2026).find(
@@ -165,33 +165,36 @@ describe("notes that change this result (§5)", () => {
 		};
 		const order =
 			"This salary is below the minimum wage, RM 1,700.00 a month. That's the rate for full-time work (Minimum Wages Order 2024).";
-		const partTime =
-			"Petawang doesn't cover part-time pay, so your payslip may differ.";
+		const epf =
+			"EPF here is worked out on your actual pay. For full-time work, your share is at least RM 187.00 a month.";
 		expect(below(1700)).toBeUndefined();
-		expect(below(1699.99)).toBe(
-			`${order} EPF is still worked out on it. ${partTime}`,
-		);
+		expect(below(1699.99)).toBe(`${order} ${epf}`);
 		// Overtime isn't in EPF's pay or the minimum wage; commission lifts EPF's pay alone.
 		const commission = { id: 1, kind: "commission", amount: rm(500) };
-		expect(below(1500, { otherPay: [commission] })).toBe(
-			`${order} ${partTime}`,
+		expect(below(1500, { otherPay: [commission] })).toBe(order);
+		const overtime = { id: 1, kind: "overtime", amount: rm(500) };
+		expect(below(1500, { otherPay: [overtime] })).toBe(
+			`${order} ${epf.replace("your actual pay", "the pay EPF counts")}`,
 		);
-		expect(below(1500, { age: 75 })).toBe(`${order} ${partTime}`);
+		// From 60 only the employer pays, and from 75 nobody does.
+		expect(below(1500, { age: 60 })).toBe(
+			`${order} EPF here is worked out on your actual pay. For full-time work, your employer's share is at least RM 68.00 a month.`,
+		);
+		expect(below(1500, { age: 75 })).toBe(order);
 		// No pay at all is someone without a job.
 		expect(below(0)).toBeUndefined();
 		// No salary, but commission EPF counts.
-		expect(below(0, { otherPay: [commission] })).toBe(
-			`${order} EPF is still worked out on it. ${partTime}`,
-		);
+		expect(below(0, { otherPay: [commission] })).toBe(`${order} ${epf}`);
 	});
 
 	it("say when the deductions are more than the pay", () => {
-		expect(ids(100)).toEqual([
+		// SOCSO and EIS take a few sen from any pay at all.
+		expect(ids(0.2)).toEqual([
 			"below-minimum-wage",
 			"take-home-below-zero",
 			"skbbk",
 		]);
-		expect(ids(1500)).not.toContain("take-home-below-zero");
+		expect(ids(100)).not.toContain("take-home-below-zero");
 		expect(ids(0)).toEqual([]);
 	});
 
@@ -286,9 +289,7 @@ describe("with allowances, overtime or commission (#566)", () => {
 	it("each deduction names the pay it counts when that isn't all of it", () => {
 		// 4,000 + 600 travel + 300 overtime: RM100 of the travel is taxed.
 		const { b, options } = run(4000, { otherPay: [travel, overtime] });
-		expect(plain(epfBasis(b, 2026))).toBe(
-			"11% of RM 4,000.00, the pay EPF counts",
-		);
+		expect(plain(epfBasis(b))).toBe("11% of RM 4,000.00, the pay EPF counts");
 		expect(plain(socsoBasis(b, options))).toMatch(
 			/^Includes LINDUNG 24 Jam, RM \d+\.\d\d\. Worked out on RM 4,300\.00, the pay SOCSO counts$/,
 		);
@@ -303,7 +304,7 @@ describe("with allowances, overtime or commission (#566)", () => {
 			"About 0.5% of RM 4,000.00, the pay SOCSO counts",
 		);
 		const high = run(25_000, { otherPay: [overtime] });
-		expect(plain(epfBasis(high.b, 2026))).toBe(
+		expect(plain(epfBasis(high.b))).toBe(
 			"11% of RM 25,000.00, the pay EPF counts, rounded up to the next ringgit",
 		);
 		// Above the ceiling the pay counted changes nothing, so it isn't named.
@@ -314,16 +315,14 @@ describe("with allowances, overtime or commission (#566)", () => {
 
 	it("say there's none when the only pay is one EPF and SOCSO don't count", () => {
 		const { b, options } = run(0, { otherPay: [travel] });
-		expect(plain(epfBasis(b, 2026))).toBe(
-			"None on RM 0.00, the pay EPF counts",
-		);
+		expect(plain(epfBasis(b))).toBe("None on RM 0.00, the pay EPF counts");
 		expect(socsoBasis(b, options)).toBe("None, as there's no pay SOCSO counts");
 		expect(eisBasis(b, 2026)).toBe("None, as there's no pay EIS counts");
 	});
 
 	it("when all of it counts, the usual lines on the whole pay", () => {
 		const { b, options } = run(5000, { otherPay: [commission] });
-		expect(plain(epfBasis(b, 2026))).toBe("11% of RM 5,100.00");
+		expect(plain(epfBasis(b))).toBe("11% of RM 5,100.00");
 		expect(socsoBasis(b, options)).not.toMatch(/counts/);
 		expect(eisBasis(b, 2026)).toBe("About 0.2% of your pay");
 		expect(pcbBasis(b, 2026)).toMatch(/^Your year's tax/);

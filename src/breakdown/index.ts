@@ -20,7 +20,6 @@ import {
 	annualTax,
 	type Contribution,
 	EPF_FORMULA_ABOVE,
-	EPF_NONE_UP_TO,
 	eis,
 	epf,
 	PCB_MINIMUM,
@@ -69,7 +68,7 @@ export {
 	type Year,
 };
 
-export type EpfReason = "wage-floor" | "above-20000" | "age-60" | "age-75";
+export type EpfReason = "above-20000" | "age-60" | "age-75";
 export type SocsoReason = "ceiling" | "age-60";
 export type EisReason = "ceiling" | "under-18" | "age-60";
 export type PcbReason = "none" | "under-minimum" | "year-under-minimum";
@@ -98,7 +97,11 @@ export interface Breakdown {
 	/** Basic monthly pay, without other pay. */
 	grossSalary: Sen;
 	pay: CountedPay;
-	epf: Part<EpfReason>;
+	/**
+	 * `fullTimeMinimum`: the least EPF can be for a full month's work, the amounts on the minimum wage
+	 * (EPF Act s.43(1A)), when the pay EPF counts is under it. Null when it isn't, and with no EPF.
+	 */
+	epf: Part<EpfReason> & { fullTimeMinimum: Contribution | null };
 	/** `skbbk` is the employee's LINDUNG 24 Jam share inside `employee` (0 when not included). */
 	socso: Part<SocsoReason> & { skbbk: Sen };
 	eis: Part<EisReason>;
@@ -179,7 +182,7 @@ export function breakdown(details: Details, options: Options): Breakdown {
 	const optedOut = !options.skbbk;
 
 	const pay = countedPay(details, year);
-	const e = epf(pay.epf, age, year);
+	const e = epf(pay.epf, age);
 	const s = socso(pay.socsoEis, age, year, optedOut);
 	const i = eis(pay.socsoEis, age);
 	const tax = annualTax({
@@ -197,10 +200,6 @@ export function breakdown(details: Details, options: Options): Breakdown {
 	if (age >= EPF_STOPS_AT_AGE) epfReasons.push("age-75");
 	else {
 		if (age >= AGE_60) epfReasons.push("age-60");
-		// Only when EPF really is worked out on the floor: at RM10 or less there's no EPF at all,
-		// before the floor (rules.ts, epf.md §3.2).
-		if (pay.epf > EPF_NONE_UP_TO && pay.epf < cfg.epfWageFloor)
-			epfReasons.push("wage-floor");
 		if (pay.epf > EPF_FORMULA_ABOVE) epfReasons.push("above-20000");
 	}
 	const socsoReasons: SocsoReason[] = [];
@@ -214,7 +213,14 @@ export function breakdown(details: Details, options: Options): Breakdown {
 	const result: Breakdown = {
 		grossSalary: salary,
 		pay,
-		epf: { ...e, reasons: epfReasons },
+		epf: {
+			...e,
+			reasons: epfReasons,
+			fullTimeMinimum:
+				age < EPF_STOPS_AT_AGE && pay.epf < cfg.epfWageFloor
+					? epf(cfg.epfWageFloor, age)
+					: null,
+		},
 		socso: {
 			...s,
 			skbbk:
@@ -264,7 +270,7 @@ export function breakdown(details: Details, options: Options): Breakdown {
 
 /** A year's facts the screen's wording names: its limits, and whether SOCSO includes SKBBK. */
 export interface YearFacts {
-	/** EPF is worked out on at least this wage. */
+	/** A month's minimum wage for full-time work. */
 	minimumWage: Sen;
 	/** Above this salary, EPF is 11% rounded up to the next ringgit. */
 	epfRoundsUpAbove: Sen;

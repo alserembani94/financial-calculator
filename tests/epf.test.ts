@@ -1,7 +1,7 @@
 // EPF (KWSP). Research: docs/research/epf.md, docs/research/formulas.md §1.
 
 import { describe, expect, it } from "vitest";
-import { EPF_PART_A, EPF_PART_E, YEARS } from "../src/breakdown/data";
+import { EPF_PART_A, EPF_PART_E } from "../src/breakdown/data";
 import { ceilToRinggit } from "../src/breakdown/money";
 import { epfWithBonus } from "../src/breakdown/rules";
 import { calculator, rm } from "./calculator";
@@ -31,10 +31,8 @@ describe("EPF: the formula behind the Third Schedule", () => {
 		}
 	});
 
-	it("the calculator returns the row for any salary inside a band at or above the RM1,700 floor", () => {
-		for (const r of EPF_PART_A.filter(
-			(x) => x.employee > 0 && x.from >= rm(1700),
-		)) {
+	it("the calculator returns the row for any salary inside a band, below the minimum wage too (#595)", () => {
+		for (const r of EPF_PART_A.filter((x) => x.employee > 0)) {
 			for (const salary of [r.from, r.to]) {
 				expect(calculator.epf(salary, 30)).toEqual({
 					employee: r.employee,
@@ -47,6 +45,8 @@ describe("EPF: the formula behind the Third Schedule", () => {
 
 describe("EPF: worked figures", () => {
 	it.each([
+		[100, "11", "13"],
+		[1500, "165", "195"],
 		[2000, "220", "260"],
 		[4000, "440", "520"],
 		[5000, "550", "650"],
@@ -72,23 +72,7 @@ describe("EPF: worked figures", () => {
 	});
 });
 
-describe("EPF: minimum-wage floor", () => {
-	it("is charged on RM1,700 for any salary above RM10 and below RM1,700", () => {
-		const atFloor = epf(1700);
-		expect(atFloor).toEqual({ employee: rm(187), employer: rm(221) });
-		for (const salary of [10.01, 500, 1000, 1699.99])
-			expect(epf(salary)).toEqual(atFloor);
-	});
-
-	it("is RM1,700 in every offered year (RM2,000 isn't gazetted)", () => {
-		for (const year of YEARS) {
-			expect(calculator.epf(rm(1000), 30, year)).toEqual({
-				employee: rm(187),
-				employer: rm(221),
-			});
-		}
-	});
-
+describe("EPF: a low salary", () => {
 	it("RM10 and below pays nothing", () => {
 		expect(epf(10)).toEqual({ employee: 0, employer: 0 });
 		expect(epf(5)).toEqual({ employee: 0, employer: 0 });
@@ -120,14 +104,14 @@ describe("EPF: a month with a bonus", () => {
 		// 24% of 20,000.50 is 4,800.12: the total is rounded up to 4,801, less the employee's 2,201.
 		["above RM20,000, where the total is rounded", 4000, 16_000.5, 2201, 2600],
 	])("%s: RM%s and RM%s", (_, wage, bonus, employee, employer) => {
-		expect(epfWithBonus(rm(wage), rm(bonus), 30, 2026)).toEqual({
+		expect(epfWithBonus(rm(wage), rm(bonus), 30)).toEqual({
 			employee: rm(employee),
 			employer: rm(employer),
 		});
 	});
 
 	it("from 60 the employer's 4% stays: the note is Part A's", () => {
-		expect(epfWithBonus(rm(4000), rm(4000), 60, 2026)).toEqual({
+		expect(epfWithBonus(rm(4000), rm(4000), 60)).toEqual({
 			employee: 0,
 			employer: rm(320),
 		});
