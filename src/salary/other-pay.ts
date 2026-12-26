@@ -2,7 +2,7 @@
 // hold anything, so each item is checked on its own: a broken one costs that item, not the rest.
 
 import {
-	OTHER_ALLOWANCES_MAX,
+	OTHER_PAY_KIND_MAX,
 	OTHER_PAY_MAX,
 	type OtherPay,
 	type OtherPayKind,
@@ -10,19 +10,8 @@ import {
 import { cleanName, isId, isWhole } from "#/site/device-list";
 import { isRecord } from "#/site/device-storage";
 
-/** How many of each kind there can be. */
-export const KIND_MAX: Readonly<Record<OtherPayKind, number>> = {
-	travel: 1,
-	meal: 1,
-	parking: 1,
-	childcare: 1,
-	allowance: OTHER_ALLOWANCES_MAX,
-	overtime: 1,
-	commission: 1,
-};
-
 const isKind = (value: unknown): value is OtherPayKind =>
-	typeof value === "string" && Object.hasOwn(KIND_MAX, value);
+	typeof value === "string" && Object.hasOwn(OTHER_PAY_KIND_MAX, value);
 
 function itemFrom(value: unknown): OtherPay | null {
 	if (!isRecord(value)) return null;
@@ -54,7 +43,7 @@ export function otherPayFrom(value: unknown): OtherPay[] {
 			item &&
 			items.every(({ id }) => id !== item.id) &&
 			items.filter(({ kind }) => kind === item.kind).length <
-				KIND_MAX[item.kind]
+				OTHER_PAY_KIND_MAX[item.kind]
 		)
 			items.push(item);
 	}

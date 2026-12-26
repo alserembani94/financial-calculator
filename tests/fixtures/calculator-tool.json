@@ -1,0 +1,944 @@
+{
+	"server": {
+		"name": "petawang",
+		"title": "Petawang",
+		"version": "1.1.0"
+	},
+	"instructions": "Petawang works out figures from Malaysia's public rules. When you use it:\n1. Use only what the person told you. If their salary, age or marital status is missing, or whether the spouse works when married, ask; never guess. For someone married, divorced or widowed, ask about children under 18 too: none given counts as 0.\n2. Allowances, overtime and commission paid every month go in `otherPay`, never in the salary. For an allowance, ask whether EPF is taken from it and whether it's taxed: the payslip shows both. A bonus and claims aren't counted: say so.\n3. Pass on every warning in the answer.\n4. Give the figures as they are, and say they're estimates, not financial advice (`notAdvice`). Add no plan, no verdict on a figure and no product.\n5. Give the person the `link`, so they can check the breakdown on their own device. When it's null, give none and don't build one.\n6. Ask for `zakat` only when the person asks about zakat, and say who the figure is for (`zakat.appliesTo`).\n7. If the payslip differs, `assumptions` and `notes` give the usual reasons.",
+	"tools": [
+		{
+			"name": "salary_breakdown",
+			"title": "Salary breakdown (Malaysia)",
+			"description": "Works out a monthly salary breakdown for a private-sector employee in Malaysia, under the published rules for a year (the latest by default): take-home, EPF, SOCSO, EIS and PCB (monthly tax deduction), the employer's shares and cost, and, when asked, PPZ's zakat working for Muslims working in Kuala Lumpur, Putrajaya or Labuan. It needs the salary, age and marital status, and whether the spouse works when married. It also takes the allowances, overtime and commission someone usually gets every month, but not a bonus. Missing details, and contradictory ones that would change the figures, are refused rather than guessed. A year Petawang doesn't have gets the latest rules, with a warning. A salary below the RM1,700 minimum wage, or above RM100,000 (the Salary page's limit), is still worked out, with a warning, and above RM100,000 without a link. Returns each amount in whole sen and as ringgit text, any warnings, a link that opens the salary's breakdown on Petawang, what the figures assume, the reason for any figure that isn't the usual rate, and the rules year and sources, in English or Malay. The figures are estimates. It doesn't give advice or recommend products.",
+			"inputSchema": {
+				"$schema": "https://json-schema.org/draft/2020-12/schema",
+				"type": "object",
+				"properties": {
+					"gross": {
+						"description": "Monthly gross salary in ringgit, before any deduction: basic pay without allowances, overtime, commission or bonus. Allowances, overtime and commission go in otherPay. 0 only when otherPay is all there is. Below RM 1,700, the minimum wage, it's still worked out, with a warning. Above RM 100,000, the Salary page's limit, up to RM 10,000,000, it's still worked out, with a warning and no link.",
+						"type": [
+							"number",
+							"string"
+						]
+					},
+					"age": {
+						"type": "integer",
+						"minimum": 15,
+						"maximum": 99,
+						"description": "Age in whole years."
+					},
+					"status": {
+						"type": "string",
+						"enum": [
+							"single",
+							"married",
+							"divorced-or-widowed"
+						],
+						"description": "Marital status, as for income tax. divorced-or-widowed is also for a single person with an adopted child, as LHDN groups them."
+					},
+					"spouse": {
+						"description": "Whether the spouse works (has income of their own). Required when status is married. not-working only when married: it would change the tax category. working with another status is left out, with a warning.",
+						"type": "string",
+						"enum": [
+							"working",
+							"not-working"
+						]
+					},
+					"kids": {
+						"description": "Children under 18 the person claims for. Defaults to 0. Only for married or divorced-or-widowed. Older children who are studying, and children with a disability, can get more relief, which isn't included yet: tell the person if that applies.",
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 20
+					},
+					"otherPay": {
+						"description": "Allowances, overtime and commission the person usually gets every month, on top of gross. Leave it out when they mention none. At most one of each kind, and up to 5 of kind allowance. Never a bonus, one-off pay or claims for money spent: those aren't counted, so tell the person.",
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"kind": {
+									"type": "string",
+									"enum": [
+										"travel",
+										"meal",
+										"parking",
+										"childcare",
+										"allowance",
+										"overtime",
+										"commission"
+									],
+									"description": "What it is. travel: a fixed amount for travel, petrol or a car. meal, parking and childcare: a fixed amount for each. allowance: any other, such as housing, phone, shift or cost of living. overtime and commission: the usual amount in a month."
+								},
+								"amount": {
+									"description": "Ringgit a month, before deductions. For pay that changes, a usual month's.",
+									"type": [
+										"number",
+										"string"
+									]
+								},
+								"epf": {
+									"description": "Allowances only, and required for them: whether EPF is taken from it. SOCSO and EIS follow the same answer. Employers differ, and the payslip shows it, so ask. If the person doesn't know, the usual answer is true, and false for travel: use it and tell them it's assumed.",
+									"type": "boolean"
+								},
+								"taxed": {
+									"description": "Allowances only, and required for them: whether it's taxed. With false, travel and childcare are still taxed above LHDN's limit, which the tool applies. Ask. If the person doesn't know, the usual answer is true for travel and allowance, and false for meal, parking and childcare: use it and tell them it's assumed.",
+									"type": "boolean"
+								}
+							},
+							"required": [
+								"kind",
+								"amount"
+							],
+							"additionalProperties": false
+						}
+					},
+					"year": {
+						"description": "The year whose rules are used. Defaults to the latest Petawang has (2026). A year it doesn't have gets the latest rules, with a note. Proposed rules that aren't law are never used.",
+						"type": "integer",
+						"minimum": 1000,
+						"maximum": 9999
+					},
+					"skbbk": {
+						"description": "Whether SOCSO includes LINDUNG 24 Jam (SKBBK). Defaults to true: most employees pay it, and the opt-out window closed on 31 August 2026. false only for someone who opted out, or to compare. No effect before 2026.",
+						"type": "boolean"
+					},
+					"zakat": {
+						"description": "Whether to add PPZ's zakat working on the salary, for information: it never changes the take-home. For Muslims working in Kuala Lumpur, Putrajaya or Labuan, and only when the person asks about zakat. Defaults to false.",
+						"type": "boolean"
+					},
+					"wife": {
+						"description": "Whether the zakat working includes PPZ's deduction for a wife. Defaults to false. Only when married.",
+						"type": "boolean"
+					},
+					"language": {
+						"description": "The language of the notes, reasons and link: en (English, the default) or ms (Malay).",
+						"type": "string",
+						"enum": [
+							"en",
+							"ms"
+						]
+					}
+				},
+				"required": [
+					"gross",
+					"age",
+					"status"
+				],
+				"additionalProperties": false
+			},
+			"outputSchema": {
+				"$schema": "https://json-schema.org/draft/2020-12/schema",
+				"type": "object",
+				"properties": {
+					"takeHome": {
+						"type": "object",
+						"properties": {
+							"sen": {
+								"type": "integer",
+								"minimum": -9007199254740991,
+								"maximum": 9007199254740991,
+								"description": "Whole sen: 1 ringgit = 100 sen."
+							},
+							"text": {
+								"type": "string",
+								"description": "The same amount as written on Petawang: RM 1,234.56."
+							}
+						},
+						"required": [
+							"sen",
+							"text"
+						],
+						"additionalProperties": {},
+						"description": "Take-home: totalPay less EPF, SOCSO, EIS and PCB. With other pay, it's for a usual month: say so."
+					},
+					"grossSalary": {
+						"type": "object",
+						"properties": {
+							"sen": {
+								"type": "integer",
+								"minimum": -9007199254740991,
+								"maximum": 9007199254740991,
+								"description": "Whole sen: 1 ringgit = 100 sen."
+							},
+							"text": {
+								"type": "string",
+								"description": "The same amount as written on Petawang: RM 1,234.56."
+							}
+						},
+						"required": [
+							"sen",
+							"text"
+						],
+						"additionalProperties": {},
+						"description": "The salary alone, without other pay."
+					},
+					"otherPay": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"sen": {
+									"type": "integer",
+									"minimum": -9007199254740991,
+									"maximum": 9007199254740991,
+									"description": "Whole sen: 1 ringgit = 100 sen."
+								},
+								"text": {
+									"type": "string",
+									"description": "The same amount as written on Petawang: RM 1,234.56."
+								},
+								"kind": {
+									"type": "string",
+									"description": "As sent."
+								},
+								"name": {
+									"type": "string",
+									"description": "What it's called, in the result's language."
+								},
+								"basis": {
+									"description": "Which deductions leave it out, or how much of it is taxed. Absent when every deduction counts all of it.",
+									"type": "string"
+								}
+							},
+							"required": [
+								"sen",
+								"text",
+								"kind",
+								"name"
+							],
+							"additionalProperties": {}
+						},
+						"description": "Each allowance, overtime and commission counted, in the order sent. Empty when none was."
+					},
+					"totalPay": {
+						"type": "object",
+						"properties": {
+							"sen": {
+								"type": "integer",
+								"minimum": -9007199254740991,
+								"maximum": 9007199254740991,
+								"description": "Whole sen: 1 ringgit = 100 sen."
+							},
+							"text": {
+								"type": "string",
+								"description": "The same amount as written on Petawang: RM 1,234.56."
+							}
+						},
+						"required": [
+							"sen",
+							"text"
+						],
+						"additionalProperties": {},
+						"description": "grossSalary and all of otherPay. Each deduction counts its own part of it, as its basis says."
+					},
+					"withoutOvertimeAndCommission": {
+						"description": "The take-home in a month without the overtime and commission sent, which can change each month. Only when some was.",
+						"type": "object",
+						"properties": {
+							"takeHome": {
+								"type": "object",
+								"properties": {
+									"sen": {
+										"type": "integer",
+										"minimum": -9007199254740991,
+										"maximum": 9007199254740991,
+										"description": "Whole sen: 1 ringgit = 100 sen."
+									},
+									"text": {
+										"type": "string",
+										"description": "The same amount as written on Petawang: RM 1,234.56."
+									}
+								},
+								"required": [
+									"sen",
+									"text"
+								],
+								"additionalProperties": {}
+							},
+							"difference": {
+								"type": "object",
+								"properties": {
+									"sen": {
+										"type": "integer",
+										"minimum": -9007199254740991,
+										"maximum": 9007199254740991,
+										"description": "Whole sen: 1 ringgit = 100 sen."
+									},
+									"text": {
+										"type": "string",
+										"description": "The same amount as written on Petawang: RM 1,234.56."
+									}
+								},
+								"required": [
+									"sen",
+									"text"
+								],
+								"additionalProperties": {},
+								"description": "The usual month's take-home less this one."
+							}
+						},
+						"required": [
+							"takeHome",
+							"difference"
+						],
+						"additionalProperties": {}
+					},
+					"epf": {
+						"type": "object",
+						"properties": {
+							"sen": {
+								"type": "integer",
+								"minimum": -9007199254740991,
+								"maximum": 9007199254740991,
+								"description": "Whole sen: 1 ringgit = 100 sen."
+							},
+							"text": {
+								"type": "string",
+								"description": "The same amount as written on Petawang: RM 1,234.56."
+							},
+							"reasons": {
+								"type": "array",
+								"items": {
+									"type": "string"
+								},
+								"description": "above-20000, age-60, age-75: why the figure isn't the usual rate, as codes, in the order the rules apply. Empty when it is. The words for them are in basis and, where the Salary page has one, in the note whose id is the code."
+							},
+							"basis": {
+								"type": "string",
+								"description": "How the figure is worked out, as Petawang's Salary page says it, in the result's language."
+							}
+						},
+						"required": [
+							"sen",
+							"text",
+							"reasons",
+							"basis"
+						],
+						"additionalProperties": {},
+						"description": "EPF, the employee's share."
+					},
+					"socso": {
+						"type": "object",
+						"properties": {
+							"sen": {
+								"type": "integer",
+								"minimum": -9007199254740991,
+								"maximum": 9007199254740991,
+								"description": "Whole sen: 1 ringgit = 100 sen."
+							},
+							"text": {
+								"type": "string",
+								"description": "The same amount as written on Petawang: RM 1,234.56."
+							},
+							"reasons": {
+								"type": "array",
+								"items": {
+									"type": "string"
+								},
+								"description": "ceiling, age-60: why the figure isn't the usual rate, as codes, in the order the rules apply. Empty when it is. The words for them are in basis and, where the Salary page has one, in the note whose id is the code."
+							},
+							"basis": {
+								"type": "string",
+								"description": "How the figure is worked out, as Petawang's Salary page says it, in the result's language."
+							},
+							"skbbk": {
+								"type": "object",
+								"properties": {
+									"sen": {
+										"type": "integer",
+										"minimum": -9007199254740991,
+										"maximum": 9007199254740991,
+										"description": "Whole sen: 1 ringgit = 100 sen."
+									},
+									"text": {
+										"type": "string",
+										"description": "The same amount as written on Petawang: RM 1,234.56."
+									}
+								},
+								"required": [
+									"sen",
+									"text"
+								],
+								"additionalProperties": {},
+								"description": "The LINDUNG 24 Jam (SKBBK) part of it: 0 when it's left out or the year has none."
+							}
+						},
+						"required": [
+							"sen",
+							"text",
+							"reasons",
+							"basis",
+							"skbbk"
+						],
+						"additionalProperties": {}
+					},
+					"eis": {
+						"type": "object",
+						"properties": {
+							"sen": {
+								"type": "integer",
+								"minimum": -9007199254740991,
+								"maximum": 9007199254740991,
+								"description": "Whole sen: 1 ringgit = 100 sen."
+							},
+							"text": {
+								"type": "string",
+								"description": "The same amount as written on Petawang: RM 1,234.56."
+							},
+							"reasons": {
+								"type": "array",
+								"items": {
+									"type": "string"
+								},
+								"description": "ceiling, under-18, age-60: why the figure isn't the usual rate, as codes, in the order the rules apply. Empty when it is. The words for them are in basis and, where the Salary page has one, in the note whose id is the code."
+							},
+							"basis": {
+								"type": "string",
+								"description": "How the figure is worked out, as Petawang's Salary page says it, in the result's language."
+							}
+						},
+						"required": [
+							"sen",
+							"text",
+							"reasons",
+							"basis"
+						],
+						"additionalProperties": {},
+						"description": "EIS, the employee's share."
+					},
+					"pcb": {
+						"type": "object",
+						"properties": {
+							"sen": {
+								"type": "integer",
+								"minimum": -9007199254740991,
+								"maximum": 9007199254740991,
+								"description": "Whole sen: 1 ringgit = 100 sen."
+							},
+							"text": {
+								"type": "string",
+								"description": "The same amount as written on Petawang: RM 1,234.56."
+							},
+							"reasons": {
+								"type": "array",
+								"items": {
+									"type": "string"
+								},
+								"description": "none, under-minimum, year-under-minimum: why the figure isn't the usual rate, as codes, in the order the rules apply. Empty when it is. The words for them are in basis and, where the Salary page has one, in the note whose id is the code."
+							},
+							"basis": {
+								"type": "string",
+								"description": "How the figure is worked out, as Petawang's Salary page says it, in the result's language."
+							}
+						},
+						"required": [
+							"sen",
+							"text",
+							"reasons",
+							"basis"
+						],
+						"additionalProperties": {},
+						"description": "PCB, monthly tax deduction, for an average month: the year's tax ÷ 12, cut to the sen, then rounded up to the next 5 sen. \"under-minimum\": that is under RM 10.00, and LHDN deducts nothing in a month under it, so the tax is deducted later in the year instead. \"year-under-minimum\": the whole year's tax is under RM 10.00, so no PCB is deducted all year."
+					},
+					"totalDeductions": {
+						"type": "object",
+						"properties": {
+							"sen": {
+								"type": "integer",
+								"minimum": -9007199254740991,
+								"maximum": 9007199254740991,
+								"description": "Whole sen: 1 ringgit = 100 sen."
+							},
+							"text": {
+								"type": "string",
+								"description": "The same amount as written on Petawang: RM 1,234.56."
+							}
+						},
+						"required": [
+							"sen",
+							"text"
+						],
+						"additionalProperties": {}
+					},
+					"employerCost": {
+						"type": "object",
+						"properties": {
+							"sen": {
+								"type": "integer",
+								"minimum": -9007199254740991,
+								"maximum": 9007199254740991,
+								"description": "Whole sen: 1 ringgit = 100 sen."
+							},
+							"text": {
+								"type": "string",
+								"description": "The same amount as written on Petawang: RM 1,234.56."
+							}
+						},
+						"required": [
+							"sen",
+							"text"
+						],
+						"additionalProperties": {},
+						"description": "The employer's cost: totalPay plus the employer's EPF, SOCSO and EIS."
+					},
+					"employer": {
+						"type": "object",
+						"properties": {
+							"epf": {
+								"type": "object",
+								"properties": {
+									"sen": {
+										"type": "integer",
+										"minimum": -9007199254740991,
+										"maximum": 9007199254740991,
+										"description": "Whole sen: 1 ringgit = 100 sen."
+									},
+									"text": {
+										"type": "string",
+										"description": "The same amount as written on Petawang: RM 1,234.56."
+									}
+								},
+								"required": [
+									"sen",
+									"text"
+								],
+								"additionalProperties": {}
+							},
+							"socso": {
+								"type": "object",
+								"properties": {
+									"sen": {
+										"type": "integer",
+										"minimum": -9007199254740991,
+										"maximum": 9007199254740991,
+										"description": "Whole sen: 1 ringgit = 100 sen."
+									},
+									"text": {
+										"type": "string",
+										"description": "The same amount as written on Petawang: RM 1,234.56."
+									}
+								},
+								"required": [
+									"sen",
+									"text"
+								],
+								"additionalProperties": {}
+							},
+							"eis": {
+								"type": "object",
+								"properties": {
+									"sen": {
+										"type": "integer",
+										"minimum": -9007199254740991,
+										"maximum": 9007199254740991,
+										"description": "Whole sen: 1 ringgit = 100 sen."
+									},
+									"text": {
+										"type": "string",
+										"description": "The same amount as written on Petawang: RM 1,234.56."
+									}
+								},
+								"required": [
+									"sen",
+									"text"
+								],
+								"additionalProperties": {}
+							}
+						},
+						"required": [
+							"epf",
+							"socso",
+							"eis"
+						],
+						"additionalProperties": {},
+						"description": "The employer's shares. With totalPay, they add up to employerCost."
+					},
+					"warnings": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"id": {
+									"type": "string",
+									"description": "Which warning it is: the same in every language."
+								},
+								"text": {
+									"type": "string",
+									"description": "The warning, in the result's language."
+								}
+							},
+							"required": [
+								"id",
+								"text"
+							],
+							"additionalProperties": {}
+						},
+						"description": "What to know before relying on these figures: when the year asked for isn't in Petawang, or no year was asked and the calendar has passed the latest rules (year-not-available, the same words as the note with id calendar or earlier-year, so say it once), when the salary is below RM 1,700, the minimum wage (below-minimum-wage), when the salary is above RM 100,000, the Salary page's limit (no-page-link), when the link leaves out the other pay (link-salary-only), and when spouse working was sent with a status other than married and left out (spouse-ignored). Otherwise empty."
+					},
+					"link": {
+						"description": "Opens the same breakdown on Petawang's Salary page, on the person's own device. The details are after the #, which a browser doesn't send. With other pay it opens the salary alone, so the figures differ (link-salary-only). Null when the salary is above RM 100,000: the page doesn't take it.",
+						"type": [
+							"string",
+							"null"
+						]
+					},
+					"assumptions": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						},
+						"description": "What the figures assume, as the Salary page lists it, and why PCB may turn out lower."
+					},
+					"notAdvice": {
+						"type": "string",
+						"description": "Petawang's own line that these are estimates, not financial advice. Pass it on."
+					},
+					"zakat": {
+						"description": "The zakat working, for information, only when zakat is true. It never changes the take-home.",
+						"type": "object",
+						"properties": {
+							"heading": {
+								"type": "string",
+								"description": "Says the zakat working is for information."
+							},
+							"appliesTo": {
+								"type": "string",
+								"description": "Who the figure is for. Pass it on with the figure."
+							},
+							"monthly": {
+								"type": "object",
+								"properties": {
+									"sen": {
+										"type": "integer",
+										"minimum": -9007199254740991,
+										"maximum": 9007199254740991,
+										"description": "Whole sen: 1 ringgit = 100 sen."
+									},
+									"text": {
+										"type": "string",
+										"description": "The same amount as written on Petawang: RM 1,234.56."
+									}
+								},
+								"required": [
+									"sen",
+									"text"
+								],
+								"additionalProperties": {}
+							},
+							"leftAfterZakat": {
+								"type": "object",
+								"properties": {
+									"sen": {
+										"type": "integer",
+										"minimum": -9007199254740991,
+										"maximum": 9007199254740991,
+										"description": "Whole sen: 1 ringgit = 100 sen."
+									},
+									"text": {
+										"type": "string",
+										"description": "The same amount as written on Petawang: RM 1,234.56."
+									}
+								},
+								"required": [
+									"sen",
+									"text"
+								],
+								"additionalProperties": {},
+								"description": "Take-home less the monthly zakat, for someone paying it themselves."
+							},
+							"annual": {
+								"type": "object",
+								"properties": {
+									"sen": {
+										"type": "integer",
+										"minimum": -9007199254740991,
+										"maximum": 9007199254740991,
+										"description": "Whole sen: 1 ringgit = 100 sen."
+									},
+									"text": {
+										"type": "string",
+										"description": "The same amount as written on Petawang: RM 1,234.56."
+									}
+								},
+								"required": [
+									"sen",
+									"text"
+								],
+								"additionalProperties": {}
+							},
+							"rebate": {
+								"type": "object",
+								"properties": {
+									"sen": {
+										"type": "integer",
+										"minimum": -9007199254740991,
+										"maximum": 9007199254740991,
+										"description": "Whole sen: 1 ringgit = 100 sen."
+									},
+									"text": {
+										"type": "string",
+										"description": "The same amount as written on Petawang: RM 1,234.56."
+									}
+								},
+								"required": [
+									"sen",
+									"text"
+								],
+								"additionalProperties": {},
+								"description": "Claimable as a tax rebate, for the year: up to the year's tax."
+							},
+							"notRefunded": {
+								"type": "object",
+								"properties": {
+									"sen": {
+										"type": "integer",
+										"minimum": -9007199254740991,
+										"maximum": 9007199254740991,
+										"description": "Whole sen: 1 ringgit = 100 sen."
+									},
+									"text": {
+										"type": "string",
+										"description": "The same amount as written on Petawang: RM 1,234.56."
+									}
+								},
+								"required": [
+									"sen",
+									"text"
+								],
+								"additionalProperties": {},
+								"description": "Zakat above the year's tax, for the year: not refunded."
+							},
+							"counted": {
+								"type": "object",
+								"properties": {
+									"sen": {
+										"type": "integer",
+										"minimum": -9007199254740991,
+										"maximum": 9007199254740991,
+										"description": "Whole sen: 1 ringgit = 100 sen."
+									},
+									"text": {
+										"type": "string",
+										"description": "The same amount as written on Petawang: RM 1,234.56."
+									}
+								},
+								"required": [
+									"sen",
+									"text"
+								],
+								"additionalProperties": {},
+								"description": "What PPZ counts of the year's pay."
+							},
+							"nisab": {
+								"type": "object",
+								"properties": {
+									"sen": {
+										"type": "integer",
+										"minimum": -9007199254740991,
+										"maximum": 9007199254740991,
+										"description": "Whole sen: 1 ringgit = 100 sen."
+									},
+									"text": {
+										"type": "string",
+										"description": "The same amount as written on Petawang: RM 1,234.56."
+									}
+								},
+								"required": [
+									"sen",
+									"text"
+								],
+								"additionalProperties": {},
+								"description": "The year's nisab, the least zakat is due on."
+							},
+							"reasons": {
+								"type": "array",
+								"items": {
+									"type": "string"
+								},
+								"description": "below-nisab, or empty."
+							},
+							"basis": {
+								"description": "Why there's no zakat, when there's none.",
+								"type": "string"
+							},
+							"overTax": {
+								"description": "When the zakat is more than the year's tax.",
+								"type": "object",
+								"properties": {
+									"title": {
+										"type": "string"
+									},
+									"body": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"title",
+									"body"
+								],
+								"additionalProperties": {}
+							},
+							"explanation": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"heading",
+							"appliesTo",
+							"monthly",
+							"leftAfterZakat",
+							"annual",
+							"rebate",
+							"notRefunded",
+							"counted",
+							"nisab",
+							"reasons",
+							"explanation"
+						],
+						"additionalProperties": {}
+					},
+					"rulesYear": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991,
+						"description": "The year whose rules were used."
+					},
+					"requestedYear": {
+						"anyOf": [
+							{
+								"type": "integer",
+								"minimum": -9007199254740991,
+								"maximum": 9007199254740991
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The year asked for, or null when none was. When Petawang doesn't have it, rulesYear differs and there's a year-not-available warning."
+					},
+					"options": {
+						"type": "object",
+						"properties": {
+							"skbbk": {
+								"type": "boolean",
+								"description": "Whether SOCSO includes LINDUNG 24 Jam: false for a year without it."
+							},
+							"zakat": {
+								"type": "boolean"
+							},
+							"wife": {
+								"type": "boolean"
+							}
+						},
+						"required": [
+							"skbbk",
+							"zakat",
+							"wife"
+						],
+						"additionalProperties": {}
+					},
+					"notes": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"id": {
+									"type": "string",
+									"description": "Which note it is: the same in every language."
+								},
+								"title": {
+									"type": "string"
+								},
+								"sentence": {
+									"type": "string"
+								}
+							},
+							"required": [
+								"id",
+								"title"
+							],
+							"additionalProperties": {}
+						},
+						"description": "What changes this result, as Petawang's Salary page notes it."
+					},
+					"sources": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"id": {
+									"type": "string",
+									"enum": [
+										"epf",
+										"perkeso",
+										"lhdn",
+										"ppz"
+									]
+								},
+								"publisher": {
+									"type": "string"
+								},
+								"title": {
+									"type": "string"
+								},
+								"checkedOn": {
+									"type": "string",
+									"description": "The day Petawang last checked it, YYYY-MM-DD."
+								},
+								"href": {
+									"type": "string"
+								}
+							},
+							"required": [
+								"id",
+								"publisher",
+								"title",
+								"checkedOn",
+								"href"
+							],
+							"additionalProperties": {}
+						},
+						"description": "Where the rules come from: the publisher, the document and the day it was checked."
+					},
+					"language": {
+						"type": "string",
+						"enum": [
+							"en",
+							"ms"
+						]
+					}
+				},
+				"required": [
+					"takeHome",
+					"grossSalary",
+					"otherPay",
+					"totalPay",
+					"epf",
+					"socso",
+					"eis",
+					"pcb",
+					"totalDeductions",
+					"employerCost",
+					"employer",
+					"warnings",
+					"link",
+					"assumptions",
+					"notAdvice",
+					"rulesYear",
+					"requestedYear",
+					"options",
+					"notes",
+					"sources",
+					"language"
+				],
+				"additionalProperties": {}
+			},
+			"annotations": {
+				"readOnlyHint": true,
+				"destructiveHint": false,
+				"idempotentHint": true,
+				"openWorldHint": false
+			}
+		}
+	]
+}

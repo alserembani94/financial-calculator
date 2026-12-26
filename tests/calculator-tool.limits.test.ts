@@ -57,7 +57,7 @@ describe("a salary below the minimum wage", () => {
 		expect(out.warnings[0].text).toContain("RM\u00a01,700 a month");
 		expect(out.warnings[0].text).toContain("Minimum Wages Order 2024");
 		expect(out.warnings[0].text).toContain(
-			"The deductions here are worked out on this salary.",
+			"The deductions here are worked out on the pay given.",
 		);
 		expect(out.link?.startsWith(`${ORIGIN}/go/salary#`)).toBe(true);
 	});
@@ -92,7 +92,7 @@ describe("a salary below the minimum wage", () => {
 		]);
 		expect(out.warnings[0].text).toContain("Perintah Gaji Minimum 2024");
 		expect(out.warnings[0].text).toContain(
-			"Potongan di sini dikira atas gaji ini.",
+			"Potongan di sini dikira atas gaji yang diberikan.",
 		);
 		expect(figuresOf(out)).toEqual(figuresOf(english));
 		expect(out.link?.startsWith(`${ORIGIN}/go/ms/salary#`)).toBe(true);

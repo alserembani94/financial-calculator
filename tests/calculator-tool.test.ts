@@ -63,6 +63,7 @@ describe.each<Era>(["modern", "legacy"])(
 				"status",
 				"spouse",
 				"kids",
+				"otherPay",
 				"year",
 				"skbbk",
 				"zakat",
@@ -74,6 +75,13 @@ describe.each<Era>(["modern", "legacy"])(
 			expect(JSON.stringify(tool.outputSchema)).not.toContain(
 				'"additionalProperties":false',
 			);
+			// Nor one with a new code: only the language is a closed list.
+			expect(
+				JSON.stringify(tool.outputSchema).match(/"enum":\[[^\]]*\]/g),
+			).toEqual([
+				'"enum":["epf","perkeso","lhdn","ppz"]',
+				'"enum":["en","ms"]',
+			]);
 			// How to use an answer: every field it names is one the answer has.
 			const instructions = client.getInstructions() ?? "";
 			for (const rule of [
@@ -87,6 +95,7 @@ describe.each<Era>(["modern", "legacy"])(
 				(match) => match[1],
 			);
 			expect(fields).toEqual([
+				"otherPay",
 				"notAdvice",
 				"link",
 				"zakat",
@@ -170,6 +179,20 @@ describe.each<Era>(["modern", "legacy"])(
 		});
 	},
 );
+
+it("keeps the definition in fixtures, so a change to it is seen in review", async () => {
+	const client = await connect("modern");
+	const { tools } = await client.listTools();
+	const definition = {
+		server: client.getServerVersion(),
+		instructions: client.getInstructions(),
+		tools,
+	};
+	await client.close();
+	await expect(
+		`${JSON.stringify(definition, null, "\t")}\n`,
+	).toMatchFileSnapshot("fixtures/calculator-tool.json");
+});
 
 describe("the calculator tool's results", () => {
 	// The research script's cases for the latest year, with the page's defaults (SKBBK on), from the
