@@ -17,6 +17,7 @@ import {
 	limitsPassed,
 	type Payslip,
 	paidRuns,
+	runsOf,
 	stretches,
 	TODAY,
 	totals,
@@ -192,12 +193,53 @@ describe("months without pay", () => {
 	it("a year that starts without pay is compared with its first pay", () => {
 		const { months, unchanged, steps, withoutTp3 } = year(
 			details(6000, { otherPay: [allowance(1, 300)] }),
-			{ past: [past(2, 5000, 8)], unpaid: [none(1, 1, 2), none(3, 3, 3)] },
+			{
+				past: [past(2, 5000, 8)],
+				unpaid: [none(1, 1, 2), none(3, 3, 3)],
+				// It starts with the first pay, so it's in it.
+				starts: { 1: 4 },
+				// This one ends before there's any pay.
+				parts: [{ id: 4, item: allowance(4, 100), from: 1, to: 2 }],
+			},
 		);
-		expect(each(unchanged, "pay")).toEqual(runs([0, 3], [5300, 9]));
+		expect(each(unchanged, "pay")).toEqual(runs([5300, 12]));
 		expect(each(months, "pay")).toEqual(runs([0, 3], [5300, 5], [6300, 4]));
-		expect(steps.map(({ change }) => change.month)).toEqual([9]);
+		expect(steps.map(({ change, adds }) => [change.month, adds.pay])).toEqual([
+			[1, rm(-10_600)],
+			[3, rm(-5300)],
+			[9, rm(4000)],
+		]);
 		expect(withoutTp3).toBeNull();
+	});
+
+	it("move a change that starts in them to the first pay after them (#593)", () => {
+		const item = allowance(4, 100);
+		const { months, steps } = year(
+			details(6000, { otherPay: [allowance(1, 300)] }),
+			{
+				unpaid: [none(2, 4, 6), none(3, 11, 12)],
+				starts: { 1: 5 },
+				parts: [
+					{ id: 4, item, from: 6, to: 8 },
+					// Stops in them, and one that's never paid.
+					{ id: 5, item, from: 1, to: 4 },
+					{ id: 6, item, from: 5, to: 6 },
+					{ id: 7, item, from: 1, to: 11 },
+				],
+			},
+		);
+		expect(each(months, "pay")).toEqual(
+			runs([6200, 3], [0, 3], [6500, 2], [6400, 2], [0, 2]),
+		);
+		expect(
+			steps.map(({ change }) => [change.type, change.id, change.month]),
+		).toEqual([
+			["unpaid", 2, 4],
+			["allowance", 1, 7],
+			["allowance", 4, 7],
+			["allowance-stops", 5, 7],
+			["unpaid", 3, 11],
+		]);
 	});
 
 	it("are one change wherever they are, for the months they take away (#593)", () => {
@@ -211,8 +253,7 @@ describe("months without pay", () => {
 		);
 		expect(steps.map(({ change, adds }) => [change, adds.pay])).toEqual([
 			[{ type: "unpaid", id: 1, month: 5, to: 6 }, rm(-12_600)],
-			// Nothing counts a bonus in them.
-			[expect.objectContaining({ type: "one-month", id: 2 }), 0],
+			// A bonus in them isn't counted, and has no line.
 			[{ type: "unpaid", id: 3, month: 10, to: 12 }, rm(-18_900)],
 		]);
 	});
@@ -251,6 +292,26 @@ describe("months without pay", () => {
 			],
 		);
 		expect(cut[1].pay).toBe(0);
+		// An allowance isn't paid in them, so its months are cut there too.
+		const paying = stretches(details(6000, { otherPay: [allowance(1, 300)] }), {
+			...NO_CHANGES,
+			unpaid: changes.unpaid,
+		});
+		expect(runsOf(1, paidRuns(paying, changes))).toEqual([
+			[1, 4],
+			[7, 8],
+			[10, 12],
+		]);
+		// The move belongs to the next salary when the one moved to is never paid.
+		const never = {
+			...changes,
+			past: [past(1, 5000, 4, { moved: true }), past(4, 4000, 6)],
+		};
+		expect(
+			paidRuns(stretches(details(6000), never), never)
+				.filter(({ moved }) => moved)
+				.map(({ id, from }) => [id, from]),
+		).toEqual([[TODAY, 7]]);
 	});
 });
 

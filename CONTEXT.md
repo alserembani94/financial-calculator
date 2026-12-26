@@ -148,7 +148,7 @@ _Avoid_: before and after, versus
 _Malay_: bersebelahan (draft)
 
 **If nothing had changed**:
-The year's take-home had January's pay stayed for all 12 months. What each change adds is counted from it. In a year that starts without pay, it's the first pay (#583).
+The year's take-home had January's pay stayed for all 12 months. What each change adds is counted from it. In a year that starts without pay, it's the first pay for all 12 months, and the months without it are a change like any other (#583, #593).
 _Avoid_: baseline, projected
 _Malay_: jika tiada perubahan (draft)
 

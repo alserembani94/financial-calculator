@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { text } from "#/design-system/test/text";
 import { saved } from "#/salary/test/salary-screen";
-import { clearPayChanges, type Entry } from "./storage";
+import { clearPayChanges, type Entry, savePayChanges } from "./storage";
 import {
 	button,
 	choose,
@@ -135,15 +135,23 @@ describe("months without pay (#593)", () => {
 	it("adds some still to come, and the year stops there", async () => {
 		const user = await open();
 		await start(user, /Months without pay/);
+		await waitFor(() =>
+			expect(
+				dialog().getByRole("button", { name: /First month/ }),
+			).toHaveFocus(),
+		);
 		expect(sheet()).toContain("Any months after these have your salary again.");
 		await user.click(dialog().getByRole("button", { name: "Add" }));
-		expect(dialog().getByRole("button", { name: /First month/ })).toHaveFocus();
+		for (const name of [/First month/, /Last month/])
+			expect(
+				dialog().getByRole("button", { name }),
+			).toHaveAccessibleDescription("Choose a month");
 		await choose(user, "First month", "October");
 		await choose(user, "Last month", "December");
 		await add(user);
 		expect(kept()).toEqual([unpaid(1, 10, 12)]);
 		expect(lines()).toEqual([
-			"Your salary now January to September, 9 months RM 6,000.00",
+			"Your salary on Salary January to September, 9 months RM 6,000.00",
 			"No pay October to December, 3 months RM 0.00",
 		]);
 		expect(figure()).toBe("0");
@@ -154,14 +162,11 @@ describe("months without pay (#593)", () => {
 	it("lets the same salary go on after them, and edits or removes them", async () => {
 		const user = await open([unpaid(1, 5, 6)]);
 		expect(lines()).toEqual([
-			"Your salary now January to April, 4 months RM 6,000.00",
+			"Your salary on Salary January to April, 4 months RM 6,000.00",
 			"No pay May to June, 2 months RM 0.00",
-			"Your salary now July to December, 6 months RM 6,000.00",
+			"Your salary on Salary July to December, 6 months RM 6,000.00",
 		]);
-		expect(button("Pay starts again, July")).toHaveAttribute(
-			"aria-pressed",
-			"true",
-		);
+		expect(button("Pay starts, July")).toHaveAttribute("aria-pressed", "true");
 		await user.click(button("Edit no pay, May to June"));
 		await choose(user, "Last month", "April");
 		expect(sheet()).toContain("Choose the first month or a later one");
@@ -178,6 +183,31 @@ describe("months without pay (#593)", () => {
 		await user.click(dialog().getByRole("button", { name: "Remove" }));
 		await closed();
 		expect(kept()).toEqual([]);
+	});
+
+	it("says which of today's salary and an allowance isn't counted", async () => {
+		await open([
+			earlier(1, 500_000, 6),
+			unpaid(2, 6, 12),
+			{ type: "part", id: 3, item: housing, from: 5, to: 7 } as Entry,
+		]);
+		expect(lines()).toContain(
+			"Your salary on Salary July to December, 6 months. Months without pay aren't counted. RM 6,000.00",
+		);
+		expect(main()).not.toContain("isn't in this list");
+		expect(main()).toContain(
+			"Housing May to July, 3 months. Months without pay aren't counted.",
+		);
+	});
+
+	it("doesn't add ones another tab has added meanwhile", async () => {
+		const user = await open();
+		await start(user, /Months without pay/);
+		await choose(user, "First month", "May");
+		await choose(user, "Last month", "June");
+		savePayChanges([unpaid(1, 6, 7)], { year: 2026, pay: 600_000 });
+		await user.click(dialog().getByRole("button", { name: "Add" }));
+		expect(kept()).toEqual([unpaid(1, 6, 7)]);
 	});
 
 	it("keeps the line of a salary with none of its months paid", async () => {

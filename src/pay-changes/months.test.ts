@@ -82,6 +82,23 @@ describe("the two months set side by side (#578)", () => {
 			openingPair(work(details(), { unpaid: [none(1, from, to)] }).worked);
 		expect(pair(5, 6)).toEqual({ first: 4, second: 7 });
 		expect(pair(10, 12)).toEqual({ first: 9, second: 10 });
+		// Never two months without pay beside each other.
+		const { worked } = work(details(), {
+			unpaid: [none(1, 9, 10), none(2, 11, 12)],
+		});
+		expect(openingPair(worked)).toEqual({ first: 8, second: 11 });
+		// The salary counts before a later bonus, from the first pay too.
+		const starts = work(details(), {
+			unpaid: [none(1, 1, 3)],
+			once: [{ id: 2, kind: "bonus", amount: 100_000, month: 8 }],
+		});
+		expect(openingPair(starts.worked)).toEqual({ first: 3, second: 4 });
+		// The latest of them: pay stopping after a raise.
+		const stops = work(details(), {
+			past: [earlier(1, 500_000, 6)],
+			unpaid: [none(2, 10, 12)],
+		});
+		expect(openingPair(stops.worked)).toEqual({ first: 9, second: 10 });
 	});
 
 	it("are none with no changes", () => {
@@ -99,15 +116,6 @@ describe("the two months set side by side (#578)", () => {
 		const once = [{ id: 2, kind: "bonus", amount: 100_000, month: 1 }] as const;
 		const { worked } = work(details(), { once });
 		expect(openingPair(worked)).toEqual({ first: 2, second: 1 });
-	});
-
-	it("aren't around a bonus in a month without pay", () => {
-		const { worked } = work(details(), {
-			unpaid: [none(1, 1, 3)],
-			once: [{ id: 2, kind: "bonus", amount: 100_000, month: 2 }],
-		});
-		expect(openingPair(worked)).toEqual({ first: 3, second: 4 });
-		expect(changesByMonth(worked)).toEqual([]);
 	});
 
 	it("have a group for the month an allowance stops, too", () => {
@@ -133,7 +141,7 @@ describe("the two months set side by side (#578)", () => {
 		const unpaid = [none(2, 5, 6)];
 		expect(groups({ unpaid })).toEqual([
 			[5, ["unpaid"]],
-			[7, ["pay-again"]],
+			[7, ["pay-starts"]],
 		]);
 		// The new salary's own first month, May, has no pay.
 		expect(groups({ unpaid, past: [earlier(1, 500_000, 4)] })).toEqual([
@@ -144,7 +152,18 @@ describe("the two months set side by side (#578)", () => {
 		expect(groups({ unpaid: [none(1, 5, 6), none(2, 7, 7)] })).toEqual([
 			[5, ["unpaid"]],
 			[7, ["unpaid"]],
-			[8, ["pay-again"]],
+			[8, ["pay-starts"]],
+		]);
+		// An allowance that stops in them stops with the first pay after them, if there's any.
+		const parts = [{ id: 1, item: childcare, from: 3, to: 5 }];
+		expect(groups({ parts, unpaid })).toEqual([
+			[3, ["allowance"]],
+			[5, ["unpaid"]],
+			[7, ["allowance-stops", "pay-starts"]],
+		]);
+		expect(groups({ parts, unpaid: [none(2, 5, 12)] })).toEqual([
+			[3, ["allowance"]],
+			[5, ["unpaid"]],
 		]);
 	});
 

@@ -77,6 +77,12 @@ export function ChangeList({
 	/** A salary with none of its months paid has no block, and keeps its line so it can be edited. */
 	const unseen = all.filter((s) => list.every(({ id }) => id !== s.id));
 	const lines = [...list, ...unseen].sort((a, b) => a.from - b.from);
+	/** Someone whose job has ended has no salary "now" (#593). */
+	const own = oldSalary
+		? "before"
+		: changes.unpaid.length > 0
+			? "onSalary"
+			: "today";
 	return (
 		<section aria-labelledby={headingId}>
 			<Card>
@@ -92,8 +98,7 @@ export function ChangeList({
 						// `stretches` gives another employer's one amount an id below 0.
 						const extra = otherPay.find((each) => each.id < 0);
 						const entry = entries.filter(isMonths).find((e) => e.id === id);
-						const kind =
-							LIST.kind[entry?.type ?? (oldSalary ? "before" : "today")];
+						const kind = LIST.kind[entry?.type ?? own];
 						/** A salary that goes on after months without pay has a line for each run (#593). */
 						const again = list.some((run) => run.id === id && run.from < from);
 						return (
@@ -126,7 +131,7 @@ export function ChangeList({
 									<span className="pb-2 text-small text-content-secondary">
 										{LIST.when(from, to)}
 										{at < 0 ? `. ${LIST.unpaidMonths}` : null}{" "}
-										{moved ? (
+										{moved && at >= 0 ? (
 											<span className="block">{LIST.newEmployer}</span>
 										) : null}
 										{extra ? (

@@ -98,9 +98,19 @@ describe("how the changes add up (#583)", () => {
 		);
 	});
 
-	it("isn't there with no changes, or in a year that only starts without pay", async () => {
-		await open([unpaid(1, 1, 3)]);
+	it("isn't there with no changes", async () => {
+		await open([]);
 		expect(adds()).toBeNull();
+	});
+
+	it("compares a year that starts without pay with its first pay all year, and draws it (#593)", async () => {
+		await open([unpaid(1, 1, 3)]);
+		const said = text(adds() as HTMLElement);
+		expect(said).toContain(
+			"Your first pay of the year, April's, for 12 months",
+		);
+		expect(said).toContain("No pay, January to March -RM");
+		expect(chart()).toBeVisible();
 	});
 });
 

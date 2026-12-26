@@ -94,6 +94,8 @@ describe("Pay changes' record (#578)", () => {
 		["a month that isn't one", { ...june, until: 0 }],
 		["a salary of nothing", { ...october, pay: 0 }],
 		["a whole year without pay", { ...august, from: 1, to: 12 }],
+		["months without pay from before January", { ...august, from: 0 }],
+		["months without pay past December", { ...august, to: 13 }],
 		["months without pay that end before they start", { ...august, to: 7 }],
 		["a new salary from January", { ...october, from: 1 }],
 		["no answer about the employer", { ...june, moved: undefined }],
@@ -249,6 +251,12 @@ describe("Pay changes' record (#578)", () => {
 			if (theirs.length > 0) savePayChanges(theirs, AT);
 			saveHeldChanges({ entries, base, ...about });
 			expect(loadPayChanges()).toMatchObject({ entries: all, ...about });
+		});
+
+		it("keeps only the first of two that can't both stand (#593)", () => {
+			savePayChanges([{ ...august, id: 1 }], AT);
+			saveHeldChanges({ entries: [august], base: [], ...about });
+			expect(kept().changes).toEqual([august]);
 		});
 
 		it("takes the place of a list for another year", () => {

@@ -74,6 +74,8 @@ export const LIST = {
 	kind: {
 		earlier: "Earlier salary",
 		today: "Your salary now",
+		/** In a year with months without pay, whose salary may have ended (#593). */
+		onSalary: "Your salary on Salary",
 		/** In an old year, once Salary has another (#585). */
 		before: "Your salary then",
 		later: "New salary",
@@ -218,7 +220,7 @@ export const SHEET = {
 	payHelp: {
 		earlier: () => "Before deductions, without other pay.",
 		later: (now: Sen | null) =>
-			`Before deductions, without other pay.${now === null ? "" : ` Your salary now is ${formatRinggit(now)}.`}`,
+			`Before deductions, without other pay.${now === null ? "" : ` Your pay on Salary is ${formatRinggit(now)}.`}`,
 	},
 	month: {
 		earlier: "Last month at that salary",
@@ -232,8 +234,8 @@ export const SHEET = {
 	nextYear: (year: Year) => `January ${year + 1} or later`,
 	/** Under the month once it's picked: the salary's months, then what follows. */
 	monthHelp: {
-		earlier: (from: Month, to: Month, paidAfter: boolean) =>
-			`${months(from, to)}, ${howLong(from, to)}. ${paidAfter ? "Your next salary starts" : "Your months without pay start"} in ${monthName(to + 1)}.`,
+		earlier: (from: Month, to: Month, next: "pay" | "noPay" | null) =>
+			`${months(from, to)}, ${howLong(from, to)}.${next ? ` ${next === "pay" ? "Your next salary starts" : "Your months without pay start"} in ${monthName(to + 1)}.` : ""}`,
 		later: (from: Month, to: Month) =>
 			`${months(from, to)}, ${howLong(from, to)}.`,
 	},
@@ -444,7 +446,7 @@ export const COMPARE = {
 				: "";
 		switch (reason.why) {
 			case "unpaid":
-				return `There was no pay in ${monthName(reason.month)}, so nothing was taken or paid in.`;
+				return `No pay in ${monthName(reason.month)}, so nothing is taken or paid in.`;
 			case "pay":
 				return reason.months.map(payParts).join(" ");
 			case "age":
@@ -467,7 +469,7 @@ export const COMPARE = {
 					return `${how} More pay means more tax for the year, and part of it can be taxed at a higher rate.`;
 				if (reason.year === "less")
 					return `${how} Less pay means less tax for the year.`;
-				return `${how} What you were paid earlier in the year counts too, so PCB doesn't always move with your pay.`;
+				return `${how} What you were paid earlier in the year counts too, and so do months without pay, so PCB doesn't always move with your pay.`;
 			}
 			case "bonusPcb":
 				return `Taxed pay is ${inBoth(reason.taxed, first, second)}. PCB on a bonus is worked out separately: the year's tax with the bonus, less the year's tax without it. It's added to that month's usual PCB, all in one month.`;
@@ -512,7 +514,7 @@ export const ADDS = {
 	unchangedBasis: (from: Month) =>
 		from === 1
 			? "January's pay for 12 months"
-			: `Your first pay of the year, from ${monthName(from)} to December`,
+			: `Your first pay of the year, ${monthName(from)}'s, for 12 months`,
 	/** The list's name for screen readers. */
 	list: "What each change adds or takes away",
 	total: (year: Year) => `Your take-home in ${year}`,
@@ -579,7 +581,7 @@ export const CHECK = {
 		rounding:
 			"Months with the same pay can have PCB a few sen apart, because each month's PCB is rounded up to 5 sen.",
 		lindung:
-			"LINDUNG 24 Jam only started in June 2026. Your payslips from January to May didn't have it, so SOCSO was a little lower and take-home a little higher than here.",
+			"LINDUNG 24 Jam only started in June 2026. Payslips from January to May didn't have it, so SOCSO was a little lower and take-home a little higher than here.",
 	},
 	toDate: {
 		title: "Year to date",
@@ -605,8 +607,8 @@ function changeName(change: Moment): string {
 			return change.after > change.before ? "Raise" : "Lower salary";
 		case "unpaid":
 			return "No pay";
-		case "pay-again":
-			return "Pay starts again";
+		case "pay-starts":
+			return "Pay starts";
 		case "allowance":
 			return `${otherPayName(change.item)} starts`;
 		case "allowance-stops":

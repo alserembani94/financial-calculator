@@ -354,8 +354,9 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"payChanges.SHEET.monthOption": { some: [1, 8], one: [8, 8] },
 	"payChanges.SHEET.nextYear": { year: [2026] },
 	"payChanges.SHEET.monthHelp.earlier": {
-		paid: [1, 7, true],
-		unpaid: [1, 7, false],
+		paid: [1, 7, "pay"],
+		unpaid: [1, 7, "noPay"],
+		inside: [1, 7, null],
 	},
 	"payChanges.SHEET.monthHelp.later": { some: [10, 12] },
 	"payChanges.SHEET.monthError": Object.fromEntries(

@@ -236,7 +236,6 @@ export function paidRuns(
 	changes: Pick<PayChanges, "unpaid">,
 ): Stretch[] {
 	const runs: Stretch[] = [];
-	const placed = new Set<number>();
 	let moved = false;
 	for (const month of MONTHS) {
 		const gap = unpaidIn(month, changes);
@@ -256,13 +255,7 @@ export function paidRuns(
 				moved: false,
 			});
 		else if (on) {
-			runs.push({
-				...on,
-				from: month,
-				to: month,
-				moved: moved && !placed.has(on.id),
-			});
-			placed.add(on.id);
+			runs.push({ ...on, from: month, to: month, moved });
 			moved = false;
 		}
 	}
@@ -277,9 +270,8 @@ export function runsOf(
 	start: Month = 1,
 ): [from: Month, to: Month][] {
 	const runs: [Month, Month][] = [];
-	for (const { from, to, pay, otherPay } of list) {
-		if (pay === 0 || to < start || otherPay.every(({ id }) => id !== item))
-			continue;
+	for (const { from, to, otherPay } of list) {
+		if (to < start || otherPay.every(({ id }) => id !== item)) continue;
 		const last = runs.at(-1);
 		if (last?.[1] === from - 1) last[1] = to;
 		else runs.push([Math.max(from, start), to]);
@@ -293,13 +285,15 @@ const firstPaid = (
 	changes: Pick<PayChanges, "unpaid">,
 ) => MONTHS.find((m) => m >= from && m <= to && !unpaidIn(m, changes)) ?? null;
 
-/** Months without pay before the year's first pay: the year is compared from that, not from them. */
-const beforePay = (
-	changes: Pick<PayChanges, "unpaid">,
-	{ from }: { from: Month },
-) => from < (firstPaid({ from: 1, to: 12 }, changes) ?? 1);
+/** The year's first month with pay: what's paid in it is what the year is compared with (#593). */
+const startOf = (changes: Pick<PayChanges, "unpaid">) =>
+	firstPaid({ from: 1, to: 12 }, changes) ?? 1;
 
-/** The changes in date order. In one month, pay from then on comes before that month's own pay. */
+/**
+ * The changes in date order. In one month, pay from then on comes before that month's own pay. One
+ * that falls in months without pay counts from the first pay after them, and not at all when there's
+ * none (#593).
+ */
 function changesIn(
 	list: readonly Stretch[],
 	details: Details,
@@ -315,14 +309,14 @@ function changesIn(
 			newEmployer: s.moved,
 		}),
 	);
-	const unpaid = changes.unpaid.flatMap((gap): Change[] =>
-		beforePay(changes, gap)
-			? []
-			: [{ type: "unpaid", id: gap.id, month: gap.from, to: gap.to }],
+	const start = startOf(changes);
+	const unpaid = changes.unpaid.map(
+		({ id, from, to }): Change => ({ type: "unpaid", id, month: from, to }),
 	);
 	const onSalary = details.otherPay.flatMap((item): Change[] => {
-		const month = changes.starts[item.id] ?? 1;
-		return month > 1
+		const from = changes.starts[item.id] ?? 1;
+		const month = firstPaid({ from, to: 12 }, changes);
+		return month && month > start
 			? [
 					{
 						type: "allowance",
@@ -335,22 +329,28 @@ function changesIn(
 				]
 			: [];
 	});
-	const parts = changes.parts.flatMap(({ id, item, from, to }): Change[] =>
-		from > 1
-			? [{ type: "allowance", id, source: "part", month: from, to, item }]
-			: to < 12
-				? [{ type: "allowance-stops", id, month: to + 1, item }]
-				: [],
-	);
-	const once = changes.once.map(
-		({ id, month, kind, amount }): Change => ({
-			type: "one-month",
-			id,
-			month,
-			kind,
-			amount,
-			usual: details.otherPay.find((pay) => pay.kind === kind)?.amount ?? 0,
-		}),
+	const parts = changes.parts.flatMap(({ id, item, from, to }): Change[] => {
+		const month = firstPaid({ from, to }, changes);
+		if (month === null) return [];
+		if (month > start)
+			return [{ type: "allowance", id, source: "part", month, to, item }];
+		const stops = firstPaid({ from: to + 1, to: 12 }, changes);
+		return stops ? [{ type: "allowance-stops", id, month: stops, item }] : [];
+	});
+	const once = changes.once.flatMap(({ id, month, kind, amount }): Change[] =>
+		unpaidIn(month, changes)
+			? []
+			: [
+					{
+						type: "one-month",
+						id,
+						month,
+						kind,
+						amount,
+						usual:
+							details.otherPay.find((pay) => pay.kind === kind)?.amount ?? 0,
+					},
+				],
 	);
 	return [...salaries, ...unpaid, ...onSalary, ...parts, ...once].sort(
 		(a, b) => a.month - b.month,
@@ -376,12 +376,14 @@ function payWith(
 				c.id === id &&
 				(c.type !== "allowance" || c.source === source),
 		);
+	const start = startOf(changes);
+	const allowances = changes.parts.filter((p) => firstPaid(p, changes));
 	return MONTHS.map((month): MonthPay => {
 		const job = list.reduce((at, s) =>
 			s.from <= month && has("salary", s.id) ? s : at,
 		);
 		const gap = unpaidIn(month, changes);
-		if (gap && (beforePay(changes, gap) || has("unpaid", gap.id)))
+		if (gap && has("unpaid", gap.id))
 			return { salary: 0, otherPay: [], bonus: 0 };
 		const once = changes.once.filter(
 			(o) => o.month === month && has("one-month", o.id),
@@ -389,12 +391,13 @@ function payWith(
 		const usual = job.otherPay.filter((pay) => {
 			const from = changes.starts[pay.id] ?? 1;
 			return (
-				(from === 1 || (month >= from && has("allowance", pay.id, "salary"))) &&
+				(from <= start ||
+					(month >= from && has("allowance", pay.id, "salary"))) &&
 				!once.some((o) => o.kind === pay.kind)
 			);
 		});
-		const parts = changes.parts.filter(({ id, from, to }) =>
-			from > 1
+		const parts = allowances.filter(({ id, from, to }) =>
+			from > start
 				? month >= from && month <= to && has("allowance", id, "part")
 				: month <= to || !has("allowance-stops", id),
 		);

@@ -17,8 +17,8 @@ export interface Pair {
 }
 
 /**
- * The month a change starts and the one before it. After months without pay it's the last paid
- * month, so a new job is compared with the old one and not with nothing.
+ * The month a change starts and the one before it. Beside months without pay it's the last paid
+ * month, so a new job, or pay stopping, is compared with the old pay and not with nothing.
  */
 export function pairAround(months: readonly Payslip[], month: Month): Pair {
 	// January has none before it, so its bonus is set against the next month with pay (#582).
@@ -29,7 +29,7 @@ export function pairAround(months: readonly Payslip[], month: Month): Pair {
 		};
 	const paid = months.filter((m) => m.month < month && m.pay > 0).at(-1)?.month;
 	return {
-		first: months[month - 1].pay > 0 && paid ? paid : month - 1,
+		first: paid ?? month - 1,
 		second: month,
 	};
 }
@@ -38,11 +38,7 @@ export function pairAround(months: readonly Payslip[], month: Month): Pair {
 export type Moment =
 	| Change
 	/** Pay after months without it, when no salary change says so already (#593). */
-	| { type: "pay-again"; id: number; month: Month };
-
-/** Whether a change shows in the month it starts: in one with no pay, only pay stopping does. */
-const shows = (change: Moment, months: readonly Payslip[]) =>
-	change.type === "unpaid" || months[change.month - 1].pay > 0;
+	| { type: "pay-starts"; id: number; month: Month };
 
 /** The changes in date order, with the month an allowance for some months, or no pay, ends. */
 function moments({ steps, months }: Shown): Moment[] {
@@ -52,17 +48,19 @@ function moments({ steps, months }: Shown): Moment[] {
 			if (!("to" in change) || change.to === null || change.to === 12)
 				return [change];
 			const { id, to } = change;
-			const month = to + 1;
+			const paid = months.find((m) => m.month > to && m.pay > 0)?.month;
+			if (!paid) return [change];
 			if (change.type === "allowance")
 				return [
 					change,
-					{ type: "allowance-stops", id, month, item: change.item },
+					{ type: "allowance-stops", id, month: paid, item: change.item },
 				];
-			return changes.some((c) => c.type === "salary" && c.month === month)
+			// More months without pay can follow, and pay starts after the last of them.
+			return paid > to + 1 ||
+				changes.some((c) => c.type === "salary" && c.month === paid)
 				? [change]
-				: [change, { type: "pay-again", id, month }];
+				: [change, { type: "pay-starts", id, month: paid }];
 		})
-		.filter((change) => shows(change, months))
 		.sort((a, b) => a.month - b.month);
 }
 type Shown = Pick<YearWorked, "steps" | "months">;
@@ -71,27 +69,21 @@ type Shown = Pick<YearWorked, "steps" | "months">;
 const ABOUT_SALARY: ReadonlySet<Moment["type"]> = new Set([
 	"salary",
 	"unpaid",
-	"pay-again",
+	"pay-starts",
 ]);
 
 /**
  * The pair the page opens on: around the latest change to the salary, else the latest other change.
- * A year that only starts without pay has no change to add up, so it's around the first pay. Null
- * when every month is the same.
+ * Null when every month is the same.
  */
 export function openingPair(worked: Shown): Pair | null {
-	const { months, steps } = worked;
-	const all = moments(worked);
 	const latest =
-		all.filter(({ type }) => ABOUT_SALARY.has(type)).at(-1) ??
+		moments(worked)
+			.filter(({ type }) => ABOUT_SALARY.has(type))
+			.at(-1) ??
 		// Where an allowance starts, not where it stops.
-		steps
-			.map(({ change }) => change)
-			.filter((change) => shows(change, months))
-			.at(-1);
-	if (latest) return pairAround(months, latest.month);
-	const from = months.find(({ pay }) => pay > 0)?.month ?? 1;
-	return from > 1 ? pairAround(months, from) : null;
+		worked.steps.at(-1)?.change;
+	return latest ? pairAround(worked.months, latest.month) : null;
 }
 
 /** The changes, and where some of them end, grouped by month for a button each. */

@@ -117,6 +117,12 @@ describe("Pay changes (#578)", () => {
 		expect(text(screen.getByRole("dialog"))).toContain(
 			"January to April, 4 months. Your months without pay start in May.",
 		);
+		// They began before its last month, so it doesn't say they start after it.
+		await choose(user, "Last month at that salary", /^May/);
+		expect(text(screen.getByRole("dialog"))).toContain(
+			"January to May, 5 months.",
+		);
+		expect(text(screen.getByRole("dialog"))).not.toContain("start in");
 	});
 
 	it("lists salaries in date order with their months", async () => {
@@ -127,7 +133,7 @@ describe("Pay changes (#578)", () => {
 		expect(items).toEqual([
 			"Earlier salary January to April, 4 months RM 5,000.00",
 			"No pay May to June, 2 months RM 0.00",
-			"Your salary now July to September, 3 months RM 6,000.00",
+			"Your salary on Salary July to September, 3 months RM 6,000.00",
 			"New salary October to December, 3 months RM 7,000.00",
 		]);
 	});

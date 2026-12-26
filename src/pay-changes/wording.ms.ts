@@ -59,6 +59,7 @@ export const LIST: Words<typeof en.LIST> = {
 	kind: {
 		earlier: "Gaji terdahulu",
 		today: "Gaji sekarang",
+		onSalary: "Gaji di halaman Gaji",
 		before: "Gaji ketika itu",
 		later: "Gaji baharu",
 		unpaid: "Tiada gaji",
@@ -122,8 +123,7 @@ export const OLD_YEAR: Words<typeof en.OLD_YEAR> = {
 };
 
 export const SHEET: Words<typeof en.SHEET> = {
-	pickTitle: (year) =>
-		`Apakah yang berubah, atau akan berubah, pada tahun ${year}?`,
+	pickTitle: (year) => `Apakah yang berubah pada tahun ${year}?`,
 	pick: {
 		earlier: {
 			name: "Gaji saya berbeza sebelum ini",
@@ -192,7 +192,7 @@ export const SHEET: Words<typeof en.SHEET> = {
 	payHelp: {
 		earlier: () => "Sebelum potongan, tanpa bayaran tambahan.",
 		later: (now) =>
-			`Sebelum potongan, tanpa bayaran tambahan.${now === null ? "" : ` Gaji anda sekarang ${formatRinggit(now)}.`}`,
+			`Sebelum potongan, tanpa bayaran tambahan.${now === null ? "" : ` Gaji di halaman Gaji ${formatRinggit(now)}.`}`,
 	},
 	month: {
 		earlier: "Bulan terakhir dengan gaji itu",
@@ -203,8 +203,8 @@ export const SHEET: Words<typeof en.SHEET> = {
 	monthOption: (from, to) => `${monthName(to)}, ${howLong(from, to)}`,
 	nextYear: (year) => `Januari ${year + 1} atau kemudian`,
 	monthHelp: {
-		earlier: (from, to, paidAfter) =>
-			`${months(from, to)}, ${howLong(from, to)}. ${paidAfter ? "Gaji seterusnya" : "Tempoh tanpa gaji"} bermula pada bulan ${monthName(to + 1)}.`,
+		earlier: (from, to, next) =>
+			`${months(from, to)}, ${howLong(from, to)}.${next ? ` ${next === "pay" ? "Gaji seterusnya" : "Tempoh tanpa gaji"} bermula pada bulan ${monthName(to + 1)}.` : ""}`,
 		later: (from, to) => `${months(from, to)}, ${howLong(from, to)}.`,
 	},
 	payErrors: {
@@ -273,7 +273,7 @@ export const SHEET: Words<typeof en.SHEET> = {
 		wholeYear: "Elaun untuk 12 bulan penuh tempatnya di halaman Gaji",
 	},
 	unpaidHelp:
-		"Bulan selepas itu, jika ada, menggunakan gaji anda seperti biasa. Jika gaji atau majikan sudah berbeza ketika itu, tambah perubahan itu juga.",
+		"Jika ada bulan selepas itu, gaji anda dikira seperti biasa. Jika gaji atau majikan sudah berbeza ketika itu, tambah perubahan itu juga.",
 	unpaidErrors: {
 		empty: "Sila pilih bulan",
 		backwards: "Sila pilih bulan pertama atau bulan selepasnya",
@@ -432,7 +432,7 @@ export const COMPARE: Words<typeof en.COMPARE> = {
 					return `${how} Apabila gaji naik, cukai setahun turut naik, dan sebahagiannya mungkin dikenakan kadar yang lebih tinggi.`;
 				if (reason.year === "less")
 					return `${how} Apabila gaji turun, cukai setahun turut turun.`;
-				return `${how} Gaji pada bulan-\u2060bulan sebelumnya turut dikira, jadi PCB tidak semestinya naik atau turun mengikut gaji.`;
+				return `${how} Gaji pada bulan-\u2060bulan sebelumnya turut dikira, begitu juga bulan tanpa gaji, jadi PCB tidak semestinya naik atau turun mengikut gaji.`;
 			}
 			case "bonusPcb":
 				return `Gaji yang dikenakan cukai ialah ${inBoth(reason.taxed, first, second)}. PCB bagi bonus dikira berasingan, iaitu cukai setahun dengan bonus, tolak cukai setahun tanpa bonus. Jumlahnya ditambah kepada PCB biasa bulan itu sekali gus.`;
@@ -472,7 +472,7 @@ export const ADDS: Words<typeof en.ADDS> = {
 	unchangedBasis: (from) =>
 		from === 1
 			? "Gaji Januari untuk 12 bulan"
-			: `Gaji pertama anda tahun ini, dari ${monthName(from)} hingga Disember`,
+			: `Gaji pertama anda tahun ini, iaitu gaji ${monthName(from)}, untuk 12 bulan`,
 	list: "Kesan setiap perubahan",
 	total: (year) => `Gaji bersih anda pada tahun ${year}`,
 	split: (pay) =>
@@ -540,7 +540,7 @@ export const CHECK: Words<typeof en.CHECK> = {
 		rounding:
 			"PCB bagi bulan-\u2060bulan yang gajinya sama mungkin berbeza beberapa sen, kerana PCB setiap bulan dibundarkan ke atas kepada 5 sen.",
 		lindung:
-			"LINDUNG 24 Jam hanya bermula pada Jun 2026. Ia tidak dipotong daripada gaji anda dari Januari hingga Mei, jadi potongan PERKESO lebih rendah sedikit dan gaji bersih lebih tinggi sedikit daripada angka di sini.",
+			"LINDUNG 24 Jam hanya bermula pada Jun 2026. Ia tidak dipotong daripada gaji dari Januari hingga Mei, jadi potongan PERKESO lebih rendah sedikit dan gaji bersih lebih tinggi sedikit daripada angka di sini.",
 	},
 	toDate: {
 		title: "Jumlah setakat ini",
@@ -565,8 +565,8 @@ function changeName(change: Moment): string {
 			return change.after > change.before ? "Gaji naik" : "Gaji turun";
 		case "unpaid":
 			return "Tiada gaji";
-		case "pay-again":
-			return "Gaji bermula semula";
+		case "pay-starts":
+			return "Gaji bermula";
 		case "allowance":
 			return `${otherPayName(change.item)} bermula`;
 		case "allowance-stops":

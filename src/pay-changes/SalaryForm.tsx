@@ -46,7 +46,12 @@ function placed(
 	others: readonly Entry[],
 	details: Details,
 	pay = 0,
-): { runs: Stretch[]; own?: Stretch; paidAfter: boolean } | null {
+): {
+	runs: Stretch[];
+	own?: Stretch;
+	/** What starts after it; null when months without pay began before its last month. */
+	next: "pay" | "noPay" | null;
+} | null {
 	if (monthProblem(type, month, others)) return null;
 	const job = { id, pay, moved: false, keeps: [], extra: null };
 	const entry: SalaryEntry =
@@ -56,10 +61,11 @@ function placed(
 	const changes = changesFrom([...others, entry]);
 	const list = stretches(details, changes);
 	const own = list.find((each) => each.id === id);
+	const unpaidAfter = own !== undefined && isUnpaid(own.to + 1, others);
 	return {
 		runs: paidRuns(list, changes),
 		own,
-		paidAfter: own !== undefined && !isUnpaid(own.to + 1, others),
+		next: !unpaidAfter ? "pay" : isUnpaid(own.to, others) ? null : "noPay",
 	};
 }
 
@@ -154,7 +160,7 @@ export function SalaryForm({
 					option={option}
 					description={
 						own
-							? SHEET.monthHelp[type](own.from, own.to, place.paidAfter)
+							? SHEET.monthHelp[type](own.from, own.to, place.next)
 							: undefined
 					}
 					error={

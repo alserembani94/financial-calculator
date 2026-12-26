@@ -104,7 +104,7 @@ describe("Perubahan gaji (#578)", () => {
 		await user.click(button("Tambah perubahan"));
 		expect(
 			screen.getByRole("dialog", {
-				name: "Apakah yang berubah, atau akan berubah, pada tahun 2026?",
+				name: "Apakah yang berubah pada tahun 2026?",
 			}),
 		).toBeVisible();
 		await allMalay();
@@ -119,6 +119,29 @@ describe("Perubahan gaji (#578)", () => {
 		expect(
 			dialog().getByRole("link", { name: "halaman Gaji" }),
 		).toHaveAttribute("href", "/ms/salary#edit");
+		await allMalay();
+	});
+
+	it("adds months without pay, with the errors beside the fields (#593)", async () => {
+		const user = await open([unpaid(1, 5, 6)]);
+		expect(main()).toContain("Gaji di halaman Gaji Januari hingga April");
+		expect(button("Gaji bermula, Julai")).toBeVisible();
+		await user.click(button("Edit tiada gaji, Mei hingga Jun"));
+		await user.click(
+			dialog().getByRole("button", { name: "Buang perubahan ini" }),
+		);
+		const said = () => text(screen.getByRole("dialog"));
+		expect(said()).toContain("Buang bulan tanpa gaji, Mei hingga Jun?");
+		await allMalay();
+		await user.keyboard("{Escape}");
+		await user.click(button("Tambah perubahan"));
+		await user.click(dialog().getByRole("button", { name: /^Bulan tanpa/ }));
+		expect(said()).toContain("gaji anda dikira seperti biasa.");
+		await user.click(dialog().getByRole("button", { name: "Tambah" }));
+		expect(said()).toContain("Sila pilih bulan");
+		await choose(user, "Bulan pertama", "Mei");
+		await choose(user, "Bulan terakhir", "Julai");
+		expect(said()).toContain("Anda sudah menambah bulan tanpa gaji");
 		await allMalay();
 	});
 
