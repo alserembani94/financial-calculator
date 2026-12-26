@@ -60,7 +60,7 @@ export interface OneMonthPay {
 }
 
 /**
- * The year's changes. An id is used once across the five lists, since a result names a change by it;
+ * The year's changes. An id is used once across the five lists, except that a salary of RM0 is in `unpaid` too (#593), since a result names a change by it;
  * `keeps` and `starts` hold Salary's own ids.
  */
 export interface PayChanges {

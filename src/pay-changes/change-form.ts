@@ -56,7 +56,7 @@ export type MonthProblem =
 				| "december"
 				| "january"
 				| "nextYear"
-				/** With this salary of RM0, the year would have no pay at all. */
+				/** With this salary of RM0, the year would have no pay at all (#593). */
 				| "noPay";
 	  }
 	/** It runs into the other kind of salary, which `month` belongs to. */

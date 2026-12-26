@@ -203,7 +203,7 @@ export function clash(a: Entry, b: Entry): boolean {
 }
 
 /**
- * The entries that fit together. The page never saves two that clash, or a year without any pay, so
+ * The entries that fit together. The page never saves two that clash, or adds 12 months without pay, so
  * only a hand edit or two tabs saving at once can: the first one stays.
  */
 function fitting(entries: readonly Entry[]): Entry[] {

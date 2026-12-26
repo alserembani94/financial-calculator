@@ -176,6 +176,9 @@ describe("pay in one month (#582)", () => {
 			extra: null,
 		};
 		expect(onceMonthProblem("bonus", 9, [noJob])).toBe("unpaid");
+		// Nor can they be added a second time as months without pay.
+		expect(unpaidProblem({ from: 8, to: 9 }, [noJob])).toBe("taken");
+		expect(unpaidProblem({ from: 7, to: 8 }, [noJob])).toBeNull();
 		expect(onceMonthProblem("bonus", null, [])).toBe("empty");
 	});
 });

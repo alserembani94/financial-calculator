@@ -48,7 +48,7 @@ export function YearTotal({
 					<AmountRow
 						breakable
 						title={ADDS.unchanged}
-						basis={ADDS.unchangedBasis(firstPaid)}
+						basis={firstPaid > 0 ? ADDS.unchangedBasis(firstPaid) : undefined}
 						amount={was.takeHome}
 						figure="year-unchanged"
 					/>

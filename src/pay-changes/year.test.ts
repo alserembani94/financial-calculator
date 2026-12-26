@@ -275,6 +275,14 @@ describe("months without pay", () => {
 		expect(withoutTp3?.from).toBe(7);
 	});
 
+	it("before the same salary again are pay starting, not a change of salary (#593)", () => {
+		const { steps } = year(details(6000), {
+			later: [later(1, 0, 6), later(2, 6000, 10)],
+			unpaid: [none(1, 6, 9)],
+		});
+		expect(steps.map(({ change }) => change.type)).toEqual(["unpaid"]);
+	});
+
 	it("can be the whole year once a salary is removed (#593)", () => {
 		const { months, unchanged } = year(details(6000), {
 			past: [past(1, 0, 6)],

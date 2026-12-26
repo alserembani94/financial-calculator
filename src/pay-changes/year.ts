@@ -299,16 +299,23 @@ function changesIn(
 	details: Details,
 	changes: PayChanges,
 ): Change[] {
-	const salaries = list.slice(1).map(
-		(s, i): Change => ({
-			type: "salary",
-			id: s.id,
-			month: firstPaid(s, changes) ?? s.from,
-			before: list[i].pay,
-			after: s.pay,
-			newEmployer: s.moved,
-		}),
-	);
+	const salaries = list.slice(1).flatMap((s, i): Change[] => {
+		const month = firstPaid(s, changes) ?? s.from;
+		const before = list[i].pay;
+		// The same pay again after months without any is pay starting, not a change of salary (#593).
+		return before === s.pay && !s.moved && unpaidIn(month - 1, changes)
+			? []
+			: [
+					{
+						type: "salary",
+						id: s.id,
+						month,
+						before,
+						after: s.pay,
+						newEmployer: s.moved,
+					},
+				];
+	});
 	const start = startOf(changes);
 	const unpaid = changes.unpaid.map(
 		({ id, from, to }): Change => ({ type: "unpaid", id, month: from, to }),
@@ -539,10 +546,23 @@ export function workOutYear(
 	options: YearOptions,
 ): YearWorked {
 	// A salary with none of its months paid changes nothing.
-	const all = stretches(details, changes);
-	const paid = withMoves(all, (s) => firstPaid(s, changes) !== null);
-	// Removing a salary can leave a year with no pay at all: it's compared with one that had some.
-	const list = paid.length ? paid : [all.find(({ pay }) => pay > 0) ?? all[0]];
+	const paid = withMoves(
+		stretches(details, changes),
+		(s) => firstPaid(s, changes) !== null,
+	);
+	// Removing a salary can leave a year with no pay at all, which is compared with Salary's (#593).
+	const list = paid.length
+		? paid
+		: [
+				{
+					id: TODAY,
+					from: 1,
+					to: 12,
+					pay: details.salary,
+					otherPay: details.otherPay,
+					moved: false,
+				},
+			];
 	const on = new Set<Change>();
 	const worked = () => payslips(payWith(on, list, changes), details, options);
 

@@ -102,8 +102,21 @@ describe("a saved salary (#578, #580)", () => {
 
 	it("can be RM0, but not in a year that then has no pay (#593)", () => {
 		const make = (others: Entry[]) =>
-			entryFromTyped("later", { ...typed, pay: 0, month: 7 }, others, 2);
-		expect(make([])).toMatchObject({ type: "later", pay: 0, moved: true });
+			entryFromTyped(
+				"later",
+				{ ...typed, pay: 0, month: 7, extra: 5_000 },
+				others,
+				2,
+			);
+		expect(make([])).toEqual({
+			type: "later",
+			id: 2,
+			from: 7,
+			pay: 0,
+			moved: true,
+			keeps: typed.keeps,
+			extra: 5_000,
+		});
 		const start: Entry = { type: "unpaid", id: 1, from: 1, to: 6 };
 		expect(make([start])).toBeNull();
 		expect(make([{ ...start, to: 5 }])).not.toBeNull();

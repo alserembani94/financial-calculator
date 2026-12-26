@@ -26,7 +26,9 @@ export function pairAround(months: readonly Payslip[], month: Month): Pair {
 	// months without pay before the year's first (#593).
 	if (month === 1 || (!paid && months[month - 1].pay === 0))
 		return {
-			first: months.find((m) => m.month > month && m.pay > 0)?.month ?? 2,
+			first:
+				months.find((m) => m.month > month && m.pay > 0)?.month ??
+				(month === 1 ? 2 : 1),
 			second: month,
 		};
 	return { first: paid ?? month - 1, second: month };

@@ -12,7 +12,6 @@ import type { Allowance, Month, OneMonthPay } from "./changes";
 import {
 	CHANGES_MAX,
 	changesFrom,
-	clash,
 	type Entry,
 	isSalaryEntry,
 	isStartOf,
@@ -126,8 +125,9 @@ export function unpaidProblem(
 ): UnpaidProblem | null {
 	const wrong = monthsProblem({ from, to });
 	if (wrong || from === null || to === null) return wrong;
+	const months = Array.from({ length: to - from + 1 }, (_, i) => from + i);
+	if (months.some((month) => isUnpaid(month, others))) return "taken";
 	const gap: Entry = { type: "unpaid", id: 0, from, to };
-	if (others.some((other) => clash(gap, other))) return "taken";
 	return hasPay([...others, gap]) ? null : "wholeYear";
 }
 

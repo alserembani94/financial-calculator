@@ -106,7 +106,7 @@ export function SalaryForm({
 	const monthWrong: MonthProblem | null =
 		monthProblem(type, month, others) ??
 		(place?.runs.every((run) => run.pay === 0) ? { why: "noPay" } : null);
-	/** RM0 is a time without a job, so what's paid there isn't asked. */
+	/** RM0 is a time without a job (#593). */
 	const noPay = pay === 0;
 	const own = place?.own;
 	const option = (to: number) => {
@@ -120,10 +120,8 @@ export function SalaryForm({
 		const keeps = typed.keeps.filter((kept) =>
 			details.otherPay.some((each) => each.id === kept),
 		);
-		// Not asked for at RM0, so an amount typed before that can't stop it.
-		const extra = noPay && extraTooLarge(typed.extra) ? null : typed.extra;
 		const build = (now: readonly Entry[], id: number) =>
-			entryFromTyped(type, { ...typed, keeps, extra }, now, id);
+			entryFromTyped(type, { ...typed, keeps }, now, id);
 		if (build(others, id)) return onSave(build);
 		setTried(true);
 		if (payWrong) document.getElementById(PAY_ID)?.focus();
@@ -145,7 +143,10 @@ export function SalaryForm({
 				saved && onRemove
 					? {
 							label: SHEET.remove,
-							question: SHEET.removeConfirm(saved.from, saved.to, saved.pay),
+							question:
+								saved.pay === 0
+									? SHEET.removeUnpaidConfirm(saved.from, saved.to)
+									: SHEET.removeConfirm(saved.from, saved.to, saved.pay),
 							onYes: onRemove,
 						}
 					: undefined
@@ -189,15 +190,18 @@ export function SalaryForm({
 				{month === NEXT_YEAR ? <ToSalary /> : null}
 			</div>
 			{place && payWrong === null ? <YearBlocks list={place.runs} /> : null}
-			<RadioGroup
-				label={SHEET.employer.label[type]}
-				value={moved ? "moved" : "same"}
-				onChange={(answer) => change({ moved: answer === "moved" })}
-			>
-				<Radio value="same">{SHEET.employer.same[type]}</Radio>
-				<Radio value="moved">{SHEET.employer.moved[type]}</Radio>
-			</RadioGroup>
-			{moved && !noPay ? (
+			{/* A job that ends doesn't come with an employer: the next salary says so (#593). */}
+			{noPay && type === "later" && !moved ? null : (
+				<RadioGroup
+					label={SHEET.employer.label[type]}
+					value={moved ? "moved" : "same"}
+					onChange={(answer) => change({ moved: answer === "moved" })}
+				>
+					<Radio value="same">{SHEET.employer.same[type]}</Radio>
+					<Radio value="moved">{SHEET.employer.moved[type]}</Radio>
+				</RadioGroup>
+			)}
+			{moved ? (
 				<OtherJob
 					type={type}
 					typed={typed}

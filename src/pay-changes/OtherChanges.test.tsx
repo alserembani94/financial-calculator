@@ -236,8 +236,10 @@ describe("months without pay (#593)", () => {
 		await user.click(
 			dialog().getByRole("radio", { name: "I moved to a new employer" }),
 		);
-		// Nothing was paid there to ask about.
-		expect(dialog().getAllByRole("textbox")).toHaveLength(1);
+		// The salary before it had the same employer, whose allowances these are.
+		expect(
+			dialog().getByRole("textbox", { name: /Other allowances there/ }),
+		).toBeVisible();
 		await add(user);
 		expect(lines()).toEqual([
 			"Earlier salary January to March, 3 months RM 5,000.00",
@@ -246,8 +248,22 @@ describe("months without pay (#593)", () => {
 		]);
 		expect(tp3()).toBeVisible();
 		await user.click(button("Edit no pay, April to June"));
-		expect(dialog().getByRole("textbox")).toHaveValue("RM\u00a00.00");
-		await user.keyboard("{Escape}");
+		expect(dialog().getAllByRole("textbox")[0]).toHaveValue("RM\u00a00.00");
+		await user.click(
+			dialog().getByRole("button", { name: "Remove this salary" }),
+		);
+		expect(sheet()).toContain("Remove the months without pay, April to June?");
+	});
+
+	it("doesn't add a salary of RM0 when another tab has taken the pay left", async () => {
+		const user = await open();
+		await start(user, /will change/);
+		await user.type(dialog().getByRole("textbox"), "0");
+		expect(dialog().queryByRole("radio")).toBeNull();
+		await choose(user, "First month at that salary", "June");
+		savePayChanges([unpaid(1, 1, 5)], { year: 2026, pay: 600_000 });
+		await user.click(dialog().getByRole("button", { name: "Add" }));
+		expect(kept()).toEqual([unpaid(1, 1, 5)]);
 	});
 
 	it("refuses a salary of RM0 that leaves no month with pay", async () => {

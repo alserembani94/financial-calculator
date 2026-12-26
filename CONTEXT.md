@@ -124,7 +124,7 @@ _Avoid in Malay_: gaji sasaran
 
 **Months without pay**:
 Months of a year on Pay changes with no pay at all, from no job or unpaid leave. They can be any months, and the salary around them goes on after. An earlier or new salary of RM0 counts as them too (#593). A line of them in the year reads "No pay".
-_Avoid_: unemployed, gap, RM0 salary
+_Avoid_: unemployed, gap, RM0 salary (as a name for these months)
 _Malay_: bulan tanpa gaji (draft)
 _Avoid in Malay_: menganggur
 
