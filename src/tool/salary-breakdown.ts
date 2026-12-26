@@ -31,6 +31,7 @@ import {
 } from "#/breakdown";
 import { formatRinggit } from "#/design-system/lib/money";
 import { ringgitToSen, writeLink } from "#/prefill/link";
+import { taxFreeLimit } from "#/salary/facts";
 import { ORIGIN } from "#/seo/origin";
 import type { Lang } from "#/site/language";
 import { TOOL_WORDS } from "./words";
@@ -56,6 +57,10 @@ const GROSS_MAX: Sen = 1_000_000_000;
 const MINIMUM_WAGE = formatRinggit(yearFacts(LATEST_YEAR).minimumWage, {
 	whole: true,
 });
+const taxFree = (kind: "travel" | "childcare") =>
+	formatRinggit(taxFreeLimit(kind, LATEST_YEAR) ?? 0, { whole: true });
+const TRAVEL_FREE = taxFree("travel");
+const CHILDCARE_FREE = taxFree("childcare");
 const PAGE_MAXIMUM = formatRinggit(SALARY_MAX, { whole: true });
 const GROSS_LIMIT = formatRinggit(GROSS_MAX, { whole: true });
 
@@ -63,12 +68,17 @@ const GROSS_LIMIT = formatRinggit(GROSS_MAX, { whole: true });
  * Every message gives the field's limits, never the value sent (ADR-0010): an error must not echo a
  * person's figures anywhere. The SDK puts the field's name in front: "age: whole years, ...".
  */
-const GROSS = `the monthly gross salary in ringgit, from ${ringgit(GROSS_MIN)} to ${ringgit(GROSS_MAX)}, with at most two decimal places (8000 or 8000.50). 0 only with otherPay`;
+const GROSS = `the monthly gross salary in ringgit, from ${ringgit(GROSS_MIN)} to ${ringgit(GROSS_MAX)}, with at most two decimal places (8000 or 8000.50). With otherPay, it can start at 0`;
 const KINDS = Object.keys(OTHER_PAY_KIND_MAX) as [
 	OtherPayKind,
 	...OtherPayKind[],
 ];
 const OTHER_PAY = `a list of what's paid every month on top of gross, each with a kind and an amount: at most one of each kind, and up to ${OTHER_ALLOWANCES_MAX} of kind allowance`;
+const OTHER_PAY_COUNT_MAX = Object.values(OTHER_PAY_KIND_MAX).reduce(
+	(sum, most) => sum + most,
+);
+const PAY =
+	"an object with a kind and an amount, and for an allowance epf and taxed";
 const KIND = `one of ${KINDS.join(", ")}`;
 const PAY_AMOUNT = `what's paid a month in ringgit, above 0 and up to ${ringgit(GROSS_MAX)}, with at most two decimal places (300 or 300.50)`;
 const PAY_EPF =
@@ -96,31 +106,35 @@ const isAllowance = (kind: OtherPayKind) =>
 	kind !== "overtime" && kind !== "commission";
 
 const otherPayInput = z
-	.object({
-		kind: z
-			.enum(KINDS, { error: KIND })
-			.describe(
-				"What it is. travel: a fixed amount for travel, petrol or a car. meal, parking and childcare: a fixed amount for each. allowance: any other, such as housing, phone, shift or cost of living. overtime and commission: the usual amount in a month.",
-			),
-		amount: z
-			.union([z.number(), z.string()], { error: PAY_AMOUNT })
-			.refine((value) => (amountSen(value) ?? 0) > 0, { error: PAY_AMOUNT })
-			.describe(
-				"Ringgit a month, before deductions. For pay that changes, a usual month's.",
-			),
-		epf: z
-			.boolean({ error: PAY_EPF })
-			.optional()
-			.describe(
-				"Allowances only, and required for them: whether EPF is taken from it. SOCSO and EIS follow the same answer. Employers differ, and the payslip shows it, so ask. If the person doesn't know, the usual answer is true, and false for travel: use it and tell them it's assumed.",
-			),
-		taxed: z
-			.boolean({ error: PAY_TAXED })
-			.optional()
-			.describe(
-				"Allowances only, and required for them: whether it's taxed. With false, travel and childcare are still taxed above LHDN's limit, which the tool applies. Ask. If the person doesn't know, the usual answer is true for travel and allowance, and false for meal, parking and childcare: use it and tell them it's assumed.",
-			),
-	})
+	.object(
+		{
+			kind: z
+				.enum(KINDS, { error: KIND })
+				.describe(
+					"What it is. Two of one kind with the same answers, such as petrol and car, are one amount: add them up. travel: a fixed amount for travel, petrol or a car. meal, parking and childcare: a fixed amount for each. allowance: any other, such as housing, phone, shift or cost of living. overtime and commission: the usual amount in a month.",
+				),
+			amount: z
+				.union([z.number(), z.string()], { error: PAY_AMOUNT })
+				.refine((value) => (amountSen(value) ?? 0) > 0, { error: PAY_AMOUNT })
+				.describe(
+					"Ringgit a month, before deductions. For pay that changes, a usual month's.",
+				),
+			epf: z
+				.boolean({ error: PAY_EPF })
+				.optional()
+				.describe(
+					"Allowances only, and required for them: whether EPF is taken from it. SOCSO and EIS follow the same answer. Employers differ, and the payslip shows it, so ask. If the person doesn't know, the usual answer is true, and false for travel: use it and tell them it's assumed.",
+				),
+			taxed: z
+				.boolean({ error: PAY_TAXED })
+				.optional()
+				.describe(
+					`Allowances only, and required for them: whether it's taxed. Ask, with what LHDN leaves untaxed: travel for official duties, up to ${TRAVEL_FREE} a month; childcare for children up to 12, up to ${CHILDCARE_FREE} a month; meal and parking, up to what's spent. With false, the tool taxes travel and childcare above those limits. If the person doesn't know, the usual answer is true for travel and allowance, and false for meal, parking and childcare: use it and tell them it's assumed.`,
+				),
+		},
+		// Only for a value that isn't an object: an unknown key keeps zod's message, which names it.
+		{ error: (issue) => (issue.code === "invalid_type" ? PAY : undefined) },
+	)
 	.strict()
 	.superRefine(({ kind, epf, taxed }, ctx) => {
 		const needed = isAllowance(kind);
@@ -136,7 +150,7 @@ export const salaryBreakdownInput = z
 			.union([z.number(), z.string()], { error: GROSS })
 			.refine((value) => amountSen(value) !== null, { error: GROSS })
 			.describe(
-				`Monthly gross salary in ringgit, before any deduction: basic pay without allowances, overtime, commission or bonus. Allowances, overtime and commission go in otherPay. 0 only when otherPay is all there is. Below ${MINIMUM_WAGE}, the minimum wage, it's still worked out, with a warning. Above ${PAGE_MAXIMUM}, the Salary page's limit, up to ${GROSS_LIMIT}, it's still worked out, with a warning and no link.`,
+				`Monthly gross salary in ringgit, before any deduction: basic pay without allowances, overtime, commission or bonus. Those go in otherPay. If the salary the person gave already includes any of them, take them out of it here; if that isn't clear, ask. 0 only when otherPay is all there is. Below ${MINIMUM_WAGE}, the minimum wage, it's still worked out, with a warning. Above ${PAGE_MAXIMUM}, the Salary page's limit, up to ${GROSS_LIMIT}, it's still worked out, with a warning and no link.`,
 			),
 		age: z
 			.number({ error: AGE })
@@ -165,7 +179,16 @@ export const salaryBreakdownInput = z
 				"Children under 18 the person claims for. Defaults to 0. Only for married or divorced-or-widowed. Older children who are studying, and children with a disability, can get more relief, which isn't included yet: tell the person if that applies.",
 			),
 		otherPay: z
-			.array(otherPayInput, { error: OTHER_PAY })
+			.preprocess(
+				// Refused before each item is checked: an error for each would make a very long answer.
+				(list) =>
+					Array.isArray(list) && list.length > OTHER_PAY_COUNT_MAX
+						? null
+						: list,
+				z
+					.array(otherPayInput, { error: OTHER_PAY })
+					.max(OTHER_PAY_COUNT_MAX, { error: OTHER_PAY }),
+			)
 			.refine(
 				(list) =>
 					KINDS.every(
@@ -198,7 +221,7 @@ export const salaryBreakdownInput = z
 			.boolean({ error: ZAKAT })
 			.optional()
 			.describe(
-				"Whether to add PPZ's zakat working on the salary, for information: it never changes the take-home. For Muslims working in Kuala Lumpur, Putrajaya or Labuan, and only when the person asks about zakat. Defaults to false.",
+				"Whether to add PPZ's zakat working on the pay, for information: it never changes the take-home. For Muslims working in Kuala Lumpur, Putrajaya or Labuan, and only when the person asks about zakat. Defaults to false.",
 			),
 		wife: z
 			.boolean({ error: WIFE })
@@ -291,7 +314,7 @@ const note = z.looseObject({
 });
 
 const source = z.looseObject({
-	id: z.enum(["epf", "perkeso", "lhdn", "ppz"]),
+	id: z.string().describe("epf, perkeso, lhdn or ppz."),
 	publisher: z.string(),
 	title: z.string(),
 	checkedOn: z
@@ -317,7 +340,9 @@ export const salaryBreakdownOutput = z.looseObject({
 				kind: z.string().describe("As sent."),
 				name: z
 					.string()
-					.describe("What it's called, in the result's language."),
+					.describe(
+						"The kind's name, in the result's language. Several of kind allowance share one: call each what the person did, by its place in the list.",
+					),
 				basis: z
 					.string()
 					.optional()
@@ -335,7 +360,9 @@ export const salaryBreakdownOutput = z.looseObject({
 	withoutOvertimeAndCommission: z
 		.looseObject({
 			takeHome: amount,
-			difference: amount.describe("The usual month's take-home less this one."),
+			difference: amount.describe(
+				"The usual month's take-home less this one. It can be a little below zero: the extra pay can end a tax rebate.",
+			),
 		})
 		.optional()
 		.describe(
@@ -568,7 +595,10 @@ export function salaryBreakdown(
 				: yearNote.title,
 		});
 	const { minimumWage } = yearFacts(year);
-	if (salary < minimumWage)
+	// For someone paid by commission alone, the order's RM1,700 is for the commission itself
+	// (P.U.(A) 376/2024, para 3(2)).
+	const commission = otherPay.find((pay) => pay.kind === "commission");
+	if ((salary || (commission?.amount ?? 0)) < minimumWage)
 		warnings.push({
 			id: "below-minimum-wage",
 			text: words.warnings.belowMinimumWage(minimumWage),

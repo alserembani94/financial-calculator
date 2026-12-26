@@ -36,7 +36,7 @@ const DESCRIPTION =
 const INSTRUCTIONS = [
 	"Petawang works out figures from Malaysia's public rules. When you use it:",
 	"1. Use only what the person told you. If their salary, age or marital status is missing, or whether the spouse works when married, ask; never guess. For someone married, divorced or widowed, ask about children under 18 too: none given counts as 0.",
-	"2. Allowances, overtime and commission paid every month go in `otherPay`, never in the salary. For an allowance, ask whether EPF is taken from it and whether it's taxed: the payslip shows both. A bonus and claims aren't counted: say so.",
+	"2. Allowances, overtime and commission paid every month go in `otherPay`, never in the salary: ask if a salary given may already include them. For an allowance, ask whether EPF is taken from it, which the payslip shows, and whether it's taxed. A bonus and claims aren't counted: say so.",
 	"3. Pass on every warning in the answer.",
 	"4. Give the figures as they are, and say they're estimates, not financial advice (`notAdvice`). Add no plan, no verdict on a figure and no product.",
 	"5. Give the person the `link`, so they can check the breakdown on their own device. When it's null, give none and don't build one.",

@@ -4,7 +4,7 @@
 		"title": "Petawang",
 		"version": "1.1.0"
 	},
-	"instructions": "Petawang works out figures from Malaysia's public rules. When you use it:\n1. Use only what the person told you. If their salary, age or marital status is missing, or whether the spouse works when married, ask; never guess. For someone married, divorced or widowed, ask about children under 18 too: none given counts as 0.\n2. Allowances, overtime and commission paid every month go in `otherPay`, never in the salary. For an allowance, ask whether EPF is taken from it and whether it's taxed: the payslip shows both. A bonus and claims aren't counted: say so.\n3. Pass on every warning in the answer.\n4. Give the figures as they are, and say they're estimates, not financial advice (`notAdvice`). Add no plan, no verdict on a figure and no product.\n5. Give the person the `link`, so they can check the breakdown on their own device. When it's null, give none and don't build one.\n6. Ask for `zakat` only when the person asks about zakat, and say who the figure is for (`zakat.appliesTo`).\n7. If the payslip differs, `assumptions` and `notes` give the usual reasons.",
+	"instructions": "Petawang works out figures from Malaysia's public rules. When you use it:\n1. Use only what the person told you. If their salary, age or marital status is missing, or whether the spouse works when married, ask; never guess. For someone married, divorced or widowed, ask about children under 18 too: none given counts as 0.\n2. Allowances, overtime and commission paid every month go in `otherPay`, never in the salary: ask if a salary given may already include them. For an allowance, ask whether EPF is taken from it, which the payslip shows, and whether it's taxed. A bonus and claims aren't counted: say so.\n3. Pass on every warning in the answer.\n4. Give the figures as they are, and say they're estimates, not financial advice (`notAdvice`). Add no plan, no verdict on a figure and no product.\n5. Give the person the `link`, so they can check the breakdown on their own device. When it's null, give none and don't build one.\n6. Ask for `zakat` only when the person asks about zakat, and say who the figure is for (`zakat.appliesTo`).\n7. If the payslip differs, `assumptions` and `notes` give the usual reasons.",
 	"tools": [
 		{
 			"name": "salary_breakdown",
@@ -15,7 +15,7 @@
 				"type": "object",
 				"properties": {
 					"gross": {
-						"description": "Monthly gross salary in ringgit, before any deduction: basic pay without allowances, overtime, commission or bonus. Allowances, overtime and commission go in otherPay. 0 only when otherPay is all there is. Below RM 1,700, the minimum wage, it's still worked out, with a warning. Above RM 100,000, the Salary page's limit, up to RM 10,000,000, it's still worked out, with a warning and no link.",
+						"description": "Monthly gross salary in ringgit, before any deduction: basic pay without allowances, overtime, commission or bonus. Those go in otherPay. If the salary the person gave already includes any of them, take them out of it here; if that isn't clear, ask. 0 only when otherPay is all there is. Below RM 1,700, the minimum wage, it's still worked out, with a warning. Above RM 100,000, the Salary page's limit, up to RM 10,000,000, it's still worked out, with a warning and no link.",
 						"type": [
 							"number",
 							"string"
@@ -52,6 +52,7 @@
 					},
 					"otherPay": {
 						"description": "Allowances, overtime and commission the person usually gets every month, on top of gross. Leave it out when they mention none. At most one of each kind, and up to 5 of kind allowance. Never a bonus, one-off pay or claims for money spent: those aren't counted, so tell the person.",
+						"maxItems": 11,
 						"type": "array",
 						"items": {
 							"type": "object",
@@ -67,7 +68,7 @@
 										"overtime",
 										"commission"
 									],
-									"description": "What it is. travel: a fixed amount for travel, petrol or a car. meal, parking and childcare: a fixed amount for each. allowance: any other, such as housing, phone, shift or cost of living. overtime and commission: the usual amount in a month."
+									"description": "What it is. Two of one kind with the same answers, such as petrol and car, are one amount: add them up. travel: a fixed amount for travel, petrol or a car. meal, parking and childcare: a fixed amount for each. allowance: any other, such as housing, phone, shift or cost of living. overtime and commission: the usual amount in a month."
 								},
 								"amount": {
 									"description": "Ringgit a month, before deductions. For pay that changes, a usual month's.",
@@ -81,7 +82,7 @@
 									"type": "boolean"
 								},
 								"taxed": {
-									"description": "Allowances only, and required for them: whether it's taxed. With false, travel and childcare are still taxed above LHDN's limit, which the tool applies. Ask. If the person doesn't know, the usual answer is true for travel and allowance, and false for meal, parking and childcare: use it and tell them it's assumed.",
+									"description": "Allowances only, and required for them: whether it's taxed. Ask, with what LHDN leaves untaxed: travel for official duties, up to RM 500 a month; childcare for children up to 12, up to RM 250 a month; meal and parking, up to what's spent. With false, the tool taxes travel and childcare above those limits. If the person doesn't know, the usual answer is true for travel and allowance, and false for meal, parking and childcare: use it and tell them it's assumed.",
 									"type": "boolean"
 								}
 							},
@@ -103,7 +104,7 @@
 						"type": "boolean"
 					},
 					"zakat": {
-						"description": "Whether to add PPZ's zakat working on the salary, for information: it never changes the take-home. For Muslims working in Kuala Lumpur, Putrajaya or Labuan, and only when the person asks about zakat. Defaults to false.",
+						"description": "Whether to add PPZ's zakat working on the pay, for information: it never changes the take-home. For Muslims working in Kuala Lumpur, Putrajaya or Labuan, and only when the person asks about zakat. Defaults to false.",
 						"type": "boolean"
 					},
 					"wife": {
@@ -193,7 +194,7 @@
 								},
 								"name": {
 									"type": "string",
-									"description": "What it's called, in the result's language."
+									"description": "The kind's name, in the result's language. Several of kind allowance share one: call each what the person did, by its place in the list."
 								},
 								"basis": {
 									"description": "Which deductions leave it out, or how much of it is taxed. Absent when every deduction counts all of it.",
@@ -274,7 +275,7 @@
 									"text"
 								],
 								"additionalProperties": {},
-								"description": "The usual month's take-home less this one."
+								"description": "The usual month's take-home less this one. It can be a little below zero: the extra pay can end a tax rebate."
 							}
 						},
 						"required": [
@@ -868,12 +869,7 @@
 							"properties": {
 								"id": {
 									"type": "string",
-									"enum": [
-										"epf",
-										"perkeso",
-										"lhdn",
-										"ppz"
-									]
+									"description": "epf, perkeso, lhdn or ppz."
 								},
 								"publisher": {
 									"type": "string"

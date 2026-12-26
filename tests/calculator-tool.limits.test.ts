@@ -92,7 +92,7 @@ describe("a salary below the minimum wage", () => {
 		]);
 		expect(out.warnings[0].text).toContain("Perintah Gaji Minimum 2024");
 		expect(out.warnings[0].text).toContain(
-			"Potongan di sini dikira atas gaji yang diberikan.",
+			"Potongan di sini dikira atas jumlah gaji yang dinyatakan.",
 		);
 		expect(figuresOf(out)).toEqual(figuresOf(english));
 		expect(out.link?.startsWith(`${ORIGIN}/go/ms/salary#`)).toBe(true);

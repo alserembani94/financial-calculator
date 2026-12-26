@@ -4,7 +4,6 @@
 import { describe, expect, it } from "vitest";
 import { readLink } from "../src/prefill/link";
 import { KINDS, openingTyped } from "../src/salary/other-pay-form";
-import * as toolMs from "../src/tool/wording.ms";
 import { BASIC, call, connect } from "./calculator-tool-setup";
 
 const AT_5000 = { gross: 5000, age: 30, status: "single", year: 2026 } as const;
@@ -164,10 +163,9 @@ describe("other pay in the breakdown", () => {
 		expect(out.warnings).toEqual([
 			{
 				id: "link-salary-only",
-				text: toolMs.WARNINGS.linkSalaryOnly(10_000_000),
+				text: "Pautan ini membuka halaman Gaji dengan gaji ini sahaja, tanpa elaun dan bayaran tambahan, jadi angkanya berbeza daripada angka di sini. Elaun dan bayaran tambahan boleh ditambah di halaman itu, sehingga RM\u00a0100,000 setiap satu.",
 			},
 		]);
-		expect(out.warnings[0].text).toContain("sehingga RM\u00a0100,000");
 	});
 });
 
@@ -205,7 +203,14 @@ describe("a salary of RM0", () => {
 		});
 		expect(out.takeHome).toEqual((await call(AT_5000)).takeHome);
 		expect(out.withoutOvertimeAndCommission?.takeHome.sen).toBe(0);
-		expect(out.warnings.map(({ id }) => id)).toEqual([
+		// The minimum wage is then for the commission (Minimum Wages Order 2024, para 3(2)).
+		expect(out.warnings.map(({ id }) => id)).toEqual(["link-salary-only"]);
+		const low = await call({
+			...AT_5000,
+			gross: 0,
+			otherPay: [commission(1699.99), overtime(500)],
+		});
+		expect(low.warnings.map(({ id }) => id)).toEqual([
 			"below-minimum-wage",
 			"link-salary-only",
 		]);
@@ -275,6 +280,18 @@ describe("other pay it refuses, naming the field and never the value", () => {
 		expect(text).not.toContain("777");
 	});
 
+	it("something that isn't an object, saying what it takes", async () => {
+		const text = await refusal({ ...BASIC, otherPay: [777] });
+		expect(text).toContain("otherPay.0: an object with a kind and an amount");
+		expect(text).not.toContain("777");
+	});
+
+	it("a very long list, in a short answer", async () => {
+		const text = await refusal({ ...BASIC, otherPay: Array(2500).fill({}) });
+		expect(text).toContain("otherPay: a list of");
+		expect(text.length).toBeLessThan(1000);
+	});
+
 	it("a name, which the tool has no use for", async () => {
 		const text = await refusal({
 			...BASIC,
@@ -299,6 +316,10 @@ it("tells the assistant the same usual answers as the Salary page's form", async
 	const answering = (key: "epf" | "taxed", answer: boolean) =>
 		allowances.filter((kind) => openingTyped(kind)[key] === answer);
 	expect(answering("epf", false)).toEqual(["travel"]);
+	expect(taxed.description).toContain(
+		"official duties, up to RM\u00a0500 a month",
+	);
+	expect(taxed.description).toContain("up to 12, up to RM\u00a0250 a month");
 	expect(epf.description).toContain("is true, and false for travel:");
 	expect(answering("taxed", true)).toEqual(["travel", "allowance"]);
 	expect(answering("taxed", false)).toEqual(["meal", "parking", "childcare"]);

@@ -78,10 +78,7 @@ describe.each<Era>(["modern", "legacy"])(
 			// Nor one with a new code: only the language is a closed list.
 			expect(
 				JSON.stringify(tool.outputSchema).match(/"enum":\[[^\]]*\]/g),
-			).toEqual([
-				'"enum":["epf","perkeso","lhdn","ppz"]',
-				'"enum":["en","ms"]',
-			]);
+			).toEqual(['"enum":["en","ms"]']);
 			// How to use an answer: every field it names is one the answer has.
 			const instructions = client.getInstructions() ?? "";
 			for (const rule of [
