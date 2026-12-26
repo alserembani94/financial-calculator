@@ -10,9 +10,19 @@ import type {
 	OneMonthPay,
 	PartYearAllowance,
 	PayChanges,
+	UnpaidMonths,
 } from "./changes";
 import { type Allowance, NO_CHANGES } from "./changes";
-import { limitsPassed, type Payslip, totals, workOutYear } from "./year";
+import {
+	limitsPassed,
+	type Payslip,
+	paidRuns,
+	runsOf,
+	stretches,
+	TODAY,
+	totals,
+	workOutYear,
+} from "./year";
 
 const details = (salary: number, more: Partial<Details> = {}): Details => ({
 	salary: rm(salary),
@@ -60,6 +70,11 @@ const part = (
 	from: number,
 	to: number,
 ): PartYearAllowance => ({ id, item, from, to });
+const none = (id: number, from: number, to: number): UnpaidMonths => ({
+	id,
+	from,
+	to,
+});
 const once = (
 	id: number,
 	kind: OneMonthPay["kind"],
@@ -158,7 +173,8 @@ describe("the year adds up", () => {
 describe("months without pay", () => {
 	it("have nothing in them, and PCB after them expects the new pay to the end of the year", () => {
 		const { months } = year(details(6000), {
-			past: [past(1, 5000, 4), past(2, 0, 6)],
+			past: [past(1, 5000, 4)],
+			unpaid: [none(2, 5, 6)],
 		});
 		for (const key of [
 			"pay",
@@ -177,13 +193,142 @@ describe("months without pay", () => {
 	it("a year that starts without pay is compared with its first pay", () => {
 		const { months, unchanged, steps, withoutTp3 } = year(
 			details(6000, { otherPay: [allowance(1, 300)] }),
-			{ past: [past(1, 0, 3, { moved: true }), past(2, 5000, 8)] },
+			{
+				past: [past(2, 5000, 8)],
+				unpaid: [none(1, 1, 2), none(3, 3, 3)],
+				// It starts with the first pay, so it's in it.
+				starts: { 1: 4 },
+				// This one ends before there's any pay.
+				parts: [{ id: 4, item: allowance(4, 100), from: 1, to: 2 }],
+			},
 		);
-		expect(each(unchanged, "pay")).toEqual(runs([0, 3], [5300, 9]));
+		expect(each(unchanged, "pay")).toEqual(runs([5300, 12]));
 		expect(each(months, "pay")).toEqual(runs([0, 3], [5300, 5], [6300, 4]));
-		expect(steps.map(({ change }) => change.month)).toEqual([9]);
-		// Nothing was paid before the new employer, so there's nothing for Form TP3 to carry.
+		expect(steps.map(({ change, adds }) => [change.month, adds.pay])).toEqual([
+			[1, rm(-10_600)],
+			[3, rm(-5300)],
+			[9, rm(4000)],
+		]);
 		expect(withoutTp3).toBeNull();
+	});
+
+	it("move a change that starts in them to the first pay after them (#593)", () => {
+		const item = allowance(4, 100);
+		const { months, steps } = year(
+			details(6000, { otherPay: [allowance(1, 300)] }),
+			{
+				unpaid: [none(2, 4, 6), none(3, 11, 12)],
+				starts: { 1: 5 },
+				parts: [
+					{ id: 4, item, from: 6, to: 8 },
+					// Stops in them, and one that's never paid.
+					{ id: 5, item, from: 1, to: 4 },
+					{ id: 6, item, from: 5, to: 6 },
+					{ id: 7, item, from: 1, to: 11 },
+				],
+			},
+		);
+		expect(each(months, "pay")).toEqual(
+			runs([6200, 3], [0, 3], [6500, 2], [6400, 2], [0, 2]),
+		);
+		expect(
+			steps.map(({ change }) => [change.type, change.id, change.month]),
+		).toEqual([
+			["unpaid", 2, 4],
+			["allowance", 1, 7],
+			["allowance", 4, 7],
+			["allowance-stops", 5, 7],
+			["unpaid", 3, 11],
+		]);
+	});
+
+	it("are one change wherever they are, for the months they take away (#593)", () => {
+		const bonus = once(2, "bonus", 1000, 5);
+		const { months, steps } = year(
+			details(6000, { otherPay: [allowance(1, 300)] }),
+			{ unpaid: [none(1, 5, 6), none(3, 10, 12)], once: [bonus] },
+		);
+		expect(each(months, "pay")).toEqual(
+			runs([6300, 4], [0, 2], [6300, 3], [0, 3]),
+		);
+		expect(steps.map(({ change, adds }) => [change, adds.pay])).toEqual([
+			[{ type: "unpaid", id: 1, month: 5, to: 6 }, rm(-12_600)],
+			// A bonus in them isn't counted, and has no line.
+			[{ type: "unpaid", id: 3, month: 10, to: 12 }, rm(-18_900)],
+		]);
+	});
+
+	it("leave out a salary with none of its months paid, but not a move to it (#593)", () => {
+		const { steps, withoutTp3 } = year(details(6000), {
+			past: [past(1, 5000, 4, { moved: true }), past(2, 4000, 6)],
+			unpaid: [none(3, 5, 6)],
+		});
+		expect(steps.map(({ change }) => change)).toEqual([
+			{ type: "unpaid", id: 3, month: 5, to: 6 },
+			expect.objectContaining({
+				type: "salary",
+				month: 7,
+				before: rm(5000),
+				newEmployer: true,
+			}),
+		]);
+		expect(withoutTp3?.from).toBe(7);
+	});
+
+	it("before the same salary again are pay starting, not a change of salary (#593)", () => {
+		const { steps } = year(details(6000), {
+			later: [later(1, 0, 6), later(2, 6000, 10)],
+			unpaid: [none(1, 6, 9)],
+		});
+		expect(steps.map(({ change }) => change.type)).toEqual(["unpaid"]);
+	});
+
+	it("can be the whole year once a salary is removed (#593)", () => {
+		const { months, unchanged } = year(details(6000), {
+			past: [past(1, 0, 6)],
+			unpaid: [none(2, 7, 12), none(1, 1, 6)],
+		});
+		expect(each(months, "takeHome")).toEqual(runs([0, 12]));
+		expect(each(unchanged, "pay")).toEqual(runs([6000, 12]));
+	});
+
+	it("cut the salaries around them into runs, each with its own months (#593)", () => {
+		const changes = {
+			...NO_CHANGES,
+			past: [past(1, 5000, 4, { moved: true })],
+			unpaid: [none(2, 5, 6), none(3, 9, 9)],
+		};
+		const cut = paidRuns(stretches(details(6000), changes), changes);
+		expect(cut.map(({ id, from, to, moved }) => [id, from, to, moved])).toEqual(
+			[
+				[1, 1, 4, false],
+				[2, 5, 6, false],
+				[TODAY, 7, 8, true],
+				[3, 9, 9, false],
+				[TODAY, 10, 12, false],
+			],
+		);
+		expect(cut[1].pay).toBe(0);
+		// An allowance isn't paid in them, so its months are cut there too.
+		const paying = stretches(details(6000, { otherPay: [allowance(1, 300)] }), {
+			...NO_CHANGES,
+			unpaid: changes.unpaid,
+		});
+		expect(runsOf(1, paidRuns(paying, changes))).toEqual([
+			[1, 4],
+			[7, 8],
+			[10, 12],
+		]);
+		// The move belongs to the next salary when the one moved to is never paid.
+		const never = {
+			...changes,
+			past: [past(1, 5000, 4, { moved: true }), past(4, 4000, 6)],
+		};
+		expect(
+			paidRuns(stretches(details(6000), never), never)
+				.filter(({ moved }) => moved)
+				.map(({ id, from }) => [id, from]),
+		).toEqual([[TODAY, 7]]);
 	});
 });
 
@@ -200,18 +345,22 @@ describe("a new employer", () => {
 		expect(tax - totals(withoutTp3?.months ?? []).pcb).toBe(rm(1500));
 	});
 
-	it.each([
-		["entered before the gap", true, false],
-		["entered after the gap", false, true],
-	])(
-		"after months without pay, starts at the first paid month: %s",
-		(_, a, b) => {
-			const { withoutTp3 } = year(details(6000), {
-				past: [past(1, 5000, 4, { moved: a }), past(2, 0, 6, { moved: b })],
-			});
-			expect(withoutTp3?.from).toBe(7);
-		},
-	);
+	it("after months without pay, starts from its first pay", () => {
+		const { withoutTp3, steps } = year(details(6000), {
+			past: [past(1, 5000, 4, { moved: true })],
+			unpaid: [none(2, 5, 6)],
+		});
+		expect(withoutTp3?.from).toBe(7);
+		expect(steps.map(({ change }) => change.month)).toEqual([5, 7]);
+	});
+
+	it("with no pay before it has nothing for Form TP3 to carry", () => {
+		const { withoutTp3 } = year(details(6000), {
+			past: [past(1, 5000, 3, { moved: true })],
+			unpaid: [none(2, 1, 3)],
+		});
+		expect(withoutTp3).toBeNull();
+	});
 
 	it("a move from an earlier salary straight to a later one is still a move", () => {
 		const { withoutTp3, steps } = year(details(5000), {

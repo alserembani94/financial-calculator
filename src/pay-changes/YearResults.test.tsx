@@ -15,7 +15,7 @@ import {
 	withYear,
 } from "#/tax/storage";
 import { clearPayChanges, type Entry } from "./storage";
-import { button, choose, earlier, open } from "./test/page";
+import { button, choose, earlier, later, open, unpaid } from "./test/page";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
@@ -98,9 +98,27 @@ describe("how the changes add up (#583)", () => {
 		);
 	});
 
-	it("isn't there with no changes, or in a year that only starts without pay", async () => {
-		await open([earlier(1, 0, 3)]);
+	it("isn't there with no changes", async () => {
+		await open([]);
 		expect(adds()).toBeNull();
+	});
+
+	it("compares a year left with no pay with the salary on Salary (#593)", async () => {
+		await open([earlier(1, 0, 6), later(2, 0, 7)]);
+		const said = text(adds() as HTMLElement);
+		expect(sen("year-unchanged")).toEqual([6_055_440]);
+		expect(sen("year-take-home")).toEqual([0]);
+		expect(said).not.toContain("Your first pay");
+	});
+
+	it("compares a year that starts without pay with its first pay all year, and draws it (#593)", async () => {
+		await open([unpaid(1, 1, 3)]);
+		const said = text(adds() as HTMLElement);
+		expect(said).toContain(
+			"Your first pay of the year, April's, for 12 months",
+		);
+		expect(said).toContain("No pay, January to March -RM");
+		expect(chart()).toBeVisible();
 	});
 });
 

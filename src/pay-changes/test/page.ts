@@ -20,6 +20,12 @@ export const later = (id: number, pay: number, from: number): Entry => ({
 	from,
 	...job,
 });
+export const unpaid = (id: number, from: number, to: number): Entry => ({
+	type: "unpaid",
+	id,
+	from,
+	to,
+});
 
 /** Tests only: a salary of RM6,000 at 30, single, and the changes kept, before the page opens. */
 export async function open(

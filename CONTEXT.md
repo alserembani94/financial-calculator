@@ -112,7 +112,7 @@ _Malay_: perubahan gaji (draft)
 _Avoid in Malay_: sejarah gaji
 
 **Earlier salary**:
-A gross salary the person had before today's, in the same calendar year, up to a last month. RM0.00 stands for months without pay.
+A gross salary the person had before today's, in the same calendar year, up to a last month.
 _Avoid_: old salary, previous job
 _Malay_: gaji terdahulu (draft)
 
@@ -121,6 +121,12 @@ A gross salary that starts later in the same calendar year, called "New salary" 
 _Avoid_: target salary, expected salary, offer
 _Malay_: gaji baharu (draft)
 _Avoid in Malay_: gaji sasaran
+
+**Months without pay**:
+Months of a year on Pay changes with no pay at all, from no job or unpaid leave. They can be any months, and the salary around them goes on after. An earlier or new salary of RM0 counts as them too (#593). A line of them in the year reads "No pay".
+_Avoid_: unemployed, gap, RM0 salary (as a name for these months)
+_Malay_: bulan tanpa gaji (draft)
+_Avoid in Malay_: menganggur
 
 **New employer**:
 On Pay changes, a salary that came with a move to another employer. It has its own allowances, and its PCB depends on Form TP3 (#580).
@@ -142,7 +148,7 @@ _Avoid_: before and after, versus
 _Malay_: bersebelahan (draft)
 
 **If nothing had changed**:
-The year's take-home had January's pay stayed for all 12 months. What each change adds is counted from it. In a year that starts without pay, it's the first pay (#583).
+The year's take-home had January's pay stayed for all 12 months. What each change adds is counted from it. In a year that starts without pay, it's the first pay for all 12 months, and the months without it are a change like any other (#583, #593).
 _Avoid_: baseline, projected
 _Malay_: jika tiada perubahan (draft)
 

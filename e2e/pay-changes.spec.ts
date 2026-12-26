@@ -22,6 +22,8 @@ const WORDS = {
 		add: "Add a change",
 		later: /My salary will change/,
 		moved: "I moved to a new employer",
+		unpaid: /^Months without pay/,
+		firstMonth: /First month/,
 		part: /An allowance for part of the year/,
 		childcare: /Childcare allowance/,
 		bonus: /^Edit bonus, December/,
@@ -37,6 +39,8 @@ const WORDS = {
 		add: "Tambah perubahan",
 		later: /akan berubah/,
 		moved: "Saya berpindah ke majikan baharu",
+		unpaid: /^Bulan tanpa gaji/,
+		firstMonth: /Bulan pertama/,
 		part: /Elaun untuk sebahagian tahun/,
 		childcare: /Elaun penjagaan anak/,
 		bonus: /^Edit bonus, Disember/,
@@ -76,7 +80,7 @@ async function seed(
 					...job,
 					moved: changes.length > 0,
 				},
-				{ type: "earlier", id: 2, pay: 0, until: 4, ...job },
+				{ type: "unpaid", id: 2, from: 3, to: 4 },
 				{ type: "later", id: 3, pay: pay * 1.2, from: 9, ...job },
 				...changes,
 			],
@@ -114,6 +118,7 @@ const OTHERS = {
 			},
 		},
 		{ type: "once", id: 6, kind: "bonus", amount: 100_000_000, month: 12 },
+		{ type: "unpaid", id: 7, from: 10, to: 11 },
 	],
 };
 const display = (page: Page) =>
@@ -252,6 +257,14 @@ for (const width of [320, 375] as const)
 			await sheet.getByRole("button", { name: W.childcare }).click();
 			await atRest(page);
 			await check("allowance");
+			await close();
+			await page.getByRole("button", { name: W.add }).click();
+			await sheet.getByRole("button", { name: W.unpaid }).click();
+			await sheet.getByRole("button", { name: W.firstMonth }).click();
+			await page.getByRole("option").nth(2).click();
+			await sheet.locator("form button[type=submit]").click();
+			await atRest(page);
+			await check("months without pay");
 			await close();
 		}
 		expect(wide).toEqual([]);

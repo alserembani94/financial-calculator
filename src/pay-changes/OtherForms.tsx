@@ -17,6 +17,7 @@ import {
 	ChangeForm,
 	focusMonth,
 	MonthSelect,
+	NEW_ID,
 	useFocusMonthOnOpen,
 } from "./FormParts";
 import {
@@ -28,9 +29,13 @@ import {
 	openingPart,
 	type PartTyped,
 	partFromTyped,
+	unpaidFromTyped,
+	unpaidProblem,
 } from "./other-form";
-import type { Entry } from "./storage";
+import { changesFrom, type Entry } from "./storage";
 import { PAY_CHANGES_WORDS } from "./words";
+import { YearBlocks } from "./YearBlocks";
+import { paidRuns, stretches } from "./year";
 
 const FIRST_ID = "pay-change-first";
 const LAST_ID = "pay-change-last";
@@ -121,6 +126,71 @@ export function PartForm({
 				}
 				onChange={(to) => change({ to })}
 			/>
+		</ChangeForm>
+	);
+}
+
+/** Months with no pay at all, anywhere in the year (#593). */
+export function UnpaidForm({
+	entry,
+	details,
+	others,
+	back,
+	onCancel,
+	onSave,
+	onRemove,
+}: FormProps & { entry?: Extract<Entry, { type: "unpaid" }> }) {
+	const { SHEET } = useWords(PAY_CHANGES_WORDS);
+	const [from, setFrom] = useState<Month | null>(entry?.from ?? null);
+	const [to, setTo] = useState<Month | null>(entry?.to ?? null);
+	const [tried, setTried] = useState(false);
+	useFocusMonthOnOpen(FIRST_ID);
+	const wrong = unpaidProblem({ from, to }, others);
+	const typed = unpaidFromTyped({ from, to }, others, entry?.id ?? NEW_ID);
+	const changes = typed && changesFrom([...others, typed]);
+	const submit = () => {
+		if (typed)
+			return onSave((now, id) => unpaidFromTyped({ from, to }, now, id));
+		setTried(true);
+		focusMonth(from === null ? FIRST_ID : LAST_ID);
+	};
+	return (
+		<ChangeForm
+			back={back}
+			remove={
+				entry && onRemove
+					? {
+							label: SHEET.removeOther,
+							question: SHEET.removeUnpaidConfirm(entry.from, entry.to),
+							onYes: onRemove,
+						}
+					: undefined
+			}
+			onSubmit={submit}
+			onCancel={onCancel}
+		>
+			<p className="text-body">{SHEET.unpaidHelp}</p>
+			<MonthSelect
+				id={FIRST_ID}
+				label={SHEET.firstMonth}
+				value={from}
+				error={tried && from === null ? SHEET.unpaidErrors.empty : undefined}
+				onChange={setFrom}
+			/>
+			<MonthSelect
+				id={LAST_ID}
+				label={SHEET.lastMonth}
+				value={to}
+				error={
+					wrong && (to !== null || tried)
+						? SHEET.unpaidErrors[wrong]
+						: undefined
+				}
+				onChange={setTo}
+			/>
+			{changes ? (
+				<YearBlocks list={paidRuns(stretches(details, changes), changes)} />
+			) : null}
 		</ChangeForm>
 	);
 }
@@ -224,12 +294,12 @@ export function OnceForm({
 		onRemove,
 	);
 	const amountWrong = onceProblem(kind, amount);
-	const monthWrong = onceMonthProblem(kind, month, others, details);
+	const monthWrong = onceMonthProblem(kind, month, others);
 	const usual = details.otherPay.find((pay) => pay.kind === kind)?.amount ?? 0;
 	const submit = () => {
 		if (amount !== null && month !== null && !amountWrong && !monthWrong)
 			return onSave((now, id) =>
-				onceMonthProblem(kind, month, now, details)
+				onceMonthProblem(kind, month, now)
 					? null
 					: { type: "once", id, kind, amount, month },
 			);

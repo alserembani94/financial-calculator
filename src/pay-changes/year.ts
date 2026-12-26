@@ -78,6 +78,8 @@ export type Change =
 			to: Month | null;
 			item: OtherPay;
 	  }
+	/** Months without pay, up to `to`; the first pay after them is part of the same change (#593). */
+	| { type: "unpaid"; id: number; month: Month; to: Month }
 	/** An allowance there since January that stops before December. */
 	| { type: "allowance-stops"; id: number; month: Month; item: OtherPay }
 	/** `usual` is what Salary has for the kind, which this month's amount replaces. */
@@ -95,7 +97,7 @@ export interface YearWorked {
 	months: Payslip[];
 	/**
 	 * "If nothing had changed": January's usual pay for 12 months. Someone without pay in January
-	 * gets their first pay from the month it came, not a year of nothing.
+	 * gets their first pay for all 12, not a year of nothing.
 	 */
 	unchanged: Payslip[];
 	/** Each change in date order, and what it adds to the year on top of the ones before it. */
@@ -130,7 +132,7 @@ export function totals(months: readonly Payslip[]): Totals {
 
 /** A stretch of months on one salary, and the other pay that belongs to its employer. */
 export interface Stretch {
-	/** The entry's id, or `TODAY` for Salary's own. */
+	/** The entry's id, or `TODAY` for Salary's own. `paidRuns` gives months without pay theirs. */
 	id: number;
 	from: Month;
 	to: Month;
@@ -143,7 +145,10 @@ export interface Stretch {
 /** Today's salary among the stretches: the entries' own ids start at 1. */
 export const TODAY = 0;
 
-/** The year as stretches of one salary each: the earlier ones, today's, then the later ones. */
+/**
+ * The year as stretches of one salary each: the earlier ones, today's, then the later ones. Months
+ * without pay are still in them (`paidRuns` takes those out).
+ */
 export function stretches(
 	details: Pick<Details, "salary" | "otherPay">,
 	changes: PayChanges,
@@ -197,25 +202,76 @@ export function stretches(
 				: all[all.length - 1].otherPay,
 			moved: l.moved,
 		});
-	// Today's salary has no month of its own when an earlier one runs right up to a later one. A move
-	// between them then belongs to the later one.
-	return all.flatMap((s, i) => {
-		if (s.from > s.to) return [];
-		const skipped = i > 0 && all[i - 1].from > all[i - 1].to;
-		return { ...s, moved: s.moved || (skipped && all[i - 1].moved) };
+	// Today's salary has no month of its own when an earlier one runs right up to a later one.
+	return withMoves(all, ({ from, to }) => from <= to);
+}
+
+/** The stretches that pass; a move to one that doesn't belongs to the next that does. */
+function withMoves(
+	all: readonly Stretch[],
+	passes: (stretch: Stretch) => boolean,
+): Stretch[] {
+	let moved = false;
+	return all.flatMap((s) => {
+		moved ||= s.moved;
+		if (!passes(s)) return [];
+		const own = { ...s, moved };
+		moved = false;
+		return own;
 	});
+}
+
+/** The change that takes a month's pay away, if one does. */
+const unpaidIn = (month: Month, { unpaid }: Pick<PayChanges, "unpaid">) =>
+	unpaid.find(({ from, to }) => from <= month && month <= to);
+
+const MONTHS: readonly Month[] = Array.from({ length: 12 }, (_, i) => i + 1);
+
+/**
+ * The stretches cut where pay stops, with the months without pay as stretches of their own at RM0
+ * (#593). A salary that goes on after them has its id twice.
+ */
+export function paidRuns(
+	list: readonly Stretch[],
+	changes: Pick<PayChanges, "unpaid">,
+): Stretch[] {
+	const runs: Stretch[] = [];
+	let moved = false;
+	for (const month of MONTHS) {
+		const gap = unpaidIn(month, changes);
+		const on = list.find(({ from, to }) => from <= month && month <= to);
+		// A move into months without pay shows on the first pay after them.
+		if (on?.from === month) moved ||= on.moved;
+		const id = gap?.id ?? on?.id;
+		const last = runs.at(-1);
+		if (last && last.id === id) last.to = month;
+		else if (gap)
+			runs.push({
+				id: gap.id,
+				from: month,
+				to: month,
+				pay: 0,
+				otherPay: [],
+				moved: false,
+			});
+		else if (on) {
+			runs.push({ ...on, from: month, to: month, moved });
+			moved = false;
+		}
+	}
+	return runs;
 }
 
 /** The months one of Salary's allowances is paid in, as runs: another employer may not pay it (#580). */
 export function runsOf(
 	item: number,
+	/** From `paidRuns`. */
 	list: readonly Stretch[],
 	start: Month = 1,
 ): [from: Month, to: Month][] {
 	const runs: [Month, Month][] = [];
-	for (const { from, to, pay, otherPay } of list) {
-		if (pay === 0 || to < start || otherPay.every(({ id }) => id !== item))
-			continue;
+	for (const { from, to, otherPay } of list) {
+		if (to < start || otherPay.every(({ id }) => id !== item)) continue;
 		const last = runs.at(-1);
 		if (last?.[1] === from - 1) last[1] = to;
 		else runs.push([Math.max(from, start), to]);
@@ -223,33 +279,51 @@ export function runsOf(
 	return runs;
 }
 
-/** The stretch the year is compared from: the first with pay. */
-const firstPaid = (list: readonly Stretch[]) =>
-	Math.max(
-		0,
-		list.findIndex((s) => s.pay > 0),
-	);
+/** The first month from `from` with pay, or null. */
+const firstPaid = (
+	{ from, to }: Pick<Stretch, "from" | "to">,
+	changes: Pick<PayChanges, "unpaid">,
+) => MONTHS.find((m) => m >= from && m <= to && !unpaidIn(m, changes)) ?? null;
 
-/** The changes in date order. In one month, pay from then on comes before that month's own pay. */
+/** The year's first month with pay: what's paid in it is what the year is compared with (#593). */
+const startOf = (changes: Pick<PayChanges, "unpaid">) =>
+	firstPaid({ from: 1, to: 12 }, changes) ?? 1;
+
+/**
+ * The changes in date order. In one month, pay from then on comes before that month's own pay. One
+ * that falls in months without pay counts from the first pay after them, and not at all when there's
+ * none (#593).
+ */
 function changesIn(
 	list: readonly Stretch[],
 	details: Details,
 	changes: PayChanges,
 ): Change[] {
-	const first = firstPaid(list);
-	const salaries = list.slice(first + 1).map(
-		(s, i): Change => ({
-			type: "salary",
-			id: s.id,
-			month: s.from,
-			before: list[first + i].pay,
-			after: s.pay,
-			newEmployer: s.moved,
-		}),
+	const salaries = list.slice(1).flatMap((s, i): Change[] => {
+		const month = firstPaid(s, changes) ?? s.from;
+		const before = list[i].pay;
+		// The same pay again after months without any is pay starting, not a change of salary (#593).
+		return before === s.pay && !s.moved && unpaidIn(month - 1, changes)
+			? []
+			: [
+					{
+						type: "salary",
+						id: s.id,
+						month,
+						before,
+						after: s.pay,
+						newEmployer: s.moved,
+					},
+				];
+	});
+	const start = startOf(changes);
+	const unpaid = changes.unpaid.map(
+		({ id, from, to }): Change => ({ type: "unpaid", id, month: from, to }),
 	);
 	const onSalary = details.otherPay.flatMap((item): Change[] => {
-		const month = changes.starts[item.id] ?? 1;
-		return month > 1
+		const from = changes.starts[item.id] ?? 1;
+		const month = firstPaid({ from, to: 12 }, changes);
+		return month && month > start
 			? [
 					{
 						type: "allowance",
@@ -262,24 +336,30 @@ function changesIn(
 				]
 			: [];
 	});
-	const parts = changes.parts.flatMap(({ id, item, from, to }): Change[] =>
-		from > 1
-			? [{ type: "allowance", id, source: "part", month: from, to, item }]
-			: to < 12
-				? [{ type: "allowance-stops", id, month: to + 1, item }]
-				: [],
+	const parts = changes.parts.flatMap(({ id, item, from, to }): Change[] => {
+		const month = firstPaid({ from, to }, changes);
+		if (month === null) return [];
+		if (month > start)
+			return [{ type: "allowance", id, source: "part", month, to, item }];
+		const stops = firstPaid({ from: to + 1, to: 12 }, changes);
+		return stops ? [{ type: "allowance-stops", id, month: stops, item }] : [];
+	});
+	const once = changes.once.flatMap(({ id, month, kind, amount }): Change[] =>
+		unpaidIn(month, changes)
+			? []
+			: [
+					{
+						type: "one-month",
+						id,
+						month,
+						kind,
+						amount,
+						usual:
+							details.otherPay.find((pay) => pay.kind === kind)?.amount ?? 0,
+					},
+				],
 	);
-	const once = changes.once.map(
-		({ id, month, kind, amount }): Change => ({
-			type: "one-month",
-			id,
-			month,
-			kind,
-			amount,
-			usual: details.otherPay.find((pay) => pay.kind === kind)?.amount ?? 0,
-		}),
-	);
-	return [...salaries, ...onSalary, ...parts, ...once].sort(
+	return [...salaries, ...unpaid, ...onSalary, ...parts, ...once].sort(
 		(a, b) => a.month - b.month,
 	);
 }
@@ -303,25 +383,28 @@ function payWith(
 				c.id === id &&
 				(c.type !== "allowance" || c.source === source),
 		);
-	const first = firstPaid(list);
-	return Array.from({ length: 12 }, (_, i): MonthPay => {
-		const month = i + 1;
-		const job = list.reduce((at, s, n) =>
-			s.from <= month && (n <= first || has("salary", s.id)) ? s : at,
+	const start = startOf(changes);
+	const allowances = changes.parts.filter((p) => firstPaid(p, changes));
+	return MONTHS.map((month): MonthPay => {
+		const job = list.reduce((at, s) =>
+			s.from <= month && has("salary", s.id) ? s : at,
 		);
-		if (job.pay === 0) return { salary: 0, otherPay: [], bonus: 0 };
+		const gap = unpaidIn(month, changes);
+		if (gap && has("unpaid", gap.id))
+			return { salary: 0, otherPay: [], bonus: 0 };
 		const once = changes.once.filter(
 			(o) => o.month === month && has("one-month", o.id),
 		);
 		const usual = job.otherPay.filter((pay) => {
 			const from = changes.starts[pay.id] ?? 1;
 			return (
-				(from === 1 || (month >= from && has("allowance", pay.id, "salary"))) &&
+				(from <= start ||
+					(month >= from && has("allowance", pay.id, "salary"))) &&
 				!once.some((o) => o.kind === pay.kind)
 			);
 		});
-		const parts = changes.parts.filter(({ id, from, to }) =>
-			from > 1
+		const parts = allowances.filter(({ id, from, to }) =>
+			from > start
 				? month >= from && month <= to && has("allowance", id, "part")
 				: month <= to || !has("allowance-stops", id),
 		);
@@ -462,7 +545,24 @@ export function workOutYear(
 	changes: PayChanges,
 	options: YearOptions,
 ): YearWorked {
-	const list = stretches(details, changes);
+	// A salary with none of its months paid changes nothing.
+	const paid = withMoves(
+		stretches(details, changes),
+		(s) => firstPaid(s, changes) !== null,
+	);
+	// Removing a salary can leave a year with no pay at all, which is compared with Salary's (#593).
+	const list = paid.length
+		? paid
+		: [
+				{
+					id: TODAY,
+					from: 1,
+					to: 12,
+					pay: details.salary,
+					otherPay: details.otherPay,
+					moved: false,
+				},
+			];
 	const on = new Set<Change>();
 	const worked = () => payslips(payWith(on, list, changes), details, options);
 
@@ -479,18 +579,12 @@ export function workOutYear(
 		return { change, adds };
 	});
 
-	// The latest move: a new employer whose first paid month has pay before it. Months without pay
-	// in between don't hide the move, whichever side of them it was entered on.
-	let from: Month | null = null;
-	let moved = false;
-	let paidBefore = false;
-	for (const s of list) {
-		moved ||= s.moved;
-		if (s.pay === 0) continue;
-		if (moved && paidBefore) from = s.from;
-		moved = false;
-		paidBefore = true;
-	}
+	// The latest move with pay before it, from the new employer's first pay.
+	const move = list
+		.slice(1)
+		.filter((s) => s.moved)
+		.at(-1);
+	const from = move ? firstPaid(move, changes) : null;
 	return {
 		months,
 		unchanged,

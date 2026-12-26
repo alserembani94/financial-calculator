@@ -18,14 +18,14 @@ import {
 	mostOnce,
 	SALARY_CHANGES_MAX,
 } from "./storage";
-import { stretches } from "./year";
 
 export type OnceKind = OneMonthPay["kind"];
 
-/** The kinds of change in the picker's order: salaries, then a bonus, allowances, and the rest. */
+/** The kinds of change in the picker's order: salaries and none, then a bonus, allowances, and the rest. */
 export const KINDS = [
 	"earlier",
 	"later",
+	"unpaid",
 	"bonus",
 	"part",
 	"start",
@@ -85,11 +85,11 @@ export const openingPart = (
 
 export type MonthsProblem = "empty" | "backwards" | "wholeYear";
 
-/** Why an allowance's last month can't be saved, or null. All 12 months belong on Salary. */
+/** Why the last of some months can't be saved, or null. They can't be all twelve. */
 export function monthsProblem({
 	from,
 	to,
-}: Pick<PartTyped, "from" | "to">): MonthsProblem | null {
+}: FirstAndLast): MonthsProblem | null {
 	if (to === null) return "empty";
 	if (from === null) return null;
 	if (to < from) return "backwards";
@@ -113,6 +113,35 @@ export function partFromTyped(
 	return "epf" in item ? { type: "part", id, item, from, to } : null;
 }
 
+/** Two kinds of change that ask for a first and a last month. */
+export type FirstAndLast = Pick<PartTyped, "from" | "to">;
+
+export type UnpaidProblem = MonthsProblem | "taken";
+
+/** Why the last month without pay can't be saved with the others, or null (#593). */
+export function unpaidProblem(
+	{ from, to }: FirstAndLast,
+	others: readonly Entry[],
+): UnpaidProblem | null {
+	const wrong = monthsProblem({ from, to });
+	if (wrong || from === null || to === null) return wrong;
+	const months = Array.from({ length: to - from + 1 }, (_, i) => from + i);
+	if (months.some((month) => isUnpaid(month, others))) return "taken";
+	const gap: Entry = { type: "unpaid", id: 0, from, to };
+	return hasPay([...others, gap]) ? null : "wholeYear";
+}
+
+export function unpaidFromTyped(
+	typed: FirstAndLast,
+	others: readonly Entry[],
+	id: number,
+): Entry | null {
+	const { from, to } = typed;
+	return from === null || to === null || unpaidProblem(typed, others)
+		? null
+		: { type: "unpaid", id, from, to };
+}
+
 export type OnceProblem = "empty" | "zero" | "tooLarge" | "bonusTooLarge";
 
 /** Why the month's amount can't be saved, or null. Overtime and commission can be RM0: none came. */
@@ -133,10 +162,9 @@ export function onceMonthProblem(
 	kind: OnceKind,
 	month: Month | null,
 	others: readonly Entry[],
-	details: Details,
 ): OnceMonthProblem | null {
 	if (month === null) return "empty";
-	if (isUnpaid(month, others, details)) return "unpaid";
+	if (isUnpaid(month, others)) return "unpaid";
 	return kind !== "bonus" &&
 		others.some(
 			(other) =>
@@ -147,11 +175,13 @@ export function onceMonthProblem(
 }
 
 /** A month without pay counts nothing else that's entered in it (year.ts). */
-export const isUnpaid = (
-	month: Month,
-	entries: readonly Entry[],
-	details: Details,
-) =>
-	stretches(details, changesFrom(entries)).some(
-		({ from, to, pay }) => pay === 0 && from <= month && month <= to,
+export const isUnpaid = (month: Month, entries: readonly Entry[]) =>
+	changesFrom(entries).unpaid.some(
+		({ from, to }) => from <= month && month <= to,
+	);
+
+/** Whether any month of the year has pay. */
+export const hasPay = (entries: readonly Entry[]) =>
+	Array.from({ length: 12 }, (_, i) => i + 1).some(
+		(month) => !isUnpaid(month, entries),
 	);

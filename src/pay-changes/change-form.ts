@@ -3,6 +3,7 @@
 
 import { OTHER_PAY_MAX, SALARY_MAX, SALARY_MIN, type Sen } from "#/breakdown";
 import type { Month } from "./changes";
+import { hasPay } from "./other-form";
 import type { Entry } from "./storage";
 import { isSalaryEntry, type SalaryEntry } from "./storage";
 
@@ -39,19 +40,25 @@ export const monthOf = (entry: SalaryEntry): Month =>
 
 export type PayProblem = "empty" | "belowMinimum" | "tooLarge";
 
-/** Why the amount can't be saved, or null. Only an earlier salary can be RM0, for no pay. */
-export function payProblem(
-	type: EntryType,
-	pay: Sen | null,
-): PayProblem | null {
+/** Why the amount can't be saved, or null. RM0 can: it's a time without a job (#593). */
+export function payProblem(pay: Sen | null): PayProblem | null {
 	if (pay === null) return "empty";
-	if (type === "earlier" && pay === 0) return null;
+	if (pay === 0) return null;
 	if (pay < SALARY_MIN) return "belowMinimum";
 	return pay > SALARY_MAX ? "tooLarge" : null;
 }
 
 export type MonthProblem =
-	| { why: "empty" | "taken" | "december" | "january" | "nextYear" }
+	| {
+			why:
+				| "empty"
+				| "taken"
+				| "december"
+				| "january"
+				| "nextYear"
+				/** With this salary of RM0, the year would have no pay at all (#593). */
+				| "noPay";
+	  }
 	/** It runs into the other kind of salary, which `month` belongs to. */
 	| { why: "overlaps"; month: Month };
 
@@ -91,17 +98,17 @@ export function entryFromTyped(
 	if (
 		pay === null ||
 		month === null ||
-		payProblem(type, pay) ||
+		payProblem(pay) ||
 		monthProblem(type, month, others) ||
 		(moved && extraTooLarge(extra))
 	)
 		return null;
-	// Months without pay have no allowances to ask about.
-	const job =
-		moved && pay > 0
-			? { id, pay, moved, keeps, extra: extra || null }
-			: { id, pay, moved, keeps: [], extra: null };
-	return type === "earlier"
-		? { type, until: month, ...job }
-		: { type, from: month, ...job };
+	const job = moved
+		? { id, pay, moved, keeps, extra: extra || null }
+		: { id, pay, moved, keeps: [], extra: null };
+	const entry: SalaryEntry =
+		type === "earlier"
+			? { type, until: month, ...job }
+			: { type, from: month, ...job };
+	return hasPay([...others, entry]) ? entry : null;
 }

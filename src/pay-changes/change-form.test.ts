@@ -24,15 +24,14 @@ const later = (id: number, from: number): Entry => ({
 });
 
 describe("the amount (#578)", () => {
-	it("can be RM0 for an earlier salary only, or from RM1,700 to RM100,000", () => {
-		expect(payProblem("earlier", 0)).toBeNull();
-		expect(payProblem("later", 0)).toBe("belowMinimum");
-		expect(payProblem("earlier", 169_999)).toBe("belowMinimum");
-		expect(payProblem("earlier", 170_000)).toBeNull();
-		expect(payProblem("later", 10_000_000)).toBeNull();
-		expect(payProblem("later", 10_000_001)).toBe("tooLarge");
-		expect(payProblem("earlier", -1)).toBe("belowMinimum");
-		expect(payProblem("later", null)).toBe("empty");
+	it("is RM0, or from RM1,700 to RM100,000 (#593)", () => {
+		expect(payProblem(0)).toBeNull();
+		expect(payProblem(169_999)).toBe("belowMinimum");
+		expect(payProblem(170_000)).toBeNull();
+		expect(payProblem(10_000_000)).toBeNull();
+		expect(payProblem(10_000_001)).toBe("tooLarge");
+		expect(payProblem(-1)).toBe("belowMinimum");
+		expect(payProblem(null)).toBe("empty");
 	});
 });
 
@@ -86,7 +85,7 @@ describe("a saved salary (#578, #580)", () => {
 		expect(make({ extra: 10_000_000 })).toMatchObject({ extra: 10_000_000 });
 	});
 
-	it("keeps what the other employer pays only when the person moved, and was paid", () => {
+	it("keeps what the other employer pays only when the person moved", () => {
 		const { pay: _, month: until, ...job } = typed;
 		expect(entryFromTyped("earlier", typed, [], 1)).toEqual({
 			type: "earlier",
@@ -99,8 +98,27 @@ describe("a saved salary (#578, #580)", () => {
 		expect(
 			entryFromTyped("later", { ...typed, moved: false }, [], 1),
 		).toMatchObject({ moved: false, keeps: [], extra: null });
-		expect(
-			entryFromTyped("earlier", { ...typed, pay: 0 }, [], 1),
-		).toMatchObject({ moved: true, keeps: [], extra: null });
+	});
+
+	it("can be RM0, but not in a year that then has no pay (#593)", () => {
+		const make = (others: Entry[]) =>
+			entryFromTyped(
+				"later",
+				{ ...typed, pay: 0, month: 7, extra: 5_000 },
+				others,
+				2,
+			);
+		expect(make([])).toEqual({
+			type: "later",
+			id: 2,
+			from: 7,
+			pay: 0,
+			moved: true,
+			keeps: typed.keeps,
+			extra: 5_000,
+		});
+		const start: Entry = { type: "unpaid", id: 1, from: 1, to: 6 };
+		expect(make([start])).toBeNull();
+		expect(make([{ ...start, to: 5 }])).not.toBeNull();
 	});
 });

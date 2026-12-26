@@ -5,6 +5,7 @@ import { SALARY_WORDS } from "#/salary/words";
 import { usePageHref, useWords } from "#/site/page-language";
 import { EDIT_HASH } from "#/site/SiteHeader";
 import { InlineConfirm } from "#/site/sheet/InlineConfirm";
+import type { PayChanges } from "./changes";
 import { isUnpaid } from "./other-form";
 import { CHANGES_MAX, type Entry, isSalaryEntry } from "./storage";
 import { PAY_CHANGES_WORDS } from "./words";
@@ -12,8 +13,10 @@ import { shade, YearBlocks } from "./YearBlocks";
 import {
 	limitsPassed,
 	type Payslip,
+	paidRuns,
 	runsOf,
 	type Stretch,
+	stretches,
 	TODAY,
 } from "./year";
 
@@ -25,11 +28,17 @@ const ROW =
 	"flex flex-wrap items-start gap-x-3 border-t border-line-neutral py-1 first:border-t-0";
 const AMOUNT = "ms-auto min-w-0 py-2.5 tabular-nums wrap-anywhere";
 
+/** An entry that says what the year's months are, not what's paid beside the salary. */
+const isMonths = (
+	entry: Entry,
+): entry is Extract<Entry, { type: "earlier" | "later" | "unpaid" }> =>
+	isSalaryEntry(entry) || entry.type === "unpaid";
+
 /** The year's salaries in date order, Salary's own among them, its other pay, and what can be done. */
 export function ChangeList({
 	details,
 	entries,
-	list,
+	changes,
 	months,
 	year,
 	full,
@@ -43,8 +52,8 @@ export function ChangeList({
 }: {
 	details: Details;
 	entries: readonly Entry[];
-	/** The entries and today's salary, each with its months. */
-	list: readonly Stretch[];
+	/** The entries as the calculation takes them. */
+	changes: PayChanges;
 	/** The year as worked out with them. */
 	months: readonly Payslip[];
 	year: Year;
@@ -63,7 +72,17 @@ export function ChangeList({
 	const { LIST } = useWords(PAY_CHANGES_WORDS);
 	const href = usePageHref();
 	const headingId = useId();
-	const salaries = entries.filter(isSalaryEntry);
+	const all = stretches(details, changes);
+	const list = paidRuns(all, changes);
+	/** A salary with none of its months paid has no block, and keeps its line so it can be edited. */
+	const unseen = all.filter((s) => list.every(({ id }) => id !== s.id));
+	const lines = [...list, ...unseen].sort((a, b) => a.from - b.from);
+	/** Someone whose job has ended has no salary "now" (#593). */
+	const own = oldSalary
+		? "before"
+		: changes.unpaid.length > 0
+			? "onSalary"
+			: "today";
 	return (
 		<section aria-labelledby={headingId}>
 			<Card>
@@ -73,27 +92,30 @@ export function ChangeList({
 				<p className="text-body">{link ? LIST.introLink : LIST.intro}</p>
 				{list.length > 1 ? <YearBlocks list={list} /> : null}
 				<ul aria-labelledby={headingId} className="flex flex-col">
-					{list.map(({ id, from, to, pay, moved, otherPay }, at) => {
+					{lines.map((line) => {
+						const { id, from, to, pay, moved, otherPay } = line;
+						const at = list.indexOf(line);
 						// `stretches` gives another employer's one amount an id below 0.
 						const extra = otherPay.find((each) => each.id < 0);
-						const entry = salaries.find((each) => each.id === id);
-						const kind =
-							pay === 0
-								? LIST.kind.none
-								: LIST.kind[
-										entry ? entry.type : oldSalary ? "before" : "today"
-									];
+						const entry = entries.filter(isMonths).find((e) => e.id === id);
+						const kind = LIST.kind[pay === 0 ? "unpaid" : (entry?.type ?? own)];
+						/** A salary that goes on after months without pay has a line for each run (#593). */
+						const again = list.some((run) => run.id === id && run.from < from);
 						return (
-							<li key={id} className={ROW} data-change={entry?.type ?? "today"}>
+							<li
+								key={`${id}-${from}`}
+								className={ROW}
+								data-change={entry?.type ?? "today"}
+							>
 								<span
 									aria-hidden="true"
 									data-slot="year-shade"
-									className={`my-2.5 w-1.5 shrink-0 self-stretch rounded-bar ${shade(at, list.length)}`}
+									className={`my-2.5 w-1.5 shrink-0 self-stretch rounded-bar ${at < 0 ? "" : shade(at, list.length)}`}
 								/>
 								<div className="flex min-w-0 flex-[1_1_9rem] flex-col items-start">
 									{entry ? (
 										<Button
-											id={editId(id)}
+											id={again ? undefined : editId(id)}
 											variant="tertiary"
 											aria-label={LIST.editLabel(kind, from, to)}
 											className="max-w-full min-w-11 justify-start px-0 text-start wrap-anywhere"
@@ -107,8 +129,9 @@ export function ChangeList({
 										</span>
 									)}
 									<span className="pb-2 text-small text-content-secondary">
-										{LIST.when(from, to)}{" "}
-										{moved ? (
+										{LIST.when(from, to)}
+										{at < 0 ? `. ${LIST.unpaidMonths}` : null}{" "}
+										{moved && at >= 0 ? (
 											<span className="block">{LIST.newEmployer}</span>
 										) : null}
 										{extra ? (
@@ -127,7 +150,7 @@ export function ChangeList({
 						);
 					})}
 				</ul>
-				{oldSalary || list.some(({ id }) => id === TODAY) ? null : (
+				{oldSalary || all.some(({ id }) => id === TODAY) ? null : (
 					<p className="text-small text-content-secondary">
 						{LIST.todayUnused(details.salary, year)}
 					</p>
@@ -252,7 +275,7 @@ function OtherLines({
 						amount={entry.amount}
 						edit={{ entry, from: entry.month, to: entry.month, onEdit }}
 					>
-						{isUnpaid(entry.month, entries, details)
+						{isUnpaid(entry.month, entries)
 							? `${LIST.inMonth(entry.month, 0)}. ${LIST.unpaidMonth}`
 							: LIST.inMonth(
 									entry.month,

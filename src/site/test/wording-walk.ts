@@ -310,6 +310,7 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		usual: ["overtime", 30_000],
 		none: ["commission", 0],
 	},
+	"payChanges.SHEET.removeUnpaidConfirm": { some: [5, 6] },
 	"payChanges.SHEET.removeOtherConfirm": { some: ["Name", 8, 10] },
 	"payChanges.ADDS.heading": { year: [2026] },
 	"payChanges.ADDS.difference": { more: [100], less: [-100], same: [0] },
@@ -353,15 +354,22 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"payChanges.SHEET.monthOption": { some: [1, 8], one: [8, 8] },
 	"payChanges.SHEET.nextYear": { year: [2026] },
 	"payChanges.SHEET.monthHelp.earlier": {
-		paid: [1, 7, true],
-		unpaid: [1, 7, false],
+		paid: [1, 7, "pay"],
+		unpaid: [1, 7, "noPay"],
+		inside: [1, 7, null],
 	},
 	"payChanges.SHEET.monthHelp.later": { some: [10, 12] },
 	"payChanges.SHEET.monthError": Object.fromEntries(
 		["earlier", "later"].flatMap((type) =>
-			["empty", "taken", "december", "january", "overlaps", "nextYear"].map(
-				(why) => [`${type}-${why}`, [type, { why, month: 8 }, 2026]],
-			),
+			[
+				"empty",
+				"taken",
+				"december",
+				"january",
+				"overlaps",
+				"nextYear",
+				"noPay",
+			].map((why) => [`${type}-${why}`, [type, { why, month: 8 }, 2026]]),
 		),
 	),
 	"payChanges.SHEET.removeConfirm": { some: [1, 8, 500_000] },
@@ -381,8 +389,8 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		cut: salaryChange(6, 5),
 		same: salaryChange(5, 5),
 		moved: salaryChange(5, 6, true),
-		none: salaryChange(5, 0),
-		again: salaryChange(0, 5),
+		none: [[{ type: "unpaid", month: 5, to: 6 }], 5],
+		again: [[{ type: "pay-again" }], 7],
 		allowance: [
 			[
 				{ type: "allowance", item: { kind: "meal" } },

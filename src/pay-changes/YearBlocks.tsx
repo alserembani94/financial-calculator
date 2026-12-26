@@ -29,7 +29,7 @@ export function YearBlocks({ list }: { list: readonly Stretch[] }) {
 			<div className="grid grid-cols-12 items-end">
 				{list.map(({ id, from, to, pay }, at) => (
 					<span
-						key={id}
+						key={`${id}-${from}`}
 						style={{
 							gridColumn: `span ${to - from + 1}`,
 							height: `${Math.max(0.2, (pay / most) * TALLEST)}rem`,

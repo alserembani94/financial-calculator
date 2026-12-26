@@ -8,8 +8,9 @@ import { formatMonthName, shortMonthName, type Words } from "#/site/language";
 import type { LinkSentence } from "#/site/link-sentence";
 import { lowerFirst } from "#/site/lower-first";
 import type { Month } from "./changes";
+import type { Moment } from "./months";
 import type * as en from "./wording";
-import type { Change, Payslip } from "./year";
+import type { Payslip } from "./year";
 
 const monthName = (month: Month) => formatMonthName(month, "ms");
 
@@ -58,9 +59,10 @@ export const LIST: Words<typeof en.LIST> = {
 	kind: {
 		earlier: "Gaji terdahulu",
 		today: "Gaji sekarang",
+		onSalary: "Gaji di halaman Gaji",
 		before: "Gaji ketika itu",
 		later: "Gaji baharu",
-		none: "Tiada gaji",
+		unpaid: "Tiada gaji",
 	},
 	editLabel: (what, from, to) =>
 		`Edit ${lowerFirst(what)}, ${months(from, to)}`,
@@ -121,16 +123,19 @@ export const OLD_YEAR: Words<typeof en.OLD_YEAR> = {
 };
 
 export const SHEET: Words<typeof en.SHEET> = {
-	pickTitle: (year) =>
-		`Apakah yang berubah, atau akan berubah, pada tahun ${year}?`,
+	pickTitle: (year) => `Apakah yang berubah pada tahun ${year}?`,
 	pick: {
 		earlier: {
 			name: "Gaji saya berbeza sebelum ini",
-			help: "Sebelum gaji naik, turun atau bertukar kerja, atau semasa tiada gaji.",
+			help: "Sebelum gaji naik, turun atau bertukar kerja.",
 		},
 		later: {
 			name: "Gaji saya akan berubah",
 			help: "Gaji akan naik atau anda akan bertukar kerja pada tahun ini. Halaman Gaji kekal dengan gaji sekarang.",
+		},
+		unpaid: {
+			name: "Bulan tanpa gaji",
+			help: "Semasa tidak bekerja atau bercuti tanpa gaji, pada mana-\u2060mana bulan dalam setahun.",
 		},
 		bonus: {
 			name: "Bonus",
@@ -161,6 +166,7 @@ export const SHEET: Words<typeof en.SHEET> = {
 		add: {
 			earlier: "Tambah gaji terdahulu",
 			later: "Tambah gaji baharu",
+			unpaid: "Tambah bulan tanpa gaji",
 			bonus: "Tambah bonus",
 			part: "Tambah elaun",
 			start: "Tambah bulan pertama elaun",
@@ -170,6 +176,7 @@ export const SHEET: Words<typeof en.SHEET> = {
 		edit: {
 			earlier: "Edit gaji terdahulu",
 			later: "Edit gaji baharu",
+			unpaid: "Edit bulan tanpa gaji",
 			bonus: "Edit bonus",
 			part: "Edit elaun",
 			start: "Edit bulan pertama elaun",
@@ -183,11 +190,12 @@ export const SHEET: Words<typeof en.SHEET> = {
 	back: "Kembali ke jenis perubahan",
 	pay: { earlier: "Gaji bulanan ketika itu", later: "Gaji bulanan baharu" },
 	payHelp: {
-		earlier: () =>
-			"Sebelum potongan, tanpa bayaran tambahan. Masukkan 0 bagi bulan tanpa gaji.",
+		earlier: () => "Sebelum potongan, tanpa bayaran tambahan.",
 		later: (now) =>
-			`Sebelum potongan, tanpa bayaran tambahan.${now === null ? "" : ` Gaji anda sekarang ${formatRinggit(now)}.`}`,
+			`Sebelum potongan, tanpa bayaran tambahan.${now === null ? "" : ` Gaji di halaman Gaji ${formatRinggit(now)}.`}`,
 	},
+	/** In place of the help once RM0 is typed (#593). */
+	noPay: "RM0 dikira sebagai bulan tanpa gaji.",
 	month: {
 		earlier: "Bulan terakhir dengan gaji itu",
 		later: "Bulan pertama dengan gaji itu",
@@ -197,8 +205,8 @@ export const SHEET: Words<typeof en.SHEET> = {
 	monthOption: (from, to) => `${monthName(to)}, ${howLong(from, to)}`,
 	nextYear: (year) => `Januari ${year + 1} atau kemudian`,
 	monthHelp: {
-		earlier: (from, to, paidAfter) =>
-			`${months(from, to)}, ${howLong(from, to)}. ${paidAfter ? "Gaji seterusnya" : "Tempoh tanpa gaji"} bermula pada bulan ${monthName(to + 1)}.`,
+		earlier: (from, to, next) =>
+			`${months(from, to)}, ${howLong(from, to)}.${next ? ` ${next === "pay" ? "Gaji seterusnya" : "Tempoh tanpa gaji"} bermula pada bulan ${monthName(to + 1)}.` : ""}`,
 		later: (from, to) => `${months(from, to)}, ${howLong(from, to)}.`,
 	},
 	payErrors: {
@@ -207,8 +215,6 @@ export const SHEET: Words<typeof en.SHEET> = {
 			"Sila masukkan sekurang-\u2060kurangnya RM1,700, iaitu gaji minimum",
 		tooLarge: "Sila masukkan jumlah tidak melebihi RM100,000",
 	},
-	belowMinimumOrNone:
-		"Sila masukkan sekurang-\u2060kurangnya RM1,700, iaitu gaji minimum, atau 0 jika tiada gaji",
 	monthError: (type, problem, year) => {
 		switch (problem.why) {
 			case "empty":
@@ -227,6 +233,8 @@ export const SHEET: Words<typeof en.SHEET> = {
 					: `Gaji terdahulu anda berakhir pada bulan ${monthName(problem.month)}. Sila pilih bulan selepas itu.`;
 			case "nextYear":
 				return `Halaman ini untuk tahun ${year} sahaja.`;
+			case "noPay":
+				return SHEET.unpaidErrors.wholeYear;
 		}
 	},
 	nextYearSalary: [
@@ -266,6 +274,15 @@ export const SHEET: Words<typeof en.SHEET> = {
 		empty: "Sila pilih bulan",
 		backwards: "Sila pilih bulan pertama atau bulan selepasnya",
 		wholeYear: "Elaun untuk 12 bulan penuh tempatnya di halaman Gaji",
+	},
+	unpaidHelp:
+		"Jika ada bulan selepas itu, gaji anda dikira seperti biasa. Jika gaji atau majikan sudah berbeza ketika itu, tambah perubahan itu juga.",
+	unpaidErrors: {
+		empty: "Sila pilih bulan",
+		backwards: "Sila pilih bulan pertama atau bulan selepasnya",
+		taken:
+			"Anda sudah menambah bulan tanpa gaji dalam tempoh ini. Sila pilih bulan lain, atau edit yang sedia ada.",
+		wholeYear: "Sekurang-\u2060kurangnya satu bulan perlu ada gaji",
 	},
 	which: "Elaun yang mana?",
 	startMonth: "Bulan pertama anda menerimanya",
@@ -307,6 +324,8 @@ export const SHEET: Words<typeof en.SHEET> = {
 	removeOther: "Buang perubahan ini",
 	removeOtherConfirm: (what, from, to) =>
 		`Buang ${lowerFirst(what)}, ${months(from, to)}?`,
+	removeUnpaidConfirm: (from, to) =>
+		`Buang bulan tanpa gaji, ${months(from, to)}?`,
 	saveAdd: "Tambah",
 	saveEdit: "Simpan perubahan",
 	cancel: "Batal",
@@ -357,6 +376,9 @@ const ROW: Words<typeof en.COMPARE.row> = {
 	intoEpf: "Masuk ke KWSP",
 };
 
+const when = ([first]: readonly Moment[], month: Month) =>
+	first?.type === "unpaid" ? months(first.month, first.to) : monthName(month);
+
 export const COMPARE: Words<typeof en.COMPARE> = {
 	heading: (first, second) =>
 		`${monthName(first)} dan ${monthName(second)}, bersebelahan`,
@@ -369,7 +391,7 @@ export const COMPARE: Words<typeof en.COMPARE> = {
 					? changeName(change)
 					: lowerFirst(changeName(change)),
 			)
-			.join(", ")}, ${monthName(month)}`,
+			.join(", ")}, ${when(changes, month)}`,
 	first: "Bandingkan",
 	second: "Dengan",
 	column: { figure: "Perkara", change: "Beza" },
@@ -411,7 +433,7 @@ export const COMPARE: Words<typeof en.COMPARE> = {
 					return `${how} Apabila gaji naik, cukai setahun turut naik, dan sebahagiannya mungkin dikenakan kadar yang lebih tinggi.`;
 				if (reason.year === "less")
 					return `${how} Apabila gaji turun, cukai setahun turut turun.`;
-				return `${how} Gaji pada bulan-\u2060bulan sebelumnya turut dikira, jadi PCB tidak semestinya naik atau turun mengikut gaji.`;
+				return `${how} Gaji pada bulan-\u2060bulan sebelumnya turut dikira, begitu juga bulan tanpa gaji, jadi PCB tidak semestinya naik atau turun mengikut gaji.`;
 			}
 			case "bonusPcb":
 				return `Gaji yang dikenakan cukai ialah ${inBoth(reason.taxed, first, second)}. PCB bagi bonus dikira berasingan, iaitu cukai setahun dengan bonus, tolak cukai setahun tanpa bonus. Jumlahnya ditambah kepada PCB biasa bulan itu sekali gus.`;
@@ -451,7 +473,7 @@ export const ADDS: Words<typeof en.ADDS> = {
 	unchangedBasis: (from) =>
 		from === 1
 			? "Gaji Januari untuk 12 bulan"
-			: `Gaji pertama anda tahun ini, dari ${monthName(from)} hingga Disember`,
+			: `Gaji pertama anda tahun ini, iaitu gaji ${monthName(from)}, untuk 12 bulan`,
 	list: "Kesan setiap perubahan",
 	total: (year) => `Gaji bersih anda pada tahun ${year}`,
 	split: (pay) =>
@@ -519,7 +541,7 @@ export const CHECK: Words<typeof en.CHECK> = {
 		rounding:
 			"PCB bagi bulan-\u2060bulan yang gajinya sama mungkin berbeza beberapa sen, kerana PCB setiap bulan dibundarkan ke atas kepada 5 sen.",
 		lindung:
-			"LINDUNG 24 Jam hanya bermula pada Jun 2026. Ia tidak dipotong daripada gaji anda dari Januari hingga Mei, jadi potongan PERKESO lebih rendah sedikit dan gaji bersih lebih tinggi sedikit daripada angka di sini.",
+			"LINDUNG 24 Jam hanya bermula pada Jun 2026. Ia tidak dipotong daripada gaji dari Januari hingga Mei, jadi potongan PERKESO lebih rendah sedikit dan gaji bersih lebih tinggi sedikit daripada angka di sini.",
 	},
 	toDate: {
 		title: "Jumlah setakat ini",
@@ -536,14 +558,16 @@ export const CHECK: Words<typeof en.CHECK> = {
 	},
 };
 
-function changeName(change: Change): string {
+function changeName(change: Moment): string {
 	switch (change.type) {
 		case "salary":
-			if (change.after === 0) return "Tiada gaji";
-			if (change.before === 0) return "Gaji bermula semula";
 			if (change.newEmployer) return "Majikan baharu";
 			if (change.after === change.before) return "Gaji sama";
 			return change.after > change.before ? "Gaji naik" : "Gaji turun";
+		case "unpaid":
+			return "Tiada gaji";
+		case "pay-starts":
+			return "Gaji bermula";
 		case "allowance":
 			return `${otherPayName(change.item)} bermula`;
 		case "allowance-stops":

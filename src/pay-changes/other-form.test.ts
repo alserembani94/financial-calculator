@@ -8,6 +8,8 @@ import {
 	onceProblem,
 	openingPart,
 	partFromTyped,
+	unpaidFromTyped,
+	unpaidProblem,
 } from "./other-form";
 import type { Entry } from "./storage";
 
@@ -26,13 +28,10 @@ const details = (otherPay: OtherPay[] = []): Details => ({
 	children: 0,
 });
 const unpaid: Entry = {
-	type: "earlier",
+	type: "unpaid",
 	id: 1,
-	pay: 0,
-	until: 3,
-	moved: false,
-	keeps: [],
-	extra: null,
+	from: 1,
+	to: 3,
 };
 const once = (
 	id: number,
@@ -48,7 +47,15 @@ const once = (
 const start: Entry = { type: "start", id: 9, item: 1, kind: "travel", from: 5 };
 
 describe("the kinds that can be added", () => {
-	const all = ["earlier", "later", "bonus", "part", "overtime", "commission"];
+	const all = [
+		"earlier",
+		"later",
+		"unpaid",
+		"bonus",
+		"part",
+		"overtime",
+		"commission",
+	];
 
 	it("offer an allowance's first month only while Salary has one without it (#581)", () => {
 		expect(kindsLeft([], 0, details())).toEqual(all);
@@ -62,9 +69,13 @@ describe("the kinds that can be added", () => {
 
 	it("drop the salaries at 6 of them, and everything at 20 changes", () => {
 		const salaries = Array.from({ length: 6 }, (_, i) => ({
-			...unpaid,
+			type: "earlier" as const,
 			id: i + 1,
+			pay: 500_000,
 			until: i + 1,
+			moved: false,
+			keeps: [],
+			extra: null,
 		}));
 		expect(kindsLeft(salaries, 0, details())).toEqual(all.slice(2));
 		expect(kindsLeft(salaries, 13, details())).not.toEqual([]);
@@ -106,6 +117,32 @@ describe("an allowance for part of the year (#581)", () => {
 	});
 });
 
+describe("months without pay (#593)", () => {
+	const problem = (from: number | null, to: number | null, others = [unpaid]) =>
+		unpaidProblem({ from, to }, others);
+
+	it("can be any others, while one month of the year keeps its pay", () => {
+		expect(problem(4, 11)).toBeNull();
+		expect(problem(4, 12)).toBe("wholeYear");
+		expect(problem(5, 12)).toBeNull();
+		expect(problem(1, 12, [])).toBe("wholeYear");
+		expect(problem(3, 5)).toBe("taken");
+		expect(problem(6, 5)).toBe("backwards");
+		expect(problem(6, null)).toBe("empty");
+	});
+
+	it("are saved once both months are right", () => {
+		expect(unpaidFromTyped({ from: 10, to: 12 }, [unpaid], 4)).toEqual({
+			type: "unpaid",
+			id: 4,
+			from: 10,
+			to: 12,
+		});
+		expect(unpaidFromTyped({ from: 3, to: 4 }, [unpaid], 4)).toBeNull();
+		expect(unpaidFromTyped({ from: null, to: 4 }, [], 4)).toBeNull();
+	});
+});
+
 describe("pay in one month (#582)", () => {
 	it("can be RM0 for overtime and commission, never for a bonus", () => {
 		expect(onceProblem("overtime", 0)).toBeNull();
@@ -119,16 +156,29 @@ describe("pay in one month (#582)", () => {
 	it("has one overtime a month, and any number of bonuses", () => {
 		const others = [once(1, "overtime", 5), once(2, "bonus", 5)];
 		const problem = (kind: "bonus" | "overtime" | "commission") =>
-			onceMonthProblem(kind, 5, others, details());
+			onceMonthProblem(kind, 5, others);
 		expect(problem("overtime")).toBe("taken");
 		expect(problem("commission")).toBeNull();
 		expect(problem("bonus")).toBeNull();
-		expect(onceMonthProblem("overtime", 6, others, details())).toBeNull();
+		expect(onceMonthProblem("overtime", 6, others)).toBeNull();
 	});
 
 	it("can't go in a month without pay, where nothing would count it", () => {
-		expect(onceMonthProblem("bonus", 3, [unpaid], details())).toBe("unpaid");
-		expect(onceMonthProblem("bonus", 4, [unpaid], details())).toBeNull();
-		expect(onceMonthProblem("bonus", null, [], details())).toBe("empty");
+		expect(onceMonthProblem("bonus", 3, [unpaid])).toBe("unpaid");
+		expect(onceMonthProblem("bonus", 4, [unpaid])).toBeNull();
+		const noJob: Entry = {
+			type: "later",
+			id: 8,
+			pay: 0,
+			from: 9,
+			moved: false,
+			keeps: [],
+			extra: null,
+		};
+		expect(onceMonthProblem("bonus", 9, [noJob])).toBe("unpaid");
+		// Nor can they be added a second time as months without pay.
+		expect(unpaidProblem({ from: 8, to: 9 }, [noJob])).toBe("taken");
+		expect(unpaidProblem({ from: 7, to: 8 }, [noJob])).toBeNull();
+		expect(onceMonthProblem("bonus", null, [])).toBe("empty");
 	});
 });

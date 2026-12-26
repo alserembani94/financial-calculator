@@ -51,7 +51,7 @@ import {
 import { Tp3Card } from "./Tp3Card";
 import { PAY_CHANGES_WORDS } from "./words";
 import { YearTotal } from "./YearTotal";
-import { stretches, workOutYear } from "./year";
+import { workOutYear } from "./year";
 
 /** The records a year's refund counts from (`readReliefs`). */
 const RELIEF_KEYS: ReadonlySet<string> = new Set([
@@ -274,9 +274,8 @@ function Year({
 	};
 
 	const changes = changesFrom(entries);
-	const list = stretches(details, changes);
 	const worked = workOutYear(details, changes, options);
-	const opens = openingPair(worked, list);
+	const opens = openingPair(worked);
 	const pair = opens && (picked ?? opens);
 	return (
 		<>
@@ -313,7 +312,7 @@ function Year({
 				<ChangeList
 					details={details}
 					entries={entries}
-					list={list}
+					changes={changes}
 					months={worked.months}
 					year={year}
 					full={isFull(entries, unread)}

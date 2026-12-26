@@ -38,12 +38,11 @@ export function MonthChart({
 	const headingId = useId();
 	if (!hasChart(worked)) return null;
 	const { months, unchanged } = worked;
-	// An average of the months with pay: their PCB can differ by its rounding, or by months under RM10.
-	const paid = unchanged.filter(({ pay }) => pay > 0);
-	const line = Math.round(totals(paid).takeHome / paid.length);
+	// An average: the months' PCB can differ by its rounding, or by months under RM10.
+	const line = Math.round(totals(unchanged).takeHome / unchanged.length);
 	const label = CHART.line(
 		line,
-		paid.every(({ takeHome }) => takeHome === line),
+		unchanged.every(({ takeHome }) => takeHome === line),
 	);
 	const top = Math.max(1, line, ...months.map(({ pay }) => pay)) * 1.02;
 	const share = (sen: number) => `${(sen / top) * 100}%`;

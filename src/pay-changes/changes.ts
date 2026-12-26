@@ -17,7 +17,6 @@ interface Job {
 /** A salary from earlier in the year. Its first month follows from the one before it. */
 export interface EarlierSalary extends Job {
 	id: number;
-	/** 0 for months without pay. */
 	pay: Sen;
 	/** The last month of it. */
 	until: Month;
@@ -45,6 +44,13 @@ export interface PartYearAllowance {
 	to: Month;
 }
 
+/** Months with no pay at all: no job, or unpaid leave. The salary around them goes on after. */
+export interface UnpaidMonths {
+	id: number;
+	from: Month;
+	to: Month;
+}
+
 /** Pay in one month only. Overtime and commission are the month's whole amount, not an addition. */
 export interface OneMonthPay {
 	id: number;
@@ -54,7 +60,7 @@ export interface OneMonthPay {
 }
 
 /**
- * The year's changes. An id is used once across the four lists, since a result names a change by it;
+ * The year's changes. An id is used once across the five lists, except that a salary of RM0 is in `unpaid` too (#593), since a result names a change by it;
  * `keeps` and `starts` hold Salary's own ids.
  */
 export interface PayChanges {
@@ -62,6 +68,7 @@ export interface PayChanges {
 	later: readonly LaterSalary[];
 	parts: readonly PartYearAllowance[];
 	once: readonly OneMonthPay[];
+	unpaid: readonly UnpaidMonths[];
 	/** The first month of one of Salary's allowances, by its id, when it wasn't January. */
 	starts: Readonly<Record<number, Month>>;
 }
@@ -71,5 +78,6 @@ export const NO_CHANGES: PayChanges = Object.freeze({
 	later: [],
 	parts: [],
 	once: [],
+	unpaid: [],
 	starts: {},
 });

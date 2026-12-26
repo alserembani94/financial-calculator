@@ -34,7 +34,7 @@ export function YearTotal({
 	const was = totals(unchanged);
 	const now = totals(months);
 	const intoEpf = (sum: typeof now) => sum.epf + sum.employerEpf;
-	const firstPaid = unchanged.findIndex(({ pay }) => pay > 0) + 1;
+	const firstPaid = months.findIndex(({ pay }) => pay > 0) + 1;
 	return (
 		<section aria-labelledby={headingId}>
 			<Card>
@@ -48,7 +48,7 @@ export function YearTotal({
 					<AmountRow
 						breakable
 						title={ADDS.unchanged}
-						basis={ADDS.unchangedBasis(firstPaid)}
+						basis={firstPaid > 0 ? ADDS.unchangedBasis(firstPaid) : undefined}
 						amount={was.takeHome}
 						figure="year-unchanged"
 					/>

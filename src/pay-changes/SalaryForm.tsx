@@ -21,17 +21,18 @@ import {
 	type EntryType,
 	entryFromTyped,
 	extraTooLarge,
+	type MonthProblem,
 	monthProblem,
 	NEXT_YEAR,
 	openingTyped,
 	payProblem,
 	type Typed,
 } from "./change-form";
-import { ChangeForm, focusMonth, MonthSelect } from "./FormParts";
+import { ChangeForm, focusMonth, MonthSelect, NEW_ID } from "./FormParts";
 import { changesFrom, type Entry, type SalaryEntry } from "./storage";
 import { PAY_CHANGES_WORDS } from "./words";
 import { YearBlocks } from "./YearBlocks";
-import { type Stretch, stretches } from "./year";
+import { paidRuns, type Stretch, stretches } from "./year";
 
 const PAY_ID = "pay-change-pay";
 const MONTH_ID = "pay-change-month";
@@ -44,20 +45,31 @@ function placed(
 	id: number,
 	others: readonly Entry[],
 	details: Details,
-	pay = 0,
-): { list: Stretch[]; own?: Stretch } | null {
+	/** While it isn't typed, anything but RM0, which has a meaning. */
+	pay = 1,
+): {
+	runs: Stretch[];
+	own?: Stretch;
+	/** What starts after it; null when months without pay began before its last month. */
+	next: "pay" | "noPay" | null;
+} | null {
 	if (monthProblem(type, month, others)) return null;
 	const job = { id, pay, moved: false, keeps: [], extra: null };
 	const entry: SalaryEntry =
 		type === "earlier"
 			? { type, until: month, ...job }
 			: { type, from: month, ...job };
-	const list = stretches(details, changesFrom([...others, entry]));
-	return { list, own: list.find((each) => each.id === id) };
+	const changes = changesFrom([...others, entry]);
+	const list = stretches(details, changes);
+	const own = list.find((each) => each.id === id);
+	const unpaid = (month: number) =>
+		changes.unpaid.some(({ from, to }) => from <= month && month <= to);
+	return {
+		runs: paidRuns(list, changes),
+		own,
+		next: !own || !unpaid(own.to + 1) ? "pay" : unpaid(own.to) ? null : "noPay",
+	};
 }
-
-/** An id no entry has, for the form's own salary before it's saved. */
-const NEW_ID = -1;
 
 export function SalaryForm({
 	type,
@@ -86,12 +98,17 @@ export function SalaryForm({
 	useFocusOnOpen(PAY_ID);
 	const id = entry?.id ?? NEW_ID;
 	const { pay, month, moved } = typed;
-	const payWrong = payProblem(type, pay);
-	const monthWrong = monthProblem(type, month, others);
+	const payWrong = payProblem(pay);
 	const place =
-		month === null ? null : placed(type, month, id, others, details, pay ?? 0);
+		month === null
+			? null
+			: placed(type, month, id, others, details, pay ?? undefined);
+	const monthWrong: MonthProblem | null =
+		monthProblem(type, month, others) ??
+		(place?.runs.every((run) => run.pay === 0) ? { why: "noPay" } : null);
+	/** RM0 is a time without a job (#593). */
+	const noPay = pay === 0;
 	const own = place?.own;
-	const next = own && place.list.find(({ from }) => from === own.to + 1);
 	const option = (to: number) => {
 		if (type === "later") return SHEET.monthName(to);
 		const there = placed(type, to, id, others, details)?.own;
@@ -126,7 +143,10 @@ export function SalaryForm({
 				saved && onRemove
 					? {
 							label: SHEET.remove,
-							question: SHEET.removeConfirm(saved.from, saved.to, saved.pay),
+							question:
+								saved.pay === 0
+									? SHEET.removeUnpaidConfirm(saved.from, saved.to)
+									: SHEET.removeConfirm(saved.from, saved.to, saved.pay),
 							onYes: onRemove,
 						}
 					: undefined
@@ -135,18 +155,12 @@ export function SalaryForm({
 			<MoneyField
 				id={PAY_ID}
 				label={SHEET.pay[type]}
-				description={SHEET.payHelp[type](salaryNow)}
+				description={noPay ? SHEET.noPay : SHEET.payHelp[type](salaryNow)}
 				defaultValue={typed.pay ?? undefined}
 				onLiveChange={(pay) => change({ pay })}
 				onChange={(pay) => change({ pay })}
 				isInvalid={tried && payWrong !== null}
-				errorMessage={
-					payWrong === null
-						? undefined
-						: payWrong === "belowMinimum" && type === "earlier"
-							? SHEET.belowMinimumOrNone
-							: SHEET.payErrors[payWrong]
-				}
+				errorMessage={payWrong === null ? undefined : SHEET.payErrors[payWrong]}
 				className="max-w-sm"
 			/>
 			<div>
@@ -157,7 +171,7 @@ export function SalaryForm({
 					option={option}
 					description={
 						own
-							? SHEET.monthHelp[type](own.from, own.to, Boolean(next?.pay))
+							? SHEET.monthHelp[type](own.from, own.to, place.next)
 							: undefined
 					}
 					error={
@@ -175,16 +189,19 @@ export function SalaryForm({
 				</MonthSelect>
 				{month === NEXT_YEAR ? <ToSalary /> : null}
 			</div>
-			{place && payWrong === null ? <YearBlocks list={place.list} /> : null}
-			<RadioGroup
-				label={SHEET.employer.label[type]}
-				value={moved ? "moved" : "same"}
-				onChange={(answer) => change({ moved: answer === "moved" })}
-			>
-				<Radio value="same">{SHEET.employer.same[type]}</Radio>
-				<Radio value="moved">{SHEET.employer.moved[type]}</Radio>
-			</RadioGroup>
-			{moved && pay !== 0 ? (
+			{place && payWrong === null ? <YearBlocks list={place.runs} /> : null}
+			{/* A job that ends doesn't come with an employer: the next salary says so (#593). */}
+			{noPay && type === "later" && !moved ? null : (
+				<RadioGroup
+					label={SHEET.employer.label[type]}
+					value={moved ? "moved" : "same"}
+					onChange={(answer) => change({ moved: answer === "moved" })}
+				>
+					<Radio value="same">{SHEET.employer.same[type]}</Radio>
+					<Radio value="moved">{SHEET.employer.moved[type]}</Radio>
+				</RadioGroup>
+			)}
+			{moved ? (
 				<OtherJob
 					type={type}
 					typed={typed}
