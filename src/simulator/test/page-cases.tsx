@@ -321,9 +321,11 @@ export function pageCases(W: PageWords) {
 				own([
 					{ ...BIG, kind: "prs", value: 6_000_000_000, ownRate: 2_000 } as Item,
 				]);
-				keepSettings({ version: 1, retire: 90, inflation: 2_000 });
+				// The pay rises too, so EPF from it is what gives the figure a range.
+				const settings = { retire: 90, raise: 1_500, inflation: 2_000 };
+				keepSettings({ version: 1, ...settings });
 				await visit();
-				const r = expected({ retire: 90, inflation: 2_000 });
+				const r = expected(settings);
 				expect(r.at.high).toBeLessThan(PROJECTION_MAX);
 				expect(r.ringgitOfTheYear.median).toBe(PROJECTION_MAX);
 				const figure = screen.getByRole("region", { name: W.at(90) });

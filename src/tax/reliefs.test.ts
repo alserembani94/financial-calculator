@@ -317,7 +317,7 @@ describe("the relief list's shared limits and donations", () => {
 				null,
 			]);
 			expect(donations?.choices[0].name.en).toBe(
-				"To an LHDN-approved body (up to 10% of your salary for the year)",
+				"To an LHDN-approved body (up to 10% of your taxed pay for the year)",
 			);
 			expect(donations?.choices[0].legalRef).toMatch(
 				/^ITA s\.44\(6\), s\.44\(11B\)/,

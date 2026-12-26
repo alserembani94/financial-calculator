@@ -49,6 +49,14 @@ export function formatMonthName(month: number, lang: Lang): string {
 	}).format(new Date(Date.UTC(2026, month - 1, 1)));
 }
 
+/** Where a phone has no room for the full name (#578): "Dec", or "Dis". */
+const SHORT_MONTHS: Record<Lang, readonly string[]> = {
+	en: "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" "),
+	ms: "Jan Feb Mac Apr Mei Jun Jul Ogos Sep Okt Nov Dis".split(" "),
+};
+export const shortMonthName = (month: number, lang: Lang): string =>
+	SHORT_MONTHS[lang][month - 1];
+
 /** Each language's address prefix: English pages sit at the root, Malay ones under `/ms` (#105). */
 export const PREFIX: Record<Lang, string> = { en: "", ms: "/ms" };
 

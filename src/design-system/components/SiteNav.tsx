@@ -83,11 +83,11 @@ const sectionColumns = [
 	"grid-cols-4",
 ] as const;
 
-/**
- * A list of cards' row (#324): four places, so a card keeps its width as more join it, up to the
- * four a row holds.
- */
-const cardRow = "grid grid-cols-4 gap-3 p-3 outline-none";
+/** How many cards a row holds (#586). Down and Up step by it, so it matches `cardRow`'s columns. */
+const CARDS_A_ROW = 3;
+
+/** A list of cards (#324), in rows of three (#586), so a card keeps its width as more join it. */
+const cardRow = "grid grid-cols-3 gap-3 p-3 outline-none";
 
 const menuEntry = /* @__PURE__ */ tv({
 	base: [
@@ -293,10 +293,10 @@ export interface NavMenuProps {
 	 */
 	wide?: boolean;
 	/**
-	 * Lists the pages as one row of cards (icon, name and line, bordered), in a list as wide as
-	 * the `SiteNav`'s `spanRef`, as `wide` spans it (#324): for a few pages of equal weight, such as
-	 * the header's Tools. Four at most, and no sections. Down and Right move to the next card, Up
-	 * and Left to the one before.
+	 * Lists the pages as cards (icon, name and line, bordered), three to a row (#586), in a list as
+	 * wide as the `SiteNav`'s `spanRef`, as `wide` spans it (#324): for a few pages of equal weight,
+	 * such as the header's Tools. No sections. Right and Left move to the next card and the one
+	 * before; Down and Up to the card below and above, then on to the next column or the one before.
 	 * @default false
 	 */
 	cards?: boolean;
@@ -428,8 +428,8 @@ export function NavMenu({
 	const sections = bySection(items);
 	const hasSections =
 		!cards && items.some((entry) => entry.section !== undefined);
-	// Wide only lays out sections: without any, the list stays under its button. A row of cards
-	// spans the row as a wide list does.
+	// Wide only lays out sections: without any, the list stays under its button. Cards
+	// span the row as a wide list does.
 	const isWide = (wide && hasSections) || cards;
 	// The pages in the order the list shows them: section by section, or as given for cards, which
 	// have no sections.
@@ -596,7 +596,7 @@ export function NavMenu({
 	}, [isOpen, close]);
 
 	/**
-	 * Down and Up in a wide list move page by page in reading order, section after section, and
+	 * The arrow keys in a wide list move page by page in reading order, section after section, and
 	 * wrap round, as in a list under its button (QA216-1). React Aria's own keys judge the order by
 	 * where each page sits on screen, and the second column's first page sits above the first
 	 * column's last, so they'd stay in the first column.
@@ -606,15 +606,26 @@ export function NavMenu({
 		if (!manager || e.altKey || e.ctrlKey || e.metaKey) return;
 		e.preventDefault();
 		e.stopPropagation();
-		const at = ordered.findIndex((entry) => entry.id === manager.focusedKey);
+		const isVertical = e.key === "ArrowDown" || e.key === "ArrowUp";
+		// Down one column of cards and on to the top of the next, so Down alone still reaches every
+		// card (#586): a screen reader calls this a menu, where Down is the key for the next item.
+		const order =
+			cards && isVertical
+				? ordered
+						.slice(0, CARDS_A_ROW)
+						.flatMap((_, column) =>
+							ordered.filter((_, at) => at % CARDS_A_ROW === column),
+						)
+				: ordered;
+		const at = order.findIndex((entry) => entry.id === manager.focusedKey);
 		const step = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : -1;
 		const next =
 			at === -1
 				? step === 1
 					? 0
-					: ordered.length - 1
-				: (at + step + ordered.length) % ordered.length;
-		const key = ordered[next]?.id;
+					: order.length - 1
+				: (at + step + order.length) % order.length;
+		const key = order[next]?.id;
 		if (key === undefined) return;
 		manager.setFocused(true);
 		manager.setFocusedKey(key);
@@ -632,7 +643,7 @@ export function NavMenu({
 			stepInReadingOrder(e);
 			return;
 		}
-		// In a row of cards, Right and Left move along it too.
+		// Among cards, Right and Left move along the rows too.
 		if (cards && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
 			stepInReadingOrder(e);
 			return;
@@ -723,7 +734,7 @@ export function NavMenu({
 					onPointerLeave={onPointerLeave}
 					className={dropdown({ wide: isWide })}
 				>
-					{/* Listens for Tab, for Down and Up in a wide list, and for Right and Left in a row of cards, which the list's own handlers would otherwise keep. */}
+					{/* Listens for Tab, for Down and Up in a wide list, and for Right and Left among cards, which the list's own handlers would otherwise keep. */}
 					<div onKeyDownCapture={leaveOnTab}>
 						<Menu
 							// Opened by the mouse, focus stays where it was.

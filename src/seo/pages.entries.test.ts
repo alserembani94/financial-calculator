@@ -588,6 +588,35 @@ describe("the What you own entry (#307)", () => {
 	});
 });
 
+describe("the Pay changes entry (#586)", () => {
+	it("is open to search engines, with a card and an app name of its own in both languages", () => {
+		const twin = malayTwins().find((e) => e.id === "ms-pay-changes");
+		for (const [entry, title, app, path] of [
+			[
+				byId("pay-changes"),
+				"Pay changes during the year · Petawang",
+				"Petawang pay changes calculator",
+				"/pay-changes",
+			],
+			[
+				twin as PageEntry,
+				"Perubahan gaji sepanjang tahun · Petawang",
+				"Kalkulator perubahan gaji Petawang",
+				"/ms/pay-changes",
+			],
+		] as const) {
+			expect(entry).toMatchObject({
+				title,
+				path,
+				dateModified: "2026-12-26",
+			});
+			expect(entry.robots).toBeUndefined();
+			expect(cardFor(entry)).not.toBe(DEFAULT_CARD);
+			expect(JSON.stringify(entry.jsonLd)).toContain(app);
+		}
+	});
+});
+
 describe("the Simulator entry (#317)", () => {
 	const sim = byId("simulator");
 	const twin = malayTwins().find((e) => e.id === "ms-simulator") as PageEntry;

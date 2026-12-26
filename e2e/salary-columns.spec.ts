@@ -191,7 +191,8 @@ test("crossing 1160px keeps the field in use, what's typed in it and the open ye
 test("choosing married makes the Details too tall to stay in view, and the choice stays on screen", async ({
 	page,
 }) => {
-	await open(page, "/salary", { width: 1440, height: 790 });
+	// 910: "Add other pay" (#567) and the line to Pay changes (#586) made the Details taller.
+	await open(page, "/salary", { width: 1440, height: 910 });
 	await expect(details(page)).toHaveAttribute("data-sticks");
 	// Far enough that the choice's own place in the page is above the window.
 	await scrollBy(page, 700);

@@ -43,7 +43,7 @@ No other page takes a prefilled link. For Tax relief or the Simulator, give the 
 
 | Key | Meaning | Values |
 | --- | --- | --- |
-| `gross` | Regular monthly salary before deductions, without allowances, overtime or bonus | Ringgit, up to 2 decimals, no "RM" or commas: `8000`, `8000.50`. RM1,700 to RM100,000 |
+| `gross` | Regular monthly salary before deductions, without allowances, overtime or bonus | Ringgit, up to 2 decimals, no "RM" or commas: `8000`, `8000.50`. RM0 to RM100,000. Below RM1,700, the minimum wage, the page works it out with a warning |
 | `age` | Age in whole years | 15 to 99 |
 | `status` | Marital status | `single`, `married` or `divorced-or-widowed` |
 | `spouse` | Whether the spouse works (only with `married`). If they didn't say, ask, or leave it out and Salary asks | `working` or `not-working` |
@@ -60,6 +60,7 @@ No other page takes a prefilled link. For Tax relief or the Simulator, give the 
 - **`status`:** use `divorced-or-widowed` for someone divorced or widowed, with or without children, and for a single person with an adopted child, as LHDN groups them. Don't use it for anyone else. For another parent who has never married, use `single`, leave `kids` out, and tell them children aren't counted.
 - **A year that isn't listed:** leave `year` out, which uses the latest rules, and tell the person their year isn't available. Don't swap in another year.
 - **`year` reaches only** Salary, and the EPF retirement savings and Tax relief tiles on Your map. Take-home everywhere else uses the latest rules.
+- **One EPF total, before 55:** `epf` is Akaun Persaraan only, so a total there makes the EPF savings range at 60 too high. Ask for the balance of each account: the KWSP app shows them. If they know only the total, leave `epf` out and tell them they can add each balance on What you own.
 - **`kids`** counts children under 18 only. Older children who are studying, and children with a disability, can get more relief, which Petawang doesn't include yet. Tell the person if that applies to them.
 - **`zakat`:** only when the person asks about zakat, or says they pay it through their salary. The figure is for Muslims working in Kuala Lumpur, Putrajaya or Labuan. Don't give it to someone who works in another state. On Commitments and Your map it counts as a monthly payment, so use it there only if they pay zakat through their salary.
 - **`skbbk`:** leave it out unless the person says they opted out, or wants to compare. Most employees pay it, and the opt-out window closed on 31 August 2026.
@@ -147,6 +148,7 @@ One screen of tiles, each a figure from another page, worked out the way that pa
 ## Pages
 
 - [Salary take-home calculator for Malaysia](https://finance.alserembani.com/salary): See where a monthly salary goes in Malaysia: EPF, SOCSO, EIS, PCB, take-home and what your employer pays, using 2026 rules. Your money, mapped.
+- [Pay changes during the year](https://finance.alserembani.com/pay-changes): See what a raise, a new job, a bonus or months without pay do to your take-home, month by month. What you enter stays on your device.
 - [Your commitments: loans and monthly payments](https://finance.alserembani.com/commitments): List your loans, cards and other monthly payments, with a total for each group. What you enter stays on your device.
 - [Tax relief](https://finance.alserembani.com/tax-relief): Add up your tax reliefs for 2026 against each limit, and see an estimate of what could come back when you file. What you enter stays on your device. Sources: the Income Tax Act 1967, LHDN's Form TP1 notes and Public Ruling 7/2025.
 - [What you own](https://finance.alserembani.com/what-you-own): List what you have in accounts, schemes and investments, and the things you own, each as at its own month. What you enter stays on your device.

@@ -52,7 +52,7 @@ commitmentsCases({
 		"Voluntary EPF",
 	],
 	donationChoices: [
-		"To an LHDN-approved body (up to 10% of your salary for the year)",
+		"To an LHDN-approved body (up to 10% of your taxed pay for the year)",
 		"To the government or a local council (no limit)",
 	],
 	limitsCommitments: (name, amount) => `From Commitments: ${name}, ${amount}`,

@@ -42,7 +42,8 @@ export const TERMS = {
  */
 export const ASSUMPTIONS = {
 	sameSalary: "The same salary every month, January to December.",
-	noExtras: "No allowances or overtime, and no bonus.",
+	noExtras:
+		"Allowances, overtime and commission count only if you add them. No bonus.",
 	oneEmployer: "A private-sector job with one employer.",
 } as const;
 
@@ -59,7 +60,7 @@ export const DEVICE = {
 	 * "how Your map's tiles are arranged" is #424's (story 79), for the Malay specialist.
 	 */
 	clearConfirm:
-		"This clears everything Petawang keeps about you on this device: your salary, savings, commitments, tax reliefs, what you own, how Your map's tiles are arranged and Simulator settings. Language and display settings stay.",
+		"This clears everything Petawang keeps about you on this device: your salary, pay changes, savings, commitments, tax reliefs, what you own, how Your map's tiles are arranged and Simulator settings. Language and display settings stay.",
 	keep: "Keep",
 } as const;
 

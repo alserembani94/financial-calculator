@@ -180,6 +180,7 @@ Mandatory EPF started with October 2025 wages.
 - **Options:** Default to "monthly-rated, full month" with an optional part-time, hourly or part-month section, or not. Show the small-employer input for February to July 2025, or not.
 - **Suggested:** yes to both (`epf.md`).
 - **Changes in the calculation:** without it the app overcharges a part-timer (about RM99 employee and RM117 employer a month at RM800), or undercharges a full-month low earner. Small employer: floor RM1,500 vs RM1,700.
+- **Decided in part (Atif, 2026-12-26, #595):** no hours or pay-basis question. EPF is on the pay entered, and below RM1,700 a warning says it's under the minimum wage.
 - **Asked by:** EPF Q5. **See:** [epf.md §3.2](epf.md#32-minimum-wage-floor).
 
 ### EPF3. Part F rounding, until KWSP confirms

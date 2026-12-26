@@ -13,6 +13,7 @@ import {
 	type SignalTone,
 	SourceNote,
 } from "#/design-system";
+import { SALARY_WORDS } from "#/salary/words";
 import { useLang, useWords } from "#/site/page-language";
 import { SITE_WORDS } from "#/site/words";
 import type { DsrSide, Measures, NdiSide } from "./index";
@@ -22,6 +23,7 @@ import {
 	FSR_2024_H1,
 	PIDM_DSR,
 } from "./sources";
+import type { measuresWithout } from "./take-home";
 import { COMMITMENTS_WORDS } from "./words";
 
 /** The signal's tone on each side: BNM marks above 60% for care (CONTEXT.md, "Concern side"). */
@@ -47,6 +49,8 @@ const SCALE_MAX = 10_000;
 
 interface CardProps {
 	measures: Measures;
+	/** The same in a month without overtime and commission; null when neither is counted (#568). */
+	without?: ReturnType<typeof measuresWithout>;
 	/** The card title's level, to fit the page outline. @default 2 */
 	headingLevel?: 2 | 3;
 }
@@ -111,8 +115,9 @@ function Working({
  * PIDM's word, the CCRIS line, how it's worked out, and the sources. With no loans and credit, a
  * line asking for one instead.
  */
-export function DsrCard({ measures, headingLevel = 2 }: CardProps) {
+export function DsrCard({ measures, without, headingLevel = 2 }: CardProps) {
 	const { DSR } = useWords(COMMITMENTS_WORDS);
+	const { VARYING } = useWords(SALARY_WORDS);
 	const headingId = useId();
 	const { dsr, loans, takeHome } = measures;
 	if (dsr === null) {
@@ -141,6 +146,14 @@ export function DsrCard({ measures, headingLevel = 2 }: CardProps) {
 				value={DSR.percent(basisPoints)}
 				valueData={{ "data-figure": "dsr", "data-basis-points": basisPoints }}
 				context={DSR.figure(basisPoints)}
+				alsoAs={
+					without?.dsr
+						? VARYING.without(
+								without.kinds,
+								DSR.percent(without.dsr.basisPoints),
+							)
+						: undefined
+				}
 				signal={{ tone: DSR_TONE[side], label: DSR.signal[side] }}
 				scale={
 					<BenchmarkScale
@@ -191,8 +204,9 @@ export function DsrCard({ measures, headingLevel = 2 }: CardProps) {
  * take-home, as the hero does (PM220-1). With no loans and credit there's no NDI to show: the DSR
  * card asks for one.
  */
-export function NdiCard({ measures, headingLevel = 2 }: CardProps) {
+export function NdiCard({ measures, without, headingLevel = 2 }: CardProps) {
 	const { NDI } = useWords(COMMITMENTS_WORDS);
+	const { VARYING } = useWords(SALARY_WORDS);
 	const { ndi, loans, takeHome } = measures;
 	if (ndi === null) return null;
 	const { sen, side } = ndi;
@@ -205,6 +219,11 @@ export function NdiCard({ measures, headingLevel = 2 }: CardProps) {
 				value={formatRinggit(sen)}
 				valueData={{ "data-figure": "ndi", "data-sen": sen }}
 				context={sen < 0 ? NDI.over(-sen) : NDI.figure(sen)}
+				alsoAs={
+					without?.ndi
+						? VARYING.without(without.kinds, formatRinggit(without.ndi.sen))
+						: undefined
+				}
 				signal={{ tone: NDI_TONE[side], label: NDI.signal[side] }}
 				source={<Source source={FSR_2024_H1} title={NDI.source} />}
 			>

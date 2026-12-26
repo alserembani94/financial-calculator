@@ -31,7 +31,9 @@ import {
 	type MaritalStatus,
 	pcbMonths,
 	pcbPayable,
+	personalReliefs,
 	reliefs,
+	taxOn,
 	taxRow,
 } from "#/breakdown/rules";
 import {
@@ -416,10 +418,18 @@ export interface Donations {
  * The donations entered for a year. `salary` is the salary a month, or null without one. An entry
  * without a choice (none can be saved without one) counts nothing.
  */
-export function donationsIn(
+export const donationsIn = (
 	year: Year,
 	entries: readonly Source[],
 	salary: Sen | null,
+): Donations =>
+	donationsFrom(year, entries, salary === null ? null : salary * 12);
+
+/** The same from the year's income, for a year whose pay changes (#584). */
+function donationsFrom(
+	year: Year,
+	entries: readonly Source[],
+	income: Sen | null,
 ): Donations {
 	const own = (choice: string) =>
 		entries.filter((e) => e.relief === "donations" && e.donation === choice);
@@ -434,7 +444,7 @@ export function donationsIn(
 	)?.shareOfIncomeBp;
 	if (bp == null) throw new Error(`No limit for approved donations in ${year}`);
 	const approvedCap =
-		salary === null ? null : Math.floor((salary * 12 * bp) / 10_000);
+		income === null ? null : Math.floor((income * bp) / 10_000);
 	const approvedUsed =
 		approvedCap === null ? 0 : Math.min(approved, approvedCap);
 	return {
@@ -630,6 +640,81 @@ export function taxAtRates(year: Year, P: Sen): Sen {
 	);
 }
 
+/** What a year's pay came to, for its tax: Salary's month × 12, or Pay changes' 12 months (#584). */
+export interface YearPaid {
+	year: Year;
+	status: MaritalStatus;
+	children: number;
+	/** Taxed pay. */
+	taxed: Sen;
+	/** The employee's EPF. */
+	epf: Sen;
+	/** SOCSO without LINDUNG 24 Jam, plus EIS. */
+	socsoEis: Sen;
+}
+
+/**
+ * The year's tax on what was paid, with every relief and donation entered, before zakat. One rule
+ * for Tax relief, whose pay is the same all year, and Pay changes, whose isn't (#584).
+ */
+export function taxWith(
+	{ year, status, children, ...paid }: YearPaid,
+	entries: readonly Source[],
+	tp1: boolean,
+) {
+	const cfg = CONFIG[year];
+	const socsoEis = Math.min(paid.socsoEis, socsoEisCap(year));
+	const epf = Math.min(paid.epf, cfg.epfRelief);
+	const spouse = CATEGORY[status] === 2 ? cfg.spouseRelief : null;
+	const limits = limitsUsed(year, entries, epf, { spouse: spouse ?? 0 });
+	const added = addedRelief(limits);
+	const donations = donationsFrom(year, inYear(year, entries), paid.taxed);
+	/** Every relief, donations apart. */
+	const allReliefs =
+		epf + personalReliefs(year, status, children) + socsoEis + added;
+	const income = paid.taxed - donations.counted - allReliefs;
+	const tax = taxOn(income, year, status);
+	const atRates = taxAtRates(year, income);
+	// The RM400 (RM800) is inside `tax`, Salary's: its table takes it off only up to RM35,000 of
+	// chargeable income, so the tax being below the tax at rates says the rebate band applies.
+	const personal = atRates - tax > 0;
+	// Alimony allowed under s.47 earns the spouse rebate too (s.6A(2)(c); the year file's
+	// `rebates.spouse`). Category 2 has it in Salary's table already; one spouse rebate only.
+	const alimony = limits.find((l) => l.relief === "alimony");
+	const alimonyRebate =
+		personal &&
+		CATEGORY[status] !== 2 &&
+		alimony !== undefined &&
+		alimony.used - alimony.fromSalary > 0
+			? Math.min(spouseRebate(year), tax)
+			: 0;
+	// What PCB counts of what's entered: with TP1, every relief (each one the page takes, but
+	// donations, has a TP1 item: reliefs.test.ts checks it), and SOCSO and EIS; without, only a
+	// relief PCB counts anyway.
+	const inPcb = limits.filter(
+		(l) => reliefFor(year, l.relief)?.inPcbWithoutTp1,
+	);
+	const pcbRelief = tp1 ? added + socsoEis : addedRelief(inPcb);
+	return {
+		socsoEis,
+		epf,
+		spouse,
+		limits,
+		added,
+		donations,
+		allReliefs,
+		tax,
+		atRates,
+		personal,
+		alimonyRebate,
+		/** The rebates are pooled, never above the tax (s.6A(4)). */
+		beforeZakat: Math.max(0, tax - alimonyRebate),
+		/** The relief PCB takes off the year beyond Salary's own. */
+		pcbRelief,
+		disabledInPcb: addedRelief(inPcb) > 0,
+	};
+}
+
 /**
  * The year's figures from Salary's, with what was paid in the year (that year's entries only, and
  * the answered Commitments lines' figures for it, ./lines.ts `commitmentSources`) and the year's
@@ -654,45 +739,39 @@ export function workOut(
 ): TaxYear {
 	const { year, salary, status, children, employeeEpf } = from;
 	const cfg = CONFIG[year];
-	const cap = socsoEisCap(year);
-	const socsoEis = Math.min(from.socsoEis * 12, cap);
-	const epf = Math.min(employeeEpf * 12, cfg.epfRelief);
-	const spouse = CATEGORY[status] === 2 ? cfg.spouseRelief : null;
-	const input = {
-		salary,
-		employeeEpf,
-		year,
-		status,
-		children,
-		extraRelief: socsoEis,
-	};
-	const limits = limitsUsed(year, entries, epf, { spouse: spouse ?? 0 });
-	const added = addedRelief(limits);
-	const donations = donationsIn(year, inYear(year, entries), salary);
-	const extraRelief = socsoEis + added + donations.counted;
-	const tax = annualTax({ ...input, extraRelief });
-
+	const input = { salary, employeeEpf, year, status, children };
 	const tp1 = answers.tp1 === "yes";
-	// What PCB counts of what's entered: with TP1, every relief (each one the page takes, but
-	// donations, has a TP1 item: reliefs.test.ts checks it), and SOCSO and EIS; without, only a
-	// relief PCB counts anyway.
-	const inPcb = (all: boolean) =>
-		limits.reduce(
-			(total, l) =>
-				all || reliefFor(year, l.relief)?.inPcbWithoutTp1
-					? total + l.used - l.fromSalary
-					: total,
-			0,
-		) + (all ? socsoEis : 0);
-	const pcbRelief = inPcb(tp1);
+	const {
+		socsoEis,
+		epf,
+		spouse,
+		limits,
+		added,
+		donations,
+		allReliefs,
+		tax,
+		atRates,
+		personal,
+		alimonyRebate,
+		beforeZakat,
+		pcbRelief,
+		disabledInPcb,
+	} = taxWith(
+		{
+			year,
+			status,
+			children,
+			taxed: salary * 12,
+			epf: employeeEpf * 12,
+			socsoEis: from.socsoEis * 12,
+		},
+		entries,
+		tp1,
+	);
 	// The year's tax PCB is worked out on: Salary's own when nothing more counts in PCB.
 	const pcbTax = annualTax({ ...input, extraRelief: pcbRelief });
 	const pcb = pcbRelief === 0 ? from.pcb : pcbPayable(pcbTax);
 	const pcbFrom = tp1 ? "tp1" : pcbRelief === 0 ? "salary" : "withoutTp1";
-	const disabledInPcb = limits.some(
-		(l) =>
-			reliefFor(year, l.relief)?.inPcbWithoutTp1 && l.used - l.fromSalary > 0,
-	);
 
 	const zakat = answers.zakat ?? null;
 	const paid = zakat ? (answers.zakatPaid ?? null) : null;
@@ -707,26 +786,9 @@ export function workOut(
 		0,
 	);
 
-	const allReliefs = reliefs({ ...input, extraRelief: socsoEis + added });
 	const salaryYear = salary * 12;
 	const totalIncome = salaryYear - donations.counted;
 	const chargeable = Math.max(0, totalIncome - allReliefs);
-	const atRates = taxAtRates(year, totalIncome - allReliefs);
-	// The RM400 (RM800) is inside `tax`, Salary's: its table takes it off only up to RM35,000 of
-	// chargeable income, so the tax being below the tax at rates says the rebate band applies.
-	const personal = atRates - tax > 0;
-	// Alimony allowed under s.47 earns the spouse rebate too (s.6A(2)(c); the year file's
-	// `rebates.spouse`). Category 2 has it in Salary's table already; one spouse rebate only.
-	const alimony = limits.find((l) => l.relief === "alimony");
-	const alimonyRebate =
-		personal &&
-		CATEGORY[status] !== 2 &&
-		alimony !== undefined &&
-		alimony.used - alimony.fromSalary > 0
-			? Math.min(spouseRebate(year), tax)
-			: 0;
-	// The rebates are pooled, never above the tax (s.6A(4)).
-	const beforeZakat = Math.max(0, tax - alimonyRebate);
 	const taxAfter = Math.max(0, beforeZakat - zakatRebate);
 	return {
 		pcb,
@@ -747,8 +809,8 @@ export function workOut(
 						}
 					: null,
 			epf: { used: epf, cap: cfg.epfRelief },
-			socsoEis: { used: socsoEis, cap },
-			total: reliefs(input),
+			socsoEis: { used: socsoEis, cap: socsoEisCap(year) },
+			total: reliefs({ ...input, extraRelief: socsoEis }),
 		},
 		limits,
 		added,

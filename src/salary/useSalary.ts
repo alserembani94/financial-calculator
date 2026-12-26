@@ -14,6 +14,7 @@ import {
 	type Options,
 	type OtherPay,
 	type Sen,
+	withoutVarying,
 	type Year,
 } from "#/breakdown";
 import { commitmentsStorageKey } from "#/commitments/storage";
@@ -22,9 +23,11 @@ import { useShownCommitments } from "#/commitments/useShownCommitments";
 import {
 	dropUnsaved,
 	editUnsaved,
+	editUnsavedOtherPay,
 	saveUnsaved,
 	type Unsaved,
 } from "#/prefill/unsaved";
+import { varyingIn } from "./facts";
 import { shownDetails, shownStatus } from "./shown";
 import {
 	clear,
@@ -84,11 +87,11 @@ function fromSaved(saved: Saved | null): Start {
  * Unsaved details from a prefilled link (#185). What the link left out starts as a new form does,
  * never from saved Details; "married" without the spouse leaves the status for the person to choose.
  */
-function fromUnsaved({ values }: Unsaved): Start {
+function fromUnsaved({ values, otherPay }: Unsaved): Start {
 	return {
 		salary: values.salary,
-		// A link carries the salary only, and nothing it leaves out comes from what's saved (#561).
-		otherPay: [],
+		// What was added here since, never what's saved (#565).
+		otherPay: otherPay ?? [],
 		age: values.age,
 		status: shownStatus(values.status),
 		children: values.children ?? 0,
@@ -182,6 +185,12 @@ export function useSalary() {
 		setShown(settled);
 
 	const result: Breakdown | null = shown ? breakdown(shown, options) : null;
+	/** The take-home in a month without overtime and commission (#569), or null with neither. */
+	const kinds = shown ? varyingIn(shown.otherPay) : null;
+	const varying =
+		shown && kinds
+			? { kinds, without: breakdown(withoutVarying(shown), options).takeHome }
+			: null;
 	const errors = checkDetails(live);
 	const salaryBad = errors.some((e) => e.startsWith("salary-"));
 	const ageBad = errors.some((e) => e.startsWith("age-"));
@@ -207,6 +216,7 @@ export function useSalary() {
 				age: settledAgeOk ? settledAge : (lastSaved.current?.age ?? null),
 			};
 			lastSaved.current = kept;
+			editUnsavedOtherPay(otherPay);
 			editUnsaved({
 				...kept,
 				status: status === "" ? "married" : status,
@@ -372,6 +382,7 @@ export function useSalary() {
 			? null
 			: {
 					...unsaved,
+					otherPay,
 					values: {
 						...unsaved.values,
 						status: status === "" ? ("married" as const) : status,
@@ -401,7 +412,8 @@ export function useSalary() {
 			// What the fields hold now, where valid: an edit may not have settled yet (RE184-1).
 			// A link of commitments only has no details here to edit (CR229-4).
 			const valid = (field: "salary" | "age") => !fieldBad(live, field);
-			if (unsaved)
+			if (unsaved) {
+				editUnsavedOtherPay(otherPay);
 				editUnsaved({
 					...(valid("salary") && { salary }),
 					...(valid("age") && { age }),
@@ -411,6 +423,7 @@ export function useSalary() {
 					zakat: options.zakat,
 					wifeDeduction: options.wifeDeduction,
 				});
+			}
 			saveUnsaved();
 			return startFromSaved(options.year);
 		},
@@ -428,6 +441,7 @@ export function useSalary() {
 		ageBad,
 		options,
 		result,
+		varying,
 		/** The Details the breakdown shows, which may be older than what's typed. */
 		shown,
 		stale: result !== null && (salaryBad || ageBad),
@@ -455,6 +469,7 @@ export function useSalary() {
 		/** Leaving the salary or age: what's typed settles now, not after the pause (#504). */
 		settleNow: () => afterPress(() => setEpoch((n) => n + 1)),
 		setSalary: edit(setSalary),
+		setOtherPay: edit(setOtherPay),
 		setAge: edit(setAge),
 		setStatus: edit(setStatus),
 		setChildren: edit(setChildren),

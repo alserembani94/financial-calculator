@@ -160,7 +160,7 @@ describe("the education pages in Malay (#111)", () => {
 		await user.click(radios[0]);
 		const year = (radios[0] as HTMLInputElement).value;
 		expect(text(document.querySelector("main"))).toContain(
-			`Petawang menggunakan kiraan ini untuk setiap bulan tahun ${year}.`,
+			`pekerja berumur bawah 60 tahun pada tahun ${year}, bagi beberapa baris`,
 		);
 	});
 });

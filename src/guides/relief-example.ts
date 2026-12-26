@@ -78,7 +78,7 @@ export function reliefsGuideFigures(year: Year): ReliefsGuideFigures {
 	const { salary, age, amount } = RELIEF_EXAMPLE;
 	const input = {
 		salary,
-		employeeEpf: epf(salary, age, year).employee,
+		employeeEpf: epf(salary, age).employee,
 		year,
 		status: "single",
 	} as const;

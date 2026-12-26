@@ -11,6 +11,7 @@ import { SHOWN_TO } from "#/projection";
 import type { Span } from "#/projection/data";
 import { PROJECTION_MAX } from "#/projection/item";
 import { CLASS_B_ZAKAT_BP, type Scheme } from "#/projection/schemes";
+import { VARYING } from "#/salary/wording";
 import { NAME_MAX } from "#/site/device-list";
 import { formatDate, formatMonth, formatMonthName } from "#/site/language";
 import type { AccessGroup } from "./calculate";
@@ -179,8 +180,10 @@ export const MEASURES = {
 	 * Saving and investing, with its share of take-home: "(11.71% of take-home)". A word joiner
 	 * after the hyphen keeps "take-home" whole on one line (QA313-6), as the Malay's doubled words.
 	 */
-	saving: (share: number) =>
-		`Saving and investing (${formatBasisPoints(share)} of take-\u2060home)`,
+	saving: (share: number | null) =>
+		share === null
+			? "Saving and investing"
+			: `Saving and investing (${formatBasisPoints(share)} of take-\u2060home)`,
 	left: "Left after saving and investing",
 	/** Below zero, said plainly, with no colour (#281, 10). */
 	negative: "Your commitments and saving add up to more than your take-⁠home.",
@@ -766,6 +769,8 @@ export const PROJECTION = {
 	/** EPF without a salary saved. Draft (§25). */
 	epfNoSalary:
 		"Without a salary saved, this leaves out the EPF contributions from your salary.",
+	/** EPF with commission in the pay it counts (#568). */
+	epfCommission: VARYING.epf,
 	/** EPF with i-Invest units entered: they're outside the EPF total, with no rate (#438). Draft. */
 	epfInvest: "i\u2060-\u2060Invest units aren't in this projection.",
 	/** Under the list (copy §5). */

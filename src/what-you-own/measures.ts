@@ -97,8 +97,11 @@ export interface Waterfall {
 	commitments: Sen;
 	/** Saving and investing a month (`savingAMonth`). */
 	saving: Sen;
-	/** `saving` as a share of take-home, in hundredths of a percent, halves away from zero. */
-	savingShare: number;
+	/**
+	 * `saving` as a share of take-home, in hundredths of a percent, halves away from zero; null when
+	 * take-home isn't above zero.
+	 */
+	savingShare: number | null;
 	/** Take-home less both: "Left after saving and investing". Below zero when they're more. */
 	left: Sen;
 }
@@ -187,7 +190,7 @@ export function measures(
 					takeHome,
 					commitments,
 					saving,
-					savingShare: basisPoints(saving, takeHome),
+					savingShare: takeHome > 0 ? basisPoints(saving, takeHome) : null,
 					left: takeHome - commitments - saving,
 				};
 	return { months, ratios, uncounted: result.uncounted, waterfall };

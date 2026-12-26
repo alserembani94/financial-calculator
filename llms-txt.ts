@@ -118,7 +118,7 @@ const buildLink = (malay: boolean): string[] => [
 
 /**
  * The salary keys, then what assistants got wrong or the page says beside the field: marital
- * status (#208), a year without rules (#214), and who SKBBK and zakat are for.
+ * status (#208), a year without rules and one EPF total (#214), and who SKBBK and zakat are for.
  */
 function salaryKeys(): string[] {
 	const years = YEARS.map((year) => `\`${year}\``);
@@ -131,7 +131,7 @@ function salaryKeys(): string[] {
 		"",
 		"| Key | Meaning | Values |",
 		"| --- | --- | --- |",
-		'| `gross` | Regular monthly salary before deductions, without allowances, overtime or bonus | Ringgit, up to 2 decimals, no "RM" or commas: `8000`, `8000.50`. RM1,700 to RM100,000 |',
+		'| `gross` | Regular monthly salary before deductions, without allowances, overtime or bonus | Ringgit, up to 2 decimals, no "RM" or commas: `8000`, `8000.50`. RM0 to RM100,000. Below RM1,700, the minimum wage, the page works it out with a warning |',
 		"| `age` | Age in whole years | 15 to 99 |",
 		"| `status` | Marital status | `single`, `married` or `divorced-or-widowed` |",
 		"| `spouse` | Whether the spouse works (only with `married`). If they didn't say, ask, or leave it out and Salary asks | `working` or `not-working` |",
@@ -148,6 +148,7 @@ function salaryKeys(): string[] {
 		"- **`status`:** use `divorced-or-widowed` for someone divorced or widowed, with or without children, and for a single person with an adopted child, as LHDN groups them. Don't use it for anyone else. For another parent who has never married, use `single`, leave `kids` out, and tell them children aren't counted.",
 		"- **A year that isn't listed:** leave `year` out, which uses the latest rules, and tell the person their year isn't available. Don't swap in another year.",
 		"- **`year` reaches only** Salary, and the EPF retirement savings and Tax relief tiles on Your map. Take-home everywhere else uses the latest rules.",
+		"- **One EPF total, before 55:** `epf` is Akaun Persaraan only, so a total there makes the EPF savings range at 60 too high. Ask for the balance of each account: the KWSP app shows them. If they know only the total, leave `epf` out and tell them they can add each balance on What you own.",
 		"- **`kids`** counts children under 18 only. Older children who are studying, and children with a disability, can get more relief, which Petawang doesn't include yet. Tell the person if that applies to them.",
 		"- **`zakat`:** only when the person asks about zakat, or says they pay it through their salary. The figure is for Muslims working in Kuala Lumpur, Putrajaya or Labuan. Don't give it to someone who works in another state. On Commitments and Your map it counts as a monthly payment, so use it there only if they pay zakat through their salary.",
 		"- **`skbbk`:** leave it out unless the person says they opted out, or wants to compare. Most employees pay it, and the opt-out window closed on 31 August 2026.",

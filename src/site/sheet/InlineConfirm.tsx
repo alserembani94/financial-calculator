@@ -45,7 +45,7 @@ export function InlineConfirm({
 			aria-describedby={shown.length > 0 ? notesId : undefined}
 			className={`m-0 flex min-w-0 flex-col gap-2 border-0 p-0 ${className ?? ""}`}
 		>
-			<legend className="mb-2 p-0 text-body font-semibold wrap-break-word">
+			<legend className="mb-2 p-0 text-body font-semibold wrap-anywhere">
 				{question}
 			</legend>
 			{shown.length > 0 ? (

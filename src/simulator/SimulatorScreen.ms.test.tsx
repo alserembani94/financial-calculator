@@ -54,12 +54,12 @@ const W: PageWords = {
 		"Sesetengah angka di sini berhenti pada RM 1,000,000,000,000, iaitu had kiraan halaman ini.",
 	count: (n, fromSalary) =>
 		n === 0
-			? "Jumlah ini hanya merangkumi KWSP daripada gaji anda."
-			: `Jumlah ini merangkumi ${n} item daripada Harta anda${fromSalary ? " serta KWSP daripada gaji anda" : ""}.`,
+			? "Jumlah ini hanya merangkumi KWSP daripada jumlah gaji anda."
+			: `Jumlah ini merangkumi ${n} item daripada Harta anda${fromSalary ? " serta KWSP daripada jumlah gaji anda" : ""}.`,
 	skipped:
 		"Hartanah, kenderaan dan seumpamanya, serta item yang tiada kadar, tidak dimasukkan dalam unjuran.",
 	fromZero:
-		"Belum ada simpanan KWSP di Harta anda, jadi KWSP di sini bermula daripada RM 0.00 dan hanya mengira caruman daripada gaji anda.",
+		"Belum ada simpanan KWSP di Harta anda, jadi KWSP di sini bermula daripada RM 0.00 dan hanya mengira caruman daripada jumlah gaji anda.",
 	fromZeroLink: "Masukkan simpanan KWSP di Harta anda",
 	chart: (age) => `Unjuran hingga umur ${age}`,
 	end: (age) => `Bersara pada umur ${age}`,

@@ -13,6 +13,7 @@ import {
 	eisBasis,
 	epfBasis,
 	notes,
+	otherPayBasis,
 	outOfDate,
 	pcbBasis,
 	percent,
@@ -49,14 +50,18 @@ const plain = (s: string) => s.replace(nbsp, " ");
 
 describe("basis lines (§4.3)", () => {
 	it("EPF: the usual line, above RM20,000, and the age line wins", () => {
-		expect(plain(epfBasis(run(5000).b, 2026))).toBe("11% of RM 5,000.00");
-		expect(epfBasis(run(20000.01).b, 2026)).toBe(
+		expect(plain(epfBasis(run(5000).b))).toBe("11% of RM 5,000.00");
+		expect(epfBasis(run(20000.01).b)).toBe(
 			"11%, rounded up to the next ringgit",
 		);
-		expect(epfBasis(run(30000, { age: 60 }).b, 2026)).toBe(
+		expect(epfBasis(run(30000, { age: 60 }).b)).toBe(
 			"None from age 60. Your employer still pays 4%",
 		);
-		expect(epfBasis(run(30000, { age: 75 }).b, 2026)).toBe("None from age 75");
+		expect(epfBasis(run(30000, { age: 75 }).b)).toBe("None from age 75");
+		expect(plain(epfBasis(run(10).b))).toBe("None on RM 10.00 or less");
+		expect(plain(epfBasis(run(0, { age: 60 }).b))).toBe(
+			"None on RM 10.00 or less",
+		);
 	});
 
 	it("SOCSO: by year and LINDUNG 24 Jam, the ceiling, and from 60", () => {
@@ -150,6 +155,37 @@ describe("notes that change this result (§5)", () => {
 		]);
 	});
 
+	it("warn about a salary below the minimum wage, whatever other pay there is, but not about no pay at all", () => {
+		const below = (salary: number, more = {}) => {
+			const { b, options } = run(salary, more);
+			const note = notes(b, options, 2026).find(
+				(n) => n.id === "below-minimum-wage",
+			);
+			return note && plain(`${note.title}. ${note.sentence}`);
+		};
+		const warning =
+			"This salary is below the minimum wage, RM 1,700.00 a month. That's the rate for full-time work (Minimum Wages Order 2024). The deductions here are worked out on the pay you entered.";
+		expect(below(1700)).toBeUndefined();
+		expect(below(1699.99)).toBe(warning);
+		// The minimum wage is for basic pay, so other pay doesn't lift a salary over it.
+		const commission = { id: 1, kind: "commission", amount: rm(500) };
+		expect(below(1500, { otherPay: [commission] })).toBe(warning);
+		expect(below(0, { otherPay: [commission] })).toBe(warning);
+		// No pay at all is someone without a job.
+		expect(below(0)).toBeUndefined();
+	});
+
+	it("say when the deductions are more than the pay", () => {
+		// SOCSO and EIS take a few sen from any pay at all.
+		expect(ids(0.2)).toEqual([
+			"below-minimum-wage",
+			"take-home-below-zero",
+			"skbbk",
+		]);
+		expect(ids(100)).not.toContain("take-home-below-zero");
+		expect(ids(0)).toEqual([]);
+	});
+
 	it("name the calendar year when it has passed the latest", () => {
 		const { b, options } = run(5000);
 		expect(notes(b, options, 2027)[0]).toMatchObject({
@@ -177,6 +213,9 @@ describe("other lines", () => {
 		).toBe("Divorced or widowed · 1 child under 18 · Without LINDUNG 24 Jam");
 		expect(takeHomeSecondLine("single", 3, DEFAULT_OPTIONS)).toBeUndefined();
 		expect(percent(rm(4268.2), rm(5000))).toBe("85.4%");
+		// A half rounds away from zero, as the bar's labels do.
+		expect(percent(-8825, 10_000)).toBe("-88.3%");
+		expect(percent(-1, 10_000)).toBe("0%");
 	});
 
 	it("the out-of-date line is a whole sentence each way", () => {
@@ -221,5 +260,79 @@ describe("the empty state's explanation (#36)", () => {
 			expect(sentence, "one sentence per string").not.toMatch(/\.\s+\S/);
 			expect(sentence.split(/\s+/).length).toBeLessThanOrEqual(25);
 		}
+	});
+});
+
+describe("with allowances, overtime or commission (#566)", () => {
+	const travel = {
+		id: 1,
+		kind: "travel",
+		amount: rm(600),
+		epf: false,
+		taxed: false,
+	} as const;
+	const overtime = { id: 2, kind: "overtime", amount: rm(300) } as const;
+	const commission = { id: 3, kind: "commission", amount: rm(100) } as const;
+
+	it("each deduction names the pay it counts when that isn't all of it", () => {
+		// 4,000 + 600 travel + 300 overtime: RM100 of the travel is taxed.
+		const { b, options } = run(4000, { otherPay: [travel, overtime] });
+		expect(plain(epfBasis(b))).toBe("11% of RM 4,000.00, the pay EPF counts");
+		expect(plain(socsoBasis(b, options))).toMatch(
+			/^Includes LINDUNG 24 Jam, RM \d+\.\d\d\. Worked out on RM 4,300\.00, the pay SOCSO counts$/,
+		);
+		expect(plain(eisBasis(b, 2026))).toBe(
+			"About 0.2% of RM 4,300.00, the pay EIS counts",
+		);
+		expect(plain(pcbBasis(b, 2026))).toMatch(
+			/^Worked out on RM 4,400\.00 a month, the pay that's taxed\. Your year's tax/,
+		);
+		const old = run(4000, { otherPay: [travel] }, { year: 2025 });
+		expect(plain(socsoBasis(old.b, old.options))).toBe(
+			"About 0.5% of RM 4,000.00, the pay SOCSO counts",
+		);
+		const high = run(25_000, { otherPay: [overtime] });
+		expect(plain(epfBasis(high.b))).toBe(
+			"11% of RM 25,000.00, the pay EPF counts, rounded up to the next ringgit",
+		);
+		// Above the ceiling the pay counted changes nothing, so it isn't named.
+		expect(
+			plain(socsoBasis(run(7000, { otherPay: [travel] }).b, DEFAULT_OPTIONS)),
+		).toBe("Stops rising above RM 6,000.00");
+	});
+
+	it("say there's none when the only pay is one EPF and SOCSO don't count", () => {
+		const { b, options } = run(0, { otherPay: [travel] });
+		expect(plain(epfBasis(b))).toBe("None on RM 0.00, the pay EPF counts");
+		expect(socsoBasis(b, options)).toBe("None, as there's no pay SOCSO counts");
+		expect(eisBasis(b, 2026)).toBe("None, as there's no pay EIS counts");
+	});
+
+	it("when all of it counts, the usual lines on the whole pay", () => {
+		const { b, options } = run(5000, { otherPay: [commission] });
+		expect(plain(epfBasis(b))).toBe("11% of RM 5,100.00");
+		expect(socsoBasis(b, options)).not.toMatch(/counts/);
+		expect(eisBasis(b, 2026)).toBe("About 0.2% of your pay");
+		expect(pcbBasis(b, 2026)).toMatch(/^Your year's tax/);
+	});
+
+	it("each other pay says what isn't deducted from it", () => {
+		const basis = (pay: Parameters<typeof otherPayBasis>[0]) => {
+			const line = otherPayBasis(pay, 2026);
+			return line && plain(line);
+		};
+		expect(basis(travel)).toBe("No EPF, SOCSO or EIS. Taxed above RM 500.00");
+		expect(basis({ ...travel, amount: rm(500) })).toBe(
+			"No EPF, SOCSO or EIS. Not taxed",
+		);
+		expect(basis({ ...travel, epf: true, taxed: true })).toBeUndefined();
+		expect(basis(overtime)).toBe("No EPF");
+		expect(basis(commission)).toBeUndefined();
+	});
+
+	it("the closed summary gives the other pay after the salary", () => {
+		expect(plain(summary(rm(5000), 30, "single", 0, rm(500)))).toBe(
+			"RM 5,000.00 a month · RM 500.00 other pay · age 30 · Single",
+		);
 	});
 });

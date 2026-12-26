@@ -121,7 +121,7 @@ describe("Your map: no saved Details", () => {
 
 	// Saved, but not Details Your map can use: the overview asks for the salary, with no field.
 	it.each([
-		["a salary that isn't valid", { salary: 100 }],
+		["a salary that isn't valid", { salary: -100 }],
 		["no age", { age: null }],
 	])("treats %s as no Details", async (_, more) => {
 		saved(more);
@@ -418,7 +418,7 @@ describe("Remembered on this device (#89): storage that won't keep it", () => {
 		await user.type(screen.getByRole("textbox", { name: "Age" }), "30");
 		await screen.findByRole("link", { name: "See Your map" });
 		await user.clear(salary);
-		await user.type(salary, "1");
+		await user.type(salary, "-1");
 		await act(() => new Promise((r) => setTimeout(r, 400)));
 		unmount();
 		await visit("/map");

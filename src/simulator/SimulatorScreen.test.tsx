@@ -47,12 +47,12 @@ const W: PageWords = {
 		"Some figures here reach RM 1,000,000,000,000 and stop there: past what this page works out.",
 	count: (n, fromSalary) =>
 		n === 0
-			? "Adds up EPF from your salary only."
-			: `Adds up ${n === 1 ? "1 entry" : `${n} entries`} from What you own${fromSalary ? ", and EPF from your salary" : ""}.`,
+			? "Adds up EPF from your pay only."
+			: `Adds up ${n === 1 ? "1 entry" : `${n} entries`} from What you own${fromSalary ? ", and EPF from your pay" : ""}.`,
 	skipped:
 		"Things such as property and vehicles, and entries without a rate, aren't projected.",
 	fromZero:
-		"What you own has no EPF savings yet, so EPF here starts from RM 0.00 and adds only the contributions from your salary.",
+		"What you own has no EPF savings yet, so EPF here starts from RM 0.00 and adds only the contributions from your pay.",
 	fromZeroLink: "Add your EPF savings on What you own",
 	chart: (age) => `Projection to ${age}`,
 	end: (age) => `Retire at ${age}`,

@@ -148,6 +148,7 @@ test("caching: hashed files for a year; the page, preferences.js, robots.txt and
 		"/reliefs",
 		"/what-you-own",
 		"/simulator",
+		"/pay-changes",
 		"/ccris",
 		"/interest",
 		"/savings-and-investments",
@@ -254,6 +255,7 @@ test("/sitemap.xml lists exactly the indexable pages' canonicals, in the 0.9 nam
 	// Both addresses of every page, as a build with the Malay pages has them (#108).
 	const slugs = [
 		"salary",
+		"pay-changes",
 		"commitments",
 		"tax-relief",
 		"what-you-own",

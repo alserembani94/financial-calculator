@@ -14,6 +14,7 @@ import {
 import { EPF_ACCOUNTS_CHANGE_AT_AGE } from "#/breakdown/details";
 import { clearCommitments } from "#/commitments/storage";
 import { clearMapLayout } from "#/map/overview/saved-layout";
+import { clearPayChanges } from "#/pay-changes/storage";
 import { SAVINGS_NOW_MAX, type Savings } from "#/projection";
 import { clearSimulator } from "#/simulator/storage";
 import { deviceStorage, isRecord } from "#/site/device-storage";
@@ -225,12 +226,13 @@ export function saveSalaryParts(
 /**
  * "Clear saved details": clears everything personal kept on this device, the Details and options
  * the commitments list (spec #205), the Tax relief page's record (#327), What you own's list
- * (spec #306, #307), the Simulator's settings (story 59, #315) and Your map's tile layout (story
- * 79, #424); the appearance and motion choices stay.
+ * (spec #306, #307), the Simulator's settings (story 59, #315), Your map's tile layout (story
+ * 79, #424) and Pay changes' list (#578); the appearance and motion choices stay.
  */
 export function clear() {
 	clearCommitments();
 	clearMapLayout();
+	clearPayChanges();
 	clearTax();
 	clearWhatYouOwn();
 	clearSimulator();

@@ -4,8 +4,11 @@
 // What you own's EPF store, which reads Salary's details through `shownDetails`, would otherwise
 // close a module cycle (CR320-6). Nothing here imports a page's store.
 
+import type { OtherPay } from "#/breakdown";
 import type { Line } from "#/commitments";
 import { linesFrom } from "#/commitments/storage";
+import { type HeldChanges, heldChangesFrom } from "#/pay-changes/storage";
+import { otherPayFrom } from "#/salary/other-pay";
 import {
 	isYesNo,
 	type LineParts,
@@ -32,6 +35,16 @@ export interface Unsaved {
 	 * Absent is true, as every link before #229.
 	 */
 	details?: boolean;
+	/**
+	 * Allowances, overtime and commission added on Salary while the link's details show (#565): kept
+	 * beside the link's text, because a link carries the salary only. Saved with the details.
+	 */
+	otherPay?: readonly OtherPay[];
+	/**
+	 * Pay changes' list as edited while the link's details show (#585). Saved with them;
+	 * absent while nothing was edited, and the saved list shows and stays as it is.
+	 */
+	payChanges?: HeldChanges;
 	/**
 	 * The commitment lines the link carried, as edited on Commitments since; null or absent when it
 	 * carried none, and the saved list shows and stays as it is (#193).
@@ -144,6 +157,8 @@ export function readUnsaved(): Unsaved | null {
 		askedYear,
 		divorced,
 		details,
+		otherPay,
+		payChanges,
 		commitments,
 		tax,
 		own,
@@ -161,10 +176,14 @@ export function readUnsaved(): Unsaved | null {
 	const carried = heldLines(commitments);
 	const owned = heldOwn(own);
 	const off = heldOff(ownOff, owned);
+	const added = otherPayFrom(otherPay);
+	const changes = heldChangesFrom(payChanges);
 	// A link of commitments or What you own only, whose part didn't read back, holds nothing.
 	if (details === false && carried === null && owned === null) return null;
 	return {
 		...(details === false && { details: false }),
+		...(added.length > 0 && { otherPay: added }),
+		...(changes && { payChanges: changes }),
 		...(carried !== null && { commitments: carried }),
 		...(owned !== null && { own: owned }),
 		...(owned !== null && ownKeys === true && { ownKeys: true }),
@@ -196,6 +215,8 @@ export function keepUnsaved(unsaved: Unsaved) {
 		link: writeLink(unsaved.values),
 		...unsaved.notes,
 		...(unsaved.details === false && { details: false }),
+		...(unsaved.otherPay?.length && { otherPay: unsaved.otherPay }),
+		...(unsaved.payChanges && { payChanges: unsaved.payChanges }),
 		...(unsaved.commitments && { commitments: unsaved.commitments }),
 		...(unsaved.commitments && unsaved.tax && { tax: unsaved.tax }),
 		...(unsaved.own && { own: unsaved.own }),

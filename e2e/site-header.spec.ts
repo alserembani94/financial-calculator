@@ -676,7 +676,7 @@ test.describe("More's four sections (#308)", () => {
 		});
 });
 
-test("Tools' panel spans the header row as More's does, its cards in one row inside the window (#324)", async ({
+test("Tools' panel spans the header row as More's does, its cards three to a row inside the window (#324, #586)", async ({
 	page,
 }) => {
 	await page.setViewportSize({ width: 1160, height: 800 });
@@ -725,14 +725,15 @@ test("Tools' panel spans the header row as More's does, its cards in one row ins
 	if (!c) throw new Error("no card");
 	expect(c.x).toBeGreaterThanOrEqual(toolsPanel.x);
 	expect(c.x + c.width).toBeLessThanOrEqual(toolsPanel.x + toolsPanel.width);
-	// A quarter of the row, less its gaps: room for three more cards beside it.
-	expect(c.width).toBeLessThan(toolsPanel.width / 4);
-	expect(c.width).toBeGreaterThan(toolsPanel.width / 4 - 40);
+	// A third of the row, less its gaps.
+	expect(c.width).toBeLessThan(toolsPanel.width / 3);
+	expect(c.width).toBeGreaterThan(toolsPanel.width / 3 - 40);
 	const tops = await page
 		.getByRole("menuitem")
 		.evaluateAll((cards) => cards.map((c) => c.getBoundingClientRect().top));
-	expect(tops).toHaveLength(4);
-	expect(new Set(tops.map(Math.round)).size).toBe(1);
+	expect(tops.map((top) => (top > tops[0] + 1 ? 2 : 1))).toEqual([
+		1, 1, 1, 2, 2,
+	]);
 	// No card's words cut short or past it. Words for screen readers only are clipped on purpose.
 	const cut = await page
 		.getByRole("menuitem")

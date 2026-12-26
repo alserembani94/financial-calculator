@@ -29,7 +29,7 @@ GitHub runs all of these on every push. Merging to `main` deploys the site ([doc
 | Place | What's there |
 |---|---|
 | `src/breakdown` | The salary calculation: EPF, SOCSO, EIS and PCB, each year's rules with their sources |
-| `src/salary`, `src/commitments`, `src/what-you-own`, `src/tax`, `src/simulator`, `src/map` | One folder for each tool: its calculation, storage, screens, and wording in both languages |
+| `src/salary`, `src/pay-changes`, `src/commitments`, `src/what-you-own`, `src/tax`, `src/simulator`, `src/map` | One folder for each tool: its calculation, storage, screens, and wording in both languages |
 | `src/design-system` | Shared components, on React Aria and Tailwind CSS |
 | `src/site` | What every page shares: header, footer, language, storage |
 | `worker` | The Cloudflare Worker: redirects and the calculator tool for AI assistants |

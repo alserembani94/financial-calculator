@@ -1,5 +1,11 @@
 import { type RefObject, useEffect, useId, useRef } from "react";
-import type { DetailsError, MaritalStatus, Sen } from "#/breakdown";
+import type {
+	DetailsError,
+	MaritalStatus,
+	OtherPay,
+	Sen,
+	Year,
+} from "#/breakdown";
 import { CHILDREN_MAX } from "#/breakdown";
 import {
 	AmountRow,
@@ -13,8 +19,10 @@ import {
 } from "#/design-system";
 import { PREFILL_WORDS } from "#/prefill/words";
 import { useWords } from "#/site/page-language";
+import { ToolLinkLine } from "#/site/ToolLinkLine";
 import { SITE_WORDS } from "#/site/words";
 import { isRequiredError, STATUSES } from "./facts";
+import { OtherPayFields } from "./OtherPayFields";
 import { ClearSavedDetails } from "./shared/ClearSavedDetails";
 import type { ErrorTiming } from "./timing";
 import type { StatusInput } from "./useSalary";
@@ -46,13 +54,10 @@ function visibleError(
 	message: string | undefined,
 	errors: DetailsError[],
 	timing: ErrorTiming,
-	onlyOnLeaving: DetailsError[],
 ) {
 	if (!message || timing === "hidden") return undefined;
 	if (timing === "left") return message;
-	const waits =
-		isRequiredError(errors) || errors.some((e) => onlyOnLeaving.includes(e));
-	return waits ? undefined : message;
+	return isRequiredError(errors) ? undefined : message;
 }
 
 interface Field<T> {
@@ -72,12 +77,14 @@ export interface DetailsCardProps {
 	summary: string | null;
 	errors: DetailsError[];
 	salary: Field<Sen | null> & { timing: ErrorTiming; onLeave: () => void };
+	/** Allowances, overtime and commission, under the salary (#567), and the year shown. */
+	otherPay: Field<readonly OtherPay[]> & { year: Year };
 	age: Field<number | null> & { timing: ErrorTiming; onLeave: () => void };
 	/** "" until chosen: a link said married without saying whether the spouse works (#185). */
 	status: Field<StatusInput>;
 	childrenCount: Field<number>;
 	/** The take-home line under the age field while the form is open on a phone (§3). */
-	takeHome: { amount: Sen; onSee: () => void } | null;
+	takeHome: { amount: Sen; usual: boolean; onSee: () => void } | null;
 	returnVisit: boolean;
 	/** The Details are unsaved ones from a prefilled link: the summary says so (#185). */
 	fromLink: boolean;
@@ -101,6 +108,7 @@ export function DetailsCard({
 	summary,
 	errors,
 	salary,
+	otherPay,
 	age,
 	status,
 	childrenCount,
@@ -124,6 +132,7 @@ export function DetailsCard({
 		PRIVACY,
 		STATUS_LABEL,
 		salaryError,
+		TO_PAY_CHANGES,
 	} = useWords(SALARY_WORDS);
 	// A line under the options whose name alone can mislead (#447).
 	const statusHint = (s: MaritalStatus) =>
@@ -160,14 +169,8 @@ export function DetailsCard({
 		salaryError(salaryErrors),
 		salaryErrors,
 		salary.timing,
-		["salary-below-minimum"],
 	);
-	const ageMessage = visibleError(
-		ageError(ageErrors),
-		ageErrors,
-		age.timing,
-		[],
-	);
+	const ageMessage = visibleError(ageError(ageErrors), ageErrors, age.timing);
 	return (
 		<section
 			ref={cardRef}
@@ -228,6 +231,12 @@ export function DetailsCard({
 								{fromLink ? CARD.fromLink : DEVICE.returnVisit}
 							</p>
 						) : null}
+						{/* Here too: on a phone the fields it sits under are closed on every later visit (#586). */}
+						<ToolLinkLine
+							page="pay-changes"
+							sentence={TO_PAY_CHANGES}
+							className="mt-1"
+						/>
 					</div>
 				) : null}
 				{ageNote ? (
@@ -256,6 +265,12 @@ export function DetailsCard({
 							isInvalid={salaryMessage !== undefined}
 							errorMessage={salaryMessage}
 						/>
+						<OtherPayFields
+							items={otherPay.value}
+							year={otherPay.year}
+							onChange={otherPay.onChange}
+						/>
+						<ToolLinkLine page="pay-changes" sentence={TO_PAY_CHANGES} />
 						<NumberField
 							id={FIELD_ID.age}
 							name="age"
@@ -272,7 +287,12 @@ export function DetailsCard({
 						/>
 						{takeHome ? (
 							<div className="flex flex-col gap-3">
-								<AmountRow title={DETAILS.takeHome} amount={takeHome.amount} />
+								<AmountRow
+									title={
+										takeHome.usual ? DETAILS.takeHomeUsual : DETAILS.takeHome
+									}
+									amount={takeHome.amount}
+								/>
 								<Button
 									variant="secondary"
 									onPress={takeHome.onSee}

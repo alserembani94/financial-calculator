@@ -81,17 +81,13 @@ describe("Salary screen in Malay (#110)", () => {
 				screen.getByRole("radio", { name: (name) => name.startsWith(label) }),
 			).toBeInTheDocument();
 		expect(
-			screen.getByText(
-				"Sebelum potongan, tanpa elaun, kerja lebih masa atau bonus.",
-			),
+			screen.getByText("Gaji sahaja, sebelum sebarang potongan."),
 		).toBeInTheDocument();
 
-		await user.type(salaryBox(), "300");
+		await user.type(salaryBox(), "-300");
 		await user.tab();
 		expect(
-			screen.getByText(
-				"Sila masukkan sekurang-⁠kurangnya RM1,700, iaitu gaji minimum",
-			),
+			screen.getByText("Sila masukkan RM0 atau lebih"),
 		).toBeInTheDocument();
 		await user.clear(salaryBox());
 		await user.tab();
@@ -271,7 +267,7 @@ describe("Salary screen in Malay (#110)", () => {
 			screen.getByRole("button", { name: "Kosongkan butiran yang disimpan" }),
 		);
 		const question = screen.getByRole("group", {
-			name: "Ini mengosongkan semua yang Petawang simpan tentang anda pada peranti ini: gaji, simpanan, komitmen, pelepasan cukai, senarai Harta anda, susunan petak di Peta anda dan tetapan Simulator. Tetapan bahasa dan paparan kekal.",
+			name: "Ini mengosongkan semua yang Petawang simpan tentang anda pada peranti ini: gaji, perubahan gaji, simpanan, komitmen, pelepasan cukai, senarai Harta anda, susunan petak di Peta anda dan tetapan Simulator. Tetapan bahasa dan paparan kekal.",
 		});
 		const keep = within(question).getByRole("button", { name: "Kekalkan" });
 		await waitFor(() => expect(keep).toHaveFocus());

@@ -240,7 +240,7 @@ describe("/about (#39)", () => {
 	it("lists the fixed assumptions of spec #13 §4.2 item 7, as the Salary screen words them", async () => {
 		expect(Object.values(ASSUMPTIONS)).toEqual([
 			"The same salary every month, January to December.",
-			"No allowances or overtime, and no bonus.",
+			"Allowances, overtime and commission count only if you add them. No bonus.",
 			"A private-sector job with one employer.",
 		]);
 		await visit("/about");

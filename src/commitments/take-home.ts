@@ -11,14 +11,18 @@ import {
 	LATEST_YEAR,
 	type Options,
 	type Sen,
+	withoutVarying,
 	type Year,
 } from "#/breakdown";
+import { type Varying, varyingIn } from "#/salary/facts";
 import { type Shown, shownDetails, shownStatus } from "#/salary/shown";
 import {
 	type Commitments,
 	commitments,
 	type LeftAfter,
 	type Line,
+	type Measures,
+	measures,
 } from "./index";
 
 /** A take-home a month, and the year whose rules gave it: the rules line names the year. */
@@ -35,6 +39,11 @@ export interface TakeHome {
 	 * Absent from the saved salary.
 	 */
 	fromLink?: true;
+	/**
+	 * Overtime or commission is in it (#568): which, and the take-home without them. Absent without
+	 * either.
+	 */
+	varying?: { kinds: Varying; without: Sen };
 }
 
 /** A take-home, with the whole breakdown it came from (Your map's Take-home tile, #419). */
@@ -54,19 +63,27 @@ export function payOf(
 ): Pay | null {
 	if (!isComplete(details)) return null;
 	const year = LATEST_YEAR;
-	const result = breakdown(details, {
+	const used: Options = {
 		...DEFAULT_OPTIONS,
 		year,
 		skbbk: options.skbbk,
 		zakat: options.zakat,
 		wifeDeduction: options.wifeDeduction,
-	});
+	};
+	const result = breakdown(details, used);
+	const kinds = varyingIn(details.otherPay);
 	return {
 		takeHome: {
 			amount: result.takeHome,
 			year,
 			zakat: result.zakat?.monthly ?? null,
 			...(fromLink && { fromLink: true as const }),
+			...(kinds && {
+				varying: {
+					kinds,
+					without: breakdown(withoutVarying(details), used).takeHome,
+				},
+			}),
 		},
 		breakdown: result,
 	};
@@ -127,7 +144,7 @@ export function shownPay(shown: Shown = shownDetails()): Pay | null {
 	return payOf(
 		{
 			salary,
-			otherPay: [],
+			otherPay: unsaved.otherPay ?? [],
 			age,
 			status: shownStatus(status),
 			children: children ?? 0,
@@ -169,4 +186,17 @@ export function commitmentsAgainst(
 		takeHome?.zakat ?? null,
 		month,
 	);
+}
+
+/**
+ * DSR and NDI in a month without overtime and commission (#568), from the same loans; null when
+ * neither is counted, or with nothing to measure.
+ */
+export function measuresWithout(
+	usual: Measures | null,
+	{ varying }: TakeHome,
+): (Measures & { kinds: Varying }) | null {
+	if (usual === null || varying === undefined) return null;
+	const result = measures(usual.loans, varying.without);
+	return result && { ...result, kinds: varying.kinds };
 }

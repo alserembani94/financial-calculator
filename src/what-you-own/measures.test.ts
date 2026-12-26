@@ -310,6 +310,16 @@ describe("saving and investing, and what's left after it (#281, 7, 10, 11)", () 
 		expect(waterfall?.savingShare).toBe(1563); // 15.625% → 15.63%
 	});
 
+	it("has no share of a take-home of RM0", () => {
+		expect(of([EPF], { takeHome: 0 }).waterfall).toEqual({
+			takeHome: 0,
+			commitments: 0,
+			saving: 50_000,
+			savingShare: null,
+			left: -50_000,
+		});
+	});
+
 	it("works with no commitments and no saving: all of take-home is left", () => {
 		expect(of([], { takeHome: 426_820 }).waterfall).toEqual({
 			takeHome: 426_820,

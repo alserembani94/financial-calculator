@@ -30,7 +30,6 @@ SOCSO_2026 = load("socso-act4-2026.json")["phases"][0]["bands"]
 EIS = load("eis-2025.json")
 EIS = EIS["rows"] if "rows" in EIS else EIS["bands"]
 
-MIN_WAGE_FLOOR = 1700  # applies at the end of 2025, 2026 and 2027 (D6: RM2,000 isn't gazetted)
 EPF_RELIEF_CAP = 4000
 SELF_RELIEF = 9000
 SPOUSE_RELIEF = 4000
@@ -59,17 +58,18 @@ def sen(x):
 
 
 def epf(gross, age):
-    """Returns (employee, employer). Above RM20,000 the employee split is provisional (epf.md)."""
+    """Returns (employee, employer). Above RM20,000 the employee split is provisional (epf.md).
+
+    Worked out on the pay itself: the full-month minimum is a warning, not a floor (epf.md 3.2, #595)."""
     if gross <= 10 or age >= 75:
         return D(0), D(0)
-    base = max(gross, MIN_WAGE_FLOOR)
     table = EPF_A if age < 60 else EPF_E
-    if base <= 20000:
-        row = next(r for r in table if r[0] <= base <= r[1])
+    if gross <= 20000:
+        row = next(r for r in table if r[0] <= gross <= r[1])
         return D(str(row[3] or 0)), D(str(row[2] or 0))
     ee, er = (0.11, 0.12) if age < 60 else (0.0, 0.04)
-    total = math.ceil(round(base * (ee + er), 6))
-    employee = math.ceil(round(base * ee, 6))
+    total = math.ceil(round(gross * (ee + er), 6))
+    employee = math.ceil(round(gross * ee, 6))
     return D(employee), D(total - employee)
 
 

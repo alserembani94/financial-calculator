@@ -628,15 +628,18 @@ export interface LeftAfter {
 	takeHome: Sen;
 	/** Each part a month: `left` is take-home less both groups, below zero when they're more. */
 	amounts: Record<Part, Sen>;
-	/** How much the commitments are above take-home, a month; 0 when they aren't (copy §3). */
+	/**
+	 * How much the commitments are above take-home, a month; 0 when they aren't (copy §3), or when
+	 * there are none and only the deductions put take-home below zero.
+	 */
 	over: Sen;
 	/**
 	 * Each part as a share of take-home, in hundredths of a percent (4951 is 49.51%), each rounded
 	 * on its own, halves away from zero. So the three may add up to a hundredth either side of
 	 * 100.00%. Above take-home, loans and credit or other payments can pass 100.00%, and left's is
-	 * below zero.
+	 * below zero. Null when take-home isn't above zero: there's nothing to be a share of.
 	 */
-	shares: Record<Part, number>;
+	shares: Record<Part, number> | null;
 }
 
 /** What `commitments` gives: each line counted, in its group, and the totals a month. */
@@ -727,12 +730,15 @@ function leftAfter(totals: Record<Group, Sen>, takeHome: Sen): LeftAfter {
 	return {
 		takeHome,
 		amounts,
-		over: Math.max(0, -left),
-		shares: {
-			loans: basisPoints(amounts.loans, takeHome),
-			payments: basisPoints(amounts.payments, takeHome),
-			left: basisPoints(amounts.left, takeHome),
-		},
+		over: totals.loans + totals.payments > 0 ? Math.max(0, -left) : 0,
+		shares:
+			takeHome > 0
+				? {
+						loans: basisPoints(amounts.loans, takeHome),
+						payments: basisPoints(amounts.payments, takeHome),
+						left: basisPoints(amounts.left, takeHome),
+					}
+				: null,
 	};
 }
 
@@ -773,8 +779,7 @@ export interface Measures {
 
 /**
  * DSR and NDI, and each one's signal (spec #205), from loans and credit and take-home a month.
- * Null when take-home isn't above zero: there's nothing to divide by, and a saved salary always
- * gives more.
+ * Null when take-home isn't above zero, as with a salary of RM0: there's nothing to divide by.
  *
  * DSR's side is read from the DSR as shown, to the hundredth of a percent: one that rounds to
  * 60.00% is not above 60%, so the signal never contradicts the figure beside it. NDI's RM 1,000 is

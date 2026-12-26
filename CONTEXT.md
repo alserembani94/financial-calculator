@@ -9,7 +9,7 @@ Each term also gives the Malay term the Malay pages use (_Malay_) and the Malay 
 ### Salary
 
 **Details**:
-The facts about the person that a breakdown or projection is worked out from: gross salary, age, marital status, children under 18, and their EPF retirement savings now (optional; only a projection uses it).
+The facts about the person that a breakdown or projection is worked out from: gross salary, other pay, age, marital status, children under 18, and their EPF retirement savings now (optional; only a projection uses it).
 _Avoid_: inputs, profile, settings
 _Malay_: butiran
 _Avoid in Malay_: profil, tetapan, input
@@ -25,6 +25,28 @@ A person's regular monthly salary before deductions, without allowances, overtim
 _Avoid_: basic pay, income, wage
 _Malay_: gaji kasar (as defined here: without allowances, overtime or bonus, though common use often includes them)
 _Avoid in Malay_: upah, saraan, pendapatan, gaji pokok
+
+**Other pay**:
+What an employer usually pays every month on top of the gross salary: allowances, usual overtime and usual commission. Not a bonus, a one-off payment, or claims for money already spent.
+_Avoid_: extras, additional income, benefits
+_Malay_: elaun dan bayaran tambahan; the button that adds it is just "Tambah bayaran tambahan" (draft; not "tambahan gaji", which reads as a pay rise, and never "bayaran lain", which Commitments uses for payments going out)
+_Avoid in Malay_: pendapatan sampingan
+
+**Usual month**:
+A typical month for someone whose pay varies: the month other pay is entered for, and the month the breakdown shows once there's other pay.
+_Avoid_: average month, normal month
+_Malay_: bulan biasa (draft)
+
+**Usual overtime**, **Usual commission**:
+The overtime or commission of a usual month, entered as one amount each. EPF isn't taken from overtime; every deduction counts commission.
+_Avoid_: OT, incentive
+_Malay_: bayaran kerja lebih masa, komisen (draft; "kerja lebih masa" alone only as a payslip line)
+
+**Total pay**:
+Gross salary and all other pay, a month. Each deduction counts its own part of it: overtime isn't in EPF's, and an allowance is in or out as its payslip says.
+_Avoid_: total income, gross pay
+_Malay_: jumlah gaji (draft)
+_Avoid in Malay_: jumlah pendapatan
 
 **Prefilled link**:
 A link to a Petawang page that carries Details, Options, commitments and what the person owns after the `#`, so the page opens already filled in. Anyone can make one, an AI included; Petawang doesn't check where the values came from. A link carries only the crucial part of each commitment, its kind and amount, and of each thing owned, its type and value; the person adds the rest on the page.
@@ -44,19 +66,19 @@ _Avoid_: API, endpoint, MCP (in anything people read), AI feature, integration
 _Malay_: alat pengiraan (a draft for Atif's review; not "kalkulator", which reads as Petawang's pages)
 
 **Breakdown**:
-The split of a gross salary into the employee's statutory deductions (EPF, SOCSO, EIS, PCB), take-home, and the employer's contributions.
+The split of a gross salary, and any other pay, into the employee's statutory deductions (EPF, SOCSO, EIS, PCB), take-home, and the employer's contributions.
 _Avoid_: payslip, summary
 _Malay_: pecahan gaji
 _Avoid in Malay_: slip gaji, ringkasan
 
 **Take-home**:
-Gross salary less the employee's EPF, SOCSO, EIS and PCB for the month.
+Total pay less the employee's EPF, SOCSO, EIS and PCB for the month. With no other pay, total pay is the gross salary.
 _Avoid_: net pay, net income, bring-home
 _Malay_: gaji bersih (as defined here: only EPF, SOCSO, EIS and PCB taken off, though common use takes off every payslip deduction)
 _Avoid in Malay_: gaji bawa pulang, pendapatan bersih
 
 **Employer's total cost**:
-Gross salary plus the employer's EPF, SOCSO and EIS for the month: what employing the person costs the employer.
+Total pay plus the employer's EPF, SOCSO and EIS for the month: what employing the person costs the employer.
 _Avoid_: cost to company, CTC, total package
 _Malay_: jumlah kos majikan
 _Avoid in Malay_: kos kepada syarikat, CTC, pakej
@@ -80,6 +102,60 @@ A dated piece by one or more named authors on personal finance in Malaysia, writ
 _Avoid_: blog post, news
 _Malay_: artikel
 _Avoid in Malay_: catatan blog, berita
+
+### Pay changes
+
+**Pay changes**:
+What was different about a person's pay in one calendar year, and the page that shows it. If next January's payslip will still have it, it belongs on Salary; if not, it belongs here. It never changes another page (ADR-0012).
+_Avoid_: your year, pay history, salary timeline
+_Malay_: perubahan gaji (draft)
+_Avoid in Malay_: sejarah gaji
+
+**Earlier salary**:
+A gross salary the person had before today's, in the same calendar year, up to a last month.
+_Avoid_: old salary, previous job
+_Malay_: gaji terdahulu (draft)
+
+**Planned salary**:
+A gross salary that starts later in the same calendar year, called "New salary" on the page. Salary keeps today's until it starts.
+_Avoid_: target salary, expected salary, offer
+_Malay_: gaji baharu (draft)
+_Avoid in Malay_: gaji sasaran
+
+**Months without pay**:
+Months of a year on Pay changes with no pay at all, from no job or unpaid leave. They can be any months, and the salary around them goes on after. A salary of RM0 counts as them too, whether it's earlier, new or, with no other pay, today's (#593, #596). A line of them in the year reads "No pay".
+_Avoid_: unemployed, gap, RM0 salary (as a name for these months)
+_Malay_: bulan tanpa gaji (draft)
+_Avoid in Malay_: menganggur
+
+**New employer**:
+On Pay changes, a salary that came with a move to another employer. It has its own allowances, and its PCB depends on Form TP3 (#580).
+_Avoid_: new company, job hop
+_Malay_: majikan baharu (draft)
+
+**Form TP3**:
+The LHDN form that tells a new employer what someone was paid earlier in the year, and the EPF and PCB taken from it. Petawang says what it does and never whether to hand it in (ADR-0001).
+_Malay_: Borang TP3
+
+**Bonus**:
+Pay in one month of a year on Pay changes, counted for EPF and PCB and not for SOCSO or EIS. One paid more than once a year is entered as commission (#582).
+_Avoid_: extra pay, 13th month
+_Malay_: bonus
+
+**Side by side**:
+Two months of a year next to each other, like two payslips, with the reason each line differs. After months without pay, the last paid month is the one compared with.
+_Avoid_: before and after, versus
+_Malay_: bersebelahan (draft)
+
+**If nothing had changed**:
+The year's take-home had January's pay stayed for all 12 months. What each change adds is counted from it. In a year that starts without pay, it's the first pay for all 12 months, and the months without it are a change like any other (#583, #593).
+_Avoid_: baseline, projected
+_Malay_: jika tiada perubahan (draft)
+
+**Year to date**:
+A month's payslip total for each deduction since January, with the same employer or not, to set beside a payslip's own (#584).
+_Avoid_: YTD, cumulative
+_Malay_: jumlah setakat ini (draft)
 
 ### Insights
 

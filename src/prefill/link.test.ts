@@ -128,9 +128,9 @@ describe("readLink (#130)", () => {
 
 	describe("limits, as the pages' own", () => {
 		it.each([
-			["gross=1700", 170000],
+			["gross=0", 0],
 			["gross=100000", 10000000],
-			["gross=1699.99", null],
+			["gross=-0.01", null],
 			["gross=100000.01", null],
 			["age=15", 15],
 			["age=99", 99],

@@ -107,7 +107,7 @@ describe("Your map's overview: nothing saved (story 39)", () => {
 	it.each([
 		["an empty Commitments list", () => lines()],
 		["Tax relief's answers", () => localStorage.setItem("petawang-tax", "{}")],
-		["a salary that isn't valid", () => saved({ salary: 100 })],
+		["a salary that isn't valid", () => saved({ salary: -100 })],
 		// CR419-1: What you own's list alone, with no salary.
 		[
 			"What you own's list",
@@ -318,6 +318,17 @@ describe("Your map's overview: Left after commitments (stories 8 to 16)", () => 
 		expect(text(tile("left"))).toMatch(
 			/Your commitments are RM [\d,.]+ a month more than your take-home\./,
 		);
+	});
+
+	it("a salary of RM0 with a loan: no DSR, so no signal that reads as a good one", async () => {
+		saved({ salary: 0 });
+		lines({ kind: "car", amount: 50_000 });
+		await visit("/map");
+		expect(sen("left", "left-after")).toBe("-50000");
+		expect(text(tile("left"))).toContain(
+			"DSR and NDI need a take-home above RM0.",
+		);
+		expect(text(tile("left"))).not.toContain("high-DSR line");
 	});
 
 	it("saved-but-empty Commitments counts as RM 0: DSR 0%, NDI all of take-home (story 42)", async () => {

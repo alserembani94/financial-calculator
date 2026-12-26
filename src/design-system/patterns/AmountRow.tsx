@@ -8,7 +8,9 @@ const row = tv({
 		// Wraps: when the title (at least 12rem) and the amount don't fit side by side, the amount
 		// drops to its own line, still right-aligned.
 		root: "flex flex-wrap items-baseline gap-x-4 py-3",
-		title: "min-w-0 flex-1 basis-48 text-body text-content-primary",
+		// A long name typed without spaces breaks rather than run past the card (#567).
+		title:
+			"min-w-0 flex-1 basis-48 wrap-break-word text-body text-content-primary",
 		amount:
 			"ms-auto shrink-0 whitespace-nowrap text-end font-numeric text-amount-row text-content-primary",
 		basis: "mt-0.5 basis-full max-w-reading text-small text-content-secondary",
@@ -23,6 +25,7 @@ const row = tv({
 			},
 			result: { title: "font-semibold" },
 		},
+		breakable: { true: { amount: "min-w-0 shrink whitespace-normal" } },
 	},
 	defaultVariants: { emphasis: "normal" },
 });
@@ -44,6 +47,11 @@ export interface AmountRowProps {
 	 */
 	emphasis?: "normal" | "total" | "result";
 	/**
+	 * Lets the amount break after a comma, for one that can pass RM1,000,000.00 and so not fit a
+	 * 320px phone at 200% text (#583), as `Money`'s.
+	 */
+	breakable?: boolean;
+	/**
 	 * The element to render. Use `li` when the rows sit in a `ul` or `ol`, so screen readers say
 	 * how many there are.
 	 * @default "div"
@@ -61,7 +69,7 @@ export interface AmountRowProps {
 /**
  * One amount with its name and how it was worked out: the building block of a
  * breakdown. The amount sits right-aligned in Geist Mono so columns line up,
- * with a quiet "RM", and never wraps; when it and the title (at least 12rem)
+ * with a quiet "RM", and never wraps unless `breakable`; when it and the title (at least 12rem)
  * don't fit side by side, it drops under the title, still right-aligned.
  *
  * **Use it** for each line of a breakdown or list of amounts, inside a
@@ -95,11 +103,12 @@ export function AmountRow({
 	basis,
 	hint,
 	emphasis,
+	breakable,
 	as: Root = "div",
 	className,
 	figure,
 }: AmountRowProps) {
-	const s = row({ emphasis });
+	const s = row({ emphasis, breakable });
 	return (
 		<Root
 			data-slot="amount-row"
@@ -109,7 +118,7 @@ export function AmountRow({
 		>
 			<div className={s.title()}>{title}</div>
 			<div className={s.amount()}>
-				<Money sen={amount} />
+				<Money sen={amount} breakable={breakable} />
 			</div>
 			{basis ? <div className={s.basis()}>{basis}</div> : null}
 			{hint ? <div className={s.hint()}>{hint}</div> : null}

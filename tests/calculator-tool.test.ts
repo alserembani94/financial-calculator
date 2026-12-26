@@ -9,12 +9,7 @@ import {
 	StreamableHTTPClientTransport,
 } from "@modelcontextprotocol/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-	breakdown,
-	DEFAULT_OPTIONS,
-	LATEST_YEAR,
-	SALARY_MIN,
-} from "../src/breakdown";
+import { breakdown, DEFAULT_OPTIONS, LATEST_YEAR } from "../src/breakdown";
 import { formatRinggit } from "../src/design-system/lib/money";
 import type { SalaryBreakdownOutput } from "../src/tool/salary-breakdown";
 import worker from "../worker/index";
@@ -177,15 +172,15 @@ describe.each<Era>(["modern", "legacy"])(
 );
 
 describe("the calculator tool's results", () => {
-	// The research script's cases for the latest year, with the page's defaults (SKBBK on), within
-	// Petawang's salary limits. A single person's children don't count, so those cases are left to
+	// The research script's cases for the latest year, with the page's defaults (SKBBK on), from the
+	// minimum wage. A single person's children don't count, so those cases are left to
 	// the breakdown's own tests.
 	type Case = [number[], number[]];
 	const statuses = golden.statuses;
 	const cases = (golden.cases as Case[]).filter(
 		([[salary, , year, status, children, optedOut]], i) =>
 			year === LATEST_YEAR &&
-			salary >= SALARY_MIN &&
+			salary >= 170_000 &&
 			optedOut === 0 &&
 			!(statuses[status] === "single" && children > 0) &&
 			i % 7 === 0,

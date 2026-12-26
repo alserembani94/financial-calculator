@@ -35,8 +35,16 @@ import {
 	sourcePublisher as sourcePublisherMs,
 	sourceTitle as sourceTitleMs,
 } from "#/site/wording.ms";
-import { WARNINGS as warningsEn, YEAR_NOTE as yearNoteEn } from "./wording";
-import { WARNINGS as warningsMs, YEAR_NOTE as yearNoteMs } from "./wording.ms";
+import {
+	SALARY_ONLY as salaryOnlyEn,
+	WARNINGS as warningsEn,
+	YEAR_NOTE as yearNoteEn,
+} from "./wording";
+import {
+	SALARY_ONLY as salaryOnlyMs,
+	WARNINGS as warningsMs,
+	YEAR_NOTE as yearNoteMs,
+} from "./wording.ms";
 
 const en = {
 	notes: notesEn,
@@ -44,7 +52,7 @@ const en = {
 	socsoBasis: socsoBasisEn,
 	eisBasis: eisBasisEn,
 	pcbBasis: pcbBasisEn,
-	assumptions: assumptionsEn,
+	assumptions: { ...assumptionsEn, noExtras: salaryOnlyEn },
 	reliefs: breakdownEn.working.reliefs,
 	disclaimer: footerEn.disclaimer,
 	zakat: breakdownEn.zakat,
@@ -64,7 +72,7 @@ export const TOOL_WORDS: ByLang<Words<typeof en>> = {
 		socsoBasis: socsoBasisMs,
 		eisBasis: eisBasisMs,
 		pcbBasis: pcbBasisMs,
-		assumptions: assumptionsMs,
+		assumptions: { ...assumptionsMs, noExtras: salaryOnlyMs },
 		reliefs: breakdownMs.working.reliefs,
 		disclaimer: footerMs.disclaimer,
 		zakat: breakdownMs.zakat,

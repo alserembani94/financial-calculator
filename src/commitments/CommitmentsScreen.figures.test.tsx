@@ -376,6 +376,19 @@ describe("Commitments: DSR and NDI (#220)", () => {
 		expect(await axe(container)).toHaveNoViolations();
 	});
 
+	it("with a salary of RM0: the amounts and what's over, no shares, and why there's no DSR or NDI", async () => {
+		savedSalary({ salary: 0 });
+		savedLines([{ kind: "car", amount: 50_000 }]);
+		const { container } = await visit();
+		expect(read(hero())).toContain(
+			"Your commitments are RM 500.00 a month more than your take-home.",
+		);
+		expect(read(hero())).toContain("DSR and NDI need a take-home above RM0.");
+		expect(read(hero())).not.toContain("%");
+		expect(screen.queryByRole("heading", { name: DSR })).toBeNull();
+		expect(await axe(container)).toHaveNoViolations();
+	});
+
 	it("above 60% with NDI under RM 1,000: DSR's concern side with BNM's finding, and NDI's pair", async () => {
 		// RM 1,700.00 gives RM 1,489.10 take-home; RM 1,500.00 of loans is 100.73%, NDI -RM 10.90.
 		savedSalary({ salary: 170_000 });

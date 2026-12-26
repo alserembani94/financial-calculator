@@ -725,7 +725,7 @@ function walkWords(f: WalkthroughFigures) {
 		note: `Example figures under ${f.year} rules. PCB on the bonus is shown as the extra tax for the year that the bonus brings, which is how LHDN's method works it out at this salary. PCB on salary is the 12 deductions LHDN's method makes, each rounded up to 5 sen; a real payslip can still differ slightly.`,
 		/** The Tax relief line (#361), under the walkthrough. */
 		petawang:
-			"Petawang's Tax relief page starts from your salary only, without bonus, allowances or other income.",
+			"Petawang's Tax relief page starts from the pay you enter on Salary, without bonus or other income.",
 		steps,
 		/** The drawing's labels (#372): visual only, every figure is in the sums too. */
 		drawing: {
