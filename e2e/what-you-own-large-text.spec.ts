@@ -498,11 +498,11 @@ for (const width of [320, 375] as const)
 		await fixClock(page);
 		await page.setViewportSize({ width, height: 900 });
 		await setTextSize(page, 200);
-		// The smallest salary Salary takes: RM 1,700.00, the minimum wage.
+		// A salary the deductions take nearly all of, so shares of what's left are at their longest.
 		await seedOnce(
 			page,
 			SALARY_KEY,
-			JSON.stringify({ ...salaryAt(30), salary: 170_000 }),
+			JSON.stringify({ ...salaryAt(30), salary: 20_000 }),
 		);
 		// EPF's voluntary contribution at its most, RM 100,000.00 a month: saving's share at its longest.
 		await seedItems(page, [{ ...MW_ITEMS[0], monthly: 10_000_000 }]);

@@ -16,7 +16,6 @@ import {
 	PCB_MINIMUM,
 	PPZ_SOURCE,
 	SALARY_MAX,
-	SALARY_MIN,
 	type Sen,
 	sources,
 	YEARS,
@@ -32,8 +31,8 @@ import { TOOL_WORDS } from "./words";
 const ringgit = (sen: Sen) => String(sen / 100);
 
 /**
- * The least `gross` the tool takes: RM1. Below SALARY_MIN, the minimum wage, it still works the
- * breakdown out, with warnings, and gives no link, since the Salary page refuses such a salary.
+ * The least `gross` the tool takes: RM1. Below the minimum wage it still works the breakdown out,
+ * with warnings, as the Salary page does.
  */
 const GROSS_MIN: Sen = 100;
 /**
@@ -45,7 +44,9 @@ const GROSS_MIN: Sen = 100;
  * band's (P - M) x R in basis points, stays under 4 x 10^13, far below 2^53.
  */
 const GROSS_MAX: Sen = 1_000_000_000;
-const MINIMUM_WAGE = formatRinggit(SALARY_MIN, { whole: true });
+const MINIMUM_WAGE = formatRinggit(yearFacts(LATEST_YEAR).minimumWage, {
+	whole: true,
+});
 const PAGE_MAXIMUM = formatRinggit(SALARY_MAX, { whole: true });
 const GROSS_LIMIT = formatRinggit(GROSS_MAX, { whole: true });
 
@@ -78,7 +79,7 @@ export const salaryBreakdownInput = z
 			.union([z.number(), z.string()], { error: GROSS })
 			.refine((value) => grossSen(value) !== null, { error: GROSS })
 			.describe(
-				`Monthly gross salary in ringgit, before any deduction: basic pay without allowances, overtime or bonus. Below ${MINIMUM_WAGE}, the minimum wage, it's still worked out, with warnings and no link. Above ${PAGE_MAXIMUM}, the Salary page's limit, up to ${GROSS_LIMIT}, it's still worked out, with a warning and no link.`,
+				`Monthly gross salary in ringgit, before any deduction: basic pay without allowances, overtime or bonus. Below ${MINIMUM_WAGE}, the minimum wage, it's still worked out, with warnings. Above ${PAGE_MAXIMUM}, the Salary page's limit, up to ${GROSS_LIMIT}, it's still worked out, with a warning and no link.`,
 			),
 		age: z
 			.number({ error: AGE })
@@ -270,13 +271,13 @@ export const salaryBreakdownOutput = z.looseObject({
 			}),
 		)
 		.describe(
-			`What to know before relying on these figures: when the year asked for isn't in Petawang, or no year was asked and the calendar has passed the latest rules (year-not-available, the same words as the note with id calendar or earlier-year, so say it once), when the salary is below ${MINIMUM_WAGE}, the minimum wage, or above ${PAGE_MAXIMUM}, the Salary page's limit (no-page-link), and when spouse working was sent with a status other than married and left out (spouse-ignored). Otherwise empty.`,
+			`What to know before relying on these figures: when the year asked for isn't in Petawang, or no year was asked and the calendar has passed the latest rules (year-not-available, the same words as the note with id calendar or earlier-year, so say it once), when the salary is below ${MINIMUM_WAGE}, the minimum wage (below-minimum-wage), when the deductions are more than the salary (take-home-below-zero), when the salary is above ${PAGE_MAXIMUM}, the Salary page's limit (no-page-link), and when spouse working was sent with a status other than married and left out (spouse-ignored). Otherwise empty.`,
 		),
 	link: z
 		.string()
 		.nullable()
 		.describe(
-			`Opens the same breakdown on Petawang's Salary page, on the person's own device. The details are after the #, which a browser doesn't send. Null when the salary is below ${MINIMUM_WAGE} or above ${PAGE_MAXIMUM}: the page doesn't take it.`,
+			`Opens the same breakdown on Petawang's Salary page, on the person's own device. The details are after the #, which a browser doesn't send. Null when the salary is above ${PAGE_MAXIMUM}: the page doesn't take it.`,
 		),
 	assumptions: z
 		.array(z.string())
@@ -421,6 +422,10 @@ export function salaryBreakdown(
 	// Copied, since an open output object's type doesn't accept the `Note` interface itself.
 	const pageNotes = words
 		.notes(b, options, later ? asked : calendarYear)
+		// Said by the warnings of the same ids, in the tool's own words.
+		.filter(
+			(n) => n.id !== "below-minimum-wage" && n.id !== "take-home-below-zero",
+		)
 		.map((n) => ({ ...n }));
 	const yearNote: z.infer<typeof note> | undefined = earlier
 		? { id: "earlier-year", title: words.yearNote.earlier(asked, year) }
@@ -430,9 +435,6 @@ export function salaryBreakdown(
 	const notes = [...(earlier && yearNote ? [yearNote] : []), ...pageNotes];
 
 	const zakat = b.zakat;
-	// The Salary page refuses a salary below the minimum wage, so a link would open an error.
-	// EPF is still worked out on the minimum wage there, so the take-home can go below zero.
-	const belowMinimum = salary < SALARY_MIN;
 	// Above the page's limit the rules still hold (GROSS_MAX), but the page would refuse the link.
 	const abovePage = salary > SALARY_MAX;
 	const warnings: SalaryBreakdownOutput["warnings"] = [];
@@ -445,10 +447,10 @@ export function salaryBreakdown(
 				? `${yearNote.title}. ${yearNote.sentence}`
 				: yearNote.title,
 		});
-	// The minimum wage is the year's legal rate; SALARY_MIN, the page's limit, decides only the link.
-	// The EPF sentence only when EPF really is worked out on it (not from age 75, where there's none).
-	if (belowMinimum) {
-		const minimumWage = yearFacts(year).minimumWage;
+	// EPF is still worked out on the minimum wage below it, so the take-home can go below zero. The
+	// EPF sentence only when EPF really is worked out on it (not from age 75, where there's none).
+	const { minimumWage } = yearFacts(year);
+	if (salary < minimumWage)
 		warnings.push({
 			id: "below-minimum-wage",
 			text: words.warnings.belowMinimumWage(
@@ -456,21 +458,15 @@ export function salaryBreakdown(
 				b.epf.reasons.includes("wage-floor") ? minimumWage : null,
 			),
 		});
-	}
 	if (b.takeHome < 0)
 		warnings.push({
 			id: "take-home-below-zero",
 			text: words.warnings.takeHomeBelowZero,
 		});
-	if (belowMinimum)
-		warnings.push({
-			id: "no-page-link",
-			text: words.warnings.noPageLink.from(SALARY_MIN),
-		});
 	if (abovePage)
 		warnings.push({
 			id: "no-page-link",
-			text: words.warnings.noPageLink.upTo(SALARY_MAX),
+			text: words.warnings.noPageLink(SALARY_MAX),
 		});
 	// Whether the spouse works only sets a married person's tax category; for anyone else it
 	// changes nothing (maritalStatus reads it only when married), and the link doesn't carry it.
@@ -524,10 +520,9 @@ export function salaryBreakdown(
 		warnings,
 		// `/go/ms/` exists only while Malay is launched (MALAY_LAUNCHED in launch-switch.ts), and
 		// checkNoMalay reads the page build, not the Worker: turning Malay off must change this too.
-		link:
-			belowMinimum || abovePage
-				? null
-				: `${ORIGIN}/go/${language === "ms" ? "ms/" : ""}salary#${link}`,
+		link: abovePage
+			? null
+			: `${ORIGIN}/go/${language === "ms" ? "ms/" : ""}salary#${link}`,
 		assumptions: [...Object.values(words.assumptions), words.reliefs],
 		notAdvice: words.disclaimer,
 		...(zakat && {

@@ -30,7 +30,7 @@ describe("Salary screen: on the device", () => {
 	});
 
 	it("never works out a breakdown from saved Details that fail their check", () => {
-		saved({ salary: 100, status: "constructor" });
+		saved({ salary: -100, status: "constructor" });
 		renderInApp(<SalaryScreen />);
 		expect(takeHome()).toBeNull();
 		expect(salaryBox()).toHaveValue("");
@@ -148,7 +148,7 @@ describe("Salary screen: what's saved", () => {
 			screen.getAllByRole("button", { name: "Edit details" })[0],
 		);
 		await user.clear(salaryBox());
-		await user.type(salaryBox(), "300");
+		await user.type(salaryBox(), "-300");
 		await user.click(
 			screen.getByRole("radio", { name: /Divorced or widowed/ }),
 		);
@@ -179,7 +179,7 @@ describe("Salary screen: what's saved", () => {
 		const user = userEvent.setup();
 		renderInApp(<SalaryScreen />);
 		await clearSaved(user);
-		await user.type(salaryBox(), "6");
+		await user.type(salaryBox(), "-6");
 		expect(stored()?.salary ?? null).not.toBe(500000);
 		await wait(400);
 		expect(stored()).toMatchObject({ salary: null, age: null });
@@ -338,7 +338,7 @@ describe("what's typed last, and another tab (#504)", () => {
 		saved();
 		const { unmount } = renderInApp(<SalaryScreen />);
 		await open();
-		await retype(salaryBox(), "6");
+		await retype(salaryBox(), "-6");
 		unmount();
 		expect(stored()).toMatchObject({ salary: 500_000 });
 	});

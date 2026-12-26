@@ -310,7 +310,10 @@ export const HERO: Words<typeof en.HERO> = {
 	percent,
 	share: (bp) => `${percent(bp)} daripada gaji bersih`,
 	bar: ({ takeHome, amounts, shares }) =>
-		`Daripada gaji bersih ${formatRinggit(takeHome)}: pinjaman dan kredit ${formatRinggit(amounts.loans)} (${percent(shares.loans)}), bayaran bulanan lain ${formatRinggit(amounts.payments)} (${percent(shares.payments)}), baki ${formatRinggit(amounts.left)} (${percent(shares.left)}).`,
+		shares === null
+			? `Gaji bersih ${formatRinggit(takeHome)}: pinjaman dan kredit ${formatRinggit(amounts.loans)}, bayaran bulanan lain ${formatRinggit(amounts.payments)}, baki ${formatRinggit(amounts.left)}.`
+			: `Daripada gaji bersih ${formatRinggit(takeHome)}: pinjaman dan kredit ${formatRinggit(amounts.loans)} (${percent(shares.loans)}), bayaran bulanan lain ${formatRinggit(amounts.payments)} (${percent(shares.payments)}), baki ${formatRinggit(amounts.left)} (${percent(shares.left)}).`,
+	noMeasures: "DSR dan NDI hanya dapat dikira jika gaji bersih melebihi RM0.",
 	rules: (year) =>
 		`Gaji bersih menggunakan peraturan tahun ${year}, daripada gaji yang anda simpan.`,
 	/** Draft (#229), written from the meaning: not in the copy. */

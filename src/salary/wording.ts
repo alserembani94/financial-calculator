@@ -15,6 +15,7 @@ import {
 	type Year,
 	yearFacts,
 } from "#/breakdown";
+import { EPF_NONE_UP_TO } from "#/breakdown/rules";
 import { formatRinggit, type Sen } from "#/design-system/lib/money";
 import { formatDate } from "#/site/language";
 import type { LinkSentence } from "#/site/link-sentence";
@@ -189,8 +190,7 @@ export const FIELDS = {
 /** The salary field's error for a code, or `undefined` when the code isn't about salary or can't be typed. */
 export function salaryError(errors: DetailsError[]): string | undefined {
 	if (errors.includes("salary-required")) return "Enter your monthly salary";
-	if (errors.includes("salary-below-minimum"))
-		return "Enter an amount from RM1,700, the minimum wage";
+	if (errors.includes("salary-negative")) return "Enter RM0 or more";
 	if (errors.includes("salary-over-max"))
 		return "Enter an amount up to RM100,000";
 	return undefined;
@@ -232,9 +232,9 @@ export function summary(
 	return parts.join(" · ");
 }
 
-/** The share of the pay, to one decimal place: "85.4%". */
+/** The share of the pay, to one decimal place: "85.4%". 0% of no pay. */
 export const percent = (part: Sen, whole: Sen) =>
-	`${(Math.round((part / whole) * 1000) / 10).toLocaleString("en-MY")}%`;
+	`${(whole === 0 ? 0 : Math.round((part / whole) * 1000) / 10).toLocaleString("en-MY")}%`;
 
 /** The take-home card's second line, when anything applies (§4.2). */
 export function takeHomeSecondLine(
@@ -273,6 +273,8 @@ export function epfBasis(b: Breakdown, year: Year) {
 	if (reasons.includes("age-75")) return "None from age 75";
 	if (reasons.includes("age-60"))
 		return "None from age 60. Your employer still pays 4%";
+	if (b.pay.epf <= EPF_NONE_UP_TO)
+		return `None on ${formatRinggit(EPF_NONE_UP_TO)} or less`;
 	if (reasons.includes("above-20000"))
 		return partOfPay
 			? `11% of ${pay}, the pay EPF counts, rounded up to the next ringgit`
@@ -354,7 +356,19 @@ export interface Note {
 	sentence?: string;
 }
 
-/** The notes that change this result, in §5's order. Each follows a reason code, not the row's line. */
+/** What a salary below the minimum wage changes: with no pay at all, nothing. */
+function belowMinimumWage(b: Breakdown) {
+	const order =
+		"That's the rate for full-time work (Minimum Wages Order 2024).";
+	if (b.grossSalary === 0) return order;
+	const partTime =
+		"Petawang doesn't cover part-time pay, so your payslip may differ.";
+	return b.epf.reasons.includes("wage-floor")
+		? `${order} EPF is still worked out on it. ${partTime}`
+		: `${order} ${partTime}`;
+}
+
+/** The notes that change this result, in §5's order. Each follows a reason code or a figure, not the row's line. */
 export function notes(
 	b: Breakdown,
 	options: Options,
@@ -368,10 +382,18 @@ export function notes(
 			title: `${calendarYear}'s rules aren't in Petawang yet`,
 			sentence: `This uses ${options.year}'s rules, so your ${calendarYear} payslip may differ.`,
 		});
-	if (b.epf.reasons.includes("wage-floor"))
+	// The minimum wage is for basic pay, so other pay doesn't lift a salary over it.
+	if (b.grossSalary < facts.minimumWage)
 		list.push({
-			id: "wage-floor",
-			title: `EPF is worked out on the ${formatRinggit(facts.minimumWage)} minimum wage`,
+			id: "below-minimum-wage",
+			title: `This salary is below the minimum wage, ${formatRinggit(facts.minimumWage)} a month`,
+			sentence: belowMinimumWage(b),
+		});
+	if (b.takeHome < 0)
+		list.push({
+			id: "take-home-below-zero",
+			title: "The deductions are more than your pay",
+			sentence: "So the take-home is below zero.",
 		});
 	if (b.eis.reasons.includes("under-18"))
 		list.push({ id: "under-18", title: "No EIS under 18" });

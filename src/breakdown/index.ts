@@ -48,7 +48,6 @@ export {
 	type OtherPay,
 	type OtherPayKind,
 	SALARY_MAX,
-	SALARY_MIN,
 	type VaryingKind,
 	varies,
 } from "./details";

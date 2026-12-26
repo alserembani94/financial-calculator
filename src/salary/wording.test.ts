@@ -58,6 +58,7 @@ describe("basis lines (§4.3)", () => {
 			"None from age 60. Your employer still pays 4%",
 		);
 		expect(epfBasis(run(30000, { age: 75 }).b, 2026)).toBe("None from age 75");
+		expect(plain(epfBasis(run(10).b, 2026))).toBe("None on RM 10.00 or less");
 	});
 
 	it("SOCSO: by year and LINDUNG 24 Jam, the ceiling, and from 60", () => {
@@ -149,6 +150,40 @@ describe("notes that change this result (§5)", () => {
 			"age-60",
 			"age-75",
 		]);
+	});
+
+	it("warn about a salary below the minimum wage, and say EPF is worked out on it only when it is", () => {
+		const below = (salary: number, more = {}) => {
+			const { b, options } = run(salary, more);
+			const note = notes(b, options, 2026).find(
+				(n) => n.id === "below-minimum-wage",
+			);
+			return note && plain(`${note.title}. ${note.sentence}`);
+		};
+		const order =
+			"This salary is below the minimum wage, RM 1,700.00 a month. That's the rate for full-time work (Minimum Wages Order 2024).";
+		const partTime =
+			"Petawang doesn't cover part-time pay, so your payslip may differ.";
+		expect(below(1700)).toBeUndefined();
+		expect(below(1699.99)).toBe(
+			`${order} EPF is still worked out on it. ${partTime}`,
+		);
+		// Overtime isn't in EPF's pay or the minimum wage; commission lifts EPF's pay alone.
+		const commission = { id: 1, kind: "commission", amount: rm(500) };
+		expect(below(1500, { otherPay: [commission] })).toBe(
+			`${order} ${partTime}`,
+		);
+		expect(below(1500, { age: 75 })).toBe(`${order} ${partTime}`);
+		expect(below(0)).toBe(order);
+	});
+
+	it("say when the deductions are more than the pay", () => {
+		expect(ids(100)).toEqual([
+			"below-minimum-wage",
+			"take-home-below-zero",
+			"skbbk",
+		]);
+		expect(ids(1500)).not.toContain("take-home-below-zero");
 	});
 
 	it("name the calendar year when it has passed the latest", () => {

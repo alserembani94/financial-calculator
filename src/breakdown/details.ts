@@ -113,7 +113,7 @@ export interface DetailsInput {
 export type DetailsError =
 	| "status-unknown"
 	| "salary-required"
-	| "salary-below-minimum"
+	| "salary-negative"
 	| "salary-over-max"
 	| "salary-format"
 	| "age-required"
@@ -122,12 +122,10 @@ export type DetailsError =
 	| "children-out-of-range";
 
 /**
- * Salary limits, in sen: from RM1,700, the national minimum wage (Minimum Wages Order 2024,
- * P.U.(A) 376/2024, in force from 1 February 2025), up to
- * RM100,000. Below the minimum wage EPF is still worked out on RM1,700, so the take-home could go
- * below zero; part-time pay isn't covered (spec #13 §2, decided 2026-12-06).
+ * The highest salary, in sen. The lowest is RM0: someone can be without pay, and a salary below the
+ * minimum wage is worked out with a warning rather than refused (Atif, 2026-12-26, in place of spec
+ * #13 §2). EPF is still worked out on the minimum wage there, so the take-home can go below zero.
  */
-export const SALARY_MIN: Sen = 170_000;
 export const SALARY_MAX: Sen = 10_000_000;
 export const AGE_MIN = 15;
 export const AGE_MAX = 99;
@@ -148,7 +146,7 @@ export function checkDetails(d: DetailsInput): DetailsError[] {
 	if (!known) errors.push("status-unknown");
 	if (d.salary === null) errors.push("salary-required");
 	else if (!Number.isInteger(d.salary)) errors.push("salary-format");
-	else if (d.salary < SALARY_MIN) errors.push("salary-below-minimum");
+	else if (d.salary < 0) errors.push("salary-negative");
 	else if (d.salary > SALARY_MAX) errors.push("salary-over-max");
 	if (d.age === null) errors.push("age-required");
 	else if (!Number.isInteger(d.age)) errors.push("age-not-whole");

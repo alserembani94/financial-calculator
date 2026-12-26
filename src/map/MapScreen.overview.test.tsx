@@ -320,6 +320,17 @@ describe("Your map's overview: Left after commitments (stories 8 to 16)", () => 
 		);
 	});
 
+	it("a salary of RM0 with a loan: no DSR, so no signal that reads as a good one", async () => {
+		saved({ salary: 0 });
+		lines({ kind: "car", amount: 50_000 });
+		await visit("/map");
+		expect(sen("left", "left-after")).toBe("-50000");
+		expect(text(tile("left"))).toContain(
+			"DSR and NDI need a take-home above RM0.",
+		);
+		expect(text(tile("left"))).not.toContain("high-DSR line");
+	});
+
 	it("saved-but-empty Commitments counts as RM 0: DSR 0%, NDI all of take-home (story 42)", async () => {
 		saved();
 		lines();

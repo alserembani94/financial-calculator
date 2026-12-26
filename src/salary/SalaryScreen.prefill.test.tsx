@@ -364,7 +364,7 @@ describe("Salary from a prefilled link (#185): QC round 1", () => {
 		await openForm();
 		const user = userEvent.setup();
 		await user.clear(salaryBox());
-		await user.type(salaryBox(), "100");
+		await user.type(salaryBox(), "-100");
 		await act(() => new Promise((r) => setTimeout(r, 400)));
 		await again();
 		await openForm();
@@ -443,7 +443,7 @@ describe("Salary from a prefilled link (#185): QC re-check", () => {
 		await user.type(salaryBox(), "9000");
 		await settle();
 		await user.clear(salaryBox());
-		await user.type(salaryBox(), "100");
+		await user.type(salaryBox(), "-100");
 		await settle();
 		await again();
 		await openForm();
@@ -480,7 +480,7 @@ describe("Salary from a prefilled link (#185): QC re-check", () => {
 		await openForm();
 		const user = userEvent.setup();
 		await user.clear(salaryBox());
-		await user.type(salaryBox(), "100");
+		await user.type(salaryBox(), "-100");
 		await user.click(button("Save as my details") as HTMLElement);
 		expect(record()).toMatchObject({ salary: 500000 });
 	});

@@ -131,7 +131,7 @@ function salaryKeys(): string[] {
 		"",
 		"| Key | Meaning | Values |",
 		"| --- | --- | --- |",
-		'| `gross` | Regular monthly salary before deductions, without allowances, overtime or bonus | Ringgit, up to 2 decimals, no "RM" or commas: `8000`, `8000.50`. RM1,700 to RM100,000 |',
+		'| `gross` | Regular monthly salary before deductions, without allowances, overtime or bonus | Ringgit, up to 2 decimals, no "RM" or commas: `8000`, `8000.50`. RM0 to RM100,000. Below RM1,700, the minimum wage, the page works it out with a warning |',
 		"| `age` | Age in whole years | 15 to 99 |",
 		"| `status` | Marital status | `single`, `married` or `divorced-or-widowed` |",
 		"| `spouse` | Whether the spouse works (only with `married`). If they didn't say, ask, or leave it out and Salary asks | `working` or `not-working` |",

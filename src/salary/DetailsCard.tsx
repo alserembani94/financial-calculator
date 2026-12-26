@@ -53,13 +53,10 @@ function visibleError(
 	message: string | undefined,
 	errors: DetailsError[],
 	timing: ErrorTiming,
-	onlyOnLeaving: DetailsError[],
 ) {
 	if (!message || timing === "hidden") return undefined;
 	if (timing === "left") return message;
-	const waits =
-		isRequiredError(errors) || errors.some((e) => onlyOnLeaving.includes(e));
-	return waits ? undefined : message;
+	return isRequiredError(errors) ? undefined : message;
 }
 
 interface Field<T> {
@@ -170,14 +167,8 @@ export function DetailsCard({
 		salaryError(salaryErrors),
 		salaryErrors,
 		salary.timing,
-		["salary-below-minimum"],
 	);
-	const ageMessage = visibleError(
-		ageError(ageErrors),
-		ageErrors,
-		age.timing,
-		[],
-	);
+	const ageMessage = visibleError(ageError(ageErrors), ageErrors, age.timing);
 	return (
 		<section
 			ref={cardRef}

@@ -736,22 +736,33 @@ function Hero({
 										>
 											{formatRinggit(amounts[part])}
 										</span>
-										<span aria-hidden="true" className="shrink-0">
-											{"\u00a0·"}
-										</span>
+										{shares ? (
+											<span aria-hidden="true" className="shrink-0">
+												{"\u00a0·"}
+											</span>
+										) : null}
 									</span>{" "}
-									<span
-										className="whitespace-nowrap"
-										data-figure={`hero-${part}-share`}
-										data-basis-points={shares[part]}
-									>
-										<span aria-hidden="true">{HERO.percent(shares[part])}</span>
-										<span className="sr-only">{HERO.share(shares[part])}</span>
-									</span>
+									{shares ? (
+										<span
+											className="whitespace-nowrap"
+											data-figure={`hero-${part}-share`}
+											data-basis-points={shares[part]}
+										>
+											<span aria-hidden="true">
+												{HERO.percent(shares[part])}
+											</span>
+											<span className="sr-only">
+												{HERO.share(shares[part])}
+											</span>
+										</span>
+									) : null}
 								</span>
 							</li>
 						))}
 					</ul>
+					{shares === null ? (
+						<p data-note="no-measures">{HERO.noMeasures}</p>
+					) : null}
 					<p>{fromLink ? HERO.rulesFromLink(year) : HERO.rules(year)}</p>
 				</div>
 			}

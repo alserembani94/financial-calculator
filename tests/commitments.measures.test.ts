@@ -77,7 +77,24 @@ describe("what's left after commitments", () => {
 		const result = commitments([line("personal", 300_001)], 300_000).leftAfter;
 		expect(result?.amounts.left).toBe(-1);
 		expect(result?.over).toBe(1);
-		expect(result?.shares.loans).toBe(10_000);
+		expect(result?.shares?.loans).toBe(10_000);
+	});
+
+	it("has no shares, DSR or NDI with a take-home of RM0 or less: there's nothing to be a share of", () => {
+		const none = commitments([line("car", 50_000)], 0);
+		expect(none.leftAfter).toEqual({
+			takeHome: 0,
+			amounts: { loans: 50_000, payments: 0, left: -50_000 },
+			over: 50_000,
+			shares: null,
+		});
+		expect(none.measures).toBeNull();
+		// Only the deductions put this one below zero, so no commitments are over it.
+		expect(commitments([], -9_000).leftAfter).toMatchObject({
+			amounts: { left: -9_000 },
+			over: 0,
+			shares: null,
+		});
 	});
 
 	it("counts a card at its minimum payment, not what's owed", () => {

@@ -180,8 +180,10 @@ export const MEASURES = {
 	 * Saving and investing, with its share of take-home: "(11.71% of take-home)". A word joiner
 	 * after the hyphen keeps "take-home" whole on one line (QA313-6), as the Malay's doubled words.
 	 */
-	saving: (share: number) =>
-		`Saving and investing (${formatBasisPoints(share)} of take-\u2060home)`,
+	saving: (share: number | null) =>
+		share === null
+			? "Saving and investing"
+			: `Saving and investing (${formatBasisPoints(share)} of take-\u2060home)`,
 	left: "Left after saving and investing",
 	/** Below zero, said plainly, with no colour (#281, 10). */
 	negative: "Your commitments and saving add up to more than your take-⁠home.",

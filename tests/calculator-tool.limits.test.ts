@@ -7,7 +7,6 @@ import {
 	type Details,
 	LATEST_YEAR,
 	type Options,
-	SALARY_MIN,
 	yearFacts,
 } from "../src/breakdown";
 import { formatRinggit } from "../src/design-system/lib/money";
@@ -23,8 +22,9 @@ import {
 	figuresOf,
 } from "./calculator-tool-setup";
 
+const MINIMUM_WAGE = 170_000;
+
 describe("a salary below the minimum wage", () => {
-	const minimum = SALARY_MIN / 100;
 	const details = (salary: number, age = 19): Details => ({
 		salary,
 		otherPay: [],
@@ -33,7 +33,7 @@ describe("a salary below the minimum wage", () => {
 		children: 0,
 	});
 
-	it("is worked out as the breakdown does, with warnings and no link", async () => {
+	it("is worked out as the breakdown does, with a warning and the page's link", async () => {
 		const out = await call({ gross: 1500, age: 19, status: "single" });
 		const b = breakdown(details(150000), DEFAULT_OPTIONS);
 		expect(figuresOf(out)).toEqual(
@@ -41,14 +41,16 @@ describe("a salary below the minimum wage", () => {
 		);
 		expect(out.epf.reasons).toEqual(["wage-floor"]);
 		expect(out.epf.basis).toBe(salaryEn.epfBasis(b, LATEST_YEAR));
-		expect(out.notes.map((note) => note.id)).toContain("wage-floor");
+		// The warning says it: the page's own note would say it twice.
+		expect(out.notes.map((note) => note.id)).not.toContain(
+			"below-minimum-wage",
+		);
 		expect(b.takeHome).toBeGreaterThan(0);
 		expect(out.warnings).toEqual([
 			{
 				id: "below-minimum-wage",
-				text: toolEn.WARNINGS.belowMinimumWage(SALARY_MIN, SALARY_MIN),
+				text: toolEn.WARNINGS.belowMinimumWage(MINIMUM_WAGE, MINIMUM_WAGE),
 			},
-			{ id: "no-page-link", text: toolEn.WARNINGS.noPageLink.from(SALARY_MIN) },
 		]);
 		expect(out.warnings[0].text).toContain(
 			`, ${formatRinggit(yearFacts(LATEST_YEAR).minimumWage, { whole: true })} a month`,
@@ -58,7 +60,7 @@ describe("a salary below the minimum wage", () => {
 		expect(out.warnings[0].text).toContain(
 			"EPF is still worked out on RM\u00a01,700.",
 		);
-		expect(out.link).toBeNull();
+		expect(out.link?.startsWith(`${ORIGIN}/go/salary#`)).toBe(true);
 	});
 
 	it("says when the deductions are more than the salary, with the take-home below zero", async () => {
@@ -73,10 +75,9 @@ describe("a salary below the minimum wage", () => {
 		expect(out.warnings.map((warning) => warning.id)).toEqual([
 			"below-minimum-wage",
 			"take-home-below-zero",
-			"no-page-link",
 		]);
 		expect(out.warnings[1].text).toBe(toolEn.WARNINGS.takeHomeBelowZero);
-		expect(out.link).toBeNull();
+		expect(out.link?.startsWith(`${ORIGIN}/go/salary#`)).toBe(true);
 	});
 
 	it("from age 60, says the employer's EPF is still worked out on the minimum wage", async () => {
@@ -90,9 +91,8 @@ describe("a salary below the minimum wage", () => {
 		expect(out.warnings).toEqual([
 			{
 				id: "below-minimum-wage",
-				text: toolEn.WARNINGS.belowMinimumWage(SALARY_MIN, SALARY_MIN),
+				text: toolEn.WARNINGS.belowMinimumWage(MINIMUM_WAGE, MINIMUM_WAGE),
 			},
-			{ id: "no-page-link", text: toolEn.WARNINGS.noPageLink.from(SALARY_MIN) },
 		]);
 	});
 
@@ -105,15 +105,14 @@ describe("a salary below the minimum wage", () => {
 		expect(out.warnings).toEqual([
 			{
 				id: "below-minimum-wage",
-				text: toolEn.WARNINGS.belowMinimumWage(SALARY_MIN, null),
+				text: toolEn.WARNINGS.belowMinimumWage(MINIMUM_WAGE, null),
 			},
-			{ id: "no-page-link", text: toolEn.WARNINGS.noPageLink.from(SALARY_MIN) },
 		]);
 		expect(out.warnings[0].text).not.toContain("EPF");
 		const ms = await call({ ...args, language: "ms" });
 		expect(ms.warnings[0]).toEqual({
 			id: "below-minimum-wage",
-			text: toolMs.WARNINGS.belowMinimumWage(SALARY_MIN, null),
+			text: toolMs.WARNINGS.belowMinimumWage(MINIMUM_WAGE, null),
 		});
 		expect(ms.warnings[0].text).not.toContain("KWSP");
 	});
@@ -124,10 +123,9 @@ describe("a salary below the minimum wage", () => {
 			expect(out.epf.sen).toBe(0);
 			expect(out.employer.epf.sen).toBe(0);
 			expect(out.epf.reasons).toEqual([]);
-			expect(out.notes.map((note) => note.id)).not.toContain("wage-floor");
 			expect(out.warnings[0]).toEqual({
 				id: "below-minimum-wage",
-				text: toolEn.WARNINGS.belowMinimumWage(SALARY_MIN, null),
+				text: toolEn.WARNINGS.belowMinimumWage(MINIMUM_WAGE, null),
 			});
 		}
 		const above = await call({ gross: "10.01", age: 30, status: "single" });
@@ -135,10 +133,9 @@ describe("a salary below the minimum wage", () => {
 		expect(above.epf.sen).toBe(b.epf.employee);
 		expect(above.epf.sen).toBeGreaterThan(0);
 		expect(above.epf.reasons).toEqual(["wage-floor"]);
-		expect(above.notes.map((note) => note.id)).toContain("wage-floor");
 		expect(above.warnings[0]).toEqual({
 			id: "below-minimum-wage",
-			text: toolEn.WARNINGS.belowMinimumWage(SALARY_MIN, SALARY_MIN),
+			text: toolEn.WARNINGS.belowMinimumWage(MINIMUM_WAGE, MINIMUM_WAGE),
 		});
 	});
 
@@ -155,20 +152,19 @@ describe("a salary below the minimum wage", () => {
 		expect(out.takeHome).toEqual({ sen: 0, text: formatRinggit(0) });
 		expect(out.warnings.map((warning) => warning.id)).toEqual([
 			"below-minimum-wage",
-			"no-page-link",
 		]);
 	});
 
-	it("starts at RM1.00; RM1,700 itself has no warning and a link", async () => {
+	it("starts at RM1.00; RM1,700 itself has no warning", async () => {
 		const one = await call({ gross: "1.00", age: 30, status: "single" });
 		expect(one.grossSalary.sen).toBe(100);
-		expect(one.link).toBeNull();
-		const at = await call({ gross: minimum, age: 30, status: "single" });
+		expect(one.link).toMatch(/salary#.*gross=1&/);
+		const at = await call({ gross: 1700, age: 30, status: "single" });
 		expect(at.warnings).toEqual([]);
 		expect(at.epf.reasons).toEqual([]);
 		expect(at.link?.startsWith(`${ORIGIN}/go/salary#`)).toBe(true);
 		const below = await call({
-			gross: (SALARY_MIN - 1) / 100,
+			gross: (MINIMUM_WAGE - 1) / 100,
 			age: 30,
 			status: "single",
 		});
@@ -184,17 +180,16 @@ describe("a salary below the minimum wage", () => {
 		expect(out.warnings).toEqual([
 			{
 				id: "below-minimum-wage",
-				text: toolMs.WARNINGS.belowMinimumWage(SALARY_MIN, SALARY_MIN),
+				text: toolMs.WARNINGS.belowMinimumWage(MINIMUM_WAGE, MINIMUM_WAGE),
 			},
 			{ id: "take-home-below-zero", text: toolMs.WARNINGS.takeHomeBelowZero },
-			{ id: "no-page-link", text: toolMs.WARNINGS.noPageLink.from(SALARY_MIN) },
 		]);
 		expect(out.warnings[0].text).toContain("Perintah Gaji Minimum 2024");
 		expect(out.warnings[0].text).toContain(
 			"KWSP tetap dikira atas RM\u00a01,700.",
 		);
 		expect(figuresOf(out)).toEqual(figuresOf(english));
-		expect(out.link).toBeNull();
+		expect(out.link?.startsWith(`${ORIGIN}/go/ms/salary#`)).toBe(true);
 	});
 });
 
@@ -230,7 +225,7 @@ describe("a salary above the Salary page's limit (warn or reject, ADR-0010)", ()
 		expect(out.socso.reasons).toEqual(["ceiling"]);
 		expect(out.eis.reasons).toEqual(["ceiling"]);
 		expect(out.warnings).toEqual([
-			{ id: "no-page-link", text: toolEn.WARNINGS.noPageLink.upTo(10_000_000) },
+			{ id: "no-page-link", text: toolEn.WARNINGS.noPageLink(10_000_000) },
 		]);
 		expect(out.warnings[0].text).toContain("up to RM\u00a0100,000");
 		expect(out.link).toBeNull();
@@ -274,7 +269,7 @@ describe("a salary above the Salary page's limit (warn or reject, ADR-0010)", ()
 		const args = { gross: 150000, age: 30, status: "single" };
 		const out = await call({ ...args, language: "ms" });
 		expect(out.warnings).toEqual([
-			{ id: "no-page-link", text: toolMs.WARNINGS.noPageLink.upTo(10_000_000) },
+			{ id: "no-page-link", text: toolMs.WARNINGS.noPageLink(10_000_000) },
 		]);
 		expect(out.warnings[0].text).toContain("sehingga RM\u00a0100,000");
 		expect(figuresOf(out)).toEqual(figuresOf(await call(args)));

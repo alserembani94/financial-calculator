@@ -48,7 +48,7 @@ describe("what's kept on the device (§6)", () => {
 
 	it("drops each value that fails its check, keeping the rest", () => {
 		put({
-			salary: 100, // below the minimum
+			salary: -100, // below RM0
 			age: 30.5,
 			status: "__proto__",
 			children: Number.NaN,

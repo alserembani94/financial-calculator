@@ -14,6 +14,7 @@ import {
 	PCB_MINIMUM,
 	yearFacts,
 } from "#/breakdown";
+import { EPF_NONE_UP_TO } from "#/breakdown/rules";
 import { formatRinggit } from "#/design-system/lib/money";
 import { formatDate, type Words } from "#/site/language";
 import { CONTROLS, sourcePublisher, sourceTitle } from "#/site/wording.ms";
@@ -180,8 +181,7 @@ export const FIELDS: Words<typeof en.FIELDS> = {
 export const salaryError: Words<typeof en.salaryError> = (errors) => {
 	if (errors.includes("salary-required"))
 		return "Sila masukkan gaji bulanan anda";
-	if (errors.includes("salary-below-minimum"))
-		return "Sila masukkan sekurang-\u2060kurangnya RM1,700, iaitu gaji minimum";
+	if (errors.includes("salary-negative")) return "Sila masukkan RM0 atau lebih";
 	if (errors.includes("salary-over-max"))
 		return "Sila masukkan jumlah sehingga RM100,000";
 	return undefined;
@@ -220,7 +220,7 @@ export const summary: Words<typeof en.summary> = (
 
 /** The share of the pay, to one decimal place: "85.4%", as in English (brand.md). */
 export const percent: Words<typeof en.percent> = (part, whole) =>
-	`${(Math.round((part / whole) * 1000) / 10).toLocaleString("ms-MY")}%`;
+	`${(whole === 0 ? 0 : Math.round((part / whole) * 1000) / 10).toLocaleString("ms-MY")}%`;
 
 export const takeHomeSecondLine: Words<typeof en.takeHomeSecondLine> = (
 	status,
@@ -257,6 +257,8 @@ export const epfBasis: Words<typeof en.epfBasis> = (b, year) => {
 	if (reasons.includes("age-75")) return "Tiada caruman mulai umur 75";
 	if (reasons.includes("age-60"))
 		return "Tiada caruman mulai umur 60. Majikan anda masih membayar 4%";
+	if (b.pay.epf <= EPF_NONE_UP_TO)
+		return `Tiada caruman bagi gaji ${formatRinggit(EPF_NONE_UP_TO)} atau kurang`;
 	if (reasons.includes("above-20000"))
 		return partOfPay
 			? `11% daripada ${pay} yang dikira untuk KWSP, dibundarkan ke atas kepada ringgit berikutnya`
@@ -331,6 +333,18 @@ export const pcbBasis: Words<typeof en.pcbBasis> = (b, year) => {
 	return basis;
 };
 
+/** Draft, written from the meaning, with the calculator tool's own terms. */
+function belowMinimumWage(b: Breakdown) {
+	const order =
+		"Kadar ini untuk kerja sepenuh masa (Perintah Gaji Minimum 2024).";
+	if (b.grossSalary === 0) return order;
+	const partTime =
+		"Petawang tidak meliputi gaji kerja separuh masa, jadi slip gaji anda mungkin berbeza.";
+	return b.epf.reasons.includes("wage-floor")
+		? `${order} KWSP tetap dikira atas kadar ini. ${partTime}`
+		: `${order} ${partTime}`;
+}
+
 /** The notes that change this result, in the English module's order, under the same ids. */
 export const notes: Words<typeof en.notes> = (b, options, calendarYear) => {
 	const facts = yearFacts(options.year);
@@ -341,10 +355,17 @@ export const notes: Words<typeof en.notes> = (b, options, calendarYear) => {
 			title: `Peraturan tahun ${calendarYear} belum ada dalam Petawang`,
 			sentence: `Pecahan ini menggunakan peraturan tahun ${options.year}, jadi slip gaji anda bagi ${calendarYear} mungkin berbeza.`,
 		});
-	if (b.epf.reasons.includes("wage-floor"))
+	if (b.grossSalary < facts.minimumWage)
 		list.push({
-			id: "wage-floor",
-			title: `KWSP dikira atas gaji minimum ${formatRinggit(facts.minimumWage)}`,
+			id: "below-minimum-wage",
+			title: `Gaji ini di bawah gaji minimum, iaitu ${formatRinggit(facts.minimumWage)} sebulan`,
+			sentence: belowMinimumWage(b),
+		});
+	if (b.takeHome < 0)
+		list.push({
+			id: "take-home-below-zero",
+			title: "Jumlah potongan melebihi gaji anda",
+			sentence: "Jadi, gaji bersih di bawah sifar.",
 		});
 	if (b.eis.reasons.includes("under-18"))
 		list.push({ id: "under-18", title: "Tiada SIP bawah umur 18" });

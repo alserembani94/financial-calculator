@@ -396,7 +396,11 @@ export const HERO = {
 	share: (bp: number) => `${percent(bp)} of take-home`,
 	/** The bar's text alternative: every figure. */
 	bar: ({ takeHome, amounts, shares }: LeftAfter) =>
-		`Of ${formatRinggit(takeHome)} take-home: loans and credit ${formatRinggit(amounts.loans)} (${percent(shares.loans)}), other monthly payments ${formatRinggit(amounts.payments)} (${percent(shares.payments)}), left after these ${formatRinggit(amounts.left)} (${percent(shares.left)}).`,
+		shares === null
+			? `${formatRinggit(takeHome)} take-home: loans and credit ${formatRinggit(amounts.loans)}, other monthly payments ${formatRinggit(amounts.payments)}, left after these ${formatRinggit(amounts.left)}.`
+			: `Of ${formatRinggit(takeHome)} take-home: loans and credit ${formatRinggit(amounts.loans)} (${percent(shares.loans)}), other monthly payments ${formatRinggit(amounts.payments)} (${percent(shares.payments)}), left after these ${formatRinggit(amounts.left)} (${percent(shares.left)}).`,
+	/** In DSR's and NDI's place when take-home is RM0 or less: there's nothing to measure against. */
+	noMeasures: "DSR and NDI need a take-home above RM0.",
 	/** Which year's rules gave the take-home (copy §2). */
 	rules: (year: number) =>
 		`Take-home uses ${year} rules, from your saved salary.`,
