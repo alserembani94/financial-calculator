@@ -273,7 +273,7 @@ export const SHEET: Words<typeof en.SHEET> = {
 		wholeYear: "Elaun untuk 12 bulan penuh tempatnya di halaman Gaji",
 	},
 	unpaidHelp:
-		"Selepas bulan-\u2060bulan ini, gaji anda bersambung seperti biasa. Jika gaji atau majikan sudah berbeza ketika itu, tambah perubahan itu juga.",
+		"Bulan selepas itu, jika ada, menggunakan gaji anda seperti biasa. Jika gaji atau majikan sudah berbeza ketika itu, tambah perubahan itu juga.",
 	unpaidErrors: {
 		empty: "Sila pilih bulan",
 		backwards: "Sila pilih bulan pertama atau bulan selepasnya",

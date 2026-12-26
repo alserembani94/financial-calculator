@@ -135,7 +135,7 @@ describe("months without pay (#593)", () => {
 	it("adds some still to come, and the year stops there", async () => {
 		const user = await open();
 		await start(user, /Months without pay/);
-		expect(sheet()).toContain("Your salary goes on after these months.");
+		expect(sheet()).toContain("Any months after these have your salary again.");
 		await user.click(dialog().getByRole("button", { name: "Add" }));
 		expect(dialog().getByRole("button", { name: /First month/ })).toHaveFocus();
 		await choose(user, "First month", "October");

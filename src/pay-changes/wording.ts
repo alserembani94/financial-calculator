@@ -303,7 +303,7 @@ export const SHEET = {
 	} satisfies Record<MonthsProblem, string>,
 	/** Above the first and last month without pay (#593). */
 	unpaidHelp:
-		"Your salary goes on after these months. If it's a different salary or a new employer by then, add that too.",
+		"Any months after these have your salary again. If it's a different salary or a new employer by then, add that too.",
 	unpaidErrors: {
 		empty: "Choose a month",
 		backwards: "Choose the first month or a later one",
