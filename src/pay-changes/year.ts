@@ -23,7 +23,13 @@ import {
 	socso,
 	taxOn,
 } from "#/breakdown/rules";
-import type { Month, OneMonthPay, PayChanges } from "./changes";
+import {
+	type Month,
+	noPay,
+	type OneMonthPay,
+	type PayChanges,
+	TODAY,
+} from "./changes";
 
 /** A month's payslip, and what the employer adds to EPF. */
 export interface Payslip {
@@ -141,9 +147,6 @@ export interface Stretch {
 	/** A new employer since the stretch before it. */
 	moved: boolean;
 }
-
-/** Today's salary among the stretches: the entries' own ids start at 1. */
-export const TODAY = 0;
 
 /**
  * The year as stretches of one salary each: the earlier ones, today's, then the later ones. Months
@@ -390,7 +393,8 @@ function payWith(
 			s.from <= month && has("salary", s.id) ? s : at,
 		);
 		const gap = unpaidIn(month, changes);
-		if (gap && has("unpaid", gap.id))
+		// By its month: a salary of RM0 can be more than one of these (#596).
+		if (gap && [...on].some((c) => c.type === "unpaid" && c.month === gap.from))
 			return { salary: 0, otherPay: [], bonus: 0 };
 		const once = changes.once.filter(
 			(o) => o.month === month && has("one-month", o.id),
@@ -566,7 +570,10 @@ export function workOutYear(
 
 	const unchanged = worked();
 	let months = unchanged;
-	const steps = changesIn(list, details, changes).map((change) => {
+	// With no pay on Salary either, there's nothing for a change to be set against (#596).
+	const none = paid.length === 0 && noPay(details);
+	const happened = none ? [] : changesIn(list, details, changes);
+	const steps = happened.map((change) => {
 		on.add(change);
 		const before = totals(months);
 		months = worked();

@@ -68,6 +68,10 @@ export const LIST: Words<typeof en.LIST> = {
 		`Edit ${lowerFirst(what)}, ${months(from, to)}`,
 	newEmployer: "Majikan baharu",
 	once: ONCE,
+	belowMinimum: (least) =>
+		`Di bawah gaji minimum, iaitu ${formatRinggit(least)} sebulan`,
+	minimumWage:
+		"Gaji minimum ialah kadar untuk kerja sepenuh masa (Perintah Gaji Minimum 2024). Potongan di sini dikira atas gaji yang anda masukkan.",
 	extra: (amount) => `Elaun lain di sana: ${formatRinggit(amount)} sebulan`,
 	onSalary: (runs) => {
 		if (runs.length === 0)
@@ -107,7 +111,9 @@ export const CHANGED: Words<typeof en.CHANGED> = {
 	since: (now, was) =>
 		`Gaji di halaman Gaji sekarang ${formatRinggit(now)}. Semasa anda menambah perubahan di sini, gaji itu ${formatRinggit(was)}.`,
 	yesKeeps: (was) =>
-		`Jika berubah, ${formatRinggit(was)} boleh kekal di sini sebagai gaji terdahulu.`,
+		was === 0
+			? "Jika berubah, bulan-\u2060bulan sebelumnya boleh kekal di sini sebagai bulan tanpa gaji."
+			: `Jika berubah, ${formatRinggit(was)} boleh kekal di sini sebagai gaji terdahulu.`,
 	yes: "Ya, gaji berubah",
 	no: "Tidak, jangan tambah",
 };
@@ -211,8 +217,7 @@ export const SHEET: Words<typeof en.SHEET> = {
 	},
 	payErrors: {
 		empty: "Sila masukkan gaji",
-		belowMinimum:
-			"Sila masukkan sekurang-\u2060kurangnya RM1,700, iaitu gaji minimum",
+		negative: "Sila masukkan RM0 atau lebih",
 		tooLarge: "Sila masukkan jumlah tidak melebihi RM100,000",
 	},
 	monthError: (type, problem, year) => {
@@ -282,6 +287,8 @@ export const SHEET: Words<typeof en.SHEET> = {
 		backwards: "Sila pilih bulan pertama atau bulan selepasnya",
 		taken:
 			"Anda sudah menambah bulan tanpa gaji dalam tempoh ini. Sila pilih bulan lain, atau edit yang sedia ada.",
+		noPay:
+			"Sebahagian bulan ini memang tiada gaji kerana gajinya RM0. Sila pilih bulan lain.",
 		wholeYear: "Sekurang-\u2060kurangnya satu bulan perlu ada gaji",
 	},
 	which: "Elaun yang mana?",

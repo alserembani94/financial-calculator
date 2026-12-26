@@ -200,7 +200,14 @@ function Year({
 	// Salary may already hold the new year's pay, so an old year keeps the salary it was filled with.
 	const keptPay = isOld ? was : null;
 	const details =
-		keptPay === null ? onSalary : { ...onSalary, salary: keptPay };
+		keptPay === null
+			? onSalary
+			: {
+					...onSalary,
+					salary: keptPay,
+					// Someone without a job then hadn't the other pay they have now (#596).
+					otherPay: keptPay === 0 ? [] : onSalary.otherPay,
+				};
 	const asks = isOld ? null : was;
 	const old = asks === null ? null : oldSalary(entries, asks, details.salary);
 	/** Whether there's a place for the old salary, once a plan it replaces is gone. */
@@ -246,7 +253,7 @@ function Year({
 		answered = false,
 	) => {
 		const now = shownPayChanges();
-		const list = standing(now.entries, details);
+		const list = standing(now.entries, onSalary);
 		const pay = answered || list.length === 0 ? null : now.pay;
 		const edited = edit(list);
 		if (edited) keepPayChanges(edited, { year, pay: pay ?? details.salary });
@@ -273,7 +280,7 @@ function Year({
 		setFocusTo(ADD_ID);
 	};
 
-	const changes = changesFrom(entries);
+	const changes = changesFrom(entries, details);
 	const worked = workOutYear(details, changes, options);
 	const opens = openingPair(worked);
 	const pair = opens && (picked ?? opens);

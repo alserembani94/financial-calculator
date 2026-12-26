@@ -1,11 +1,11 @@
 import { type ReactNode, useId } from "react";
-import type { Details, Sen, Year } from "#/breakdown";
+import { type Details, type Sen, type Year, yearFacts } from "#/breakdown";
 import { Button, Card, formatRinggit, Link } from "#/design-system";
 import { SALARY_WORDS } from "#/salary/words";
 import { usePageHref, useWords } from "#/site/page-language";
 import { EDIT_HASH } from "#/site/SiteHeader";
 import { InlineConfirm } from "#/site/sheet/InlineConfirm";
-import type { PayChanges } from "./changes";
+import { noPay, type PayChanges, TODAY } from "./changes";
 import { isUnpaid } from "./other-form";
 import { CHANGES_MAX, type Entry, isSalaryEntry } from "./storage";
 import { PAY_CHANGES_WORDS } from "./words";
@@ -17,7 +17,6 @@ import {
 	runsOf,
 	type Stretch,
 	stretches,
-	TODAY,
 } from "./year";
 
 export const ADD_ID = "pay-change-add";
@@ -74,9 +73,21 @@ export function ChangeList({
 	const headingId = useId();
 	const all = stretches(details, changes);
 	const list = paidRuns(all, changes);
-	/** A salary with none of its months paid has no block, and keeps its line so it can be edited. */
-	const unseen = all.filter((s) => list.every(({ id }) => id !== s.id));
+	/**
+	 * A salary with none of its months paid has no block, and keeps its line so it can be edited.
+	 * Salary's own RM0 can't be edited here, and the months added say the same (#596).
+	 */
+	const unseen = all.filter(
+		(s) =>
+			list.every(({ id }) => id !== s.id) &&
+			!(s.id === TODAY && noPay(details)),
+	);
 	const lines = [...list, ...unseen].sort((a, b) => a.from - b.from);
+	const least = yearFacts(year).minimumWage;
+	/** Paid, below the minimum wage. That's for basic pay, so other pay doesn't lift one over it (#596). */
+	const low = list.filter(
+		({ pay, otherPay }) => pay < least && (pay > 0 || otherPay.length > 0),
+	);
 	/** Someone whose job has ended has no salary "now" (#593). */
 	const own = oldSalary
 		? "before"
@@ -98,7 +109,9 @@ export function ChangeList({
 						// `stretches` gives another employer's one amount an id below 0.
 						const extra = otherPay.find((each) => each.id < 0);
 						const entry = entries.filter(isMonths).find((e) => e.id === id);
-						const kind = LIST.kind[pay === 0 ? "unpaid" : (entry?.type ?? own)];
+						/** Today's RM0 with other pay beside it is paid (#596). */
+						const none = pay === 0 && (id !== TODAY || otherPay.length === 0);
+						const kind = LIST.kind[none ? "unpaid" : (entry?.type ?? own)];
 						/** A salary that goes on after months without pay has a line for each run (#593). */
 						const again = list.some((run) => run.id === id && run.from < from);
 						return (
@@ -134,6 +147,9 @@ export function ChangeList({
 										{moved && at >= 0 ? (
 											<span className="block">{LIST.newEmployer}</span>
 										) : null}
+										{low.includes(line) ? (
+											<span className="block">{LIST.belowMinimum(least)}</span>
+										) : null}
 										{extra ? (
 											<span className="block">{LIST.extra(extra.amount)}</span>
 										) : null}
@@ -150,6 +166,11 @@ export function ChangeList({
 						);
 					})}
 				</ul>
+				{low.length > 0 ? (
+					<p className="text-small text-content-secondary">
+						{LIST.minimumWage}
+					</p>
+				) : null}
 				{oldSalary || all.some(({ id }) => id === TODAY) ? null : (
 					<p className="text-small text-content-secondary">
 						{LIST.todayUnused(details.salary, year)}
@@ -275,7 +296,7 @@ function OtherLines({
 						amount={entry.amount}
 						edit={{ entry, from: entry.month, to: entry.month, onEdit }}
 					>
-						{isUnpaid(entry.month, entries)
+						{isUnpaid(entry.month, entries, details)
 							? `${LIST.inMonth(entry.month, 0)}. ${LIST.unpaidMonth}`
 							: LIST.inMonth(
 									entry.month,

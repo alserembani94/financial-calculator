@@ -48,7 +48,11 @@ export function YearTotal({
 					<AmountRow
 						breakable
 						title={ADDS.unchanged}
-						basis={firstPaid > 0 ? ADDS.unchangedBasis(firstPaid) : undefined}
+						basis={
+							firstPaid > 0 && was.pay > 0
+								? ADDS.unchangedBasis(firstPaid)
+								: undefined
+						}
 						amount={was.takeHome}
 						figure="year-unchanged"
 					/>
@@ -127,7 +131,13 @@ export function YearTotal({
 
 /** A change by what it is, so one opened stays open as another tab adds or removes others. */
 const keyOf = (change: Change) =>
-	[change.type, change.id, "source" in change && change.source].join("-");
+	[
+		change.type,
+		change.id,
+		"source" in change && change.source,
+		// A salary of RM0 can be more than one stretch of months (#596).
+		change.type === "unpaid" && change.month,
+	].join("-");
 
 /** "+RM 1,204,000.00": one of a year's sums can pass RM1,000,000, so it may break after a comma. */
 const Signed = ({ sen }: { sen: Sen }) => (

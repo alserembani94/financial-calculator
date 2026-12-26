@@ -111,6 +111,20 @@ describe("how the changes add up (#583)", () => {
 		expect(said).not.toContain("Your first pay");
 	});
 
+	it("doesn't call a year of RM0 the first pay, when RM0 on Salary has an allowance that starts later (#596)", async () => {
+		await open(
+			[{ type: "start", id: 1, item: 1, kind: "meal", from: 5 } as Entry],
+			{
+				salary: 0,
+				otherPay: [
+					{ id: 1, kind: "meal", amount: 50_000, epf: false, taxed: true },
+				],
+			},
+		);
+		expect(sen("year-unchanged")).toEqual([0]);
+		expect(text(adds() as HTMLElement)).not.toContain("first pay");
+	});
+
 	it("compares a year that starts without pay with its first pay all year, and draws it (#593)", async () => {
 		await open([unpaid(1, 1, 3)]);
 		const said = text(adds() as HTMLElement);

@@ -125,6 +125,50 @@ describe("Pay changes (#578)", () => {
 		expect(text(screen.getByRole("dialog"))).not.toContain("start in");
 	});
 
+	it("works out a salary below the minimum wage, and says so (#596)", async () => {
+		const user = await open([], { salary: 170_000 });
+		const note = "The minimum wage is the rate for full-time work";
+		expect(main()).not.toContain("inimum wage");
+		await user.click(button("Add a change"));
+		await user.click(dialog().getByRole("button", { name: /was different/ }));
+		await user.type(dialog().getByRole("textbox"), "1699.99");
+		await choose(user, "Last month at that salary", /^June/);
+		await user.click(dialog().getByRole("button", { name: "Add" }));
+		await closed();
+		expect(kept()).toEqual([earlier(1, 169_999, 6)]);
+		expect(main()).toContain(
+			"January to June, 6 months Below the minimum wage, RM 1,700.00 a month RM 1,699.99",
+		);
+		expect(main().split("Below the minimum wage")).toHaveLength(2);
+		expect(main().split(note)).toHaveLength(2);
+	});
+
+	it("warns about today's salary with its other pay, even at RM0 (#596)", async () => {
+		await open([], {
+			salary: 0,
+			otherPay: [{ id: 1, kind: "commission", amount: 300_000 }],
+		});
+		expect(main()).toContain(
+			"Your salary now All year Below the minimum wage, RM 1,700.00 a month RM 0.00",
+		);
+	});
+
+	it("refuses a salary or other allowances below RM0", async () => {
+		const user = await open();
+		await user.click(button("Add a change"));
+		await user.click(dialog().getByRole("button", { name: /was different/ }));
+		await user.click(
+			dialog().getByRole("radio", { name: "I moved to a new employer" }),
+		);
+		const [pay, extra] = dialog().getAllByRole("textbox");
+		await user.type(pay, "-5000");
+		await user.type(extra, "-50");
+		await choose(user, "Last month at that salary", /^June/);
+		await user.click(dialog().getByRole("button", { name: "Add" }));
+		expect(dialog().getAllByText("Enter RM0 or more")).toHaveLength(2);
+		expect(kept()).toBeUndefined();
+	});
+
 	it("lists salaries in date order with their months", async () => {
 		await open([later(3, 700_000, 10), unpaid(2, 5, 6), earlier(1, 5e5, 4)]);
 		const items = [...document.querySelectorAll("[data-change]")].map((li) =>

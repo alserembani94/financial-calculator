@@ -122,6 +122,17 @@ describe("Perubahan gaji (#578)", () => {
 		await allMalay();
 	});
 
+	it("warns about a salary below the minimum wage (#596)", async () => {
+		await open([earlier(1, 150_000, 6)]);
+		expect(main()).toContain(
+			"Di bawah gaji minimum, iaitu RM 1,700.00 sebulan",
+		);
+		expect(main()).toContain(
+			"Gaji minimum ialah kadar untuk kerja sepenuh masa",
+		);
+		await allMalay();
+	});
+
 	it("adds months without pay, with the errors beside the fields (#593)", async () => {
 		const user = await open([unpaid(1, 5, 6)]);
 		expect(main()).toContain("Gaji di halaman Gaji Januari hingga April");

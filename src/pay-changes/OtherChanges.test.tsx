@@ -266,6 +266,46 @@ describe("months without pay (#593)", () => {
 		expect(kept()).toEqual([unpaid(1, 1, 5)]);
 	});
 
+	it("counts RM0 on Salary as them, once there's a salary beside it (#596)", async () => {
+		const user = await open([], { salary: 0 });
+		expect(main()).toContain("The same pay every month.");
+		expect(lines()).toEqual(["No pay All year RM 0.00"]);
+		await user.click(button("Add a change"));
+		// Nothing else has a month with pay to change yet.
+		expect(
+			dialog().queryByRole("button", { name: /Months without pay|A bonus/ }),
+		).toBeNull();
+		await user.click(dialog().getByRole("button", { name: /was different/ }));
+		await user.type(dialog().getByRole("textbox"), "5000");
+		await choose(user, "Last month at that salary", /^June/);
+		expect(sheet()).toContain("Your months without pay start in July.");
+		await add(user);
+		expect(lines()).toEqual([
+			"Earlier salary January to June, 6 months RM 5,000.00",
+			"No pay July to December, 6 months RM 0.00",
+		]);
+		expect(main()).toContain("No pay, July to December");
+		expect(main()).toContain("January's pay for 12 months");
+		expect(main()).not.toContain("minimum wage");
+	});
+
+	it("names each month once when some were added before Salary had RM0 (#596)", async () => {
+		await open([earlier(1, 500_000, 6), unpaid(2, 7, 12)], { salary: 0 });
+		expect(lines()).toHaveLength(2);
+	});
+
+	it("takes a salary of RM0 while there's other pay all year (#596)", async () => {
+		const user = await open([], {
+			salary: 0,
+			otherPay: [{ id: 1, kind: "commission", amount: 300_000 }],
+		});
+		await start(user, /was different/);
+		await user.type(dialog().getByRole("textbox"), "0");
+		await choose(user, "Last month at that salary", /^June/);
+		expect(sheet()).not.toContain("Leave at least one month");
+		await add(user);
+	});
+
 	it("refuses a salary of RM0 that leaves no month with pay", async () => {
 		const user = await open([unpaid(1, 1, 6)]);
 		await start(user, /will change/);

@@ -11,7 +11,12 @@ import { supplyReactAriaStrings } from "#/site/react-aria-strings";
 import { englishIn } from "#/site/test/english-in";
 import * as siteMs from "#/site/wording.ms";
 import { salaryIdsNamed } from "./shown";
-import { clearPayChanges, type Entry, payChangesStorageKey } from "./storage";
+import {
+	clearPayChanges,
+	type Entry,
+	payChangesStorageKey,
+	savePayChanges,
+} from "./storage";
 import {
 	button,
 	choose,
@@ -76,6 +81,56 @@ describe("After the salary on Salary changes (#585)", () => {
 			expect(record().pay).toBe(salary);
 		},
 	);
+
+	it.each([
+		[
+			150_000,
+			"RM 1,500.00 can stay here as an earlier salary",
+			"RM\u00a01,500.00",
+		],
+		[
+			0,
+			"the months before can stay here as months without pay",
+			"RM\u00a00.00",
+		],
+	])(
+		"keeps an old salary of %i sen, below the minimum wage (#596)",
+		async (was, says, shown) => {
+			savePayChanges([later(1, 700_000, 10)], { year: 2026, pay: was });
+			const user = await open();
+			expect(main()).toContain(says);
+			await user.click(button("Yes, it changed"));
+			expect(dialog().getByRole("textbox")).toHaveValue(shown);
+			await choose(user, "Last month at that salary", /^June/);
+			await user.click(dialog().getByRole("button", { name: "Add" }));
+			await closed();
+			expect(kept()).toEqual([later(1, 700_000, 10), earlier(2, was, 6)]);
+			expect(record().pay).toBe(600_000);
+		},
+	);
+
+	it("keeps an old year without a job free of the other pay Salary has now (#596)", async () => {
+		const start: Entry = {
+			type: "start",
+			id: 2,
+			item: 1,
+			kind: "meal",
+			from: 5,
+		};
+		savePayChanges([start, earlier(1, 500_000, 6)], { year: 2026, pay: 0 });
+		on("2027-01-02");
+		const user = await open([], {
+			otherPay: [
+				{ id: 1, kind: "meal", amount: 30_000, epf: false, taxed: true },
+			],
+		});
+		expect(main()).toContain("No pay July to December, 6 months RM 0.00");
+		// Its first month stays saved, though nothing here shows it.
+		await user.click(button(/^Edit earlier salary/));
+		await user.click(dialog().getByRole("button", { name: "Save changes" }));
+		await closed();
+		expect(kept()).toContainEqual(start);
+	});
 
 	it("takes the month from a planned salary of the same amount, which then goes", async () => {
 		const user = await openWith(650_000, [later(1, 650_000, 10)]);

@@ -292,6 +292,7 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		none: [[]],
 	},
 	"payChanges.LIST.extra": { amount: [30_000] },
+	"payChanges.LIST.belowMinimum": { least: [170_000] },
 	"payChanges.SHEET.taxedHelp": {
 		travel: ["travel", 2026],
 		childcare: ["childcare", 2026],
@@ -345,7 +346,7 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"payChanges.SHEET.fromPlan": { july: [7] },
 	"payChanges.CHANGED.heading": { year: [2026] },
 	"payChanges.CHANGED.since": { more: [650_000, 600_000] },
-	"payChanges.CHANGED.yesKeeps": { was: [600_000] },
+	"payChanges.CHANGED.yesKeeps": { was: [600_000], none: [0] },
 	"payChanges.OLD_YEAR.heading": { year: [2025] },
 	"payChanges.OLD_YEAR.ready": { years: [2025, 2026] },
 	"payChanges.OLD_YEAR.waiting": { year: [2027] },

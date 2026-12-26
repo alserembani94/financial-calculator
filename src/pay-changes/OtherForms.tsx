@@ -12,7 +12,7 @@ import { usePageHref, useWords } from "#/site/page-language";
 import { EDIT_HASH } from "#/site/SiteHeader";
 import { useFocusOnOpen } from "#/site/sheet/sheet";
 import type { FormProps } from "./ChangeSheet";
-import type { Allowance, Month } from "./changes";
+import { type Allowance, type Month, noPay } from "./changes";
 import {
 	ChangeForm,
 	focusMonth,
@@ -145,12 +145,19 @@ export function UnpaidForm({
 	const [to, setTo] = useState<Month | null>(entry?.to ?? null);
 	const [tried, setTried] = useState(false);
 	useFocusMonthOnOpen(FIRST_ID);
-	const wrong = unpaidProblem({ from, to }, others);
-	const typed = unpaidFromTyped({ from, to }, others, entry?.id ?? NEW_ID);
-	const changes = typed && changesFrom([...others, typed]);
+	const wrong = unpaidProblem({ from, to }, others, details);
+	const typed = unpaidFromTyped(
+		{ from, to },
+		others,
+		entry?.id ?? NEW_ID,
+		details,
+	);
+	const changes = typed && changesFrom([...others, typed], details);
 	const submit = () => {
 		if (typed)
-			return onSave((now, id) => unpaidFromTyped({ from, to }, now, id));
+			return onSave((now, id) =>
+				unpaidFromTyped({ from, to }, now, id, details),
+			);
 		setTried(true);
 		focusMonth(from === null ? FIRST_ID : LAST_ID);
 	};
@@ -169,7 +176,8 @@ export function UnpaidForm({
 			onSubmit={submit}
 			onCancel={onCancel}
 		>
-			<p className="text-body">{SHEET.unpaidHelp}</p>
+			{/* With RM0 on Salary, there's no salary to come back to (#596). */}
+			{noPay(details) ? null : <p className="text-body">{SHEET.unpaidHelp}</p>}
 			<MonthSelect
 				id={FIRST_ID}
 				label={SHEET.firstMonth}
@@ -294,12 +302,12 @@ export function OnceForm({
 		onRemove,
 	);
 	const amountWrong = onceProblem(kind, amount);
-	const monthWrong = onceMonthProblem(kind, month, others);
+	const monthWrong = onceMonthProblem(kind, month, others, details);
 	const usual = details.otherPay.find((pay) => pay.kind === kind)?.amount ?? 0;
 	const submit = () => {
 		if (amount !== null && month !== null && !amountWrong && !monthWrong)
 			return onSave((now, id) =>
-				onceMonthProblem(kind, month, now)
+				onceMonthProblem(kind, month, now, details)
 					? null
 					: { type: "once", id, kind, amount, month },
 			);
