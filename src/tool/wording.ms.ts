@@ -2,7 +2,6 @@
 // voice), typed as the English with every string widened. A draft for Atif's review.
 
 import { formatRinggit } from "#/design-system/lib/money";
-import { fullTimeEpf } from "#/salary/wording.ms";
 import type { Words } from "#/site/language";
 import type * as en from "./wording";
 
@@ -15,8 +14,8 @@ export const SALARY_ONLY: Words<typeof en.SALARY_ONLY> =
 	"Tiada elaun atau kerja lebih masa, dan tiada bonus.";
 
 export const WARNINGS: Words<typeof en.WARNINGS> = {
-	belowMinimumWage: (minimumWage, b) =>
-		`Gaji ini di bawah gaji minimum kebangsaan bagi kerja sepenuh masa, iaitu ${formatRinggit(minimumWage, { whole: true })} sebulan (Perintah Gaji Minimum 2024).${fullTimeEpf(b)}`,
+	belowMinimumWage: (minimumWage) =>
+		`Gaji ini di bawah gaji minimum kebangsaan bagi kerja sepenuh masa, iaitu ${formatRinggit(minimumWage, { whole: true })} sebulan (Perintah Gaji Minimum 2024). Potongan di sini dikira atas gaji ini.`,
 	noPageLink: (upTo) =>
 		`Halaman Gaji Petawang menerima gaji sehingga ${formatRinggit(upTo, { whole: true })}, jadi tiada pautan ke pecahan ini.`,
 	spouseIgnored:

@@ -97,11 +97,7 @@ export interface Breakdown {
 	/** Basic monthly pay, without other pay. */
 	grossSalary: Sen;
 	pay: CountedPay;
-	/**
-	 * `fullTimeMinimum`: the least EPF can be for a full month's work, the amounts on the minimum wage
-	 * (EPF Act s.43(1A)), when the pay EPF counts is under it. Null when it isn't, and with no EPF.
-	 */
-	epf: Part<EpfReason> & { fullTimeMinimum: Contribution | null };
+	epf: Part<EpfReason>;
 	/** `skbbk` is the employee's LINDUNG 24 Jam share inside `employee` (0 when not included). */
 	socso: Part<SocsoReason> & { skbbk: Sen };
 	eis: Part<EisReason>;
@@ -213,14 +209,7 @@ export function breakdown(details: Details, options: Options): Breakdown {
 	const result: Breakdown = {
 		grossSalary: salary,
 		pay,
-		epf: {
-			...e,
-			reasons: epfReasons,
-			fullTimeMinimum:
-				age < EPF_STOPS_AT_AGE && pay.epf < cfg.epfWageFloor
-					? epf(cfg.epfWageFloor, age)
-					: null,
-		},
+		epf: { ...e, reasons: epfReasons },
 		socso: {
 			...s,
 			skbbk:

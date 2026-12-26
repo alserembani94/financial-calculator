@@ -194,7 +194,7 @@ export function epfText(r: YearRules["epf"], year: number) {
 			? `You pay about ${rowPercent(last.employee, last)}% of your wage. Your employer pays about ${step.below}% on a wage up to ${formatRinggit(step.upTo)}, and about ${step.above}% above it.`
 			: `You pay about ${rowPercent(last.employee, last)}% of your wage, and your employer about ${rowPercent(last.employer, last)}%.`,
 		above: `Above ${formatRinggit(r.aboveTable.above)}, you pay ${percent(r.aboveTable.partA.employee)} and your employer ${percent(r.aboveTable.partA.employer)}, and the total is rounded up to the next ringgit.`,
-		floor: `For full-time work, EPF is at least the amounts for the minimum wage, ${formatRinggit(r.wageFloor)}: ${formatRinggit(minimum.employee)} from you and ${formatRinggit(minimum.employer)} from your employer a month. For a lower wage, Petawang works EPF out on the wage itself, with a warning.`,
+		floor: `Part-time workers pay EPF too, on what they're paid. For full-time work, EPF is at least the amounts for the minimum wage, ${formatRinggit(r.wageFloor)}: ${formatRinggit(minimum.employee)} from you and ${formatRinggit(minimum.employer)} from your employer a month. For a lower wage, Petawang works EPF out on the wage itself.`,
 		ages: [
 			`You pay none from age ${r.ages.partEFromAge}. Your employer still pays ${percent(r.aboveTable.partE.employer)}.`,
 			`None from age ${r.ages.noneFromAge}, from you or your employer.`,

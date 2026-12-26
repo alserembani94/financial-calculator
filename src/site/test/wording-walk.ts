@@ -10,7 +10,6 @@ import * as aboutMs from "#/about/wording.ms";
 import * as articlesEn from "#/articles/wording";
 import * as articlesMs from "#/articles/wording.ms";
 import {
-	type Breakdown,
 	breakdown,
 	DEFAULT_OPTIONS,
 	type Details,
@@ -75,21 +74,6 @@ export const MODULES = {
 	arrange: [arrangeEn, arrangeMs],
 	payChanges: [payChangesEn, payChangesMs],
 } as const;
-
-/** EPF on pay below the minimum wage, for the calculator tool's warning (#595). */
-const epfBelow = (
-	fullTimeMinimum: Breakdown["epf"]["fullTimeMinimum"],
-	total = 150_000,
-) => ({
-	epf: { employee: 0, employer: 0, reasons: [], fullTimeMinimum },
-	pay: { total, epf: 150_000, socsoEis: total, taxed: total },
-});
-const EPF_BELOW = {
-	employee: epfBelow({ employee: 18700, employer: 22100 }),
-	employer: epfBelow({ employee: 0, employer: 6800 }),
-	partOfPay: epfBelow({ employee: 18700, employer: 22100 }, 200_000),
-	none: epfBelow(null),
-};
 
 // Sample values for every function, by its path, each under a label: enough to reach each wording
 // branch. A function with no samples fails the walk, so a new one can't go unchecked.
@@ -475,11 +459,7 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"articles.ARTICLE.ai": { claude: ["Claude"] },
 	"prefill.BAND.year": { unpublished: [2027, 2026] },
 	"tool.YEAR_NOTE.earlier": { earlier: [2024, 2026] },
-	"tool.WARNINGS.belowMinimumWage": {
-		employee: [170000, EPF_BELOW.employee],
-		employer: [170000, EPF_BELOW.employer],
-		noEpf: [170000, EPF_BELOW.none],
-	},
+	"tool.WARNINGS.belowMinimumWage": { usual: [170000] },
 	"tool.WARNINGS.noPageLink": { maximum: [10000000] },
 	"articles.ARTICLE.published": { day: ["9 December 2026"] },
 	"articles.ARTICLE.updated": { day: ["2 January 2027"] },
@@ -528,12 +508,6 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		both: [true, true],
 		salary: [true, false],
 		age: [false, true],
-	},
-	"salary.fullTimeEpf": {
-		employee: [EPF_BELOW.employee],
-		employer: [EPF_BELOW.employer],
-		partOfPay: [EPF_BELOW.partOfPay],
-		none: [EPF_BELOW.none],
 	},
 	"salary.summary": {
 		...Object.fromEntries(

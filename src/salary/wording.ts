@@ -362,22 +362,6 @@ export interface Note {
 	sentence?: string;
 }
 
-/**
- * What EPF is worked out on below the minimum wage, and the least it can be for full-time work, as a
- * sentence to add; empty when that minimum doesn't apply. From 60 only the employer pays. The
- * calculator tool says it in the same words.
- */
-export function fullTimeEpf({ epf, pay }: Pick<Breakdown, "epf" | "pay">) {
-	if (!epf.fullTimeMinimum) return "";
-	const { employee, employer } = epf.fullTimeMinimum;
-	const base = pay.epf === pay.total ? "your actual pay" : "the pay EPF counts";
-	const least =
-		employee > 0
-			? `your share is at least ${formatRinggit(employee)}`
-			: `your employer's share is at least ${formatRinggit(employer)}`;
-	return ` EPF here is worked out on ${base}. For full-time work, ${least} a month.`;
-}
-
 /** The notes that change this result, in §5's order. Each follows a reason code or a figure, not the row's line. */
 export function notes(
 	b: Breakdown,
@@ -393,12 +377,14 @@ export function notes(
 			sentence: `This uses ${options.year}'s rules, so your ${calendarYear} payslip may differ.`,
 		});
 	// The minimum wage is for basic pay, so other pay doesn't lift a salary over it.
-	// No pay at all is someone without a job, so there's nothing to warn about.
+	// No pay at all is someone without a job, so there's nothing to warn about. The least EPF for
+	// full-time work isn't given: a part-time worker would take it as theirs (Atif, #595).
 	if (b.pay.total > 0 && b.grossSalary < facts.minimumWage)
 		list.push({
 			id: "below-minimum-wage",
 			title: `This salary is below the minimum wage, ${formatRinggit(facts.minimumWage)} a month`,
-			sentence: `That's the rate for full-time work (Minimum Wages Order 2024).${fullTimeEpf(b)}`,
+			sentence:
+				"That's the rate for full-time work (Minimum Wages Order 2024). The deductions here are worked out on the pay you entered.",
 		});
 	if (b.takeHome < 0)
 		list.push({

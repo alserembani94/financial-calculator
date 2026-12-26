@@ -14,7 +14,6 @@ import {
 	LATEST_YEAR,
 	type Options,
 	YEARS,
-	type Year,
 	yearFacts,
 } from "../src/breakdown";
 import { rm } from "../src/breakdown/money";
@@ -109,20 +108,6 @@ describe("Reason codes", () => {
 
 	it("EPF lists the age reason first, so the screen's age line wins (spec §4.3)", () => {
 		expect(run(25000, { age: 60 }).epf.reasons[0]).toBe("age-60");
-	});
-
-	it("EPF gives the least it can be for full-time work, only below the minimum wage (#595)", () => {
-		const minimum = (salary: number, age = 30, year: Year = 2026) =>
-			run(salary, { age }, { year }).epf.fullTimeMinimum;
-		for (const year of YEARS)
-			expect(minimum(1000, 30, year)).toEqual({
-				employee: rm(187),
-				employer: rm(221),
-			});
-		expect(minimum(1699.99)).not.toBeNull();
-		expect(minimum(1700)).toBeNull();
-		expect(minimum(1000, 60)).toEqual({ employee: 0, employer: rm(68) });
-		expect(minimum(1000, 75)).toBeNull();
 	});
 
 	it("SOCSO stops rising above RM6,000, and is employment injury only from 60", () => {

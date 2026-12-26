@@ -173,7 +173,7 @@ export const epfText: Words<typeof en.epfText> = (r, year) => {
 			? `Anda membayar lebih kurang ${rowPercent(last.employee, last)}% daripada gaji anda. Majikan anda membayar lebih kurang ${step.below}% bagi gaji sehingga ${formatRinggit(step.upTo)}, dan lebih kurang ${step.above}% bagi gaji melebihinya.`
 			: `Anda membayar lebih kurang ${rowPercent(last.employee, last)}% daripada gaji anda, dan majikan anda lebih kurang ${rowPercent(last.employer, last)}%.`,
 		above: `Bagi gaji melebihi ${formatRinggit(r.aboveTable.above)}, anda membayar ${percent(r.aboveTable.partA.employee)} dan majikan anda ${percent(r.aboveTable.partA.employer)}, dan jumlahnya dibundarkan ke atas kepada ringgit berikutnya.`,
-		floor: `Bagi kerja sepenuh masa, caruman KWSP sekurang-\u2060kurangnya sama dengan caruman bagi gaji minimum ${formatRinggit(r.wageFloor)}, iaitu ${formatRinggit(minimum.employee)} daripada anda dan ${formatRinggit(minimum.employer)} daripada majikan sebulan. Bagi gaji yang lebih rendah, Petawang mengira KWSP atas gaji itu sendiri, dengan amaran.`,
+		floor: `Pekerja separuh masa juga mencarum, berdasarkan gaji yang mereka terima. Bagi kerja sepenuh masa, caruman KWSP tidak kurang daripada caruman bagi gaji minimum ${formatRinggit(r.wageFloor)}, iaitu ${formatRinggit(minimum.employee)} daripada anda dan ${formatRinggit(minimum.employer)} daripada majikan sebulan. Bagi gaji yang lebih rendah, Petawang mengira KWSP atas gaji itu sendiri.`,
 		ages: [
 			`Anda tidak mencarum mulai umur ${r.ages.partEFromAge}. Majikan anda masih membayar ${percent(r.aboveTable.partE.employer)}.`,
 			`Mulai umur ${r.ages.noneFromAge}, anda dan majikan anda tidak lagi mencarum.`,

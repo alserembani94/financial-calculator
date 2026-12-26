@@ -448,7 +448,7 @@ export function salaryBreakdown(
 	if (salary < minimumWage)
 		warnings.push({
 			id: "below-minimum-wage",
-			text: words.warnings.belowMinimumWage(minimumWage, b),
+			text: words.warnings.belowMinimumWage(minimumWage),
 		});
 	if (abovePage)
 		warnings.push({

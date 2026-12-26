@@ -48,7 +48,7 @@ describe("a salary below the minimum wage", () => {
 		expect(out.warnings).toEqual([
 			{
 				id: "below-minimum-wage",
-				text: toolEn.WARNINGS.belowMinimumWage(MINIMUM_WAGE, b),
+				text: toolEn.WARNINGS.belowMinimumWage(MINIMUM_WAGE),
 			},
 		]);
 		expect(out.warnings[0].text).toContain(
@@ -57,7 +57,7 @@ describe("a salary below the minimum wage", () => {
 		expect(out.warnings[0].text).toContain("RM\u00a01,700 a month");
 		expect(out.warnings[0].text).toContain("Minimum Wages Order 2024");
 		expect(out.warnings[0].text).toContain(
-			"EPF here is worked out on your actual pay. For full-time work, your share is at least RM\u00a0187.00 a month.",
+			"The deductions here are worked out on this salary.",
 		);
 		expect(out.link?.startsWith(`${ORIGIN}/go/salary#`)).toBe(true);
 	});
@@ -84,16 +84,15 @@ describe("a salary below the minimum wage", () => {
 		const args = { gross: 100, age: 30, status: "single" };
 		const out = await call({ ...args, language: "ms" });
 		const english = await call(args);
-		const b = breakdown(details(10000, 30), DEFAULT_OPTIONS);
 		expect(out.warnings).toEqual([
 			{
 				id: "below-minimum-wage",
-				text: toolMs.WARNINGS.belowMinimumWage(MINIMUM_WAGE, b),
+				text: toolMs.WARNINGS.belowMinimumWage(MINIMUM_WAGE),
 			},
 		]);
 		expect(out.warnings[0].text).toContain("Perintah Gaji Minimum 2024");
 		expect(out.warnings[0].text).toContain(
-			"KWSP dikira atas gaji sebenar anda.",
+			"Potongan di sini dikira atas gaji ini.",
 		);
 		expect(figuresOf(out)).toEqual(figuresOf(english));
 		expect(out.link?.startsWith(`${ORIGIN}/go/ms/salary#`)).toBe(true);

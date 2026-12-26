@@ -47,7 +47,7 @@ export const EPF_FORMULA_BP = {
 /**
  * EPF: Third Schedule lookup on the pay itself; formula above RM20,000. The law's minimum for a full
  * month (EPF Act s.43(1A)) isn't put in, because the hours aren't known and part-time pay under the
- * minimum wage is lawful: `Breakdown` gives that minimum beside it (Atif, 2026-12-26, #595).
+ * minimum wage is lawful: Salary warns instead (Atif, 2026-12-26, #595).
  */
 export function epf(salary: Sen, age: number): Contribution {
 	if (salary <= EPF_NONE_UP_TO || age >= EPF_STOPS_AT_AGE)

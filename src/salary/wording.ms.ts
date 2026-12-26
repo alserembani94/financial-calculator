@@ -340,21 +340,6 @@ export const pcbBasis: Words<typeof en.pcbBasis> = (b, year) => {
 	return basis;
 };
 
-/** Draft, written from the meaning. */
-export const fullTimeEpf: Words<typeof en.fullTimeEpf> = ({ epf, pay }) => {
-	if (!epf.fullTimeMinimum) return "";
-	const { employee, employer } = epf.fullTimeMinimum;
-	const base =
-		pay.epf === pay.total
-			? "gaji sebenar anda"
-			: "jumlah gaji yang dikira untuk KWSP";
-	const least =
-		employee > 0
-			? `caruman anda sekurang-\u2060kurangnya ${formatRinggit(employee)}`
-			: `caruman majikan anda sekurang-\u2060kurangnya ${formatRinggit(employer)}`;
-	return ` Di sini, KWSP dikira atas ${base}. Bagi kerja sepenuh masa, ${least} sebulan.`;
-};
-
 /** The notes that change this result, in the English module's order, under the same ids. */
 export const notes: Words<typeof en.notes> = (b, options, calendarYear) => {
 	const facts = yearFacts(options.year);
@@ -369,7 +354,8 @@ export const notes: Words<typeof en.notes> = (b, options, calendarYear) => {
 		list.push({
 			id: "below-minimum-wage",
 			title: `Gaji ini di bawah gaji minimum, iaitu ${formatRinggit(facts.minimumWage)} sebulan`,
-			sentence: `Kadar ini untuk kerja sepenuh masa (Perintah Gaji Minimum 2024).${fullTimeEpf(b)}`,
+			sentence:
+				"Kadar ini untuk kerja sepenuh masa (Perintah Gaji Minimum 2024). Potongan di sini dikira atas gaji yang anda masukkan.",
 		});
 	if (b.takeHome < 0)
 		list.push({

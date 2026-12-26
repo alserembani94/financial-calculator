@@ -155,7 +155,7 @@ describe("notes that change this result (§5)", () => {
 		]);
 	});
 
-	it("warn about a salary below the minimum wage, and give the least EPF can be for full-time work only when that applies", () => {
+	it("warn about a salary below the minimum wage, whatever other pay there is, but not about no pay at all", () => {
 		const below = (salary: number, more = {}) => {
 			const { b, options } = run(salary, more);
 			const note = notes(b, options, 2026).find(
@@ -163,28 +163,16 @@ describe("notes that change this result (§5)", () => {
 			);
 			return note && plain(`${note.title}. ${note.sentence}`);
 		};
-		const order =
-			"This salary is below the minimum wage, RM 1,700.00 a month. That's the rate for full-time work (Minimum Wages Order 2024).";
-		const epf =
-			"EPF here is worked out on your actual pay. For full-time work, your share is at least RM 187.00 a month.";
+		const warning =
+			"This salary is below the minimum wage, RM 1,700.00 a month. That's the rate for full-time work (Minimum Wages Order 2024). The deductions here are worked out on the pay you entered.";
 		expect(below(1700)).toBeUndefined();
-		expect(below(1699.99)).toBe(`${order} ${epf}`);
-		// Overtime isn't in EPF's pay or the minimum wage; commission lifts EPF's pay alone.
+		expect(below(1699.99)).toBe(warning);
+		// The minimum wage is for basic pay, so other pay doesn't lift a salary over it.
 		const commission = { id: 1, kind: "commission", amount: rm(500) };
-		expect(below(1500, { otherPay: [commission] })).toBe(order);
-		const overtime = { id: 1, kind: "overtime", amount: rm(500) };
-		expect(below(1500, { otherPay: [overtime] })).toBe(
-			`${order} ${epf.replace("your actual pay", "the pay EPF counts")}`,
-		);
-		// From 60 only the employer pays, and from 75 nobody does.
-		expect(below(1500, { age: 60 })).toBe(
-			`${order} EPF here is worked out on your actual pay. For full-time work, your employer's share is at least RM 68.00 a month.`,
-		);
-		expect(below(1500, { age: 75 })).toBe(order);
+		expect(below(1500, { otherPay: [commission] })).toBe(warning);
+		expect(below(0, { otherPay: [commission] })).toBe(warning);
 		// No pay at all is someone without a job.
 		expect(below(0)).toBeUndefined();
-		// No salary, but commission EPF counts.
-		expect(below(0, { otherPay: [commission] })).toBe(`${order} ${epf}`);
 	});
 
 	it("say when the deductions are more than the pay", () => {

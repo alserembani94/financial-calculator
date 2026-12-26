@@ -325,7 +325,7 @@ describe("the words the reviews settled (CR11-2, CR11-3, CR11-4, PM11-2 to PM11-
 			"These are the rates for Malaysian citizens: Part A of the Third Schedule under 60, and Part E from 60.",
 		);
 		expect(all).toContain(
-			`For full-time work, EPF is at least the amounts for the minimum wage, ${money(170000)}: ${money(18700)} from you and ${money(22100)} from your employer a month. For a lower wage, Petawang works EPF out on the wage itself, with a warning.`,
+			`Part-time workers pay EPF too, on what they're paid. For full-time work, EPF is at least the amounts for the minimum wage, ${money(170000)}: ${money(18700)} from you and ${money(22100)} from your employer a month. For a lower wage, Petawang works EPF out on the wage itself.`,
 		);
 		expect(container.querySelector("caption")?.textContent).toBe(
 			`EPF each month under 60 in ${LATEST_YEAR}, for some rows of the Third Schedule`,

@@ -175,7 +175,6 @@ describe("Limits crossed by other pay", () => {
 			employee: rm(2211),
 			employer: rm(2412),
 			reasons: ["above-20000"],
-			fullTimeMinimum: null,
 		});
 		expect(run(19_900, [varying("overtime", 200)]).epf).toMatchObject({
 			employee: rm(2189),
