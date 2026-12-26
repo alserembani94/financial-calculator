@@ -11,7 +11,6 @@ import {
 	OTHER_PAY_MAX,
 	type OtherPay,
 	SALARY_MAX,
-	SALARY_MIN,
 	type Sen,
 	YEARS,
 	type Year,
@@ -21,6 +20,7 @@ import { asksQuestions, KINDS } from "#/salary/other-pay-form";
 import { isId, isWhole, listRecord } from "#/site/device-list";
 import { isRecord } from "#/site/device-storage";
 import {
+	ADDED_SALARY_MIN,
 	type EarlierSalary,
 	type LaterSalary,
 	type Month,
@@ -78,11 +78,11 @@ const isMonthNumber = (value: unknown): value is Month =>
 
 /** Whether an amount can be a salary: Salary's own limits. */
 const isSalary = (value: unknown): value is Sen =>
-	isWhole(value) && value >= SALARY_MIN && value <= SALARY_MAX;
+	isWhole(value) && value >= 0 && value <= SALARY_MAX;
 
 /** One added here can be RM0 too: a time without a job (#593). */
 const isSalaryHere = (value: unknown): value is Sen =>
-	value === 0 || isSalary(value);
+	isSalary(value) && (value === 0 || value >= ADDED_SALARY_MIN);
 
 /** Some months of a year in order, never all twelve. */
 const isPartOfYear = (from: unknown, to: unknown) =>
