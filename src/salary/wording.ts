@@ -362,11 +362,10 @@ export interface Note {
 	sentence?: string;
 }
 
-/** What a salary below the minimum wage changes: with no pay at all, nothing. */
+/** What a salary below the minimum wage changes. */
 function belowMinimumWage(b: Breakdown) {
 	const order =
 		"That's the rate for full-time work (Minimum Wages Order 2024).";
-	if (b.pay.total === 0) return order;
 	const partTime =
 		"Petawang doesn't cover part-time pay, so your payslip may differ.";
 	return b.epf.reasons.includes("wage-floor")
@@ -389,7 +388,8 @@ export function notes(
 			sentence: `This uses ${options.year}'s rules, so your ${calendarYear} payslip may differ.`,
 		});
 	// The minimum wage is for basic pay, so other pay doesn't lift a salary over it.
-	if (b.grossSalary < facts.minimumWage)
+	// No pay at all is someone without a job, so there's nothing to warn about.
+	if (b.pay.total > 0 && b.grossSalary < facts.minimumWage)
 		list.push({
 			id: "below-minimum-wage",
 			title: `This salary is below the minimum wage, ${formatRinggit(facts.minimumWage)} a month`,

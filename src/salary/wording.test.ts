@@ -177,7 +177,8 @@ describe("notes that change this result (§5)", () => {
 			`${order} ${partTime}`,
 		);
 		expect(below(1500, { age: 75 })).toBe(`${order} ${partTime}`);
-		expect(below(0)).toBe(order);
+		// No pay at all is someone without a job.
+		expect(below(0)).toBeUndefined();
 		// No salary, but commission EPF counts.
 		expect(below(0, { otherPay: [commission] })).toBe(
 			`${order} EPF is still worked out on it. ${partTime}`,
@@ -191,7 +192,7 @@ describe("notes that change this result (§5)", () => {
 			"skbbk",
 		]);
 		expect(ids(1500)).not.toContain("take-home-below-zero");
-		expect(ids(0)).toEqual(["below-minimum-wage"]);
+		expect(ids(0)).toEqual([]);
 	});
 
 	it("name the calendar year when it has passed the latest", () => {
