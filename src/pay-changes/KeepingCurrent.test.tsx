@@ -110,14 +110,26 @@ describe("After the salary on Salary changes (#585)", () => {
 	);
 
 	it("keeps an old year without a job free of the other pay Salary has now (#596)", async () => {
-		savePayChanges([earlier(1, 500_000, 6)], { year: 2026, pay: 0 });
+		const start: Entry = {
+			type: "start",
+			id: 2,
+			item: 1,
+			kind: "meal",
+			from: 5,
+		};
+		savePayChanges([start, earlier(1, 500_000, 6)], { year: 2026, pay: 0 });
 		on("2027-01-02");
-		await open([], {
+		const user = await open([], {
 			otherPay: [
 				{ id: 1, kind: "meal", amount: 30_000, epf: false, taxed: true },
 			],
 		});
 		expect(main()).toContain("No pay July to December, 6 months RM 0.00");
+		// Its first month stays saved, though nothing here shows it.
+		await user.click(button(/^Edit earlier salary/));
+		await user.click(dialog().getByRole("button", { name: "Save changes" }));
+		await closed();
+		expect(kept()).toContainEqual(start);
 	});
 
 	it("takes the month from a planned salary of the same amount, which then goes", async () => {

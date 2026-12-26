@@ -253,7 +253,7 @@ function Year({
 		answered = false,
 	) => {
 		const now = shownPayChanges();
-		const list = standing(now.entries, details);
+		const list = standing(now.entries, onSalary);
 		const pay = answered || list.length === 0 ? null : now.pay;
 		const edited = edit(list);
 		if (edited) keepPayChanges(edited, { year, pay: pay ?? details.salary });
