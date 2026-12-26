@@ -361,9 +361,15 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"payChanges.SHEET.monthHelp.later": { some: [10, 12] },
 	"payChanges.SHEET.monthError": Object.fromEntries(
 		["earlier", "later"].flatMap((type) =>
-			["empty", "taken", "december", "january", "overlaps", "nextYear"].map(
-				(why) => [`${type}-${why}`, [type, { why, month: 8 }, 2026]],
-			),
+			[
+				"empty",
+				"taken",
+				"december",
+				"january",
+				"overlaps",
+				"nextYear",
+				"noPay",
+			].map((why) => [`${type}-${why}`, [type, { why, month: 8 }, 2026]]),
 		),
 	),
 	"payChanges.SHEET.removeConfirm": { some: [1, 8, 500_000] },

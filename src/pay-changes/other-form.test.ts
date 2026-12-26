@@ -166,6 +166,16 @@ describe("pay in one month (#582)", () => {
 	it("can't go in a month without pay, where nothing would count it", () => {
 		expect(onceMonthProblem("bonus", 3, [unpaid])).toBe("unpaid");
 		expect(onceMonthProblem("bonus", 4, [unpaid])).toBeNull();
+		const noJob: Entry = {
+			type: "later",
+			id: 8,
+			pay: 0,
+			from: 9,
+			moved: false,
+			keeps: [],
+			extra: null,
+		};
+		expect(onceMonthProblem("bonus", 9, [noJob])).toBe("unpaid");
 		expect(onceMonthProblem("bonus", null, [])).toBe("empty");
 	});
 });

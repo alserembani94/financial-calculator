@@ -21,16 +21,14 @@ import {
 	type EntryType,
 	entryFromTyped,
 	extraTooLarge,
+	type MonthProblem,
 	monthProblem,
 	NEXT_YEAR,
-	noPayProblem,
 	openingTyped,
 	payProblem,
 	type Typed,
-	withSalary,
 } from "./change-form";
 import { ChangeForm, focusMonth, MonthSelect, NEW_ID } from "./FormParts";
-import { isUnpaid } from "./other-form";
 import { changesFrom, type Entry, type SalaryEntry } from "./storage";
 import { PAY_CHANGES_WORDS } from "./words";
 import { YearBlocks } from "./YearBlocks";
@@ -47,7 +45,8 @@ function placed(
 	id: number,
 	others: readonly Entry[],
 	details: Details,
-	pay = 0,
+	/** While it isn't typed, anything but RM0, which has a meaning. */
+	pay = 1,
 ): {
 	runs: Stretch[];
 	own?: Stretch;
@@ -55,15 +54,20 @@ function placed(
 	next: "pay" | "noPay" | null;
 } | null {
 	if (monthProblem(type, month, others)) return null;
-	const { changes, list, own } = withSalary(type, month, others, details, {
-		id,
-		pay,
-	});
-	const unpaidAfter = own !== undefined && isUnpaid(own.to + 1, others);
+	const job = { id, pay, moved: false, keeps: [], extra: null };
+	const entry: SalaryEntry =
+		type === "earlier"
+			? { type, until: month, ...job }
+			: { type, from: month, ...job };
+	const changes = changesFrom([...others, entry]);
+	const list = stretches(details, changes);
+	const own = list.find((each) => each.id === id);
+	const unpaid = (month: number) =>
+		changes.unpaid.some(({ from, to }) => from <= month && month <= to);
 	return {
 		runs: paidRuns(list, changes),
 		own,
-		next: !unpaidAfter ? "pay" : isUnpaid(own.to, others) ? null : "noPay",
+		next: !own || !unpaid(own.to + 1) ? "pay" : unpaid(own.to) ? null : "noPay",
 	};
 }
 
@@ -95,12 +99,15 @@ export function SalaryForm({
 	const id = entry?.id ?? NEW_ID;
 	const { pay, month, moved } = typed;
 	const payWrong = payProblem(pay);
-	const monthWrong = monthProblem(type, month, others);
-	/** RM0 is months without pay, so there's no employer to ask about (#593). */
-	const noPay = pay === 0;
-	const noPayWrong = noPayProblem(type, typed, others, details);
 	const place =
-		month === null ? null : placed(type, month, id, others, details, pay ?? 0);
+		month === null
+			? null
+			: placed(type, month, id, others, details, pay ?? undefined);
+	const monthWrong: MonthProblem | null =
+		monthProblem(type, month, others) ??
+		(place?.runs.every((run) => run.pay === 0) ? { why: "noPay" } : null);
+	/** RM0 is a time without a job, so what's paid there isn't asked. */
+	const noPay = pay === 0;
 	const own = place?.own;
 	const option = (to: number) => {
 		if (type === "later") return SHEET.monthName(to);
@@ -113,12 +120,14 @@ export function SalaryForm({
 		const keeps = typed.keeps.filter((kept) =>
 			details.otherPay.some((each) => each.id === kept),
 		);
+		// Not asked for at RM0, so an amount typed before that can't stop it.
+		const extra = noPay && extraTooLarge(typed.extra) ? null : typed.extra;
 		const build = (now: readonly Entry[], id: number) =>
-			entryFromTyped(type, { ...typed, keeps }, now, id, details);
+			entryFromTyped(type, { ...typed, keeps, extra }, now, id);
 		if (build(others, id)) return onSave(build);
 		setTried(true);
 		if (payWrong) document.getElementById(PAY_ID)?.focus();
-		else if (monthWrong || noPayWrong) focusMonth(MONTH_ID);
+		else if (monthWrong) focusMonth(MONTH_ID);
 		else document.getElementById(EXTRA_ID)?.focus();
 	};
 	const saved =
@@ -167,9 +176,7 @@ export function SalaryForm({
 					error={
 						monthWrong && (month !== null || tried)
 							? SHEET.monthError(type, monthWrong, year)
-							: noPayWrong
-								? SHEET.unpaidErrors[noPayWrong]
-								: undefined
+							: undefined
 					}
 					onChange={(month) => change({ month })}
 				>
@@ -182,16 +189,14 @@ export function SalaryForm({
 				{month === NEXT_YEAR ? <ToSalary /> : null}
 			</div>
 			{place && payWrong === null ? <YearBlocks list={place.runs} /> : null}
-			{noPay ? null : (
-				<RadioGroup
-					label={SHEET.employer.label[type]}
-					value={moved ? "moved" : "same"}
-					onChange={(answer) => change({ moved: answer === "moved" })}
-				>
-					<Radio value="same">{SHEET.employer.same[type]}</Radio>
-					<Radio value="moved">{SHEET.employer.moved[type]}</Radio>
-				</RadioGroup>
-			)}
+			<RadioGroup
+				label={SHEET.employer.label[type]}
+				value={moved ? "moved" : "same"}
+				onChange={(answer) => change({ moved: answer === "moved" })}
+			>
+				<Radio value="same">{SHEET.employer.same[type]}</Radio>
+				<Radio value="moved">{SHEET.employer.moved[type]}</Radio>
+			</RadioGroup>
 			{moved && !noPay ? (
 				<OtherJob
 					type={type}

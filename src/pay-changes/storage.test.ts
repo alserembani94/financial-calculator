@@ -92,7 +92,7 @@ describe("Pay changes' record (#578)", () => {
 		["pay in part of a sen", { ...june, pay: 500_000.5 }],
 		["an earlier salary to December", { ...june, until: 12 }],
 		["a month that isn't one", { ...june, until: 0 }],
-		["a salary of nothing", { ...october, pay: 0 }],
+		["a salary under nothing", { ...october, pay: -1 }],
 		["a whole year without pay", { ...august, from: 1, to: 12 }],
 		["months without pay from before January", { ...august, from: 0 }],
 		["months without pay past December", { ...august, to: 13 }],
@@ -289,5 +289,47 @@ describe("Pay changes' record (#578)", () => {
 			unpaid: [august],
 			starts: { 2: 7 },
 		});
+	});
+
+	it("takes a salary of RM0 as months without pay, whatever was added first (#593)", () => {
+		const until = (id: number, month: number, pay: number): Entry =>
+			({
+				...june,
+				id,
+				until: month,
+				pay,
+			}) as Entry;
+		const from = (id: number, month: number, pay: number): Entry =>
+			({
+				...october,
+				id,
+				from: month,
+				pay,
+			}) as Entry;
+		const all = [
+			until(1, 3, 500_000),
+			until(2, 6, 0),
+			from(3, 9, 0),
+			from(4, 11, 700_000),
+		];
+		const months = [
+			{ id: 2, from: 4, to: 6 },
+			{ id: 3, from: 9, to: 10 },
+		];
+		expect(changesFrom(all).unpaid).toEqual(months);
+		expect(changesFrom([...all].reverse()).unpaid).toEqual(
+			[...months].reverse(),
+		);
+		put(all);
+		expect(loadPayChanges().entries).toEqual(all);
+		// Months also added on their own count once.
+		const own: Entry = { type: "unpaid", id: 5, from: 3, to: 5 };
+		expect(changesFrom([...all.slice(0, 2), own]).unpaid).toEqual([
+			own,
+			{ id: 2, from: 6, to: 6 },
+		]);
+		expect(
+			changesFrom([until(2, 6, 0), { ...own, from: 1, to: 7 }]).unpaid,
+		).toHaveLength(1);
 	});
 });

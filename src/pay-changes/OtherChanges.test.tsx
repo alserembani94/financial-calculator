@@ -227,38 +227,39 @@ describe("months without pay (#593)", () => {
 		expect(button("Edit earlier salary, May to June")).toBeVisible();
 	});
 
-	it("takes a salary of RM0 as months without pay, from either salary form", async () => {
-		const user = await open([earlier(1, 500_000, 4)]);
+	it("takes a salary of RM0, and keeps the move after it", async () => {
+		const user = await open([earlier(1, 500_000, 3)]);
 		await start(user, /was different/);
 		await user.type(dialog().getByRole("textbox"), "0");
-		expect(sheet()).toContain(
-			"With RM0, these are added as months without pay.",
-		);
-		expect(dialog().queryByRole("radio")).toBeNull();
+		expect(sheet()).toContain("RM0 counts as months without pay.");
 		await choose(user, "Last month at that salary", /^June/);
+		await user.click(
+			dialog().getByRole("radio", { name: "I moved to a new employer" }),
+		);
+		// Nothing was paid there to ask about.
+		expect(dialog().getAllByRole("textbox")).toHaveLength(1);
 		await add(user);
-		expect(kept()).toEqual([earlier(1, 500_000, 4), unpaid(2, 5, 6)]);
-		await start(user, /will change/);
-		await user.type(dialog().getByRole("textbox"), "0");
-		await choose(user, "First month at that salary", "June");
-		await user.click(dialog().getByRole("button", { name: "Add" }));
-		expect(sheet()).toContain("You've already added months without pay");
-		await choose(user, "First month at that salary", "November");
-		await add(user);
-		expect(kept()).toContainEqual(unpaid(3, 11, 12));
+		expect(lines()).toEqual([
+			"Earlier salary January to March, 3 months RM 5,000.00",
+			"No pay April to June, 3 months RM 0.00",
+			"Your salary on Salary July to December, 6 months New employer RM 6,000.00",
+		]);
+		expect(tp3()).toBeVisible();
+		await user.click(button("Edit no pay, April to June"));
+		expect(dialog().getByRole("textbox")).toHaveValue("RM\u00a00.00");
+		await user.keyboard("{Escape}");
 	});
 
-	it("turns a salary edited to RM0 into months without pay", async () => {
-		const user = await open([earlier(1, 500_000, 4)]);
-		await user.click(button(/^Edit earlier/));
-		await user.clear(dialog().getByRole("textbox"));
+	it("refuses a salary of RM0 that leaves no month with pay", async () => {
+		const user = await open([unpaid(1, 1, 6)]);
+		await start(user, /will change/);
 		await user.type(dialog().getByRole("textbox"), "0");
-		await user.click(dialog().getByRole("button", { name: "Save changes" }));
-		await closed();
-		expect(kept()).toEqual([unpaid(1, 1, 4)]);
-		await waitFor(() =>
-			expect(button("Edit no pay, January to April")).toHaveFocus(),
-		);
+		await choose(user, "First month at that salary", "July");
+		await user.click(dialog().getByRole("button", { name: "Add" }));
+		expect(sheet()).toContain("Leave at least one month of the year with pay");
+		expect(
+			dialog().getByRole("button", { name: /First month at that/ }),
+		).toHaveFocus();
 	});
 });
 

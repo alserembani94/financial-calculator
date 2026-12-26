@@ -194,7 +194,8 @@ export const SHEET: Words<typeof en.SHEET> = {
 		later: (now) =>
 			`Sebelum potongan, tanpa bayaran tambahan.${now === null ? "" : ` Gaji di halaman Gaji ${formatRinggit(now)}.`}`,
 	},
-	noPay: "Dengan RM0, tempoh ini ditambah sebagai bulan tanpa gaji.",
+	/** In place of the help once RM0 is typed (#593). */
+	noPay: "RM0 dikira sebagai bulan tanpa gaji.",
 	month: {
 		earlier: "Bulan terakhir dengan gaji itu",
 		later: "Bulan pertama dengan gaji itu",
@@ -232,6 +233,8 @@ export const SHEET: Words<typeof en.SHEET> = {
 					: `Gaji terdahulu anda berakhir pada bulan ${monthName(problem.month)}. Sila pilih bulan selepas itu.`;
 			case "nextYear":
 				return `Halaman ini untuk tahun ${year} sahaja.`;
+			case "noPay":
+				return SHEET.unpaidErrors.wholeYear;
 		}
 	},
 	nextYearSalary: [

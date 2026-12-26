@@ -223,7 +223,7 @@ export const SHEET = {
 			`Before deductions, without other pay.${now === null ? "" : ` Your pay on Salary is ${formatRinggit(now)}.`}`,
 	},
 	/** In place of the help once RM0 is typed (#593). */
-	noPay: "With RM0, these are added as months without pay.",
+	noPay: "RM0 counts as months without pay.",
 	month: {
 		earlier: "Last month at that salary",
 		later: "First month at that salary",
@@ -264,6 +264,8 @@ export const SHEET = {
 					: `Your earlier salary runs until ${monthName(problem.month)}. Choose a month after it.`;
 			case "nextYear":
 				return `This page covers ${year} only.`;
+			case "noPay":
+				return SHEET.unpaidErrors.wholeYear;
 		}
 	},
 	/** Beside the next-January error: where that salary goes instead. */

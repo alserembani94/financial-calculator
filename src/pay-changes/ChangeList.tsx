@@ -98,7 +98,7 @@ export function ChangeList({
 						// `stretches` gives another employer's one amount an id below 0.
 						const extra = otherPay.find((each) => each.id < 0);
 						const entry = entries.filter(isMonths).find((e) => e.id === id);
-						const kind = LIST.kind[entry?.type ?? own];
+						const kind = LIST.kind[pay === 0 ? "unpaid" : (entry?.type ?? own)];
 						/** A salary that goes on after months without pay has a line for each run (#593). */
 						const again = list.some((run) => run.id === id && run.from < from);
 						return (

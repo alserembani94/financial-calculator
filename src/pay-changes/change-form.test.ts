@@ -3,18 +3,10 @@ import {
 	entryFromTyped,
 	monthProblem,
 	NEXT_YEAR,
-	noPayProblem,
 	payProblem,
 } from "./change-form";
 import type { Entry } from "./storage";
 
-const details = {
-	salary: 600_000,
-	otherPay: [],
-	age: 30,
-	status: "single",
-	children: 0,
-} as const;
 const job = { moved: false, keeps: [], extra: null };
 const earlier = (id: number, until: number): Entry => ({
 	type: "earlier",
@@ -86,7 +78,7 @@ describe("a saved salary (#578, #580)", () => {
 	it("isn't made while the amount, the month or the other allowances' amount is wrong", () => {
 		const others = [earlier(1, 6)];
 		const make = (part: object) =>
-			entryFromTyped("earlier", { ...typed, ...part }, others, 2, details);
+			entryFromTyped("earlier", { ...typed, ...part }, others, 2);
 		expect(make({ pay: 1 })).toBeNull();
 		expect(make({ month: 6 })).toBeNull();
 		expect(make({ extra: 10_000_001 })).toBeNull();
@@ -95,7 +87,7 @@ describe("a saved salary (#578, #580)", () => {
 
 	it("keeps what the other employer pays only when the person moved", () => {
 		const { pay: _, month: until, ...job } = typed;
-		expect(entryFromTyped("earlier", typed, [], 1, details)).toEqual({
+		expect(entryFromTyped("earlier", typed, [], 1)).toEqual({
 			type: "earlier",
 			id: 1,
 			pay: 500_000,
@@ -104,31 +96,16 @@ describe("a saved salary (#578, #580)", () => {
 			extra: null,
 		});
 		expect(
-			entryFromTyped("later", { ...typed, moved: false }, [], 1, details),
+			entryFromTyped("later", { ...typed, moved: false }, [], 1),
 		).toMatchObject({ moved: false, keeps: [], extra: null });
 	});
 
-	it("saves RM0 as months without pay, for the months that salary would have (#593)", () => {
-		const make = (type: "earlier" | "later", month: number, others: Entry[]) =>
-			entryFromTyped(type, { ...typed, pay: 0, month }, others, 3, details);
-		const others = [earlier(1, 3), later(2, 10)];
-		// The other employer isn't asked about, so what was typed for it doesn't matter.
-		expect(make("earlier", 6, others)).toEqual({
-			type: "unpaid",
-			id: 3,
-			from: 4,
-			to: 6,
-		});
-		expect(make("later", 8, others)).toMatchObject({ from: 8, to: 9 });
-		const taken: Entry = { type: "unpaid", id: 4, from: 5, to: 5 };
-		expect(make("earlier", 6, [...others, taken])).toBeNull();
-		expect(
-			noPayProblem(
-				"earlier",
-				{ pay: 0, month: 6 },
-				[...others, taken],
-				details,
-			),
-		).toBe("taken");
+	it("can be RM0, but not in a year that then has no pay (#593)", () => {
+		const make = (others: Entry[]) =>
+			entryFromTyped("later", { ...typed, pay: 0, month: 7 }, others, 2);
+		expect(make([])).toMatchObject({ type: "later", pay: 0, moved: true });
+		const start: Entry = { type: "unpaid", id: 1, from: 1, to: 6 };
+		expect(make([start])).toBeNull();
+		expect(make([{ ...start, to: 5 }])).not.toBeNull();
 	});
 });

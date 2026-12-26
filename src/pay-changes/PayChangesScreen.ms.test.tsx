@@ -147,7 +147,7 @@ describe("Perubahan gaji (#578)", () => {
 		await user.click(button("Tambah perubahan"));
 		await user.click(dialog().getByRole("button", { name: /akan berubah/ }));
 		await user.type(dialog().getByRole("textbox"), "0");
-		expect(said()).toContain("tempoh ini ditambah sebagai bulan tanpa gaji.");
+		expect(said()).toContain("RM0 dikira sebagai bulan tanpa gaji.");
 		await allMalay();
 	});
 

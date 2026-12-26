@@ -275,6 +275,15 @@ describe("months without pay", () => {
 		expect(withoutTp3?.from).toBe(7);
 	});
 
+	it("can be the whole year once a salary is removed (#593)", () => {
+		const { months, unchanged } = year(details(6000), {
+			past: [past(1, 0, 6)],
+			unpaid: [none(2, 7, 12), none(1, 1, 6)],
+		});
+		expect(each(months, "takeHome")).toEqual(runs([0, 12]));
+		expect(each(unchanged, "pay")).toEqual(runs([6000, 12]));
+	});
+
 	it("cut the salaries around them into runs, each with its own months (#593)", () => {
 		const changes = {
 			...NO_CHANGES,

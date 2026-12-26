@@ -80,6 +80,10 @@ const isMonthNumber = (value: unknown): value is Month =>
 const isSalary = (value: unknown): value is Sen =>
 	isWhole(value) && value >= SALARY_MIN && value <= SALARY_MAX;
 
+/** One added here can be RM0 too: a time without a job (#593). */
+const isSalaryHere = (value: unknown): value is Sen =>
+	value === 0 || isSalary(value);
+
 /** Some months of a year in order, never all twelve. */
 const isPartOfYear = (from: unknown, to: unknown) =>
 	isMonthNumber(from) && isMonthNumber(to) && from <= to && to - from < 11;
@@ -141,9 +145,9 @@ function salaryFrom(value: Record<string, unknown>): SalaryEntry | null {
 	)
 		return null;
 	const job = { moved, keeps, extra };
-	if (type === "earlier" && isSalary(pay) && isMonthNumber(until))
+	if (type === "earlier" && isSalaryHere(pay) && isMonthNumber(until))
 		return until < 12 ? { type, id, pay, until, ...job } : null;
-	if (type === "later" && isSalary(pay) && isMonthNumber(from))
+	if (type === "later" && isSalaryHere(pay) && isMonthNumber(from))
 		return from > 1 ? { type, id, pay, from, ...job } : null;
 	return null;
 }
@@ -175,8 +179,8 @@ function salariesClash(a: SalaryEntry, b: SalaryEntry): boolean {
 	return b.type === "earlier" ? b.until >= a.from : a.from === b.from;
 }
 
-/** How many months of the year have no pay. */
-export const unpaidCount = (entries: readonly Entry[]) =>
+/** How many months of the year were added as months without pay. */
+const unpaidCount = (entries: readonly Entry[]) =>
 	entries.reduce(
 		(n, entry) => (entry.type === "unpaid" ? n + entry.to - entry.from + 1 : n),
 		0,
@@ -330,6 +334,44 @@ export const standing = (
 			entry.type !== "start" || otherPay.some((pay) => isStartOf(entry, pay)),
 	);
 
+/**
+ * The months of each salary of RM0, which count as months without pay (#593). They follow from the
+ * salaries beside it, whichever was added first. Months also added on their own count once, there.
+ */
+function unpaidSalaries(entries: readonly Entry[]): UnpaidMonths[] {
+	const salaries = entries.filter(isSalaryEntry);
+	const added = entries.filter((entry) => entry.type === "unpaid");
+	return salaries.flatMap((entry) => {
+		if (entry.pay > 0) return [];
+		const [from, to] =
+			entry.type === "earlier"
+				? [
+						Math.max(
+							0,
+							...salaries.flatMap((s) =>
+								s.type === "earlier" && s.until < entry.until ? s.until : [],
+							),
+						) + 1,
+						entry.until,
+					]
+				: [
+						entry.from,
+						Math.min(
+							13,
+							...salaries.flatMap((s) =>
+								s.type === "later" && s.from > entry.from ? s.from : [],
+							),
+						) - 1,
+					];
+		const own = Array.from(
+			{ length: to - from + 1 },
+			(_, i) => from + i,
+		).filter((month) => !added.some((a) => a.from <= month && month <= a.to));
+		const [first] = own;
+		return first ? { id: entry.id, from: first, to: own[own.length - 1] } : [];
+	});
+}
+
 /** The entries as the calculation takes them. */
 export const changesFrom = (entries: readonly Entry[]): PayChanges => ({
 	...NO_CHANGES,
@@ -337,7 +379,10 @@ export const changesFrom = (entries: readonly Entry[]): PayChanges => ({
 	later: entries.filter((entry) => entry.type === "later"),
 	parts: entries.filter((entry) => entry.type === "part"),
 	once: entries.filter((entry) => entry.type === "once"),
-	unpaid: entries.filter((entry) => entry.type === "unpaid"),
+	unpaid: [
+		...entries.filter((entry) => entry.type === "unpaid"),
+		...unpaidSalaries(entries),
+	],
 	starts: Object.fromEntries(
 		entries.flatMap((entry) =>
 			entry.type === "start" ? [[entry.item, entry.from]] : [],

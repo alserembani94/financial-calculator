@@ -539,10 +539,10 @@ export function workOutYear(
 	options: YearOptions,
 ): YearWorked {
 	// A salary with none of its months paid changes nothing.
-	const list = withMoves(
-		stretches(details, changes),
-		(s) => firstPaid(s, changes) !== null,
-	);
+	const all = stretches(details, changes);
+	const paid = withMoves(all, (s) => firstPaid(s, changes) !== null);
+	// Removing a salary can leave a year with no pay at all: it's compared with one that had some.
+	const list = paid.length ? paid : [all.find(({ pay }) => pay > 0) ?? all[0]];
 	const on = new Set<Change>();
 	const worked = () => payslips(payWith(on, list, changes), details, options);
 

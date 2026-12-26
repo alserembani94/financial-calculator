@@ -11,13 +11,13 @@ import {
 import type { Allowance, Month, OneMonthPay } from "./changes";
 import {
 	CHANGES_MAX,
+	changesFrom,
 	clash,
 	type Entry,
 	isSalaryEntry,
 	isStartOf,
 	mostOnce,
 	SALARY_CHANGES_MAX,
-	unpaidCount,
 } from "./storage";
 
 export type OnceKind = OneMonthPay["kind"];
@@ -128,7 +128,7 @@ export function unpaidProblem(
 	if (wrong || from === null || to === null) return wrong;
 	const gap: Entry = { type: "unpaid", id: 0, from, to };
 	if (others.some((other) => clash(gap, other))) return "taken";
-	return unpaidCount([...others, gap]) < 12 ? null : "wholeYear";
+	return hasPay([...others, gap]) ? null : "wholeYear";
 }
 
 export function unpaidFromTyped(
@@ -176,7 +176,12 @@ export function onceMonthProblem(
 
 /** A month without pay counts nothing else that's entered in it (year.ts). */
 export const isUnpaid = (month: Month, entries: readonly Entry[]) =>
-	entries.some(
-		(entry) =>
-			entry.type === "unpaid" && entry.from <= month && month <= entry.to,
+	changesFrom(entries).unpaid.some(
+		({ from, to }) => from <= month && month <= to,
+	);
+
+/** Whether any month of the year has pay. */
+export const hasPay = (entries: readonly Entry[]) =>
+	Array.from({ length: 12 }, (_, i) => i + 1).some(
+		(month) => !isUnpaid(month, entries),
 	);
