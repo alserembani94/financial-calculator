@@ -223,6 +223,7 @@ describe("other lines", () => {
 		expect(percent(rm(4268.2), rm(5000))).toBe("85.4%");
 		// A half rounds away from zero, as the bar's labels do.
 		expect(percent(-8825, 10_000)).toBe("-88.3%");
+		expect(percent(-1, 10_000)).toBe("0%");
 	});
 
 	it("the out-of-date line is a whole sentence each way", () => {
@@ -316,6 +317,7 @@ describe("with allowances, overtime or commission (#566)", () => {
 			"None on RM 0.00, the pay EPF counts",
 		);
 		expect(socsoBasis(b, options)).toBe("None, as there's no pay SOCSO counts");
+		expect(eisBasis(b, 2026)).toBe("None, as there's no pay EIS counts");
 	});
 
 	it("when all of it counts, the usual lines on the whole pay", () => {

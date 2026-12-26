@@ -21,6 +21,7 @@ import { CONTROLS, sourcePublisher, sourceTitle } from "#/site/wording.ms";
 import {
 	EPF_ROUNDING_GAP,
 	hasOtherPay,
+	sharePercent,
 	taxFreeLimit,
 	taxTreatment,
 	type Varying,
@@ -220,7 +221,7 @@ export const summary: Words<typeof en.summary> = (
 
 /** The share of the pay, to one decimal place: "85.4%", as in English (brand.md). */
 export const percent: Words<typeof en.percent> = (part, whole) =>
-	`${(whole === 0 ? 0 : Math.round((part / whole) * 1000) / 10).toLocaleString("ms-MY")}%`;
+	`${sharePercent(part, whole).toLocaleString("ms-MY")}%`;
 
 export const takeHomeSecondLine: Words<typeof en.takeHomeSecondLine> = (
 	status,
@@ -310,6 +311,8 @@ export const eisBasis: Words<typeof en.eisBasis> = (b, year) => {
 	const { reasons } = b.eis;
 	if (reasons.includes("under-18")) return "Tiada caruman bawah umur 18";
 	if (reasons.includes("age-60")) return "Tiada caruman mulai umur 60";
+	if (b.pay.socsoEis === 0)
+		return "Tiada caruman kerana tiada gaji yang dikira untuk SIP";
 	if (reasons.includes("ceiling"))
 		return `Tidak bertambah bagi gaji melebihi ${formatRinggit(yearFacts(year).eisCeiling)}`;
 	return b.pay.socsoEis !== b.pay.total

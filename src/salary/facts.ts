@@ -38,6 +38,16 @@ export const isRequiredError = (errors: DetailsError[]) =>
 /** The most a payslip's EPF can differ from the Third Schedule's rounding: a language-free fact, passed to each language's sentence. */
 export const EPF_ROUNDING_GAP: Sen = 100;
 
+/**
+ * A part of the pay as a percentage, to one decimal place; 0 of no pay. A take-home below zero
+ * rounds by its size, as the bar's labels do: Math.round alone takes a negative half the other way.
+ */
+export function sharePercent(part: Sen, whole: Sen) {
+	const share =
+		whole === 0 ? 0 : Math.round(Math.abs(part / whole) * 1000) / 10;
+	return part < 0 && share > 0 ? -share : share;
+}
+
 /** Whether allowances, overtime or commission are in this breakdown (#566). */
 export const hasOtherPay = (b: Breakdown) => b.pay.total !== b.grossSalary;
 

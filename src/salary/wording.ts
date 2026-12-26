@@ -23,6 +23,7 @@ import { CONTROLS, sourcePublisher, sourceTitle } from "#/site/wording";
 import {
 	EPF_ROUNDING_GAP,
 	hasOtherPay,
+	sharePercent,
 	taxFreeLimit,
 	taxTreatment,
 	type Varying,
@@ -232,15 +233,9 @@ export function summary(
 	return parts.join(" · ");
 }
 
-/**
- * The share of the pay, to one decimal place: "85.4%". 0% of no pay. A take-home below zero rounds
- * by its size, as the bar's own labels do: Math.round alone takes a negative half the other way.
- */
-export const percent = (part: Sen, whole: Sen) => {
-	const share =
-		whole === 0 ? 0 : Math.round(Math.abs(part / whole) * 1000) / 10;
-	return `${(part < 0 ? -share : share).toLocaleString("en-MY")}%`;
-};
+/** The share of the pay, to one decimal place: "85.4%". 0% of no pay. */
+export const percent = (part: Sen, whole: Sen) =>
+	`${sharePercent(part, whole).toLocaleString("en-MY")}%`;
 
 /** The take-home card's second line, when anything applies (§4.2). */
 export function takeHomeSecondLine(
@@ -330,6 +325,7 @@ export function eisBasis(b: Breakdown, year: Year) {
 	const { reasons } = b.eis;
 	if (reasons.includes("under-18")) return "None under 18";
 	if (reasons.includes("age-60")) return "None from age 60";
+	if (b.pay.socsoEis === 0) return "None, as there's no pay EIS counts";
 	if (reasons.includes("ceiling"))
 		return `Stops rising above ${formatRinggit(yearFacts(year).eisCeiling)}`;
 	return b.pay.socsoEis !== b.pay.total
