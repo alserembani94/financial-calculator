@@ -49,6 +49,7 @@ describe("/llms.txt", () => {
 		];
 		expect(links.map((m) => m[2])).toEqual([
 			`${ORIGIN}/salary`,
+			`${ORIGIN}/pay-changes`,
 			`${ORIGIN}/commitments`,
 			`${ORIGIN}/tax-relief`,
 			`${ORIGIN}/what-you-own`,
@@ -77,34 +78,34 @@ describe("/llms.txt", () => {
 		]);
 		// Commitments (#218): its own title and description.
 		const commitments = PAGES.find((p) => p.id === "commitments") as PageEntry;
-		expect(links[1].slice(1)).toEqual([
+		expect(links[2].slice(1)).toEqual([
 			"Your commitments: loans and monthly payments",
 			`${ORIGIN}/commitments`,
 			commitments.description,
 		]);
 		// Tax relief (#326, copy §16): its description for the latest year, then its sources.
-		expect(links[2].slice(1)).toEqual([
+		expect(links[3].slice(1)).toEqual([
 			"Tax relief",
 			`${ORIGIN}/tax-relief`,
 			`Add up your tax reliefs for ${LATEST_YEAR} against each limit, and see an estimate of what could come back when you file. What you enter stays on your device. Sources: the Income Tax Act 1967, LHDN's Form TP1 notes and Public Ruling 7/2025.`,
 		]);
 		// What you own (#307): its own title and description.
 		const whatYouOwn = PAGES.find((p) => p.id === "what-you-own") as PageEntry;
-		expect(links[3].slice(1)).toEqual([
+		expect(links[4].slice(1)).toEqual([
 			"What you own",
 			`${ORIGIN}/what-you-own`,
 			whatYouOwn.description,
 		]);
 		// The Simulator (#317): its own title, its description, then the sources it rests on.
 		const simulator = PAGES.find((p) => p.id === "simulator") as PageEntry;
-		expect(links[4].slice(1)).toEqual([
+		expect(links[5].slice(1)).toEqual([
 			"Simulator: try a retirement age",
 			`${ORIGIN}/simulator`,
 			`${simulator.description} Sources: EPF's dividend record and Retirement Income Adequacy figures, DOSM's consumer price index and wage survey, and the published records of ASNB, Tabung Haji, SSPN and BNM's savings rates.`,
 		]);
 		// Your map (#68; the overview since #419, #423): its description, then the sources its tiles
 		// rest on.
-		expect(links[5].slice(1)).toEqual([
+		expect(links[6].slice(1)).toEqual([
 			"Your map: your money on one screen",
 			`${ORIGIN}/map`,
 			"See your figures from Salary, Commitments, What you own and Tax relief on one screen, as each page shows them. Everything stays on your device. Sources: BNM and PIDM (Left after commitments), EPF's dividend record and Retirement Income Adequacy figures and DOSM's consumer price index (EPF retirement savings), and the Income Tax Act 1967, LHDN's Form TP1 notes and Public Ruling 7/2025 (Tax relief this year).",
@@ -126,7 +127,7 @@ describe("/llms.txt", () => {
 			"about",
 		].entries()) {
 			const entry = PAGES.find((p) => p.id === id) as PageEntry;
-			expect(links[i + 6].slice(1)).toEqual([
+			expect(links[i + 7].slice(1)).toEqual([
 				entry.og.title,
 				`${ORIGIN}/${id}`,
 				entry.description,

@@ -73,6 +73,8 @@ describe("sitemap.xml", () => {
 				"  <url>",
 				`    <loc>${ORIGIN}/salary</loc>`,
 				"  </url>",
+				// Pay changes (#586), dated the day its text last changed.
+				...dated("pay-changes"),
 				// Commitments (#218), dated the day its text last changed.
 				...dated("commitments"),
 				// Tax relief (#326), dated the day its text last changed.
@@ -312,11 +314,11 @@ describe("the route check", () => {
 		);
 		expect(PATHS).toEqual([
 			"/salary",
+			"/pay-changes",
 			"/commitments",
 			"/tax-relief",
 			"/what-you-own",
 			"/simulator",
-			"/pay-changes",
 			"/map",
 			"/epf",
 			"/socso",

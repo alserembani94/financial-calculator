@@ -784,6 +784,17 @@ h1[tabindex="-1"]:focus-visible {
 		> li:is([data-figure="gross"], [data-figure="other-pay"]) {
 		break-after: avoid;
 	}
+	/* A table's row stays whole, so a stacked one keeps its amounts under its name (#586). */
+	[data-row] {
+		break-inside: avoid;
+	}
+	/* Pay changes' year and month pictures (#586): without their fills only the dashed line prints. */
+	[data-slot="year-blocks"],
+	[data-slot="year-shade"],
+	[data-slot="month-chart"] {
+		print-color-adjust: exact;
+		break-inside: avoid;
+	}
 	[data-bento] {
 		grid-template-columns: minmax(0, 1fr);
 		grid-auto-rows: auto;

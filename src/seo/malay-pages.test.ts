@@ -79,12 +79,9 @@ describe("the Malay twins (#113)", () => {
 		expect(unique(all.map((e) => e.id))).toBe(true);
 		expect(unique(all.map((e) => e.file))).toBe(true);
 		expect(unique(all.flatMap((e) => (e.path ? [e.path] : [])))).toBe(true);
-		// Pay changes stays out of search until it's finished (#586).
 		const hidden = all.filter((e) => e.robots === "noindex");
 		expect(hidden.map((e) => [e.id, e.file, e.path])).toEqual([
-			["pay-changes", "pay-changes.html", "/pay-changes"],
 			["not-found", "404.html", undefined],
-			["ms-pay-changes", "ms/pay-changes.html", "/ms/pay-changes"],
 			["ms-not-found", "ms/404.html", undefined],
 		]);
 		for (const entry of TWINS) {

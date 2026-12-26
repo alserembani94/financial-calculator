@@ -1,7 +1,7 @@
 // Pay changes in a real browser (#578, #579), in both languages: large text on narrow phones, the
 // table's two forms, axe in light and dark, and a change kept through a reload.
 
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { axeViolations } from "./axe";
 import { expect, test } from "./fixtures";
 import { savedRecord } from "./map";
@@ -50,6 +50,7 @@ const WORDS = {
 	},
 } as const;
 const PATHS = ["/pay-changes", "/ms/pay-changes"] as const;
+type Path = (typeof PATHS)[number];
 
 const job = { moved: false, keeps: [], extra: null };
 /** Three changes with long figures: RM100,000.00 a month now, or `was` when they were added. */
@@ -189,6 +190,29 @@ for (const width of [320, 375] as const)
 		expect(wide).toEqual([]);
 	});
 
+test("at 320px with 200% text: with no salary, and with one and no changes, all of it stays in view, in both languages (#586)", async ({
+	page,
+}) => {
+	await fixClock(page);
+	await page.setViewportSize({ width: 320, height: 900 });
+	await setTextSize(page, 200);
+	const wide: string[] = [];
+	const look = async (at: string, ready: (path: Path) => Locator) => {
+		for (const path of PATHS) {
+			await page.goto(path);
+			await ready(path).waitFor();
+			await page.evaluate(() => document.fonts.ready);
+			await checker(page, path, wide)(at);
+		}
+	};
+	await look("no salary", () => page.locator("main h2").first());
+	await seedOnce(page, SALARY_KEY, savedRecord({ salary: 10_000_000 }));
+	await look("no changes", (path) =>
+		page.getByRole("button", { name: WORDS[path].add }),
+	);
+	expect(wide).toEqual([]);
+});
+
 for (const width of [320, 375] as const)
 	test(`at ${width}px with 200% text: another employer, allowances, a bonus, Form TP3, the details and an old year stay in view, in both languages (#580 to #585)`, async ({
 		page,
@@ -255,6 +279,23 @@ test("the two months are a table on a phone, and stack at 320px with 200% text",
 });
 
 for (const path of PATHS)
+	test(`${path}: no axe violations with no salary, and with one and no changes (#586)`, async ({
+		browser,
+	}) => {
+		const context = await browser.newContext({ bypassCSP: true });
+		const page = await context.newPage();
+		await fixClock(page);
+		await page.goto(path);
+		await page.locator("main h2").first().waitFor();
+		expect(await axeViolations(page), "no salary").toEqual([]);
+		await seedOnce(page, SALARY_KEY, savedRecord({ salary: 600_000 }));
+		await page.goto(path);
+		await page.getByRole("button", { name: WORDS[path].add }).waitFor();
+		expect(await axeViolations(page), "no changes").toEqual([]);
+		await context.close();
+	});
+
+for (const path of PATHS)
 	test(`${path}: no axe violations in light and dark, a row, the details and a form open`, async ({
 		browser,
 	}) => {
@@ -308,4 +349,73 @@ test("a change is kept through a reload, and Salary keeps today's salary @safari
 	).toBeVisible();
 	await page.goto("/salary");
 	await expect(page.locator("main")).toContainText(/6,000\.00/);
+});
+
+test("from Salary to Pay changes, a raise and a bonus, to the year's total (#586)", async ({
+	page,
+}) => {
+	await fixClock(page);
+	await seedOnce(page, SALARY_KEY, savedRecord({ salary: 600_000 }));
+	await page.goto("/salary");
+	await page
+		.locator("main")
+		.getByRole("link", { name: "Pay changes", exact: true })
+		.click();
+	await expect(page).toHaveURL(/\/pay-changes$/);
+	const sheet = page.getByRole("dialog");
+	const add = page.getByRole("button", { name: "Add a change" });
+	const save = async () => {
+		await sheet.getByRole("button", { name: "Add", exact: true }).click();
+		await expect(sheet).toHaveCount(0);
+	};
+	await add.click();
+	await sheet.getByRole("button", { name: /My salary was different/ }).click();
+	await sheet.getByRole("textbox").fill("5000");
+	await sheet
+		.getByRole("button", { name: /Last month at that salary/ })
+		.click();
+	await page.getByRole("option", { name: /^June/ }).click();
+	await save();
+	await add.click();
+	await sheet.getByRole("button", { name: /bonus/i }).first().click();
+	await sheet.getByRole("textbox").first().fill("3000");
+	await sheet.getByRole("button", { name: /Month it's paid/ }).click();
+	await page.getByRole("option", { name: /^December/ }).click();
+	await save();
+	await expect(page.locator('[data-figure="year-take-home"]')).toBeVisible();
+	await page.getByRole("button", { name: "Check the details" }).click();
+	// 6 months at RM5,000, 6 at RM6,000, and the bonus.
+	await expect(page.locator('[data-figure="to-date-pay"]')).toContainText(
+		/69,000\.00/,
+	);
+});
+
+test("a print holds the closed details and the pictures' fills, and the page closes them again (#586)", async ({
+	page,
+}) => {
+	await fixClock(page);
+	await seed(page, 600_000, OTHERS);
+	await page.goto("/pay-changes");
+	const details = page.getByRole("button", { name: "Check the details" });
+	await expect(details).toHaveAttribute("aria-expanded", "false");
+	await page.emulateMedia({ media: "print" });
+	// What the browser does around a print: the page is taken once `beforeprint` returns.
+	const held = await page.evaluate(() => {
+		window.dispatchEvent(new Event("beforeprint"));
+		const panel = document.querySelector('[data-figure="year-tax"]');
+		const inner = panel?.closest('[role="group"]') as HTMLElement | null;
+		return {
+			whole: inner ? inner.offsetHeight >= inner.scrollHeight - 1 : false,
+			tall: inner?.offsetHeight ?? 0,
+			fills: ["year-blocks", "month-chart", "year-shade"].map((slot) => {
+				const el = document.querySelector(`[data-slot="${slot}"]`);
+				return el ? getComputedStyle(el).printColorAdjust : "missing";
+			}),
+		};
+	});
+	expect(held.whole).toBe(true);
+	expect(held.tall).toBeGreaterThan(500);
+	expect(held.fills).toEqual(["exact", "exact", "exact"]);
+	await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+	await expect(details).toHaveAttribute("aria-expanded", "false");
 });

@@ -95,7 +95,9 @@ export function Disclosure({
 					/>
 				</RACButton>
 			</Heading>
-			<DisclosurePanel className="h-(--disclosure-panel-height) overflow-clip transition-[height] duration-(--motion-panel) ease-standard motion-reduce:transition-none">
+			{/* On paper an open panel is at its full height at once: a page that opens one to print it
+			    (#586) would otherwise print the first frame of the opening. */}
+			<DisclosurePanel className="h-(--disclosure-panel-height) overflow-clip transition-[height] duration-(--motion-panel) ease-standard motion-reduce:transition-none print:h-auto print:transition-none">
 				<div className="px-4 pb-4 text-small text-content-secondary">
 					{children}
 				</div>

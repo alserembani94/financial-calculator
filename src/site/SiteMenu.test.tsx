@@ -55,6 +55,7 @@ async function openMenu() {
 /** Each page, and the drawer link marked on it. */
 const MARKED = [
 	["/salary", NAV.salary],
+	["/pay-changes", NAV["pay-changes"]],
 	["/commitments", NAV.commitments],
 	["/tax-relief", NAV["tax-relief"]],
 	["/what-you-own", NAV["what-you-own"]],
@@ -132,6 +133,7 @@ describe("the drawer", () => {
 				[
 					"/salary",
 					"/map",
+					"/pay-changes",
 					"/commitments",
 					"/tax-relief",
 					"/what-you-own",
@@ -154,10 +156,11 @@ describe("the drawer", () => {
 			);
 			// Tiles with their lines: the main pages, the tools (#324, #326, #307, #317), and Articles
 			// before About (#166).
-			const tiles = [...links.slice(0, 6), ...links.slice(17)];
+			const tiles = [...links.slice(0, 7), ...links.slice(18)];
 			expect(tiles.map((a) => a.textContent)).toEqual([
 				`${W.NAV.salary}${W.NAV.lines.salary}`,
 				`${W.NAV.map}${W.NAV.lines.map}`,
+				`${W.NAV["pay-changes"]}${W.NAV.lines["pay-changes"]}`,
 				`${W.NAV.commitments}${W.NAV.lines.commitments}`,
 				`${W.NAV["tax-relief"]}${W.NAV.lines["tax-relief"]}`,
 				`${W.NAV["what-you-own"]}${W.NAV.lines["what-you-own"]}`,
@@ -167,7 +170,7 @@ describe("the drawer", () => {
 			]);
 			for (const a of tiles) expect(a.className).toMatch(/rounded-card/);
 			// The deduction pages by their schemes, then How tax relief works by its title (#334).
-			expect(links.slice(6, 17).map((a) => a.textContent)).toEqual([
+			expect(links.slice(7, 18).map((a) => a.textContent)).toEqual([
 				W.FOOTER.links.epf,
 				W.NAV["epf-accounts"],
 				W.FOOTER.links.socso,
@@ -189,6 +192,7 @@ describe("the drawer", () => {
 					.getAllByRole("link")
 					.map((a) => a.getAttribute("href")),
 			).toEqual([
+				`${prefix}/pay-changes`,
 				`${prefix}/commitments`,
 				`${prefix}/tax-relief`,
 				`${prefix}/what-you-own`,
@@ -242,6 +246,8 @@ describe("the drawer", () => {
 		expect(icons).toEqual([
 			"lucide-calculator",
 			"lucide-map",
+			// Pay changes' calendar with some months marked (#586).
+			"lucide-calendar-range",
 			// Commitments' wallet, as on its card in the laptop header's Tools (#289).
 			"lucide-wallet",
 			// Tax relief's receipt with lines (#326): lucide has no receipt with a percent sign.

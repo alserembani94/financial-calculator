@@ -300,6 +300,7 @@ const FIRST_VISIT = [
 	"/salary",
 	"/map",
 	"/commitments",
+	"/pay-changes",
 ];
 async function openFirstVisit(page: Page, path: string) {
 	await page.goto(path);
@@ -313,8 +314,9 @@ for (const [name, openPage, atLeast] of [
 			[
 				path,
 				(page: Page) => openFirstVisit(page, path),
-				// The empty Your map and Commitments have only the header, one button and the footer.
-				path === "/map" || path === "/commitments" ? 8 : 11,
+				// The empty Your map, Commitments and Pay changes have only the header, one button and
+				// the footer.
+				["/map", "/commitments", "/pay-changes"].includes(path) ? 8 : 11,
 			] as const,
 	),
 	["/tax-relief with everything saved", openTaxRelief, 11],

@@ -1,5 +1,6 @@
 import {
 	Briefcase,
+	CalendarRange,
 	Coins,
 	FileSearch,
 	HandCoins,
@@ -148,11 +149,13 @@ export const SECONDARY_PAGES: readonly {
 
 /**
  * The tools (#289, #324): the pages that work from your Salary, under the header's Tools menu, as
- * one row of cards on laptop and as the drawer's "Tools" group, each with its icon (lucide, #289).
- * A tool's card is its line here, with its name and line in `NAV` and `NAV.lines`: four at most (the
- * panel's row has four places), which the Simulator (#317) fills.
+ * cards on laptop, three to a row (#586), and as the drawer's "Tools" group, each with its icon
+ * (lucide, #289). A tool's card is its line here, with its name and line in `NAV` and `NAV.lines`.
  */
 export const TOOL_PAGES = [
+	// Pay changes first (#586): it's the tool closest to Salary. A calendar with a stretch of it
+	// marked, for months that were different.
+	{ page: "pay-changes", icon: CalendarRange },
 	{ page: "commitments", icon: Wallet },
 	// Lucide has no receipt with a percent sign (#289's wish): a receipt with lines of text, which the
 	// PCB guide's plain receipt doesn't use (#326).

@@ -80,6 +80,8 @@ export const OTHER_PAY: Words<typeof en.OTHER_PAY> = {
 	pickTitle: "Apakah yang anda terima setiap bulan?",
 	pickNote:
 		"Tambah bayaran yang ada dalam slip gaji anda pada bulan biasa. Jangan masukkan tuntutan bayaran balik atau bonus tahunan.",
+	// Draf (#586).
+	pickBonus: ["Tambah bonus di halaman ", "Perubahan gaji", "."],
 	pickName: { ...OTHER_PAY_NAME, allowance: "Elaun lain" },
 	pickHelp: {
 		travel: "Jumlah tetap untuk perjalanan, petrol atau kereta.",
@@ -506,6 +508,13 @@ export const EMPTY: Words<typeof en.EMPTY> = {
 		"Sumbernya disenaraikan di bawah.",
 	],
 };
+
+// Draf (#586).
+export const TO_PAY_CHANGES: Words<typeof en.TO_PAY_CHANGES> = [
+	"Gaji anda berubah tahun ini? Lihat kesannya di halaman ",
+	"Perubahan gaji",
+	".",
+];
 
 export const TO_TAX_RELIEF: Words<typeof en.TO_TAX_RELIEF> = (year) => [
 	`PCB hanya mengambil kira sebahagian pelepasan. Lihat pelepasan lain bagi tahun ${year} di halaman `,

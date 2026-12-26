@@ -25,6 +25,7 @@ import {
 	useFocusAfterClose,
 	useFocusOnOpen,
 } from "#/site/sheet/sheet";
+import { ToolLinkLine } from "#/site/ToolLinkLine";
 import {
 	asksQuestions,
 	kindsLeft,
@@ -218,7 +219,10 @@ function Picker({
 	const baseId = useId();
 	return (
 		<div className="flex flex-col gap-4 text-content-primary">
-			<p className="text-body">{OTHER_PAY.pickNote}</p>
+			<div className="flex flex-col gap-1">
+				<p className="text-body">{OTHER_PAY.pickNote}</p>
+				<ToolLinkLine page="pay-changes" sentence={OTHER_PAY.pickBonus} />
+			</div>
 			<PickList>
 				{kinds.map((kind) => (
 					<li key={kind}>
