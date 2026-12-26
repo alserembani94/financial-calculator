@@ -59,6 +59,9 @@ describe("basis lines (§4.3)", () => {
 		);
 		expect(epfBasis(run(30000, { age: 75 }).b, 2026)).toBe("None from age 75");
 		expect(plain(epfBasis(run(10).b, 2026))).toBe("None on RM 10.00 or less");
+		expect(plain(epfBasis(run(0, { age: 60 }).b, 2026))).toBe(
+			"None on RM 10.00 or less",
+		);
 	});
 
 	it("SOCSO: by year and LINDUNG 24 Jam, the ceiling, and from 60", () => {
@@ -175,6 +178,10 @@ describe("notes that change this result (§5)", () => {
 		);
 		expect(below(1500, { age: 75 })).toBe(`${order} ${partTime}`);
 		expect(below(0)).toBe(order);
+		// No salary, but commission EPF counts.
+		expect(below(0, { otherPay: [commission] })).toBe(
+			`${order} EPF is still worked out on it. ${partTime}`,
+		);
 	});
 
 	it("say when the deductions are more than the pay", () => {
@@ -184,6 +191,7 @@ describe("notes that change this result (§5)", () => {
 			"skbbk",
 		]);
 		expect(ids(1500)).not.toContain("take-home-below-zero");
+		expect(ids(0)).toEqual(["below-minimum-wage"]);
 	});
 
 	it("name the calendar year when it has passed the latest", () => {
@@ -213,6 +221,8 @@ describe("other lines", () => {
 		).toBe("Divorced or widowed · 1 child under 18 · Without LINDUNG 24 Jam");
 		expect(takeHomeSecondLine("single", 3, DEFAULT_OPTIONS)).toBeUndefined();
 		expect(percent(rm(4268.2), rm(5000))).toBe("85.4%");
+		// A half rounds away from zero, as the bar's labels do.
+		expect(percent(-8825, 10_000)).toBe("-88.3%");
 	});
 
 	it("the out-of-date line is a whole sentence each way", () => {
@@ -298,6 +308,14 @@ describe("with allowances, overtime or commission (#566)", () => {
 		expect(
 			plain(socsoBasis(run(7000, { otherPay: [travel] }).b, DEFAULT_OPTIONS)),
 		).toBe("Stops rising above RM 6,000.00");
+	});
+
+	it("say there's none when the only pay is one EPF and SOCSO don't count", () => {
+		const { b, options } = run(0, { otherPay: [travel] });
+		expect(plain(epfBasis(b, 2026))).toBe(
+			"None on RM 0.00, the pay EPF counts",
+		);
+		expect(socsoBasis(b, options)).toBe("None, as there's no pay SOCSO counts");
 	});
 
 	it("when all of it counts, the usual lines on the whole pay", () => {

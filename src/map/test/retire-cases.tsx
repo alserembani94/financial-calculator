@@ -335,6 +335,29 @@ export function mapRetireCases(W: MapRetireWords) {
 		});
 
 		behaviour(
+			"says when EPF is worked out on the minimum wage because the pay is lower",
+			async () => {
+				const assumptions = () =>
+					text(tile()?.querySelector('[data-note="assumptions"]'));
+				const floor =
+					"EPF's 2026 contribution rates on the RM 1,700.00 minimum wage, 75%";
+				salary({ salary: 10_000 });
+				own(PERSARAAN);
+				await visit(path);
+				expect(assumptions()).toContain(floor);
+				cleanup();
+				// At RM10 or less there's no EPF at all, and from the minimum wage it's the pay's own.
+				for (const none of [1_000, 170_000]) {
+					salary({ salary: none });
+					own(PERSARAAN);
+					await visit(path);
+					expect(assumptions()).toContain("EPF's 2026 contribution rates, 75%");
+					cleanup();
+				}
+			},
+		);
+
+		behaviour(
 			"is the same whatever else What you own and the Simulator hold: Akaun Persaraan on EPF's own assumptions only",
 			async () => {
 				salary();

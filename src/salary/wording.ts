@@ -232,9 +232,15 @@ export function summary(
 	return parts.join(" · ");
 }
 
-/** The share of the pay, to one decimal place: "85.4%". 0% of no pay. */
-export const percent = (part: Sen, whole: Sen) =>
-	`${(whole === 0 ? 0 : Math.round((part / whole) * 1000) / 10).toLocaleString("en-MY")}%`;
+/**
+ * The share of the pay, to one decimal place: "85.4%". 0% of no pay. A take-home below zero rounds
+ * by its size, as the bar's own labels do: Math.round alone takes a negative half the other way.
+ */
+export const percent = (part: Sen, whole: Sen) => {
+	const share =
+		whole === 0 ? 0 : Math.round(Math.abs(part / whole) * 1000) / 10;
+	return `${(part < 0 ? -share : share).toLocaleString("en-MY")}%`;
+};
 
 /** The take-home card's second line, when anything applies (§4.2). */
 export function takeHomeSecondLine(
@@ -271,10 +277,13 @@ export function epfBasis(b: Breakdown, year: Year) {
 	const pay = formatRinggit(b.pay.epf);
 	const partOfPay = b.pay.epf !== b.pay.total;
 	if (reasons.includes("age-75")) return "None from age 75";
+	// Before the age-60 line: the employer pays nothing on this either.
+	if (b.pay.epf <= EPF_NONE_UP_TO)
+		return partOfPay
+			? `None on ${pay}, the pay EPF counts`
+			: `None on ${formatRinggit(EPF_NONE_UP_TO)} or less`;
 	if (reasons.includes("age-60"))
 		return "None from age 60. Your employer still pays 4%";
-	if (b.pay.epf <= EPF_NONE_UP_TO)
-		return `None on ${formatRinggit(EPF_NONE_UP_TO)} or less`;
 	if (reasons.includes("above-20000"))
 		return partOfPay
 			? `11% of ${pay}, the pay EPF counts, rounded up to the next ringgit`
@@ -291,6 +300,7 @@ const yourPay = (b: Breakdown) => (hasOtherPay(b) ? "your pay" : "your salary");
 export function socsoBasis(b: Breakdown, options: Options) {
 	const facts = yearFacts(options.year);
 	const { reasons } = b.socso;
+	if (b.pay.socsoEis === 0) return "None, as there's no pay SOCSO counts";
 	const lines: string[] = [];
 	if (reasons.includes("ceiling"))
 		lines.push(`Stops rising above ${formatRinggit(facts.socsoCeiling)}`);
@@ -360,7 +370,7 @@ export interface Note {
 function belowMinimumWage(b: Breakdown) {
 	const order =
 		"That's the rate for full-time work (Minimum Wages Order 2024).";
-	if (b.grossSalary === 0) return order;
+	if (b.pay.total === 0) return order;
 	const partTime =
 		"Petawang doesn't cover part-time pay, so your payslip may differ.";
 	return b.epf.reasons.includes("wage-floor")
@@ -408,7 +418,7 @@ export function notes(
 		});
 	if (b.epf.reasons.includes("age-75"))
 		list.push({ id: "age-75", title: "EPF stops from age 75" });
-	if (facts.hasSkbbk && options.skbbk)
+	if (b.socso.skbbk > 0)
 		list.push({
 			id: "skbbk",
 			title: "LINDUNG 24 Jam is counted for all 12 months",

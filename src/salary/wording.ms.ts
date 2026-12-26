@@ -255,10 +255,12 @@ export const epfBasis: Words<typeof en.epfBasis> = (b, year) => {
 	const pay = formatRinggit(b.pay.epf);
 	const partOfPay = b.pay.epf !== b.pay.total;
 	if (reasons.includes("age-75")) return "Tiada caruman mulai umur 75";
+	if (b.pay.epf <= EPF_NONE_UP_TO)
+		return partOfPay
+			? `Tiada caruman bagi ${pay} yang dikira untuk KWSP`
+			: `Tiada caruman bagi gaji ${formatRinggit(EPF_NONE_UP_TO)} atau kurang`;
 	if (reasons.includes("age-60"))
 		return "Tiada caruman mulai umur 60. Majikan anda masih membayar 4%";
-	if (b.pay.epf <= EPF_NONE_UP_TO)
-		return `Tiada caruman bagi gaji ${formatRinggit(EPF_NONE_UP_TO)} atau kurang`;
 	if (reasons.includes("above-20000"))
 		return partOfPay
 			? `11% daripada ${pay} yang dikira untuk KWSP, dibundarkan ke atas kepada ringgit berikutnya`
@@ -276,6 +278,8 @@ const yourPay = (b: Breakdown) =>
 export const socsoBasis: Words<typeof en.socsoBasis> = (b, options) => {
 	const facts = yearFacts(options.year);
 	const { reasons } = b.socso;
+	if (b.pay.socsoEis === 0)
+		return "Tiada caruman kerana tiada gaji yang dikira untuk PERKESO";
 	const lines: string[] = [];
 	if (reasons.includes("ceiling"))
 		lines.push(
@@ -337,7 +341,7 @@ export const pcbBasis: Words<typeof en.pcbBasis> = (b, year) => {
 function belowMinimumWage(b: Breakdown) {
 	const order =
 		"Kadar ini untuk kerja sepenuh masa (Perintah Gaji Minimum 2024).";
-	if (b.grossSalary === 0) return order;
+	if (b.pay.total === 0) return order;
 	const partTime =
 		"Petawang tidak meliputi gaji kerja separuh masa, jadi slip gaji anda mungkin berbeza.";
 	return b.epf.reasons.includes("wage-floor")
@@ -380,7 +384,7 @@ export const notes: Words<typeof en.notes> = (b, options, calendarYear) => {
 		});
 	if (b.epf.reasons.includes("age-75"))
 		list.push({ id: "age-75", title: "KWSP berhenti mulai umur 75" });
-	if (facts.hasSkbbk && options.skbbk)
+	if (b.socso.skbbk > 0)
 		list.push({
 			id: "skbbk",
 			title: "LINDUNG 24 Jam dikira untuk kesemua 12 bulan",

@@ -107,7 +107,7 @@ describe("Your map's overview: nothing saved (story 39)", () => {
 	it.each([
 		["an empty Commitments list", () => lines()],
 		["Tax relief's answers", () => localStorage.setItem("petawang-tax", "{}")],
-		["a salary that isn't valid", () => saved({ salary: 100 })],
+		["a salary that isn't valid", () => saved({ salary: -100 })],
 		// CR419-1: What you own's list alone, with no salary.
 		[
 			"What you own's list",

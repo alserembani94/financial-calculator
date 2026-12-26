@@ -15,8 +15,9 @@ import {
 	Wallet,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { countedPay, type Details, type Year } from "#/breakdown";
+import { countedPay, type Details, type Year, yearFacts } from "#/breakdown";
 import { EPF_STOPS_AT_AGE } from "#/breakdown/details";
+import { EPF_NONE_UP_TO } from "#/breakdown/rules";
 import type { Line } from "#/commitments/index";
 import { KIND_ICONS } from "#/commitments/kind-icons";
 import { DSR_TONE } from "#/commitments/MeasureCards";
@@ -817,6 +818,8 @@ function useRetireTile(
 		};
 	const { scenarios, tiers, side } = result;
 	const epfPay = countedPay(details, result.rulesYear).epf;
+	const { minimumWage } = yearFacts(result.rulesYear);
+	const onWageFloor = epfPay > EPF_NONE_UP_TO && epfPay < minimumWage;
 	const basic = tiers.basic.amount;
 	const from55 = details.age >= ALL_COUNTED_FROM_AGE;
 	const median = shownAmount(scenarios.median.todaysMoney, basic);
@@ -942,6 +945,7 @@ function useRetireTile(
 								RETIRE.assumptions({
 									pay: epfPay,
 									otherPay: epfPay !== details.salary,
+									wageFloor: onWageFloor ? minimumWage : null,
 									rulesYear: result.rulesYear,
 									rates: {
 										low: scenarios.low.dividend,

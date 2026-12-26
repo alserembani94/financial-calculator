@@ -732,6 +732,7 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 			{
 				pay: 500_000,
 				otherPay: false,
+				wageFloor: null,
 				rulesYear: 2026,
 				rates: { low: 520, high: 690 },
 				savings: "conventional",
@@ -744,10 +745,24 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 			{
 				pay: 170_000,
 				otherPay: true,
+				wageFloor: null,
 				rulesYear: 2026,
 				rates: { low: 475, high: 640 },
 				savings: "syariah",
 				dividendYears: { from: 2017, to: 2025 },
+				inflation: 177,
+				priceYears: { from: 2016, to: 2025 },
+			},
+		],
+		belowMinimumWage: [
+			{
+				pay: 10_000,
+				otherPay: false,
+				wageFloor: 170_000,
+				rulesYear: 2026,
+				rates: { low: 520, high: 690 },
+				savings: "conventional",
+				dividendYears: { from: 2016, to: 2025 },
 				inflation: 177,
 				priceYears: { from: 2016, to: 2025 },
 			},
