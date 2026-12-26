@@ -15,6 +15,7 @@ import {
 	OWNED,
 	openMap,
 	orders,
+	outOfTiles,
 	SOME,
 	seedTiles,
 	tile,
@@ -453,3 +454,31 @@ test("a tile opens its page when pressed anywhere on it", {
 	await page.mouse.click(box.x + box.width - 10, box.y + box.height - 10);
 	await expect(page).toHaveURL(/\/salary$/);
 });
+
+for (const prefix of ["", "/ms"] as const)
+	test(`${prefix || "/en"}: a figure's unit is never broken over two lines, nor out of its tile`, async ({
+		page,
+	}) => {
+		// RM 13,600.00 with nothing on Commitments: "RM 10,224.50 a" had "month" on the next line.
+		await seedTiles(page, { salary: 1_360_000, items: OWNED });
+		for (const [width, text] of [
+			[320, 200],
+			[390, 100],
+			[390, 200],
+			[840, 100],
+			[1160, 200],
+			[1440, 100],
+			[1662, 100],
+		] as const) {
+			await page.setViewportSize({ width, height: 900 });
+			await setTextSize(page, text);
+			await openMap(page, prefix);
+			const broken = await grid(page).evaluate((ul) =>
+				[...ul.querySelectorAll("[data-unit]")]
+					.filter((unit) => unit.getClientRects().length > 1)
+					.map((unit) => unit.textContent),
+			);
+			expect(broken, `${width}px, ${text}%`).toEqual([]);
+			expect(await outOfTiles(page), `${width}px, ${text}%`).toEqual([]);
+		}
+	});
