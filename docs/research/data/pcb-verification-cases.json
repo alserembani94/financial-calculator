@@ -677,6 +677,111 @@
       }
     ]
   },
+  "lhdnCalculator2026ChangingPay": {
+    "source": "https://calcpcbplus.hasil.gov.my/HITS_CE/x2026, LHDN's Kalkulator PCB for 2026, by hand in a browser",
+    "accessed": "2026-12-26",
+    "version": "The page shows no version number, only the year 2026",
+    "note": "One month of a year where pay changed (#577), typed under \"Previously employed in the current year\", resident, no reliefs or zakat. prior is what LHDN's page calls accumulated: a = pay, h = EPF, j = PCB. Then the month's own boxes: a = salary, e = its EPF, bonus = additional remuneration, bonusEpf = the EPF on it. LHDN's page takes EPF only up to RM4,000 for the year, so the last EPF typed can be lower than the payslip's.",
+    "selected": [
+      {
+        "id": "raise",
+        "label": "RM5,000 to June, RM6,000 from July",
+        "inputs": {
+          "month": 7,
+          "prior": {
+            "a": 30000,
+            "h": 3300,
+            "j": 660
+          },
+          "a": 6000,
+          "e": 660
+        },
+        "payable": "195.00"
+      },
+      {
+        "id": "raise-and-bonus",
+        "label": "The same, with a RM6,000 bonus in July",
+        "inputs": {
+          "month": 7,
+          "prior": {
+            "a": 30000,
+            "h": 3300,
+            "j": 660
+          },
+          "a": 6000,
+          "e": 660,
+          "bonus": 6000,
+          "bonusEpf": 40
+        },
+        "payable": "855.00",
+        "net": "195.00",
+        "additional": "660.00"
+      },
+      {
+        "id": "new-employer-with-tp3",
+        "label": "RM5,000 to June, RM15,000 with a new employer from July that knows the earlier pay",
+        "inputs": {
+          "month": 7,
+          "prior": {
+            "a": 30000,
+            "h": 3300,
+            "j": 660
+          },
+          "a": 15000,
+          "e": 700
+        },
+        "payable": "1,748.35"
+      },
+      {
+        "id": "new-employer-without-tp3",
+        "label": "The same, with an employer that doesn't know it",
+        "inputs": {
+          "month": 7,
+          "a": 15000,
+          "e": 1650
+        },
+        "payable": "838.35"
+      },
+      {
+        "id": "bonus-low-pay",
+        "label": "RM3,000 with a RM9,000 bonus in March: the month's own PCB is under RM10",
+        "inputs": {
+          "month": 3,
+          "prior": {
+            "a": 6000,
+            "h": 660,
+            "j": 0
+          },
+          "a": 3000,
+          "e": 330,
+          "bonus": 9000,
+          "bonusEpf": 990
+        },
+        "payable": "110.00",
+        "net": "0.00",
+        "additional": "110.00"
+      },
+      {
+        "id": "married-raise-and-bonus",
+        "label": "Spouse not working, 2 children under 18: RM6,000 to March, RM7,500 from April with a RM7,500 bonus",
+        "inputs": {
+          "month": 4,
+          "prior": {
+            "a": 18000,
+            "h": 1980,
+            "j": 402.6
+          },
+          "a": 7500,
+          "e": 825,
+          "bonus": 7500,
+          "bonusEpf": 825
+        },
+        "payable": "1,284.20",
+        "net": "299.15",
+        "additional": "985.05"
+      }
+    ]
+  },
   "rulings": [
     {
       "source": "PR 3/2023 Example 5",

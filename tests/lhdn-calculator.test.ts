@@ -1,6 +1,6 @@
-// The app's PCB against LHDN's own calculators (the 2024 one at calcpcb.hasil.gov.my, and for other
-// pay the 2026 one at calcpcbplus.hasil.gov.my, #564), whose results
-// are kept in docs/research/data/pcb-verification-cases.json. The golden cases come from a script that
+// The app's PCB against LHDN's own calculators: the 2024 one at calcpcb.hasil.gov.my, and for other
+// pay and changing pay the 2026 one at calcpcbplus.hasil.gov.my (#564, #577). Their results are kept
+// in docs/research/data/pcb-verification-cases.json. The golden cases come from a script that
 // shares the app's tables and reading of the rules, so only these would catch a rule misread in both.
 // LHDN's table and formula are the same in 2024, 2025 and 2026 (docs/research/pcb.md §3); once a
 // year's differ, that year needs its own results here.
@@ -9,9 +9,13 @@ import { describe, expect, it } from "vitest";
 import {
 	lhdnCalculator2024,
 	lhdnCalculator2026,
+	lhdnCalculator2026ChangingPay,
+	official,
 } from "../docs/research/data/pcb-verification-cases.json";
 import { type OtherPay, YEARS } from "../src/breakdown";
 import { pcbMonths, pcbPayable } from "../src/breakdown/rules";
+import { NO_CHANGES, type PayChanges } from "../src/pay-changes/changes";
+import { workOutYear } from "../src/pay-changes/year";
 import { calculator, type MaritalStatus, rm } from "./calculator";
 
 /** LHDN's figures for one of its cases, in sen. */
@@ -30,7 +34,7 @@ const SPOUSE_NOT_WORKING = "married-spouse-not-working";
 
 /**
  * The cases Salary can work out: a monthly salary with EPF at 11%, and nothing else that month.
- * Left out of this file: bonus months, the cases typed into the middle of LHDN's working, and c11,
+ * Left out of this list: bonus months, the cases typed into the middle of LHDN's working, and c11,
  * whose marital status wasn't recorded.
  */
 const CASES: [string, number, MaritalStatus, number][] = [
@@ -181,5 +185,99 @@ describe("PCB with other pay in 2026, as LHDN's calculator gives it (#564)", () 
 		expect(pcb).toBe(expected.payable);
 		// LHDN's year can be a sen above the app's, as in the cases above.
 		expect(Math.abs(annualTax - expected.yearlyTax)).toBeLessThanOrEqual(1);
+	});
+});
+
+const from = (month: number, pay: number, moved = false): PayChanges => ({
+	...NO_CHANGES,
+	later: [{ id: 1, pay: rm(pay), from: month, moved, keeps: [], extra: null }],
+});
+const withBonus = (
+	month: number,
+	amount: number,
+	changes = NO_CHANGES,
+): PayChanges => ({
+	...changes,
+	once: [{ id: 2, kind: "bonus", amount: rm(amount), month }],
+});
+
+const CHANGING_PAY_CASES: [string, number, PayChanges][] = [
+	["raise", 5000, from(7, 6000)],
+	["raise-and-bonus", 5000, withBonus(7, 6000, from(7, 6000))],
+	["new-employer-with-tp3", 5000, from(7, 15_000, true)],
+	["new-employer-without-tp3", 5000, from(7, 15_000, true)],
+	["bonus-low-pay", 3000, withBonus(3, 9000)],
+	["married-raise-and-bonus", 6000, withBonus(4, 7500, from(4, 7500))],
+];
+
+describe("PCB in a year where pay changes, as LHDN gives it (#577)", () => {
+	it.each(CHANGING_PAY_CASES)("%s", (id, salary, changes) => {
+		const found = lhdnCalculator2026ChangingPay.selected.find(
+			(row) => row.id === id,
+		);
+		if (!found) throw new Error(`No LHDN case ${id}`);
+		const { inputs, payable } = found;
+		const married = id.startsWith("married");
+		const year = workOutYear(
+			{
+				salary: rm(salary),
+				otherPay: [],
+				age: 30,
+				status: married ? SPOUSE_NOT_WORKING : "single",
+				children: married ? 2 : 0,
+			},
+			changes,
+			{ year: 2026, skbbk: true },
+		);
+		const months = id.endsWith("without-tp3")
+			? year.withoutTp3?.months
+			: year.months;
+		const before = year.months.slice(0, inputs.month - 1);
+		// What was typed as the year so far has to be the app's, or the two aren't the same case.
+		if (inputs.prior) {
+			const sum = (key: "taxed" | "epf" | "pcb") =>
+				before.reduce((total, month) => total + month[key], 0);
+			expect([sum("taxed"), sum("epf"), sum("pcb")]).toEqual([
+				rm(inputs.prior.a),
+				rm(inputs.prior.h),
+				rm(inputs.prior.j),
+			]);
+		}
+		expect(months?.[inputs.month - 1].pcb).toBe(rm(payable));
+	});
+
+	it("rounds the month's PCB and the bonus's up once, together (docs/research/pcb.md §3.8)", () => {
+		const { months } = workOutYear(
+			{
+				salary: rm(10_000),
+				otherPay: [],
+				age: 30,
+				status: "single",
+				children: 0,
+			},
+			withBonus(1, 10_000),
+			{ year: 2026, skbbk: true },
+		);
+		expect(months[0].pcb).toBe(rm(3429.25));
+	});
+
+	it("LHDN's published year with a bonus in October and a raise in November, without EPF", () => {
+		const published = official.find((c) => c.id === "lhdn-slides-2023-actual");
+		if (!published) throw new Error("No LHDN example");
+		// From 60 no EPF is taken from the employee, as in LHDN's example. Its tax table is 2026's.
+		const { months } = workOutYear(
+			{
+				salary: rm(3500),
+				otherPay: [],
+				age: 60,
+				status: "single",
+				children: 0,
+			},
+			withBonus(10, 10_000, from(11, 4000)),
+			{ year: 2026, skbbk: true },
+		);
+		expect(months.map((month) => month.pcb)).toEqual(
+			(published.expected as number[]).map(rm),
+		);
 	});
 });

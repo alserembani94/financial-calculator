@@ -22,6 +22,10 @@ export const byId = (id: string) => PAGES.find((p) => p.id === id) as PageEntry;
 
 /** Every registry address: the routes a build with no problems has (/ is redirected). */
 export const PATHS = PAGES.flatMap((p) => (p.path ? [p.path] : []));
+/** Those search may list: Pay changes stays out until it's finished (#586). */
+export const LISTED = PAGES.flatMap((p) =>
+	p.path && p.robots !== "noindex" ? [p.path] : [],
+);
 
 export const count = (html: string, pattern: RegExp) =>
 	(html.match(new RegExp(pattern, "g")) ?? []).length;

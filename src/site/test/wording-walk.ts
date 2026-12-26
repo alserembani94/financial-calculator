@@ -31,6 +31,8 @@ import * as overviewEn from "#/map/overview/wording";
 import * as overviewMs from "#/map/overview/wording.ms";
 import * as mapEn from "#/map/wording";
 import * as mapMs from "#/map/wording.ms";
+import * as payChangesEn from "#/pay-changes/wording";
+import * as payChangesMs from "#/pay-changes/wording.ms";
 import * as prefillEn from "#/prefill/wording";
 import * as prefillMs from "#/prefill/wording.ms";
 import {
@@ -70,6 +72,7 @@ export const MODULES = {
 	whatYouOwn: [whatYouOwnEn, whatYouOwnMs],
 	simulator: [simulatorEn, simulatorMs],
 	arrange: [arrangeEn, arrangeMs],
+	payChanges: [payChangesEn, payChangesMs],
 } as const;
 
 // Sample values for every function, by its path, each under a label: enough to reach each wording
@@ -256,7 +259,195 @@ const NDI_SAMPLES = {
 	below: [-50_000],
 };
 
+/** A payslip's parts for Pay changes' "Pay" row (#579): only what its words read. */
+const slip = (month: number, salary: number, other = 0, bonus = 0) => ({
+	month,
+	salary,
+	bonus,
+	pay: salary + other + bonus,
+	takeHome: salary * 8,
+	epf: 55_000,
+	socso: 2_975,
+	eis: 1_190,
+	pcb: 11_000,
+});
+const salaryChange = (before: number, after: number, newEmployer = false) => [
+	[{ type: "salary", id: 1, month: 7, before, after, newEmployer }],
+	7,
+];
+const oneMonth = (kind: string) => [[{ type: "one-month", kind }], 12];
+
 export const SAMPLES: Record<string, Record<string, unknown[]>> = {
+	// Pay changes (#578, #579): one month and several, and every reason a row can differ.
+	"payChanges.PAGE.estimate": { year: [2026] },
+	"payChanges.LIST.heading": { year: [2026] },
+	"payChanges.LIST.onSalary": {
+		all: [[[1, 12]]],
+		some: [
+			[
+				[1, 3],
+				[7, 12],
+			],
+		],
+		none: [[]],
+	},
+	"payChanges.LIST.extra": { amount: [30_000] },
+	"payChanges.SHEET.taxedHelp": {
+		travel: ["travel", 2026],
+		childcare: ["childcare", 2026],
+	},
+	"payChanges.LIST.inMonth": { bonus: [12, 0], instead: [9, 30_000] },
+	"payChanges.LIST.limit": Object.fromEntries(
+		["travel", "childcare"].map((kind) => [
+			kind,
+			[{ kind, paid: 700_000, limit: 600_000, over: 100_000 }, 2026],
+		]),
+	),
+	"payChanges.SHEET.salariesFull": { six: [6] },
+	"payChanges.SHEET.startAmount": { amount: [50_000] },
+	"payChanges.SHEET.onceHelp": {
+		bonus: ["bonus", 0],
+		usual: ["overtime", 30_000],
+		none: ["commission", 0],
+	},
+	"payChanges.SHEET.removeUnpaidConfirm": { some: [5, 6] },
+	"payChanges.SHEET.removeOtherConfirm": { some: ["Name", 8, 10] },
+	"payChanges.ADDS.heading": { year: [2026] },
+	"payChanges.ADDS.difference": { more: [100], less: [-100], same: [0] },
+	"payChanges.ADDS.unchangedBasis": { january: [1], april: [4] },
+	"payChanges.ADDS.total": { year: [2026] },
+	"payChanges.ADDS.split": { more: [100], less: [-100], same: [0] },
+	"payChanges.ADDS.epf": {
+		more: [900, 100],
+		less: [900, -100],
+		same: [900, 0],
+	},
+	"payChanges.CHART.heading": { year: [2026] },
+	"payChanges.CHART.line": {
+		exact: [426_820, true],
+		about: [426_820, false],
+	},
+	"payChanges.CHART.month": { paid: [slip(6, 5)], none: [slip(8, 0)] },
+	"payChanges.CHECK.settled.title": { back: [100, 2026], due: [-100, 2026] },
+	"payChanges.CHECK.settled.withReliefs": { year: [2026] },
+	"payChanges.CHECK.settled.noReliefs": { year: [2026] },
+	"payChanges.CHECK.settled.result": { back: [100], due: [-100] },
+	"payChanges.CHECK.payslips.when": { some: [1, 6], one: [8, 8] },
+	"payChanges.TP3.pcb": { july: [7] },
+	"payChanges.TP3.settled": { back: [100], due: [-100], none: [0] },
+	"payChanges.LIST.when": { all: [1, 12], some: [1, 6], one: [8, 8] },
+	"payChanges.LIST.editLabel": { some: ["Pay", 1, 6] },
+	"payChanges.LIST.full": { six: [6] },
+	"payChanges.LIST.todayUnused": { some: [600_000, 2026] },
+	"payChanges.SHEET.pickTitle": { year: [2026] },
+	"payChanges.SHEET.payHelp.earlier": { any: [] },
+	"payChanges.SHEET.payHelp.later": { now: [500_000], none: [null] },
+	"payChanges.SHEET.fromPlan": { july: [7] },
+	"payChanges.CHANGED.heading": { year: [2026] },
+	"payChanges.CHANGED.since": { more: [650_000, 600_000] },
+	"payChanges.CHANGED.yesKeeps": { was: [600_000] },
+	"payChanges.OLD_YEAR.heading": { year: [2025] },
+	"payChanges.OLD_YEAR.ready": { years: [2025, 2026] },
+	"payChanges.OLD_YEAR.waiting": { year: [2027] },
+	"payChanges.OLD_YEAR.kept": { more: [600_000, 650_000] },
+	"payChanges.SHEET.monthName": { august: [8] },
+	"payChanges.SHEET.monthOption": { some: [1, 8], one: [8, 8] },
+	"payChanges.SHEET.nextYear": { year: [2026] },
+	"payChanges.SHEET.monthHelp.earlier": {
+		paid: [1, 7, "pay"],
+		unpaid: [1, 7, "noPay"],
+		inside: [1, 7, null],
+	},
+	"payChanges.SHEET.monthHelp.later": { some: [10, 12] },
+	"payChanges.SHEET.monthError": Object.fromEntries(
+		["earlier", "later"].flatMap((type) =>
+			[
+				"empty",
+				"taken",
+				"december",
+				"january",
+				"overlaps",
+				"nextYear",
+				"noPay",
+			].map((why) => [`${type}-${why}`, [type, { why, month: 8 }, 2026]]),
+		),
+	),
+	"payChanges.SHEET.removeConfirm": { some: [1, 8, 500_000] },
+	"payChanges.RESULT.in": { august: [8] },
+	"payChanges.RESULT.than": {
+		more: [79_050, 6],
+		less: [-79_050, 6],
+		same: [0, 6],
+	},
+	"payChanges.COMPARE.heading": { some: [6, 8] },
+	"payChanges.COMPARE.monthName": { august: [8] },
+	"payChanges.COMPARE.shortMonth": { august: [8] },
+	"payChanges.COMPARE.bare": { amount: [500_000] },
+	"payChanges.COMPARE.difference": { more: [100], less: [-100], same: [0] },
+	"payChanges.COMPARE.change": {
+		raise: salaryChange(5, 6),
+		cut: salaryChange(6, 5),
+		same: salaryChange(5, 5),
+		moved: salaryChange(5, 6, true),
+		none: [[{ type: "unpaid", month: 5, to: 6 }], 5],
+		again: [[{ type: "pay-again" }], 7],
+		allowance: [
+			[
+				{ type: "allowance", item: { kind: "meal" } },
+				{ type: "allowance", item: { kind: "parking" } },
+			],
+			9,
+		],
+		stops: [[{ type: "allowance-stops", item: { kind: "childcare" } }], 9],
+		bonus: oneMonth("bonus"),
+		overtime: oneMonth("overtime"),
+		commission: oneMonth("commission"),
+	},
+	"payChanges.COMPARE.reason": Object.fromEntries(
+		Object.entries({
+			unpaid: ["epf", { why: "unpaid", month: 8 }],
+			pay: ["pay", { why: "pay", months: [slip(6, 5, 2, 1), slip(8, 0)] }],
+			age: ["epf", { why: "age", from: 60 }],
+			underAge: ["eis", { why: "underAge" }],
+			epf: ["epf", { why: "epf", counted: [500_000, 600_000] }],
+			bothOver: [
+				"socso",
+				{ why: "limit", limit: 600_000, same: true, bonus: true },
+			],
+			oneOver: [
+				"eis",
+				{ why: "limit", limit: 600_000, same: false, bonus: false },
+			],
+			counted: [
+				"socso",
+				{
+					why: "counted",
+					counted: [500_000, 600_000],
+					limit: 600_000,
+					bonus: true,
+				},
+			],
+			noTax: ["pcb", { why: "noTax" }],
+			taxMore: ["pcb", { why: "pcb", taxed: [5, 6], year: "more" }],
+			taxLess: ["pcb", { why: "pcb", taxed: [6, 5], year: "less" }],
+			taxApart: ["pcb", { why: "pcb", taxed: [5, 5], year: null }],
+			bonusTax: ["pcb", { why: "bonusPcb", taxed: [5, 6] }],
+			homeMore: ["takeHome", { why: "takeHome", pay: 5, deductions: 2 }],
+			homeLess: ["takeHome", { why: "takeHome", pay: -5, deductions: 0 }],
+			intoEpf: [
+				"intoEpf",
+				{ why: "intoEpf", you: [5, 6], employer: [5, 6], rates: true },
+			],
+			intoEpfSame: [
+				"intoEpf",
+				{ why: "intoEpf", you: [5, 6], employer: [5, 6], rates: false },
+			],
+		}).map(([name, args]) => [name, [...args, 6, 8]]),
+	),
+	"payChanges.COMPARE.fullYear": {
+		higher: [30_000, 500_000, true, 2026],
+		lower: [30_000, 500_000, false, 2026],
+	},
 	// The articles' words (#166): one author, then two people and a co-author.
 	"articles.ARTICLE.byline": {
 		alone: [[link("Atif")], []],

@@ -79,8 +79,8 @@ describe("the Malay twins (#113)", () => {
 		expect(unique(all.map((e) => e.id))).toBe(true);
 		expect(unique(all.map((e) => e.file))).toBe(true);
 		expect(unique(all.flatMap((e) => (e.path ? [e.path] : [])))).toBe(true);
-		const notFound = all.filter((e) => e.robots === "noindex");
-		expect(notFound.map((e) => [e.id, e.file, e.path])).toEqual([
+		const hidden = all.filter((e) => e.robots === "noindex");
+		expect(hidden.map((e) => [e.id, e.file, e.path])).toEqual([
 			["not-found", "404.html", undefined],
 			["ms-not-found", "ms/404.html", undefined],
 		]);

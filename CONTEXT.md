@@ -103,6 +103,60 @@ _Avoid_: blog post, news
 _Malay_: artikel
 _Avoid in Malay_: catatan blog, berita
 
+### Pay changes
+
+**Pay changes**:
+What was different about a person's pay in one calendar year, and the page that shows it. If next January's payslip will still have it, it belongs on Salary; if not, it belongs here. It never changes another page (ADR-0012).
+_Avoid_: your year, pay history, salary timeline
+_Malay_: perubahan gaji (draft)
+_Avoid in Malay_: sejarah gaji
+
+**Earlier salary**:
+A gross salary the person had before today's, in the same calendar year, up to a last month.
+_Avoid_: old salary, previous job
+_Malay_: gaji terdahulu (draft)
+
+**Planned salary**:
+A gross salary that starts later in the same calendar year, called "New salary" on the page. Salary keeps today's until it starts.
+_Avoid_: target salary, expected salary, offer
+_Malay_: gaji baharu (draft)
+_Avoid in Malay_: gaji sasaran
+
+**Months without pay**:
+Months of a year on Pay changes with no pay at all, from no job or unpaid leave. They can be any months, and the salary around them goes on after. An earlier or new salary of RM0 counts as them too (#593). A line of them in the year reads "No pay".
+_Avoid_: unemployed, gap, RM0 salary (as a name for these months)
+_Malay_: bulan tanpa gaji (draft)
+_Avoid in Malay_: menganggur
+
+**New employer**:
+On Pay changes, a salary that came with a move to another employer. It has its own allowances, and its PCB depends on Form TP3 (#580).
+_Avoid_: new company, job hop
+_Malay_: majikan baharu (draft)
+
+**Form TP3**:
+The LHDN form that tells a new employer what someone was paid earlier in the year, and the EPF and PCB taken from it. Petawang says what it does and never whether to hand it in (ADR-0001).
+_Malay_: Borang TP3
+
+**Bonus**:
+Pay in one month of a year on Pay changes, counted for EPF and PCB and not for SOCSO or EIS. One paid more than once a year is entered as commission (#582).
+_Avoid_: extra pay, 13th month
+_Malay_: bonus
+
+**Side by side**:
+Two months of a year next to each other, like two payslips, with the reason each line differs. After months without pay, the last paid month is the one compared with.
+_Avoid_: before and after, versus
+_Malay_: bersebelahan (draft)
+
+**If nothing had changed**:
+The year's take-home had January's pay stayed for all 12 months. What each change adds is counted from it. In a year that starts without pay, it's the first pay for all 12 months, and the months without it are a change like any other (#583, #593).
+_Avoid_: baseline, projected
+_Malay_: jika tiada perubahan (draft)
+
+**Year to date**:
+A month's payslip total for each deduction since January, with the same employer or not, to set beside a payslip's own (#584).
+_Avoid_: YTD, cumulative
+_Malay_: jumlah setakat ini (draft)
+
 ### Insights
 
 **Insight**:

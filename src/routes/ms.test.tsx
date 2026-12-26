@@ -44,6 +44,9 @@ vi.mock("#/tax/wording.ms", async (actual) =>
 vi.mock("#/what-you-own/wording.ms", async (actual) =>
 	(await import("#/site/test/mark-words")).markWords(await actual()),
 );
+vi.mock("#/pay-changes/wording.ms", async (actual) =>
+	(await import("#/site/test/mark-words")).markWords(await actual()),
+);
 vi.mock("#/simulator/wording.ms", async (actual) =>
 	(await import("#/site/test/mark-words")).markWords(await actual()),
 );
@@ -140,6 +143,7 @@ describe("every English page has a Malay twin (#108)", () => {
 			"/epf",
 			"/interest",
 			"/map",
+			"/pay-changes",
 			"/pcb",
 			"/reliefs",
 			"/salary",

@@ -136,6 +136,8 @@ export interface YearInput {
 /** The year's figures, as the Tax relief page shows them. */
 export interface YearFigures {
 	entries: PaidEntry[];
+	/** Everything that counts for the year, from every source: Pay changes counts it too (#584). */
+	counting: readonly Source[];
 	answers: Pick<YearRecord, "tp1" | "zakat">;
 	asked: AskedLine[];
 	/** The answered lines' figures for the year, counted beside the entries. */
@@ -193,6 +195,7 @@ export function yearFigures({
 		: null;
 	return {
 		entries,
+		counting,
 		answers,
 		asked,
 		sources,

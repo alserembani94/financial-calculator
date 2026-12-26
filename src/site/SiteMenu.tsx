@@ -245,7 +245,7 @@ function GuideGroup({
  * The header's Menu below laptop width (#122, #119 E): an icon-only button, named "Menu", that
  * opens the `Drawer` from the right. In it:
  * - Salary and Your map as tiles, each with one line, the page shown marked;
- * - a "Tools" group (#289, #324): the tools (`TOOL_PAGES`, Commitments first) as tiles under their
+ * - a "Tools" group (#289, #324): the tools (`TOOL_PAGES`, Pay changes first) as tiles under their
  *   heading, the laptop header's Tools menu's name;
  * - the Guides in smaller groups, headed as the laptop More panel's sections, with its icons:
  *   "Guides: Deductions" (EPF, SOCSO, EIS and PCB, then How tax relief works, #334), then one per

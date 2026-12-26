@@ -13,6 +13,7 @@ import {
 	RadioGroup,
 	TextField,
 } from "#/design-system";
+import { salaryIdsNamed } from "#/pay-changes/shown";
 import { NAME_MAX } from "#/site/device-list";
 import { useWords } from "#/site/page-language";
 import { InlineConfirm } from "#/site/sheet/InlineConfirm";
@@ -24,9 +25,11 @@ import {
 	useFocusAfterClose,
 	useFocusOnOpen,
 } from "#/site/sheet/sheet";
+import { ToolLinkLine } from "#/site/ToolLinkLine";
 import {
 	asksQuestions,
 	kindsLeft,
+	type OtherPayTyped,
 	openingTyped,
 	otherPayProblem,
 	withPay,
@@ -36,7 +39,7 @@ import { SALARY_WORDS } from "./words";
 
 const ADD_ID = "other-pay-add";
 const FULL_ID = "other-pay-full";
-const AMOUNT_ID = "other-pay-amount";
+export const AMOUNT_ID = "other-pay-amount";
 const NAME_ID = "other-pay-name";
 /** Where focus goes after the sheet when its element is gone: Add, or the message in its place. */
 const FOCUS_FALLBACKS = [ADD_ID, FULL_ID] as const;
@@ -180,7 +183,13 @@ export function OtherPayFields({
 						onBack={() => setSheet({ at: "pick", from: sheet.kind })}
 						onCancel={close}
 						onSave={(typed) => {
-							const next = withPay(items, sheet.kind, typed, sheet.item?.id);
+							const next = withPay(
+								items,
+								sheet.kind,
+								typed,
+								sheet.item?.id,
+								salaryIdsNamed(),
+							);
 							onChange(next);
 							close();
 							setFocusTo(sheet.item ? editId(sheet.item) : ADD_ID);
@@ -210,7 +219,10 @@ function Picker({
 	const baseId = useId();
 	return (
 		<div className="flex flex-col gap-4 text-content-primary">
-			<p className="text-body">{OTHER_PAY.pickNote}</p>
+			<div className="flex flex-col gap-1">
+				<p className="text-body">{OTHER_PAY.pickNote}</p>
+				<ToolLinkLine page="pay-changes" sentence={OTHER_PAY.pickBonus} />
+			</div>
 			<PickList>
 				{kinds.map((kind) => (
 					<li key={kind}>
@@ -301,45 +313,13 @@ function OtherPayForm({
 					<ArrowLeft aria-hidden="true" />
 				</Button>
 			)}
-			<MoneyField
-				id={AMOUNT_ID}
-				label={OTHER_PAY.amount[kind]}
-				description={OTHER_PAY.amountHelp(kind)}
-				defaultValue={typed.amount ?? undefined}
-				onLiveChange={(amount) => change({ amount })}
-				onChange={(amount) => change({ amount })}
-				isInvalid={tried && problem !== null}
-				errorMessage={problem === null ? undefined : OTHER_PAY.errors[problem]}
-				className="max-w-sm"
+			<PayFields
+				kind={kind}
+				typed={typed}
+				year={year}
+				tried={tried}
+				onChange={change}
 			/>
-			{asksQuestions(kind) ? (
-				<>
-					<YesNo
-						label={OTHER_PAY.epf}
-						help={OTHER_PAY.epfHelp(kind)}
-						value={typed.epf}
-						onChange={(epf) => change({ epf })}
-					/>
-					<YesNo
-						label={OTHER_PAY.taxed}
-						help={OTHER_PAY.taxedHelp(kind, year)}
-						value={typed.taxed}
-						onChange={(taxed) => change({ taxed })}
-					/>
-				</>
-			) : null}
-			{kind === "allowance" ? (
-				<TextField
-					id={NAME_ID}
-					label={OTHER_PAY.name}
-					description={OTHER_PAY.nameHelp}
-					value={typed.name}
-					onChange={(name) =>
-						change({ name: name.trimStart().slice(0, NAME_MAX) })
-					}
-					className="max-w-sm"
-				/>
-			) : null}
 			<div className="flex flex-wrap gap-2">
 				<Button type="submit">
 					{item ? OTHER_PAY.saveEdit : OTHER_PAY.saveAdd}
@@ -368,6 +348,71 @@ function OtherPayForm({
 				</div>
 			) : null}
 		</form>
+	);
+}
+
+/** What's asked about a kind: the amount, an allowance's two questions, and its name if it has one. */
+export function PayFields({
+	kind,
+	typed,
+	year,
+	tried,
+	help = {},
+	onChange,
+}: {
+	kind: OtherPayKind;
+	typed: OtherPayTyped;
+	year: Year;
+	/** Save was pressed, so what's wrong with the amount shows. */
+	tried: boolean;
+	/** Words for a page where Salary's own don't hold: Pay changes counts a limit by the year. */
+	help?: { taxed?: string; name?: string };
+	onChange: (part: Partial<OtherPayTyped>) => void;
+}) {
+	const { OTHER_PAY } = useWords(SALARY_WORDS);
+	const problem = otherPayProblem(typed.amount);
+	return (
+		<>
+			<MoneyField
+				id={AMOUNT_ID}
+				label={OTHER_PAY.amount[kind]}
+				description={OTHER_PAY.amountHelp(kind)}
+				defaultValue={typed.amount ?? undefined}
+				onLiveChange={(amount) => onChange({ amount })}
+				onChange={(amount) => onChange({ amount })}
+				isInvalid={tried && problem !== null}
+				errorMessage={problem === null ? undefined : OTHER_PAY.errors[problem]}
+				className="max-w-sm"
+			/>
+			{asksQuestions(kind) ? (
+				<>
+					<YesNo
+						label={OTHER_PAY.epf}
+						help={OTHER_PAY.epfHelp(kind)}
+						value={typed.epf}
+						onChange={(epf) => onChange({ epf })}
+					/>
+					<YesNo
+						label={OTHER_PAY.taxed}
+						help={help.taxed ?? OTHER_PAY.taxedHelp(kind, year)}
+						value={typed.taxed}
+						onChange={(taxed) => onChange({ taxed })}
+					/>
+				</>
+			) : null}
+			{kind === "allowance" ? (
+				<TextField
+					id={NAME_ID}
+					label={OTHER_PAY.name}
+					description={help.name ?? OTHER_PAY.nameHelp}
+					value={typed.name}
+					onChange={(name) =>
+						onChange({ name: name.trimStart().slice(0, NAME_MAX) })
+					}
+					className="max-w-sm"
+				/>
+			) : null}
+		</>
 	);
 }
 

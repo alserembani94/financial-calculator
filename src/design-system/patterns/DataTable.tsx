@@ -75,6 +75,23 @@ const dataTable = tv({
 				open: "lg:table-cell lg:px-0 lg:pt-0 lg:pb-3",
 			},
 			stacked: {},
+			// A table once its own box is 18rem wide, so on a phone too; stacked below that (large text).
+			compact: {
+				// Its focus rings need room where the box clips.
+				base: "@container -m-1 overflow-x-auto p-1",
+				root: "@2xs:table @2xs:border-collapse",
+				head: "@2xs:not-sr-only @2xs:table-header-group",
+				columnHeader:
+					"@2xs:px-1 @2xs:pb-2 @2xs:align-bottom @2xs:text-caption @2xs:font-normal @2xs:wrap-anywhere @xs:text-small @2xs:text-content-secondary @2xs:first:ps-0 @2xs:last:pe-0 @sm:px-3",
+				item: "@2xs:table-row-group",
+				row: "@2xs:table-row",
+				rowHeader:
+					"@2xs:table-cell @2xs:pt-0 @2xs:align-middle @2xs:wrap-normal",
+				cell: "@2xs:table-cell @2xs:px-1 @2xs:py-2 @2xs:align-middle @2xs:text-caption @2xs:font-normal @2xs:whitespace-nowrap @2xs:last:pe-0 @xs:text-small @sm:px-3 @sm:text-body",
+				label: "@2xs:hidden",
+				openRow: "@2xs:table-row",
+				open: "@2xs:table-cell @2xs:pt-0 @2xs:pb-3",
+			},
 		},
 	},
 	compoundVariants: [
@@ -107,6 +124,16 @@ const dataTable = tv({
 			layout: "auto",
 			align: "end",
 			class: { columnHeader: "lg:text-end", cell: "lg:text-end" },
+		},
+		{
+			layout: "compact",
+			align: "start",
+			class: { columnHeader: "@2xs:text-start" },
+		},
+		{
+			layout: "compact",
+			align: "end",
+			class: { columnHeader: "@2xs:text-end", cell: "@2xs:text-end" },
 		},
 	],
 	defaultVariants: { align: "start", layout: "auto", detailsAcross: false },
@@ -178,8 +205,12 @@ export interface DataTableProps {
 	 * the name alone: for a table with little room for the names (#527).
 	 */
 	detailsAcross?: boolean;
-	/** `auto`, the default, is a table from `lg` and stacked below it. `stacked` is stacked always. */
-	layout?: "auto" | "stacked";
+	/**
+	 * `auto`, the default, is a table from `lg` and stacked below it. `stacked` is stacked always.
+	 * `compact` is a table on a phone too, stacked only in a box under 18rem: for a short name and up
+	 * to three short values, with no group headings or details (Pay changes' two months, #578).
+	 */
+	layout?: "auto" | "stacked" | "compact";
 	/** Adds to the outer container's styles. */
 	className?: string;
 }
@@ -302,7 +333,7 @@ function Group({
 	columnId: (column: string) => string;
 	rowHeader: string;
 	detailsAcross: boolean;
-	layout: "auto" | "stacked";
+	layout: NonNullable<DataTableProps["layout"]>;
 }) {
 	const s = dataTable({ layout });
 	const nameAfter = columns.some((column) => column.besideName);

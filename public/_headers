@@ -73,6 +73,9 @@
 # The Simulator (#317).
 /simulator
   Cache-Control: no-cache
+# Pay changes (#578).
+/pay-changes
+  Cache-Control: no-cache
 # The Guides' Deductions guide, How tax relief works (#334).
 /reliefs
   Cache-Control: no-cache

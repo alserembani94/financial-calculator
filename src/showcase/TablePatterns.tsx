@@ -1,4 +1,4 @@
-// Showcase only: the table for similar things (#525), in both its forms, with every kind of cell.
+// Showcase only: the table for similar things (#525), in each of its forms, with every kind of cell.
 
 import {
 	Button,
@@ -137,7 +137,44 @@ const OPEN: Omit<DataTableProps, "caption"> = {
 	],
 };
 
-/** The table in both forms: as the page's width gives it, and stacked at every width. */
+/** Two short values and what's between them, in line on a phone too (#578). */
+const COMPACT: Omit<DataTableProps, "caption"> = {
+	rowHeader: "figure",
+	columns: [
+		{ id: "figure", label: "Figure", hideLabel: true },
+		{ id: "first", label: "June", align: "end" },
+		{ id: "second", label: "July", align: "end" },
+		{ id: "change", label: "Change", align: "end" },
+	],
+	groups: [
+		{
+			id: "all",
+			rows: [
+				{
+					id: "pay",
+					cells: {
+						figure: "Pay",
+						first: "5,000.00",
+						second: "6,000.00",
+						change: "+1,000.00",
+					},
+				},
+				{
+					id: "epf",
+					cells: {
+						figure: "EPF",
+						first: "550.00",
+						second: "660.00",
+						change: "+110.00",
+					},
+				},
+			],
+		},
+	],
+};
+
+/** The table in each form: as the page's width gives it, stacked at every width, and
+ * compact. */
 export function TablePatterns() {
 	return (
 		<div className="flex min-w-0 flex-col gap-6">
@@ -161,6 +198,13 @@ export function TablePatterns() {
 					caption="Sample table, stacked"
 					layout="stacked"
 					{...TABLE}
+				/>
+			</Card>
+			<Card className="max-w-md">
+				<DataTable
+					caption="Sample table, compact"
+					layout="compact"
+					{...COMPACT}
 				/>
 			</Card>
 		</div>
