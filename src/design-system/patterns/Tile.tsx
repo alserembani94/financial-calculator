@@ -119,7 +119,8 @@ const figure = tv({
 		// The amount never breaks: not after a leading minus, not inside the digits (QA419-2). Its
 		// step holds every usual amount; a longer one (millions) shrinks to fit its line.
 		amount: "figure-fit",
-		unit: "text-body font-normal text-content-secondary",
+		// Never broken inside: "a month" goes to the next line whole, not "a" and then "month".
+		unit: "whitespace-nowrap text-body font-normal text-content-secondary",
 	},
 	variants: {
 		size: {
@@ -140,7 +141,7 @@ export interface TileFigureProps {
 	 * narrow tile).
 	 */
 	children: string;
-	/** A unit after it ("a month"), which wraps to the next line when it doesn't fit. */
+	/** A unit after it ("a month"), which goes to the next line whole when it doesn't fit. */
 	unit?: string;
 	/** `hero` for the hero tile's figure. @default "standard" */
 	size?: "standard" | "hero";
@@ -168,7 +169,9 @@ export function TileFigure({
 			{unit ? (
 				<>
 					{" "}
-					<span className={s.unit()}>{unit}</span>
+					<span data-unit="" className={s.unit()}>
+						{unit}
+					</span>
 				</>
 			) : null}
 		</p>
