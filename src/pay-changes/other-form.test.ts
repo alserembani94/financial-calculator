@@ -12,6 +12,7 @@ import {
 	unpaidProblem,
 } from "./other-form";
 import type { Entry } from "./storage";
+import { later } from "./test/page";
 
 const travel: OtherPay = {
 	id: 1,
@@ -27,6 +28,7 @@ const details = (otherPay: OtherPay[] = []): Details => ({
 	status: "single",
 	children: 0,
 });
+const today = { salary: 600_000, otherPay: [] };
 const unpaid: Entry = {
 	type: "unpaid",
 	id: 1,
@@ -65,6 +67,15 @@ describe("the kinds that can be added", () => {
 		expect(
 			canStart(details([{ id: 2, kind: "overtime", amount: 1 }]), []),
 		).toEqual([]);
+	});
+
+	it("are only salaries until there's pay to change (#596)", () => {
+		const jobless = { ...details(), salary: 0 };
+		expect(kindsLeft([], 0, jobless)).toEqual(["earlier", "later"]);
+		expect(kindsLeft([later(1, 700_000, 8)], 0, jobless)).toEqual(all);
+		expect(kindsLeft([], 0, { ...jobless, otherPay: [travel] })).toContain(
+			"bonus",
+		);
 	});
 
 	it("drop the salaries at 6 of them, and everything at 20 changes", () => {
@@ -119,7 +130,7 @@ describe("an allowance for part of the year (#581)", () => {
 
 describe("months without pay (#593)", () => {
 	const problem = (from: number | null, to: number | null, others = [unpaid]) =>
-		unpaidProblem({ from, to }, others);
+		unpaidProblem({ from, to }, others, today);
 
 	it("can be any others, while one month of the year keeps its pay", () => {
 		expect(problem(4, 11)).toBeNull();
@@ -132,14 +143,14 @@ describe("months without pay (#593)", () => {
 	});
 
 	it("are saved once both months are right", () => {
-		expect(unpaidFromTyped({ from: 10, to: 12 }, [unpaid], 4)).toEqual({
+		expect(unpaidFromTyped({ from: 10, to: 12 }, [unpaid], 4, today)).toEqual({
 			type: "unpaid",
 			id: 4,
 			from: 10,
 			to: 12,
 		});
-		expect(unpaidFromTyped({ from: 3, to: 4 }, [unpaid], 4)).toBeNull();
-		expect(unpaidFromTyped({ from: null, to: 4 }, [], 4)).toBeNull();
+		expect(unpaidFromTyped({ from: 3, to: 4 }, [unpaid], 4, today)).toBeNull();
+		expect(unpaidFromTyped({ from: null, to: 4 }, [], 4, today)).toBeNull();
 	});
 });
 
@@ -156,16 +167,16 @@ describe("pay in one month (#582)", () => {
 	it("has one overtime a month, and any number of bonuses", () => {
 		const others = [once(1, "overtime", 5), once(2, "bonus", 5)];
 		const problem = (kind: "bonus" | "overtime" | "commission") =>
-			onceMonthProblem(kind, 5, others);
+			onceMonthProblem(kind, 5, others, today);
 		expect(problem("overtime")).toBe("taken");
 		expect(problem("commission")).toBeNull();
 		expect(problem("bonus")).toBeNull();
-		expect(onceMonthProblem("overtime", 6, others)).toBeNull();
+		expect(onceMonthProblem("overtime", 6, others, today)).toBeNull();
 	});
 
 	it("can't go in a month without pay, where nothing would count it", () => {
-		expect(onceMonthProblem("bonus", 3, [unpaid])).toBe("unpaid");
-		expect(onceMonthProblem("bonus", 4, [unpaid])).toBeNull();
+		expect(onceMonthProblem("bonus", 3, [unpaid], today)).toBe("unpaid");
+		expect(onceMonthProblem("bonus", 4, [unpaid], today)).toBeNull();
 		const noJob: Entry = {
 			type: "later",
 			id: 8,
@@ -175,10 +186,10 @@ describe("pay in one month (#582)", () => {
 			keeps: [],
 			extra: null,
 		};
-		expect(onceMonthProblem("bonus", 9, [noJob])).toBe("unpaid");
+		expect(onceMonthProblem("bonus", 9, [noJob], today)).toBe("unpaid");
 		// Nor can they be added a second time as months without pay.
-		expect(unpaidProblem({ from: 8, to: 9 }, [noJob])).toBe("taken");
-		expect(unpaidProblem({ from: 7, to: 8 }, [noJob])).toBeNull();
-		expect(onceMonthProblem("bonus", null, [])).toBe("empty");
+		expect(unpaidProblem({ from: 8, to: 9 }, [noJob], today)).toBe("taken");
+		expect(unpaidProblem({ from: 7, to: 8 }, [noJob], today)).toBeNull();
+		expect(onceMonthProblem("bonus", null, [], today)).toBe("empty");
 	});
 });

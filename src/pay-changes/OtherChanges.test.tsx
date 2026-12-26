@@ -266,6 +266,29 @@ describe("months without pay (#593)", () => {
 		expect(kept()).toEqual([unpaid(1, 1, 5)]);
 	});
 
+	it("counts RM0 on Salary as them, once there's a salary beside it (#596)", async () => {
+		const user = await open([], { salary: 0 });
+		expect(main()).toContain("The same pay every month.");
+		expect(lines()).toEqual(["No pay All year RM 0.00"]);
+		await user.click(button("Add a change"));
+		// Nothing else has a month with pay to change yet.
+		expect(
+			dialog().queryByRole("button", { name: /Months without pay|A bonus/ }),
+		).toBeNull();
+		await user.click(dialog().getByRole("button", { name: /was different/ }));
+		await user.type(dialog().getByRole("textbox"), "5000");
+		await choose(user, "Last month at that salary", /^June/);
+		expect(sheet()).toContain("Your months without pay start in July.");
+		await add(user);
+		expect(lines()).toEqual([
+			"Earlier salary January to June, 6 months RM 5,000.00",
+			"No pay July to December, 6 months RM 0.00",
+		]);
+		expect(main()).toContain("No pay, July to December");
+		expect(main()).toContain("January's pay for 12 months");
+		expect(main()).not.toContain("minimum wage");
+	});
+
 	it("refuses a salary of RM0 that leaves no month with pay", async () => {
 		const user = await open([unpaid(1, 1, 6)]);
 		await start(user, /will change/);

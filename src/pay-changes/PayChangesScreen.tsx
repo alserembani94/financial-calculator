@@ -273,7 +273,7 @@ function Year({
 		setFocusTo(ADD_ID);
 	};
 
-	const changes = changesFrom(entries);
+	const changes = changesFrom(entries, details);
 	const worked = workOutYear(details, changes, options);
 	const opens = openingPair(worked);
 	const pair = opens && (picked ?? opens);

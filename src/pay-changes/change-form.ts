@@ -1,8 +1,8 @@
 // What the form for an earlier or a later salary holds, checks and saves (#578, #580), with no React:
 // SalaryForm.tsx lays it out. The other changes' forms are ./other-form.ts's.
 
-import { OTHER_PAY_MAX, SALARY_MAX, type Sen } from "#/breakdown";
-import { ADDED_SALARY_MIN, type Month } from "./changes";
+import { SALARY_MAX, type Sen } from "#/breakdown";
+import type { Month, Today } from "./changes";
 import { hasPay } from "./other-form";
 import type { Entry } from "./storage";
 import { isSalaryEntry, type SalaryEntry } from "./storage";
@@ -38,13 +38,15 @@ export const openingTyped = (entry?: SalaryEntry): Typed =>
 export const monthOf = (entry: SalaryEntry): Month =>
 	entry.type === "earlier" ? entry.until : entry.from;
 
-export type PayProblem = "empty" | "belowMinimum" | "tooLarge";
+export type PayProblem = "empty" | "negative" | "tooLarge";
 
-/** Why the amount can't be saved, or null. RM0 can: it's a time without a job (#593). */
+/**
+ * Why the amount can't be saved, or null. RM0 can: it's a time without a job (#593). So can one below
+ * the minimum wage, which the list warns about as Salary does (#596).
+ */
 export function payProblem(pay: Sen | null): PayProblem | null {
 	if (pay === null) return "empty";
-	if (pay === 0) return null;
-	if (pay < ADDED_SALARY_MIN) return "belowMinimum";
+	if (pay < 0) return "negative";
 	return pay > SALARY_MAX ? "tooLarge" : null;
 }
 
@@ -84,9 +86,9 @@ export function monthProblem(
 	return month === 1 ? { why: "january" } : null;
 }
 
-/** Whether the other allowances' one amount can be saved: it's optional, and RM0 is none. */
-export const extraTooLarge = (extra: Sen | null) =>
-	extra !== null && extra > OTHER_PAY_MAX;
+/** Why the other allowances' one amount can't be saved, or null: it's optional, and RM0 is none. */
+export const extraProblem = (extra: Sen | null) =>
+	extra === null ? null : payProblem(extra);
 
 /** An entry from what was typed, once every check passes; null before that. */
 export function entryFromTyped(
@@ -94,13 +96,14 @@ export function entryFromTyped(
 	{ pay, month, moved, keeps, extra }: Typed,
 	others: readonly Entry[],
 	id: number,
+	today: Today,
 ): SalaryEntry | null {
 	if (
 		pay === null ||
 		month === null ||
 		payProblem(pay) ||
 		monthProblem(type, month, others) ||
-		(moved && extraTooLarge(extra))
+		(moved && extraProblem(extra))
 	)
 		return null;
 	const job = moved
@@ -110,5 +113,5 @@ export function entryFromTyped(
 		type === "earlier"
 			? { type, until: month, ...job }
 			: { type, from: month, ...job };
-	return hasPay([...others, entry]) ? entry : null;
+	return hasPay([...others, entry], today) ? entry : null;
 }

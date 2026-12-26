@@ -8,7 +8,13 @@ import {
 	otherPayProblem,
 	withPay,
 } from "#/salary/other-pay-form";
-import type { Allowance, Month, OneMonthPay } from "./changes";
+import {
+	type Allowance,
+	type Month,
+	noPay,
+	type OneMonthPay,
+	type Today,
+} from "./changes";
 import {
 	CHANGES_MAX,
 	changesFrom,
@@ -59,14 +65,16 @@ export const salariesFull = (entries: readonly Entry[]) =>
 export const kindsLeft = (
 	entries: readonly Entry[],
 	unread: number,
-	details: Pick<Details, "otherPay">,
+	today: Today,
 ): Kind[] =>
 	isFull(entries, unread)
 		? []
 		: KINDS.filter((kind) => {
 				if (kind === "earlier" || kind === "later")
 					return !salariesFull(entries);
-				return kind !== "start" || canStart(details, entries).length > 0;
+				// Without a salary yet, no month has pay for the others to change (#596).
+				if (noPay(today) && !entries.some(isSalaryEntry)) return false;
+				return kind !== "start" || canStart(today, entries).length > 0;
 			});
 
 export interface PartTyped extends OtherPayTyped {
@@ -122,22 +130,24 @@ export type UnpaidProblem = MonthsProblem | "taken";
 export function unpaidProblem(
 	{ from, to }: FirstAndLast,
 	others: readonly Entry[],
+	today: Today,
 ): UnpaidProblem | null {
 	const wrong = monthsProblem({ from, to });
 	if (wrong || from === null || to === null) return wrong;
 	const months = Array.from({ length: to - from + 1 }, (_, i) => from + i);
-	if (months.some((month) => isUnpaid(month, others))) return "taken";
+	if (months.some((month) => isUnpaid(month, others, today))) return "taken";
 	const gap: Entry = { type: "unpaid", id: 0, from, to };
-	return hasPay([...others, gap]) ? null : "wholeYear";
+	return hasPay([...others, gap], today) ? null : "wholeYear";
 }
 
 export function unpaidFromTyped(
 	typed: FirstAndLast,
 	others: readonly Entry[],
 	id: number,
+	today: Today,
 ): Entry | null {
 	const { from, to } = typed;
-	return from === null || to === null || unpaidProblem(typed, others)
+	return from === null || to === null || unpaidProblem(typed, others, today)
 		? null
 		: { type: "unpaid", id, from, to };
 }
@@ -162,9 +172,10 @@ export function onceMonthProblem(
 	kind: OnceKind,
 	month: Month | null,
 	others: readonly Entry[],
+	today: Today,
 ): OnceMonthProblem | null {
 	if (month === null) return "empty";
-	if (isUnpaid(month, others)) return "unpaid";
+	if (isUnpaid(month, others, today)) return "unpaid";
 	return kind !== "bonus" &&
 		others.some(
 			(other) =>
@@ -175,13 +186,17 @@ export function onceMonthProblem(
 }
 
 /** A month without pay counts nothing else that's entered in it (year.ts). */
-export const isUnpaid = (month: Month, entries: readonly Entry[]) =>
-	changesFrom(entries).unpaid.some(
+export const isUnpaid = (
+	month: Month,
+	entries: readonly Entry[],
+	today: Today,
+) =>
+	changesFrom(entries, today).unpaid.some(
 		({ from, to }) => from <= month && month <= to,
 	);
 
 /** Whether any month of the year has pay. */
-export const hasPay = (entries: readonly Entry[]) =>
+export const hasPay = (entries: readonly Entry[], today: Today) =>
 	Array.from({ length: 12 }, (_, i) => i + 1).some(
-		(month) => !isUnpaid(month, entries),
+		(month) => !isUnpaid(month, entries, today),
 	);

@@ -16,6 +16,7 @@ import {
 import { refuseWrites } from "./test/page";
 
 const job = { moved: false, keeps: [], extra: null };
+const today = { salary: 600_000, otherPay: [] };
 const june: Entry = {
 	type: "earlier",
 	id: 1,
@@ -76,6 +77,11 @@ describe("Pay changes' record (#578)", () => {
 		expect(kept()).toMatchObject({ version: 1, year: 2026, pay: 600_000 });
 	});
 
+	it("keeps a salary below the minimum wage (#596)", () => {
+		savePayChanges([{ ...june, pay: 1 } as Entry], AT);
+		expect(loadPayChanges().entries).toEqual([{ ...june, pay: 1 }]);
+	});
+
 	it("starts with nothing, for no year yet", () => {
 		expect(loadPayChanges()).toMatchObject({ entries: [], year: null });
 	});
@@ -87,7 +93,6 @@ describe("Pay changes' record (#578)", () => {
 	});
 
 	it.each([
-		["pay below the minimum wage", { ...june, pay: 169_999 }],
 		["pay above the most", { ...june, pay: 10_000_001 }],
 		["pay in part of a sen", { ...june, pay: 500_000.5 }],
 		["an earlier salary to December", { ...june, until: 12 }],
@@ -280,7 +285,10 @@ describe("Pay changes' record (#578)", () => {
 
 	it("gives the calculation each list", () => {
 		expect(
-			changesFrom([overtime, october, travelFrom, june, housing, august]),
+			changesFrom(
+				[overtime, october, travelFrom, june, housing, august],
+				today,
+			),
 		).toMatchObject({
 			past: [june],
 			later: [october],
@@ -316,20 +324,39 @@ describe("Pay changes' record (#578)", () => {
 			{ id: 2, from: 4, to: 6 },
 			{ id: 3, from: 9, to: 10 },
 		];
-		expect(changesFrom(all).unpaid).toEqual(months);
-		expect(changesFrom([...all].reverse()).unpaid).toEqual(
+		expect(changesFrom(all, today).unpaid).toEqual(months);
+		expect(changesFrom([...all].reverse(), today).unpaid).toEqual(
 			[...months].reverse(),
 		);
 		put(all);
 		expect(loadPayChanges().entries).toEqual(all);
 		// Months also added on their own count once.
 		const own: Entry = { type: "unpaid", id: 5, from: 3, to: 5 };
-		expect(changesFrom([...all.slice(0, 2), own]).unpaid).toEqual([
+		expect(changesFrom([...all.slice(0, 2), own], today).unpaid).toEqual([
 			own,
 			{ id: 2, from: 6, to: 6 },
 		]);
 		expect(
-			changesFrom([until(2, 6, 0), { ...own, from: 1, to: 7 }]).unpaid,
+			changesFrom([until(2, 6, 0), { ...own, from: 1, to: 7 }], today).unpaid,
 		).toHaveLength(1);
+	});
+
+	it("takes RM0 on Salary as months without pay, between the salaries beside it (#596)", () => {
+		const jobless = { ...today, salary: 0 };
+		const months = (entries: Entry[], onSalary: typeof jobless = jobless) =>
+			changesFrom(entries, onSalary).unpaid.map(({ from, to }) => [from, to]);
+		expect(changesFrom([june, october], jobless).unpaid).toEqual([
+			{ id: 0, from: 7, to: 9 },
+		]);
+		expect(months([])).toEqual([[1, 12]]);
+		expect(months([june])).toEqual([[7, 12]]);
+		expect(months([october])).toEqual([[1, 9]]);
+		// Another salary follows straight on, so today's has no month here.
+		expect(months([june, { ...october, from: 7 } as Entry])).toEqual([]);
+		// RM0 with a commission is pay, as on Salary.
+		const otherPay: OtherPay[] = [
+			{ id: 1, kind: "commission", amount: 200_000 },
+		];
+		expect(changesFrom([june], { salary: 0, otherPay }).unpaid).toEqual([]);
 	});
 });

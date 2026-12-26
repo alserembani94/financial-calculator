@@ -12,14 +12,13 @@ import type {
 	PayChanges,
 	UnpaidMonths,
 } from "./changes";
-import { type Allowance, NO_CHANGES } from "./changes";
+import { type Allowance, NO_CHANGES, TODAY } from "./changes";
 import {
 	limitsPassed,
 	type Payslip,
 	paidRuns,
 	runsOf,
 	stretches,
-	TODAY,
 	totals,
 	workOutYear,
 } from "./year";
@@ -292,6 +291,17 @@ describe("months without pay", () => {
 		expect(each(unchanged, "pay")).toEqual(runs([6000, 12]));
 	});
 
+	it("change nothing in a year with no pay on Salary either (#596)", () => {
+		const { months, unchanged, steps } = year(details(0), {
+			unpaid: [none(TODAY, 1, 12)],
+		});
+		expect(steps).toEqual([]);
+		expect(totals([...months, ...unchanged])).toMatchObject({
+			pay: 0,
+			takeHome: 0,
+		});
+	});
+
 	it("cut the salaries around them into runs, each with its own months (#593)", () => {
 		const changes = {
 			...NO_CHANGES,
@@ -329,6 +339,16 @@ describe("months without pay", () => {
 				.filter(({ moved }) => moved)
 				.map(({ id, from }) => [id, from]),
 		).toEqual([[TODAY, 7]]);
+	});
+});
+
+describe("a salary below the minimum wage (#596)", () => {
+	it("has its deductions on the pay itself, beside one above it", () => {
+		const { months } = year(details(6000), { past: [past(1, 1000, 6)] });
+		// 11% of RM1,000, not of RM1,700; SOCSO with LINDUNG 24 Jam and EIS are the bands' for RM1,000.
+		expect(months[0]).toMatchObject({ pay: rm(1000), epf: rm(110), pcb: 0 });
+		expect(months[0].employerEpf).toBe(rm(130));
+		expect(months[6].epf).toBe(rm(660));
 	});
 });
 

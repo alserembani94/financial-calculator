@@ -87,6 +87,12 @@ export const LIST = {
 	/** After a salary's months, when it's with another employer than the one before it. */
 	newEmployer: "New employer",
 	once: ONCE,
+	/** Under a salary below the minimum wage (#596). */
+	belowMinimum: (least: Sen) =>
+		`Below the minimum wage, ${formatRinggit(least)} a month`,
+	/** Once, after the list, when any salary in it is below. */
+	minimumWage:
+		"The minimum wage is the rate for full-time work (Minimum Wages Order 2024). The deductions here are worked out on the pay you entered.",
 	/** The one amount for another employer's other allowances, under its salary. */
 	extra: (amount: Sen) =>
 		`Other allowances there: ${formatRinggit(amount)} a month`,
@@ -132,7 +138,9 @@ export const CHANGED = {
 	since: (now: Sen, was: Sen) =>
 		`Your pay on Salary is ${formatRinggit(now)} now. It was ${formatRinggit(was)} when you added the changes here.`,
 	yesKeeps: (was: Sen) =>
-		`If it changed, ${formatRinggit(was)} can stay here as an earlier salary.`,
+		was === 0
+			? "If it changed, the months before can stay here as months without pay."
+			: `If it changed, ${formatRinggit(was)} can stay here as an earlier salary.`,
 	yes: "Yes, it changed",
 	no: "No, add nothing",
 } as const;
@@ -243,7 +251,7 @@ export const SHEET = {
 	},
 	payErrors: {
 		empty: "Enter the salary",
-		belowMinimum: "Enter an amount from RM1,700, the minimum wage",
+		negative: "Enter RM0 or more",
 		tooLarge: "Enter an amount up to RM100,000",
 	} satisfies Record<PayProblem, string>,
 	monthError: (type: EntryType, problem: MonthProblem, year: Year) => {

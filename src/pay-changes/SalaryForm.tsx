@@ -20,7 +20,7 @@ import type { FormProps } from "./ChangeSheet";
 import {
 	type EntryType,
 	entryFromTyped,
-	extraTooLarge,
+	extraProblem,
 	type MonthProblem,
 	monthProblem,
 	NEXT_YEAR,
@@ -59,7 +59,7 @@ function placed(
 		type === "earlier"
 			? { type, until: month, ...job }
 			: { type, from: month, ...job };
-	const changes = changesFrom([...others, entry]);
+	const changes = changesFrom([...others, entry], details);
 	const list = stretches(details, changes);
 	const own = list.find((each) => each.id === id);
 	const unpaid = (month: number) =>
@@ -121,7 +121,7 @@ export function SalaryForm({
 			details.otherPay.some((each) => each.id === kept),
 		);
 		const build = (now: readonly Entry[], id: number) =>
-			entryFromTyped(type, { ...typed, keeps }, now, id);
+			entryFromTyped(type, { ...typed, keeps }, now, id, details);
 		if (build(others, id)) return onSave(build);
 		setTried(true);
 		if (payWrong) document.getElementById(PAY_ID)?.focus();
@@ -130,7 +130,7 @@ export function SalaryForm({
 	};
 	const saved =
 		entry &&
-		stretches(details, changesFrom([...others, entry])).find(
+		stretches(details, changesFrom([...others, entry], details)).find(
 			(each) => each.id === entry.id,
 		);
 
@@ -232,6 +232,7 @@ function OtherJob({
 	const { otherPayName } = useWords(SALARY_WORDS);
 	const groupId = useId();
 	const allowances = otherPay.filter((pay) => !varies(pay));
+	const extraWrong = extraProblem(extra);
 	return (
 		<>
 			{allowances.length > 0 ? (
@@ -277,9 +278,9 @@ function OtherJob({
 				defaultValue={extra ?? undefined}
 				onLiveChange={(extra) => onChange({ extra })}
 				onChange={(extra) => onChange({ extra })}
-				isInvalid={tried && extraTooLarge(extra)}
+				isInvalid={tried && extraWrong !== null}
 				errorMessage={
-					extraTooLarge(extra) ? SHEET.onceErrors.tooLarge : undefined
+					extraWrong === null ? undefined : SHEET.payErrors[extraWrong]
 				}
 				className="max-w-sm"
 			/>
