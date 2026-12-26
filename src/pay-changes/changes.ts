@@ -1,0 +1,72 @@
+// What was different about someone's pay in one calendar year (spec #575), entered on Pay changes.
+// Salary holds today's pay; nothing here changes it. Amounts are whole sen.
+
+import type { OtherPay, Sen } from "#/breakdown";
+
+/** A calendar month, 1 for January to 12 for December. */
+export type Month = number;
+
+/** What another employer pays. Read only when `moved`. */
+interface Job {
+	/** The ids of Salary's allowances the person gets there too. */
+	keeps: readonly number[];
+	/** One amount for any other allowances there, counted for EPF and tax; null without any. */
+	extra: Sen | null;
+}
+
+/** A salary from earlier in the year. Its first month follows from the one before it. */
+export interface EarlierSalary extends Job {
+	id: number;
+	/** 0 for months without pay. */
+	pay: Sen;
+	/** The last month of it. */
+	until: Month;
+	/** A new employer came next, so `keeps` and `extra` are about this salary's employer. */
+	moved: boolean;
+}
+
+/** A salary that starts later in the year than today's. */
+export interface LaterSalary extends Job {
+	id: number;
+	pay: Sen;
+	from: Month;
+	/** It comes with a new employer. */
+	moved: boolean;
+}
+
+/** An allowance for part of the year. */
+export interface PartYearAllowance {
+	id: number;
+	item: OtherPay;
+	from: Month;
+	to: Month;
+}
+
+/** Pay in one month only. Overtime and commission are the month's whole amount, not an addition. */
+export interface OneMonthPay {
+	id: number;
+	kind: "bonus" | "overtime" | "commission";
+	amount: Sen;
+	month: Month;
+}
+
+/**
+ * The year's changes. An id is used once across the four lists, since a result names a change by it;
+ * `keeps` and `starts` hold Salary's own ids.
+ */
+export interface PayChanges {
+	past: readonly EarlierSalary[];
+	later: readonly LaterSalary[];
+	parts: readonly PartYearAllowance[];
+	once: readonly OneMonthPay[];
+	/** The first month of one of Salary's allowances, by its id, when it wasn't January. */
+	starts: Readonly<Record<number, Month>>;
+}
+
+export const NO_CHANGES: PayChanges = Object.freeze({
+	past: [],
+	later: [],
+	parts: [],
+	once: [],
+	starts: {},
+});
