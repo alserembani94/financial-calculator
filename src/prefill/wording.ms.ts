@@ -10,6 +10,8 @@ export const BAND: Words<typeof en.BAND> = {
 		"Butiran ini belum disimpan. Jika anda menyimpannya, ia kekal pada peranti ini. Tahun tidak disimpan.",
 	lineReplace:
 		"Butiran ini belum disimpan. Jika anda menggantikan butiran yang disimpan, apa-\u2060apa yang tiada dalam pautan ini turut dikosongkan. Tahun tidak disimpan.",
+	lineKeepRest:
+		"Butiran ini belum disimpan. Jika anda menyimpannya, butiran lain yang telah disimpan tidak berubah. Tahun tidak disimpan.",
 	save: "Simpan sebagai butiran saya",
 	replace: "Gantikan butiran saya",
 	discard: "Buang",

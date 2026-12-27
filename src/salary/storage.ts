@@ -179,13 +179,28 @@ export const heldInTab = () => store.copy() !== null;
  * Saves the whole record a prefilled link's Save writes (#184), but EPF retirement savings now the
  * link didn't carry stay as saved: since #311 they're What you own's EPF, which a link's Replace
  * never takes, and this record keeps a copy of them for older builds
- * (src/what-you-own/epf-store.ts). Taking the copy out would read as the figure emptied.
+ * (src/what-you-own/epf-store.ts). Taking the copy out would read as the figure emptied. `only`,
+ * for a link with none of Salary's details but the age, is what it gave: the rest stays as saved.
  */
-export function saveFromLink(record: Saved): boolean {
+export function saveFromLink(
+	record: Saved,
+	only: {
+		age: number | null;
+		savingsType: Saved["savingsType"] | null;
+	} | null = null,
+): boolean {
 	const loaded = load();
 	const kept = loaded.kind === "empty" ? null : loaded.saved;
 	return save({
-		...record,
+		...(only && kept
+			? {
+					...kept,
+					age: only.age ?? kept.age,
+					savingsType: only.savingsType ?? kept.savingsType,
+					// The day is the age's, for the 6-month note (§6): kept when the link gave none.
+					...(only.age !== null && { savedOn: record.savedOn }),
+				}
+			: record),
 		savingsNow: record.savingsNow ?? kept?.savingsNow ?? null,
 	});
 }

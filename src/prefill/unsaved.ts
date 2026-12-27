@@ -393,7 +393,7 @@ export function arrive(hash: string, loaded: Loaded): Arrival {
 
 /**
  * The record Save writes from unsaved details (#184): the whole record for Salary and Your map, so
- * Replace clears what the link didn't carry (story 17). What the link left out is written as Salary
+ * Replace clears what the link didn't carry (story 17), but for one that `keepsSavedSalary`. What the link left out is written as Salary
  * starts: no salary or age, single, no children, the default Options, no EPF savings (Save keeps
  * the saved ones, #311: `saveFromLink`), conventional. EPF savings are dated today, in the band
  * for the link's age; without an age there's no band to say what they were, so they aren't saved
@@ -427,11 +427,25 @@ export function recordFrom({ values, otherPay = [] }: Unsaved): Saved {
 }
 
 /**
+ * Whether a link's details leave a saved salary as it is: no salary, status or anything else of
+ * Salary's, only an age, EPF savings and their type, or a year. A link of what someone owns needs
+ * the age from 55, and never replaces their saved salary (#320).
+ */
+export const keepsSavedSalary = ({ values, otherPay = [] }: Unsaved) => {
+	const { age, savings, savingsType, year, ...rest } = values;
+	return (
+		otherPay.length === 0 &&
+		Object.values(rest).every((value) => value === null)
+	);
+};
+
+/**
  * Saves this tab's unsaved details, as they are now with the person's edits, as their details on
  * this device, then drops them. Not a married link that doesn't say whether the spouse works: the
  * tax category is chosen on Salary first (Atif, 2026-12-10), so nothing happens.
  *
- * Each part the link carried replaces its own record (#193): the details the Salary record, and
+ * Each part the link carried replaces its own record (#193): the details the Salary record, but for
+ * a link that keeps the saved salary (`keepsSavedSalary`), and
  * commitments the whole saved list, which Save adds when none are saved and Replace swaps. The
  * guarantor's answer isn't a commitment, and stays. A part the link didn't carry leaves its record
  * alone. Tax relief's answers about the link's lines go with them (#332).
@@ -439,7 +453,11 @@ export function recordFrom({ values, otherPay = [] }: Unsaved): Saved {
 export function saveUnsaved() {
 	const unsaved = readUnsaved();
 	if (unsaved?.values.status === "married") return;
-	if (unsaved && carriesDetails(unsaved)) saveFromLink(recordFrom(unsaved));
+	if (unsaved && carriesDetails(unsaved))
+		saveFromLink(
+			recordFrom(unsaved),
+			keepsSavedSalary(unsaved) ? unsaved.values : null,
+		);
 	// What was changed on Pay changes meanwhile (#585): kept with the pay it was worked out from.
 	if (unsaved?.payChanges) saveHeldChanges(unsaved.payChanges);
 	// What you own's part (#320) after the details: its EPF item is the newest figure, written

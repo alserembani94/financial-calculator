@@ -106,7 +106,7 @@ const buildLink = (malay: boolean): string[] => [
 				"",
 			]
 		: []),
-	"**Saving replaces each part the link carried, whole.** The parts are salary, commitments, and what they own. One salary key on its own, even `age` or `year`, would clear the rest of a saved salary: the age, marital status and children. So:",
+	"**Saving replaces each part the link carried, whole.** The parts are salary, commitments, and what they own. Any of `status`, `spouse`, `kids`, `skbbk`, `zakat` or `wife` without `gross` would clear a saved salary. `age`, `epf`, `epftype` and `year` alone keep it. So:",
 	"",
 	"- Give salary keys together, with everything the person told you, or give none.",
 	"- `epf` counts as a salary key, unless the link has `own`, `epfs` or `epff`: then it's part of what they own.",

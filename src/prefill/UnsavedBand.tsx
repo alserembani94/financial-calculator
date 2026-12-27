@@ -8,7 +8,12 @@ import { usePageHref, useWords } from "#/site/page-language";
 import { EDIT_HASH } from "#/site/SiteHeader";
 import { isEpfItem } from "#/what-you-own/index";
 import { loadWhatYouOwn } from "#/what-you-own/storage";
-import { type Arrival, carriesDetails, type Unsaved } from "./unsaved";
+import {
+	type Arrival,
+	carriesDetails,
+	keepsSavedSalary,
+	type Unsaved,
+} from "./unsaved";
 import { PREFILL_WORDS } from "./words";
 
 /** The confirmation after Save, Replace or Discard, which focus moves to. */
@@ -38,6 +43,9 @@ function hasSavedOtherPay(): boolean {
  * "Cleared from this device" does. A link that brought nothing (made for a newer Petawang, or with
  * nothing usable in it) gets a band of its notes only, the first as its title: there's nothing from
  * it to keep or drop. Unsaved details from an earlier link stay, with the notes added.
+ *
+ * A link with an age or EPF but none of Salary's other details keeps the rest of what's saved, and
+ * the line says so.
  *
  * A link with commitments (#229, copy §13): a link of commitments only says the page shows
  * commitments from a link, in place of the details line; when commitments are saved already, a
@@ -158,6 +166,7 @@ export function UnsavedBand({
 	const [title, ...rest] = unsaved ? [BAND.title, ...notes] : notes;
 	const askSpouse = unsaved?.values.status === "married";
 	const details = unsaved !== null && carriesDetails(unsaved);
+	const keepsRest = unsaved !== null && keepsSavedSalary(unsaved);
 	const swapsList =
 		unsaved?.commitments != null && replacingCommitments && !blocked;
 	// What you own's part, when the link carried a What you own key (#320). A link of Salary's or
@@ -165,7 +174,11 @@ export function UnsavedBand({
 	// says what it said before #320 (CR320-4).
 	const own = unsaved?.ownKeys ? (unsaved.own ?? null) : null;
 	const swapsOwn = own?.items != null && ownSaved.list && !blocked;
-	const swapsEpf = own?.epf != null && ownSaved.epf && !blocked;
+	// A link that keeps the rest of the saved details says what it does swap.
+	const swapsEpf =
+		(own?.epf ?? (keepsRest ? unsaved?.own?.epf : null)) != null &&
+		ownSaved.epf &&
+		!blocked;
 	const replaces = (details && replacing) || swapsList || swapsOwn || swapsEpf;
 	const hasLines = unsaved?.commitments != null;
 	// Without details, the line says what the link did bring: EPF from it is What you own's too.
@@ -193,11 +206,13 @@ export function UnsavedBand({
 								: !details
 									? partsLine
 									: replacing
-										? BAND.lineReplace
+										? keepsRest
+											? BAND.lineKeepRest
+											: BAND.lineReplace
 										: BAND.lineNew}
 						</p>
 					) : null}
-					{details && otherPaySaved && !blocked ? (
+					{details && !keepsRest && otherPaySaved && !blocked ? (
 						<p className="text-small text-content-secondary">
 							{BAND.replaceOtherPay}
 						</p>
