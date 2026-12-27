@@ -149,6 +149,16 @@ describe("commitments_breakdown", () => {
 		// Under RM50, a card's whole balance.
 		expect(out.lines[4].monthly.sen).toBe(4005);
 		expect(plain(out.lines[4].basis)).toContain("The whole RM 40.05 owed");
+		const at = await callCommitments({
+			payments: [
+				{ kind: "bnpl", amount: 100, every: "two-weeks", paymentsLeft: 1 },
+			],
+			cardsOwed: [50],
+		});
+		expect(at.lines.map((l) => plain(l.basis))).toEqual([
+			"RM 100.00 every two weeks, 1 payment left, counted as RM 100.00 a month for 1 month.",
+			expect.stringContaining("Counted as the minimum payment"),
+		]);
 	});
 
 	it("without a salary gives the totals alone, and says so", async () => {

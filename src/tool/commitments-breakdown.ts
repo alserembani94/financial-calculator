@@ -79,7 +79,7 @@ const EVERY_NAMES = Object.keys(OFTEN) as [SentOften, ...SentOften[]];
 const PAYMENTS = `a list of payments, each with a kind and an amount. payments and cardsOwed hold at least 1 and at most ${LINES_MAX} between them`;
 const PAYMENT = "an object with a kind and an amount";
 const KIND = `one of ${KINDS.join(", ")}. A credit card's balance goes in cardsOwed`;
-const AMOUNT = `ringgit, from 0.01 to ${ringgit(AMOUNT_MAX)} a month, with at most two decimal places (850 or 850.50)`;
+const AMOUNT = `ringgit, from 0.01 to ${ringgit(AMOUNT_MAX)}, both each time and as a month, with at most two decimal places (850 or 850.50)`;
 const EVERY =
 	"month (the default) for any kind, two-weeks for bnpl only, and year for insurance and other-payment only. For any other, send what's paid a month";
 const LEFT = `a whole number from ${PAYMENTS_LEFT_MIN} to ${PAYMENTS_LEFT_MAX}, for bnpl only`;
