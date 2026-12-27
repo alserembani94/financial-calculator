@@ -450,6 +450,7 @@ describe("the Malay share cards (#113)", () => {
 	afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 	it("are drawn with Malay text, not copies of the English cards, with one Malay default for ms/404.html", async () => {
+		// It draws every card, about 4 of the default 5 seconds on a slow GitHub machine.
 		const pages = builtPages(true);
 		const images = await writeCards(dir, pages);
 		const files = readdirSync(join(dir, "og"));
@@ -468,7 +469,7 @@ describe("the Malay share cards (#113)", () => {
 		expect(notFound?.[1].alt).toBe(MALAY_DEFAULT_CARD.alt);
 		for (const [page, image] of images.filter(([p]) => p.lang === "ms"))
 			expect(image.alt, page.id).toBe(cardFor(page).alt);
-	});
+	}, 30_000);
 
 	it("refuse a page id that would take the Malay default's name", async () => {
 		await expect(
