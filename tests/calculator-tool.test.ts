@@ -41,21 +41,34 @@ const post = (body: string, headers: Record<string, string> = {}) =>
 describe.each<Era>(["modern", "legacy"])(
 	"the calculator tool (%s client)",
 	(era) => {
-		it("lists salary_breakdown, read-only, with its title, description and schemas", async () => {
+		it("lists each tool, read-only, with its title, description and schemas", async () => {
 			const client = await connect(era);
 			const { tools } = await client.listTools();
-			expect(tools.map((tool) => tool.name)).toEqual(["salary_breakdown"]);
-			const [tool] = tools;
-			expect(tool.title).toBe("Salary breakdown (Malaysia)");
-			expect(tool.description).toMatch(
-				/It doesn't give advice or recommend products\.$/,
-			);
-			expect(tool.annotations).toEqual({
-				readOnlyHint: true,
-				destructiveHint: false,
-				idempotentHint: true,
-				openWorldHint: false,
-			});
+			expect(tools.map(({ name, title }) => [name, title])).toEqual([
+				["salary_breakdown", "Salary breakdown (Malaysia)"],
+				["commitments_breakdown", "Commitments, DSR and NDI (Malaysia)"],
+			]);
+			const [tool, commitments] = tools;
+			for (const tool of tools) {
+				expect(tool.description).toMatch(
+					/It doesn't give advice or recommend products\.$/,
+				);
+				expect(tool.annotations).toEqual({
+					readOnlyHint: true,
+					destructiveHint: false,
+					idempotentHint: true,
+					openWorldHint: false,
+				});
+				expect(tool.outputSchema).toBeDefined();
+				// Open, so an app holding an older definition doesn't refuse an answer with a new field.
+				expect(JSON.stringify(tool.outputSchema)).not.toContain(
+					'"additionalProperties":false',
+				);
+				// Nor one with a new code: only the language is a closed list.
+				expect(
+					JSON.stringify(tool.outputSchema).match(/"enum":\[[^\]]*\]/g),
+				).toEqual(['"enum":["en","ms"]']);
+			}
 			expect(tool.inputSchema.required).toEqual(["gross", "age", "status"]);
 			expect(Object.keys(tool.inputSchema.properties ?? {})).toEqual([
 				"gross",
@@ -70,15 +83,12 @@ describe.each<Era>(["modern", "legacy"])(
 				"wife",
 				"language",
 			]);
-			expect(tool.outputSchema).toBeDefined();
-			// Open, so an app holding an older definition doesn't refuse an answer with a new field.
-			expect(JSON.stringify(tool.outputSchema)).not.toContain(
-				'"additionalProperties":false',
-			);
-			// Nor one with a new code: only the language is a closed list.
-			expect(
-				JSON.stringify(tool.outputSchema).match(/"enum":\[[^\]]*\]/g),
-			).toEqual(['"enum":["en","ms"]']);
+			expect(Object.keys(commitments.inputSchema.properties ?? {})).toEqual([
+				"payments",
+				"cardsOwed",
+				"salary",
+				"language",
+			]);
 			// How to use an answer: every field it names is one the answer has.
 			const instructions = client.getInstructions() ?? "";
 			for (const rule of [
@@ -88,10 +98,14 @@ describe.each<Era>(["modern", "legacy"])(
 				"When it's null, give none",
 			])
 				expect(instructions).toContain(rule);
-			const fields = [...instructions.matchAll(/`([a-zA-Z.]+)`/g)].map(
+			const fields = [...instructions.matchAll(/`([a-zA-Z._]+)`/g)].map(
 				(match) => match[1],
 			);
 			expect(fields).toEqual([
+				"salary_breakdown",
+				"commitments_breakdown",
+				"salary_breakdown",
+				"commitments_breakdown",
 				"otherPay",
 				"notAdvice",
 				"link",
@@ -100,7 +114,7 @@ describe.each<Era>(["modern", "legacy"])(
 				"assumptions",
 				"notes",
 			]);
-			for (const field of fields)
+			for (const field of fields.slice(4))
 				expect(tool.outputSchema?.properties).toHaveProperty(
 					field.replace(".", ".properties."),
 				);

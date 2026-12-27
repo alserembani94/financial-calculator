@@ -90,6 +90,10 @@ describe("the Worker build", () => {
 				(id) => id.includes("/src/salary/") && !SALARY_WORDING.test(id),
 			),
 		).toEqual([]);
+		// Nor the pages' storage, which uses the browser's: each tool keeps nothing (ADR-0010).
+		expect(
+			modules.filter((id) => /\/src\/.*(storage|-store|held)\.ts$/.test(id)),
+		).toEqual([]);
 		// The ids are full paths, so the patterns above can match them.
 		expect(modules).toContain(join(root, "worker/index.ts"));
 	}, 60_000);

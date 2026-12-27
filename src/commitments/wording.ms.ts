@@ -4,7 +4,7 @@
 // (komitmen, pinjaman dan kredit, bayaran bulanan lain, gaji bersih). Each export is typed as its
 // English one with every string widened (`Words`), so a Malay string that's missing fails `tsc`.
 
-import { formatBasisPoints, formatRinggit } from "#/design-system";
+import { formatBasisPoints, formatRinggit } from "#/design-system/lib/money";
 import { NAME_MAX } from "#/site/device-list";
 import { formatDate, formatMonth, type Words } from "#/site/language";
 import { HIGH, LOW, PIDM_FROM, PIDM_TO, wholeRinggit } from "./benchmark-text";

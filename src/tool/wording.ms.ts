@@ -1,6 +1,8 @@
 // Malay for the calculator tool's own words (#239), written from the meaning (docs/brand.md, Malay
 // voice), typed as the English with every string widened. A draft for Atif's review.
 
+import { CARD_MINIMUM_FLOOR, fortnightMonths } from "#/commitments";
+import { FORM, LISTS } from "#/commitments/wording.ms";
 import { formatRinggit } from "#/design-system/lib/money";
 import type { Words } from "#/site/language";
 import type * as en from "./wording";
@@ -22,4 +24,30 @@ export const WARNINGS: Words<typeof en.WARNINGS> = {
 		`Pautan ini membuka halaman Gaji dengan gaji ini sahaja, tanpa elaun dan bayaran tambahan, jadi angkanya berbeza daripada angka di sini. Elaun dan bayaran tambahan boleh ditambah di halaman itu, sehingga ${formatRinggit(upTo, { whole: true })} setiap satu.`,
 	spouseIgnored:
 		"Sama ada pasangan bekerja hanya diambil kira bagi orang yang berkahwin, jadi butiran itu tidak digunakan.",
+};
+
+export const COMMITMENTS: Words<typeof en.COMMITMENTS> = {
+	noSalary:
+		"Tiada gaji dinyatakan, jadi hanya jumlah komitmen ditunjukkan. Baki selepas komitmen, DSR dan NDI dikira daripada gaji bersih.",
+	warnings: {
+		...WARNINGS,
+		belowMinimumWage: (minimumWage) =>
+			`Gaji ini di bawah gaji minimum kebangsaan bagi kerja sepenuh masa, iaitu ${formatRinggit(minimumWage, { whole: true })} sebulan (Perintah Gaji Minimum 2024). Gaji bersih di sini dikira atas jumlah gaji yang dinyatakan.`,
+		noPageLink: (upTo) =>
+			`Halaman Petawang menerima gaji sehingga ${formatRinggit(upTo, { whole: true })}, jadi tiada pautan ke angka ini.`,
+		linkSalaryOnly: () =>
+			"Pautan ini membuka komitmen ini dengan gaji sahaja, tanpa elaun dan bayaran tambahan, jadi gaji bersih, baki, DSR dan NDI di situ berbeza daripada angka di sini.",
+	},
+	onlyListed:
+		"Hanya bayaran yang dinyatakan dikira. Perbelanjaan harian seperti makanan dan minyak tidak dikira.",
+	basis: ({ kind, amount, often, paymentsLeft }, monthly) => {
+		if (kind === "card" && amount < CARD_MINIMUM_FLOOR)
+			return `Kesemua ${formatRinggit(amount)} yang terhutang, kerana jumlahnya kurang daripada bayaran minimum ${formatRinggit(CARD_MINIMUM_FLOOR)}. ${FORM.cardSource}`;
+		if (kind === "card") return `${FORM.hint.card} ${FORM.cardSource}`;
+		if (often === "yearly") return `${LISTS.facts.yearly(amount, monthly)}.`;
+		if (often !== "fortnightly") return undefined;
+		return paymentsLeft === undefined
+			? `${formatRinggit(amount)} setiap dua minggu, dikira sebagai ${formatRinggit(monthly)} sebulan: 26 bayaran setahun, dibahagikan kepada 12 bulan.`
+			: `${formatRinggit(amount)} setiap dua minggu, tinggal ${paymentsLeft} bayaran, dikira sebagai ${formatRinggit(monthly)} sebulan selama ${fortnightMonths(paymentsLeft)} bulan.`;
+	},
 };

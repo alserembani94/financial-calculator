@@ -1,7 +1,19 @@
 // The calculator tool's words in each language it answers in (#239): its own (./wording.ts), and
-// the Salary screen's and the site's that a result repeats. Named picks, not whole modules, so the
-// Worker's bundle carries only these.
+// the Salary and Commitments screens' and the site's that a result repeats. Named picks, not whole
+// modules, so the Worker's bundle leaves the rest of each module out.
 
+import {
+	DSR as dsrEn,
+	HERO as heroEn,
+	KIND_NAMES as kindNamesEn,
+	NDI as ndiEn,
+} from "#/commitments/wording";
+import {
+	DSR as dsrMs,
+	HERO as heroMs,
+	KIND_NAMES as kindNamesMs,
+	NDI as ndiMs,
+} from "#/commitments/wording.ms";
 import {
 	ASSUMPTIONS as assumptionsEn,
 	BREAKDOWN as breakdownEn,
@@ -42,11 +54,13 @@ import {
 	sourceTitle as sourceTitleMs,
 } from "#/site/wording.ms";
 import {
+	COMMITMENTS as commitmentsEn,
 	SALARY_ONLY as salaryOnlyEn,
 	WARNINGS as warningsEn,
 	YEAR_NOTE as yearNoteEn,
 } from "./wording";
 import {
+	COMMITMENTS as commitmentsMs,
 	SALARY_ONLY as salaryOnlyMs,
 	WARNINGS as warningsMs,
 	YEAR_NOTE as yearNoteMs,
@@ -72,7 +86,22 @@ const en = {
 	sourceTitle: sourceTitleEn,
 	yearNote: yearNoteEn,
 	warnings: warningsEn,
+	commitments: {
+		...commitmentsEn,
+		noMeasures: heroEn.noMeasures,
+		kindNames: kindNamesEn,
+		dsr: dsrEn,
+		ndi: ndiEn,
+		// The page shows BNM's pair of figures elsewhere on the card; here the words stand alone.
+		ndiSignal: {
+			...ndiEn.signal,
+			clear: `${ndiEn.signal.clear}. ${ndiEn.signal.neutral}`,
+		},
+	},
 };
+
+/** One language's words. */
+export type ToolWords = Words<typeof en>;
 
 export const TOOL_WORDS: ByLang<Words<typeof en>> = {
 	en,
@@ -96,5 +125,17 @@ export const TOOL_WORDS: ByLang<Words<typeof en>> = {
 		sourceTitle: sourceTitleMs,
 		yearNote: yearNoteMs,
 		warnings: warningsMs,
+		commitments: {
+			...commitmentsMs,
+			noMeasures: heroMs.noMeasures,
+			kindNames: kindNamesMs,
+			dsr: dsrMs,
+			ndi: ndiMs,
+			// The page shows BNM's pair of figures elsewhere on the card; here the words stand alone.
+			ndiSignal: {
+				...ndiMs.signal,
+				clear: `${ndiMs.signal.clear}. ${ndiMs.signal.neutral}`,
+			},
+		},
 	},
 };
