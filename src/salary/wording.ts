@@ -376,10 +376,9 @@ export function notes(
 			title: `${calendarYear}'s rules aren't in Petawang yet`,
 			sentence: `This uses ${options.year}'s rules, so your ${calendarYear} payslip may differ.`,
 		});
-	// The minimum wage is for basic pay, so other pay doesn't lift a salary over it.
-	// No pay at all is someone without a job, so there's nothing to warn about. The least EPF for
+	// The least EPF for
 	// full-time work isn't given: a part-time worker would take it as theirs (Atif, #595).
-	if (b.pay.total > 0 && b.grossSalary < facts.minimumWage)
+	if (b.belowMinimumWage)
 		list.push({
 			id: "below-minimum-wage",
 			title: `This salary is below the minimum wage, ${formatRinggit(facts.minimumWage)} a month`,

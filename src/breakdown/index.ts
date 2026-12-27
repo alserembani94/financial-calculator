@@ -98,6 +98,8 @@ export interface Breakdown {
 	/** Basic monthly pay, without other pay. */
 	grossSalary: Sen;
 	pay: CountedPay;
+	/** As `belowMinimumWage` says. */
+	belowMinimumWage: boolean;
 	epf: Part<EpfReason>;
 	/** `skbbk` is the employee's LINDUNG 24 Jam share inside `employee` (0 when not included). */
 	socso: Part<SocsoReason> & { skbbk: Sen };
@@ -162,6 +164,20 @@ export function countedPay(
 	};
 }
 
+/**
+ * Whether this pay is below the minimum wage, which is for basic pay: other pay doesn't lift a
+ * salary over it. Someone with no salary and only commission has the same rate for the commission
+ * (Minimum Wages Order 2024, P.U.(A) 376/2024, para 3(2)). No pay at all is no job, so it isn't.
+ */
+export function belowMinimumWage(
+	{ salary, otherPay }: Pick<Details, "salary" | "otherPay">,
+	year: Year,
+): boolean {
+	if (salary === 0 && otherPay.length === 0) return false;
+	const commission = otherPay.find(({ kind }) => kind === "commission");
+	return (salary || (commission?.amount ?? 0)) < CONFIG[year].epfWageFloor;
+}
+
 /** The same Details in a month without overtime and commission. */
 export const withoutVarying = <D extends Pick<Details, "otherPay">>(
 	details: D,
@@ -210,6 +226,7 @@ export function breakdown(details: Details, options: Options): Breakdown {
 	const result: Breakdown = {
 		grossSalary: salary,
 		pay,
+		belowMinimumWage: belowMinimumWage(details, year),
 		epf: { ...e, reasons: epfReasons },
 		socso: {
 			...s,

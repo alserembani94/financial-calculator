@@ -171,6 +171,17 @@ describe("notes that change this result (§5)", () => {
 		const commission = { id: 1, kind: "commission", amount: rm(500) };
 		expect(below(1500, { otherPay: [commission] })).toBe(warning);
 		expect(below(0, { otherPay: [commission] })).toBe(warning);
+		// Someone paid by commission alone has the RM1,700 for the commission itself: Minimum Wages
+		// Order 2024, para 3(2).
+		const alone = (amount: number) =>
+			below(0, { otherPay: [{ ...commission, amount: rm(amount) }] });
+		expect(alone(1700)).toBeUndefined();
+		expect(alone(1699.99)).toBe(warning);
+		expect(
+			below(0, {
+				otherPay: [{ ...commission, kind: "overtime", amount: rm(5000) }],
+			}),
+		).toBe(warning);
 		// No pay at all is someone without a job.
 		expect(below(0)).toBeUndefined();
 	});
