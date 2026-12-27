@@ -28,12 +28,7 @@ import {
 } from "#/commitments";
 import { SAVINGS_NOW_MAX, type Savings } from "#/projection";
 import { type FormKind, isFormKind, VALUE_MAX, valueMin } from "#/what-you-own";
-import {
-	type EpfAccounts,
-	isFrom55,
-	isFrom55Age,
-	retirementSavings,
-} from "#/what-you-own/epf";
+import { type EpfUnder55, isFrom55Age } from "#/what-you-own/epf";
 
 /** The newest format version this Petawang reads. A link without `v` is version 1. */
 export const LINK_VERSION = 1;
@@ -466,35 +461,25 @@ export const writeLines = (lines: readonly LinkLine[]): string =>
 		.join("&");
 
 /**
- * What you own as a link's text, without the `#`: the items, and EPF's accounts with the age that
- * says which they are. Before 55 every account is written, an empty one too, since the page keeps
- * the saved figure for one a link leaves out; from 55 the two are one key (#283, 3).
+ * What you own as a link's text, without the `#`: the items, and EPF's accounts before 55. An
+ * empty account is written too, since the page keeps the saved figure for one a link leaves out.
+ * No age goes with them: a link's age belongs to the details, and saving it would replace the
+ * saved salary with a link that has none. So EPF from 55, whose one key needs the age, isn't here.
  */
-export function writeOwn({
-	items,
-	age,
-	epf,
-}: {
-	items: readonly LinkItem[];
-	age: number | null;
-	epf: EpfAccounts | null;
-}): string {
-	const accounts =
-		epf === null
+export const writeOwn = (
+	items: readonly LinkItem[],
+	epf: EpfUnder55 | null,
+): string =>
+	[
+		...(epf === null
 			? []
-			: isFrom55(epf)
-				? [`epf=${ringgit(retirementSavings(epf))}`]
-				: [
-						`epf=${ringgit(epf.persaraan)}`,
-						`epfs=${ringgit(epf.sejahtera)}`,
-						`epff=${ringgit(epf.fleksibel)}`,
-					];
-	return [
-		...(age === null ? [] : [`age=${age}`]),
-		...accounts,
+			: [
+					`epf=${ringgit(epf.persaraan)}`,
+					`epfs=${ringgit(epf.sejahtera)}`,
+					`epff=${ringgit(epf.fleksibel)}`,
+				]),
 		...items.map(({ kind, value }) => `own=${kind}:${ringgit(value)}`),
 	].join("&");
-}
 
 /** Values written back as a link's text, without the `#`: read again, they come back the same. */
 export function writeLink(values: LinkValues): string {

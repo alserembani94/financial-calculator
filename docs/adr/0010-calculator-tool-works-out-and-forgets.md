@@ -37,7 +37,7 @@ The second tool, `commitments_breakdown`, follows the same rule (2026-12-27):
 
 The third, `what_you_own_breakdown`, does too (2026-12-27):
 
-- **Warns:** nothing said about what's owed, since what's owned is still right. A prefilled link can't carry what's owed, and from 55 has Akaun 55 and Akaun Emas as one amount, so the page opened from it shows other figures there. EPF savings above what a link takes get no link.
+- **Warns:** nothing said about what's owed, since what's owned is still right. A prefilled link can't carry what's owed, so the page opened from it shows another net worth. From 55 it leaves out EPF too: that key needs the age, and saving a link with an age but no salary would replace the saved salary.
 - **Rejects:** EPF without the age, or without each of the accounts that age has, since which can be used now would be a guess. EPF as one total is the common case: the assistant is told to ask for each account.
 - **No projection.** [ADR-0003](0003-projections-accepted-at-medium-risk.md)'s range and what it assumes stay together, on the page, since an assistant may repeat one number alone.
 

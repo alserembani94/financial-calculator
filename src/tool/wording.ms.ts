@@ -58,10 +58,10 @@ export const WHAT_YOU_OWN: Words<typeof en.WHAT_YOU_OWN> = {
 			"Baki pinjaman atau kad tidak dinyatakan, jadi nilai bersih di sini ialah jumlah harta sahaja.",
 		linkWithoutOwed:
 			"Pautan ini hanya membuka harta yang disenaraikan, tanpa baki pinjaman dan kad, jadi nilai bersih di situ berbeza. Di Petawang, baki itu diambil daripada halaman Komitmen.",
-		linkEpfTogether:
-			"Pautan ini membuka Akaun 55 dan Akaun Emas sebagai satu jumlah yang terkunci hingga umur 60, jadi pecahan mengikut bila boleh digunakan berbeza di situ. Baki setiap akaun boleh dimasukkan di halaman itu.",
-		noPageLink: (upTo) =>
-			`Pautan ke halaman Harta anda di Petawang menerima simpanan KWSP sehingga ${formatRinggit(upTo, { whole: true })}, jadi tiada pautan ke angka ini.`,
+		linkWithoutEpf:
+			"Pautan ini tidak termasuk KWSP, jadi angka di situ berbeza. Baki setiap akaun boleh dimasukkan di halaman itu.",
+		noLinkEpf:
+			"Pautan tidak dapat menyertakan simpanan KWSP bagi umur 55 ke atas, jadi tiada pautan untuk angka ini. Baki setiap akaun boleh dimasukkan di halaman Harta anda di Petawang.",
 	},
 	valuesGiven:
 		"Setiap nilai ialah nilai yang dinyatakan. Petawang tidak mencari harga atau menyemak nilai.",

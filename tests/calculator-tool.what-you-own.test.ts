@@ -4,7 +4,7 @@
 // same figures.
 
 import { describe, expect, it } from "vitest";
-import { readLink } from "../src/prefill/link";
+import { NO_VALUES, readLink } from "../src/prefill/link";
 import type { Item } from "../src/what-you-own";
 import { whatYouOwn } from "../src/what-you-own/calculate";
 import { epfFromLink, itemsFromLink } from "../src/what-you-own/from-link";
@@ -34,26 +34,28 @@ const KINDS = [
 	["other-thing", "Other thing you own", "things"],
 ];
 
-/** What the page shows for a link, on a device with nothing saved. */
+/** What the page shows for a link, on a device with nothing saved: no age, as it's never a link's. */
 function onPage(link: string | null) {
 	const read = readLink(new URL(link ?? "").hash);
 	if (read.kind !== "values") throw new Error("the link wasn't read");
-	expect(read.notes).toEqual({ unusable: false, askedYear: null });
-	const { age, savings } = read.values;
-	const items: Item[] = itemsFromLink(read.own?.items ?? [], 2, "2026-06");
-	if (savings !== null)
+	const { values, notes, own } = read;
+	expect(notes).toEqual({ unusable: false, askedYear: null });
+	// Only What you own's keys: with any detail, saving the link would replace a saved salary.
+	expect({ ...values, savings: null }).toEqual(NO_VALUES);
+	const items: Item[] = itemsFromLink(own?.items ?? [], 2, "2026-06");
+	if (own?.sejahtera != null)
 		items.push(
 			epfFromLink(
 				undefined,
 				{
-					persaraan: savings,
-					sejahtera: read.own?.sejahtera ?? null,
-					fleksibel: read.own?.fleksibel ?? null,
+					persaraan: values.savings,
+					sejahtera: own.sejahtera,
+					fleksibel: own.fleksibel,
 				},
-				{ age, from55: (age ?? 0) >= 55, id: 1, today: "2026-06-01" },
+				{ age: null, from55: false, id: 1, today: "2026-06-01" },
 			),
 		);
-	return whatYouOwn(items, { age });
+	return whatYouOwn(items);
 }
 const groupsOf = (out: Awaited<ReturnType<typeof callWhatYouOwn>>) =>
 	Object.fromEntries(out.groups.map(({ id, sen }) => [id, sen]));
@@ -134,32 +136,33 @@ describe("what_you_own_breakdown", () => {
 		expect(await ids({ owed: [] })).toEqual([]);
 	});
 
-	it("from 55 says the link has both accounts as one, until 60, when both can be used", async () => {
-		const at57 = await callWhatYouOwn({ epf: FROM_55, owed: [] });
-		expect(groupsOf(at57)).toMatchObject({ now: 8_000_000, locked: 2_000_000 });
-		expect(at57.warnings.map((w) => w.id)).toEqual(["link-epf-together"]);
-		const page = onPage(at57.link);
-		expect(page.net).toBe(at57.netWorth.sen);
-		expect(page.groups.locked).toBe(10_000_000);
-		for (const epf of [
-			{ ...FROM_55, age: 60 },
-			{ ...FROM_55, akaun55: 0 },
-		]) {
-			const out = await callWhatYouOwn({ epf, owed: [] });
-			expect(out.warnings).toEqual([]);
-			expect(onPage(out.link).groups).toEqual(groupsOf(out));
-		}
+	it("writes an empty EPF account in the link, so the page keeps no older one", async () => {
+		const out = await callWhatYouOwn({ epf: UNDER_55, owed: [0] });
+		expect(out.link).toMatch(/#epf=60000&epfs=12000\.50&epff=0$/);
+		expect(out.warnings).toEqual([]);
+		expect(out.items[0].groups).toEqual(["set", "locked"]);
 	});
 
-	it("has no link when the two accounts are over the page's limit", async () => {
-		const out = await callWhatYouOwn({
-			epf: { age: 57, akaun55: 4000000, emas: 1000000.01 },
-			owed: [100],
-		});
+	it("counts EPF from 55 by account, and leaves it out of the link", async () => {
+		const items = [{ kind: "bank", value: 100 }];
+		const out = await callWhatYouOwn({ items, epf: FROM_55, owed: [] });
+		expect(groupsOf(out)).toMatchObject({ now: 8_010_000, locked: 2_000_000 });
+		expect(out.assumptions[1]).toContain("Akaun Emas is locked until 60");
+		expect(out.warnings.map((w) => w.id)).toEqual(["link-without-epf"]);
+		expect(onPage(out.link).own).toBe(10_000);
+		// Akaun Emas can be used from 60.
+		const at = async (age: number) =>
+			groupsOf(await callWhatYouOwn({ epf: { ...FROM_55, age }, owed: [] }));
+		expect((await at(59)).locked).toBe(2_000_000);
+		expect((await at(60)).locked).toBe(0);
+	});
+
+	it("has no link for EPF from 55 alone, and says only that about it", async () => {
+		const out = await callWhatYouOwn({ epf: FROM_55, owed: [100] });
 		expect(out.link).toBeNull();
-		expect(out.netWorth.sen).toBe(499_990_001);
-		// Nothing about what the link holds: there isn't one.
-		expect(out.warnings.map((w) => w.id)).toEqual(["no-page-link"]);
+		expect(out.netWorth.sen).toBe(9_990_000);
+		expect(out.warnings.map((w) => w.id)).toEqual(["link-without-epf"]);
+		expect(out.warnings[0].text).toContain("there's no link");
 	});
 
 	it("answers in Malay, with the Malay page's link", async () => {
@@ -239,6 +242,12 @@ describe("what what_you_own_breakdown refuses (ADR-0010)", () => {
 		["a debt below 0", { items: [bank], owed: [-4321.09] }, "owed.0"],
 		["a salary", { items: [bank], gross: 4321.09 }, "gross"],
 		["a loan on an item", { items: [{ ...bank, owed: 4321.09 }] }, "owed"],
+		["a debt over the limit", { items: [bank], owed: [432109876] }, "owed.0"],
+		[
+			"an account left out before 55, saying which that age has",
+			{ epf: { age: 30, persaraan: 4321.09, sejahtera: 0 } },
+			"all of persaraan, sejahtera, fleksibel are needed",
+		],
 	])("%s, naming the field and never the value", async (_, args, field) => {
 		const result = await ask("what_you_own_breakdown", args);
 		expect(result.isError).toBe(true);

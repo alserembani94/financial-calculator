@@ -6,7 +6,6 @@
 import { z } from "zod";
 import { AGE_MAX, AGE_MIN, type Sen } from "#/breakdown";
 import { OWN_MAX, ringgitToSen, writeOwn } from "#/prefill/link";
-import { SAVINGS_NOW_MAX } from "#/projection/limits";
 import { ORIGIN } from "#/seo/origin";
 import type { Lang } from "#/site/language";
 import {
@@ -26,6 +25,7 @@ import {
 	EPF_ACCOUNT_MAX,
 	EPF_FROM55_AGE,
 	type EpfAccounts,
+	isFrom55,
 	isFrom55Age,
 } from "#/what-you-own/epf";
 import { amount, listOf, money, ringgit, warning } from "./shared";
@@ -88,7 +88,7 @@ const item = z
 			kind: z
 				.enum(KINDS, { error: KIND })
 				.describe(
-					"What it is. bank: savings, current and e-wallet balances. asnb: ASB, ASM and other ASNB funds. prs: Private Retirement Scheme. unit-trust: any other unit trust fund. shares: shares, ETFs and REITs. gold: bars, coins or a gold account. property: a house, flat or land. vehicle: a car or motorbike. other-investment and other-thing: anything else, such as crypto, or jewellery and money lent.",
+					"What it is. bank: a savings or current account. asnb: ASB, ASM and other ASNB funds. prs: Private Retirement Scheme. unit-trust: any other unit trust fund. shares: shares, ETFs and REITs. gold: bars, coins or a gold account. property: a house, flat or land. vehicle: a car or motorbike. other-investment: any other, such as crypto or part of a private business. other-thing: such as jewellery or money lent.",
 				),
 			value: ringgitField(VALUE, 0, VALUE_MAX).describe(
 				"What it's worth today in ringgit, as the person gives it: never look up or guess a value. For property, vehicle and other-thing, what it would sell for, before any loan on it: the loan's balance goes in owed. For something owned with someone, the person's share of it.",
@@ -146,17 +146,17 @@ export const whatYouOwnBreakdownInput = z
 		items: listOf(item, OWN_MAX, ITEMS)
 			.optional()
 			.describe(
-				`What the person owns besides EPF, one for each, up to ${OWN_MAX}. Two of one kind can be sent apart or added up.`,
+				`What the person owns besides EPF, one for each, up to ${OWN_MAX}. At least one of items and epf is needed. Two of one kind can be sent apart or added up.`,
 			),
 		epf: epfInput
 			.optional()
 			.describe(
-				"EPF, by account, as the KWSP app shows it. Leave it out when they have none or didn't mention it. If they gave only one total, ask for each account: each can be used at a different time.",
+				"EPF, by account, as the KWSP app shows it. Ask if they have any when they didn't say, and leave it out when they have none. If they gave only one total, ask for each account: each can be used at a different time.",
 			),
 		owed: listOf(ringgitField(OWED_AMOUNT, 0, VALUE_MAX), OWED_MAX_COUNT, OWED)
 			.optional()
 			.describe(
-				"The amount still owed on each loan and card, in ringgit: the balance, never the monthly payment. For a loan shared with someone, the person's share, as for what it paid for. Ask about loans, cards and buy now, pay later. Send an empty list when the person says they owe nothing; leave it out when you don't know, and the answer says so in a warning.",
+				"The amount still owed on each loan and card, in ringgit: the balance, never the monthly payment. For a loan shared with someone, the person's share, as for what it paid for. Ask about loans, cards and buy now, pay later, and for the balance of any they mentioned. If they don't know one, send the rest and say which isn't counted. Send an empty list when they owe nothing. Leave it out only when none is known: the answer says so in a warning.",
 			),
 		language: z
 			.enum(["en", "ms"], { error: LANGUAGE })
@@ -171,7 +171,7 @@ export const whatYouOwnBreakdownInput = z
 	//   which can be used now would be a guess;
 	// - an unknown key, such as a salary or a rate.
 	// Worked out with a warning: nothing said about what's owed (owed-not-given), and what the link
-	// can't carry (link-without-owed, link-epf-together, no-page-link).
+	// can't carry (link-without-owed, link-without-epf).
 	.strict()
 	.superRefine(({ items = [], epf }, ctx) => {
 		if (items.length === 0 && epf === undefined)
@@ -225,13 +225,13 @@ export const whatYouOwnBreakdownOutput = z.looseObject({
 	warnings: z
 		.array(warning)
 		.describe(
-			"What to know before relying on these figures: owed wasn't sent, so net worth is what's owned (owed-not-given), the link leaves out what's owed, so net worth there differs (link-without-owed), the link has Akaun 55 and Akaun Emas as one amount, so its groups differ (link-epf-together), or the EPF savings are above the page's limit, so there's no link (no-page-link). Otherwise empty.",
+			"What to know before relying on these figures: owed wasn't sent, so net worth is what's owned (owed-not-given), the link leaves out EPF from 55 (link-without-epf), or it leaves out what's owed (link-without-owed), so net worth there differs. Otherwise empty.",
 		),
 	link: z
 		.string()
 		.nullable()
 		.describe(
-			"Opens what's owned on Petawang's What you own page, on the person's own device. The details are after the #, which a browser doesn't send. Null when the page wouldn't take it.",
+			"Opens what's owned on Petawang's What you own page, on the person's own device. The details are after the #, which a browser doesn't send. Anything saved there that the link leaves out, such as loans on Commitments, still counts there. Null when the link would be empty: EPF from 55 alone.",
 		),
 	assumptions: z.array(z.string()).describe("What the figures assume."),
 	notAdvice: z
@@ -305,31 +305,25 @@ export function whatYouOwnBreakdown(
 		0,
 	);
 
-	const from55 = accounts && "akaun55" in accounts ? accounts : null;
-	// From 55 the page's link has one key for both accounts, with one account's limit.
-	const linkable =
-		from55 === null || from55.akaun55 + from55.emas <= SAVINGS_NOW_MAX;
+	// The link has EPF before 55 only (`writeOwn`).
+	const under55 = accounts && !isFrom55(accounts) ? accounts : null;
+	const hash = writeOwn(
+		sent.map(({ item: { kind, value } }) => ({ kind, value })),
+		under55,
+	);
 	const warnings: WhatYouOwnBreakdownOutput["warnings"] = [];
 	if (input.owed === undefined)
 		warnings.push({ id: "owed-not-given", text: own.warnings.owedNotGiven });
-	if (!linkable)
+	if (accounts && !under55)
 		warnings.push({
-			id: "no-page-link",
-			text: own.warnings.noPageLink(SAVINGS_NOW_MAX),
+			id: "link-without-epf",
+			text: hash ? own.warnings.linkWithoutEpf : own.warnings.noLinkEpf,
 		});
-	else {
-		if (owed > 0)
-			warnings.push({
-				id: "link-without-owed",
-				text: own.warnings.linkWithoutOwed,
-			});
-		// From 60 both can be used, so the one amount is in the same group.
-		if (from55 && from55.akaun55 > 0 && age !== null && age < 60)
-			warnings.push({
-				id: "link-epf-together",
-				text: own.warnings.linkEpfTogether,
-			});
-	}
+	if (hash && owed > 0)
+		warnings.push({
+			id: "link-without-owed",
+			text: own.warnings.linkWithoutOwed,
+		});
 
 	return {
 		netWorth: money(result.own - owed),
@@ -356,16 +350,12 @@ export function whatYouOwnBreakdown(
 				.map(([group]) => group),
 		})),
 		warnings,
-		link: linkable
-			? `${ORIGIN}/go/${language === "ms" ? "ms/" : ""}what-you-own#${writeOwn({
-					items: sent.map(({ item: { kind, value } }) => ({ kind, value })),
-					age,
-					epf: accounts ?? null,
-				})}`
+		link: hash
+			? `${ORIGIN}/go/${language === "ms" ? "ms/" : ""}what-you-own#${hash}`
 			: null,
 		assumptions: [
 			own.valuesGiven,
-			...(accounts ? [from55 ? own.working.epf55 : own.working.epf] : []),
+			...(accounts ? [under55 ? own.working.epf : own.working.epf55] : []),
 			...(sent.some(({ item: { kind } }) => kind === "prs")
 				? [own.working.prs]
 				: []),

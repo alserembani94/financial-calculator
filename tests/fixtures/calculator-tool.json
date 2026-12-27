@@ -1607,7 +1607,7 @@
 				"type": "object",
 				"properties": {
 					"items": {
-						"description": "What the person owns besides EPF, one for each, up to 20. Two of one kind can be sent apart or added up.",
+						"description": "What the person owns besides EPF, one for each, up to 20. At least one of items and epf is needed. Two of one kind can be sent apart or added up.",
 						"maxItems": 20,
 						"type": "array",
 						"items": {
@@ -1630,7 +1630,7 @@
 										"vehicle",
 										"other-thing"
 									],
-									"description": "What it is. bank: savings, current and e-wallet balances. asnb: ASB, ASM and other ASNB funds. prs: Private Retirement Scheme. unit-trust: any other unit trust fund. shares: shares, ETFs and REITs. gold: bars, coins or a gold account. property: a house, flat or land. vehicle: a car or motorbike. other-investment and other-thing: anything else, such as crypto, or jewellery and money lent."
+									"description": "What it is. bank: a savings or current account. asnb: ASB, ASM and other ASNB funds. prs: Private Retirement Scheme. unit-trust: any other unit trust fund. shares: shares, ETFs and REITs. gold: bars, coins or a gold account. property: a house, flat or land. vehicle: a car or motorbike. other-investment: any other, such as crypto or part of a private business. other-thing: such as jewellery or money lent."
 								},
 								"value": {
 									"description": "What it's worth today in ringgit, as the person gives it: never look up or guess a value. For property, vehicle and other-thing, what it would sell for, before any loan on it: the loan's balance goes in owed. For something owned with someone, the person's share of it.",
@@ -1648,7 +1648,7 @@
 						}
 					},
 					"epf": {
-						"description": "EPF, by account, as the KWSP app shows it. Leave it out when they have none or didn't mention it. If they gave only one total, ask for each account: each can be used at a different time.",
+						"description": "EPF, by account, as the KWSP app shows it. Ask if they have any when they didn't say, and leave it out when they have none. If they gave only one total, ask for each account: each can be used at a different time.",
 						"type": "object",
 						"properties": {
 							"age": {
@@ -1699,7 +1699,7 @@
 						"additionalProperties": false
 					},
 					"owed": {
-						"description": "The amount still owed on each loan and card, in ringgit: the balance, never the monthly payment. For a loan shared with someone, the person's share, as for what it paid for. Ask about loans, cards and buy now, pay later. Send an empty list when the person says they owe nothing; leave it out when you don't know, and the answer says so in a warning.",
+						"description": "The amount still owed on each loan and card, in ringgit: the balance, never the monthly payment. For a loan shared with someone, the person's share, as for what it paid for. Ask about loans, cards and buy now, pay later, and for the balance of any they mentioned. If they don't know one, send the rest and say which isn't counted. Send an empty list when they owe nothing. Leave it out only when none is known: the answer says so in a warning.",
 						"maxItems": 20,
 						"type": "array",
 						"items": {
@@ -1929,10 +1929,10 @@
 							],
 							"additionalProperties": {}
 						},
-						"description": "What to know before relying on these figures: owed wasn't sent, so net worth is what's owned (owed-not-given), the link leaves out what's owed, so net worth there differs (link-without-owed), the link has Akaun 55 and Akaun Emas as one amount, so its groups differ (link-epf-together), or the EPF savings are above the page's limit, so there's no link (no-page-link). Otherwise empty."
+						"description": "What to know before relying on these figures: owed wasn't sent, so net worth is what's owned (owed-not-given), the link leaves out EPF from 55 (link-without-epf), or it leaves out what's owed (link-without-owed), so net worth there differs. Otherwise empty."
 					},
 					"link": {
-						"description": "Opens what's owned on Petawang's What you own page, on the person's own device. The details are after the #, which a browser doesn't send. Null when the page wouldn't take it.",
+						"description": "Opens what's owned on Petawang's What you own page, on the person's own device. The details are after the #, which a browser doesn't send. Anything saved there that the link leaves out, such as loans on Commitments, still counts there. Null when the link would be empty: EPF from 55 alone.",
 						"type": [
 							"string",
 							"null"
