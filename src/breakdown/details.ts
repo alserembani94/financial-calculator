@@ -134,6 +134,16 @@ export const CHILDREN_MAX = 20;
 export const OTHER_PAY_MAX: Sen = SALARY_MAX;
 /** The most allowances of the "allowance" kind; there's one line for each other kind (#561). */
 export const OTHER_ALLOWANCES_MAX = 5;
+/** How many of each kind of other pay there can be. */
+export const OTHER_PAY_KIND_MAX: Readonly<Record<OtherPayKind, number>> = {
+	travel: 1,
+	meal: 1,
+	parking: 1,
+	childcare: 1,
+	allowance: OTHER_ALLOWANCES_MAX,
+	overtime: 1,
+	commission: 1,
+};
 
 /**
  * Checks Details as typed (or restored from storage). An empty list means they can be passed to

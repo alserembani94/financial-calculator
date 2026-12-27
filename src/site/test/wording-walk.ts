@@ -462,6 +462,7 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"tool.YEAR_NOTE.earlier": { earlier: [2024, 2026] },
 	"tool.WARNINGS.belowMinimumWage": { usual: [170000] },
 	"tool.WARNINGS.noPageLink": { maximum: [10000000] },
+	"tool.WARNINGS.linkSalaryOnly": { maximum: [10000000] },
 	"articles.ARTICLE.published": { day: ["9 December 2026"] },
 	"articles.ARTICLE.updated": { day: ["2 January 2027"] },
 	"articles.ARTICLE.source": {

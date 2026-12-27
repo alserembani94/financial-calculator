@@ -12,12 +12,15 @@ export const YEAR_NOTE = {
 		`${asked}'s rules aren't in Petawang, so this uses ${used}'s rules.`,
 } as const;
 
-/** The tool counts the salary alone, where the Salary page can add other pay (#561, #567). */
-export const SALARY_ONLY = "No allowances or overtime, and no bonus.";
+/** With no other pay sent. With some, the Salary screen's own lines say what's counted (#566). */
+export const SALARY_ONLY =
+	"No allowances, overtime or commission, and no bonus.";
 
 /**
  * The warnings a result carries when it's still worked out but something about it is worth knowing:
- * a salary under the minimum wage, one over the Salary page's limit, or a detail that was left out. Each says what is so, never what to do.
+ * a salary under the minimum wage, one over the Salary page's limit,
+ * a link that can't carry everything, or a detail that was left out. Each says what is so, never
+ * what to do.
  */
 export const WARNINGS = {
 	/**
@@ -25,10 +28,13 @@ export const WARNINGS = {
 	 * 1 February 2025).
 	 */
 	belowMinimumWage: (minimumWage: Sen) =>
-		`This salary is below the national minimum wage for full-time work, ${formatRinggit(minimumWage, { whole: true })} a month (Minimum Wages Order 2024). The deductions here are worked out on this salary.`,
+		`This salary is below the national minimum wage for full-time work, ${formatRinggit(minimumWage, { whole: true })} a month (Minimum Wages Order 2024). The deductions here are worked out on the pay given.`,
 	/** `upTo` is the highest salary the Salary page takes. */
 	noPageLink: (upTo: Sen) =>
 		`Petawang's Salary page takes a salary up to ${formatRinggit(upTo, { whole: true })}, so there's no link to this breakdown.`,
+	/** A prefilled link holds the salary only (#565). `upTo` is the most the page takes for each. */
+	linkSalaryOnly: (upTo: Sen) =>
+		`The link opens this salary without the other pay, so its figures differ from these. On the Salary page, other pay can be added under the salary, up to ${formatRinggit(upTo, { whole: true })} each.`,
 	/** `spouse: "working"` with a status other than married: the breakdown is the same without it. */
 	spouseIgnored:
 		"Whether a spouse works only counts for someone who's married, so it was left out.",

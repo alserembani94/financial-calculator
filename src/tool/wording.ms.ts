@@ -11,13 +11,15 @@ export const YEAR_NOTE: Words<typeof en.YEAR_NOTE> = {
 };
 
 export const SALARY_ONLY: Words<typeof en.SALARY_ONLY> =
-	"Tiada elaun atau kerja lebih masa, dan tiada bonus.";
+	"Tanpa elaun, bayaran kerja lebih masa, komisen atau bonus.";
 
 export const WARNINGS: Words<typeof en.WARNINGS> = {
 	belowMinimumWage: (minimumWage) =>
-		`Gaji ini di bawah gaji minimum kebangsaan bagi kerja sepenuh masa, iaitu ${formatRinggit(minimumWage, { whole: true })} sebulan (Perintah Gaji Minimum 2024). Potongan di sini dikira atas gaji ini.`,
+		`Gaji ini di bawah gaji minimum kebangsaan bagi kerja sepenuh masa, iaitu ${formatRinggit(minimumWage, { whole: true })} sebulan (Perintah Gaji Minimum 2024). Potongan di sini dikira atas jumlah gaji yang dinyatakan.`,
 	noPageLink: (upTo) =>
 		`Halaman Gaji Petawang menerima gaji sehingga ${formatRinggit(upTo, { whole: true })}, jadi tiada pautan ke pecahan ini.`,
+	linkSalaryOnly: (upTo) =>
+		`Pautan ini membuka halaman Gaji dengan gaji ini sahaja, tanpa elaun dan bayaran tambahan, jadi angkanya berbeza daripada angka di sini. Elaun dan bayaran tambahan boleh ditambah di halaman itu, sehingga ${formatRinggit(upTo, { whole: true })} setiap satu.`,
 	spouseIgnored:
 		"Sama ada pasangan bekerja hanya diambil kira bagi orang yang berkahwin, jadi butiran itu tidak digunakan.",
 };

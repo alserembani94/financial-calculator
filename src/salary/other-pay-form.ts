@@ -3,6 +3,7 @@
 
 import {
 	type AllowanceKind,
+	OTHER_PAY_KIND_MAX,
 	OTHER_PAY_MAX,
 	type OtherPay,
 	type OtherPayKind,
@@ -10,7 +11,6 @@ import {
 } from "#/breakdown";
 import type { Sen } from "#/design-system";
 import { cleanName } from "#/site/device-list";
-import { KIND_MAX } from "./other-pay";
 
 /** The kinds in the picker's order: the allowances with a kind of their own, then any other. */
 export const KINDS: readonly OtherPayKind[] = [
@@ -33,7 +33,8 @@ export const asksQuestions = (kind: OtherPayKind): kind is AllowanceKind =>
 export const kindsLeft = (items: readonly OtherPay[]): OtherPayKind[] =>
 	KINDS.filter(
 		(kind) =>
-			items.filter((item) => item.kind === kind).length < KIND_MAX[kind],
+			items.filter((item) => item.kind === kind).length <
+			OTHER_PAY_KIND_MAX[kind],
 	);
 
 /** The answers most payslips give (spec #561), which the person can change. */

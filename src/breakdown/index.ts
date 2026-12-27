@@ -43,6 +43,7 @@ export {
 	isComplete,
 	type Options,
 	OTHER_ALLOWANCES_MAX,
+	OTHER_PAY_KIND_MAX,
 	OTHER_PAY_MAX,
 	type OtherPay,
 	type OtherPayKind,
