@@ -104,6 +104,8 @@ describe.each<Era>(["modern", "legacy"])(
 			expect(fields).toEqual([
 				"salary_breakdown",
 				"commitments_breakdown",
+				"salary_breakdown",
+				"commitments_breakdown",
 				"otherPay",
 				"notAdvice",
 				"link",
@@ -112,7 +114,7 @@ describe.each<Era>(["modern", "legacy"])(
 				"assumptions",
 				"notes",
 			]);
-			for (const field of fields.slice(2))
+			for (const field of fields.slice(4))
 				expect(tool.outputSchema?.properties).toHaveProperty(
 					field.replace(".", ".properties."),
 				);

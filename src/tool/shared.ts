@@ -137,7 +137,7 @@ export const salaryFields = {
 		.union([z.number(), z.string()], { error: GROSS })
 		.refine((value) => amountSen(value) !== null, { error: GROSS })
 		.describe(
-			`Monthly gross salary in ringgit, before any deduction: basic pay without allowances, overtime, commission or bonus. Those go in otherPay. If the salary the person gave already includes any of them, take them out of it here; if that isn't clear, ask. 0 only when otherPay is all there is. Below ${MINIMUM_WAGE}, the minimum wage, it's still worked out, with a warning. Above ${PAGE_MAXIMUM}, the Salary page's limit, up to ${GROSS_LIMIT}, it's still worked out, with a warning and no link.`,
+			`Monthly gross salary in ringgit, before any deduction: basic pay without allowances, overtime, commission or bonus. Those go in otherPay. If the salary the person gave already includes any of them, take them out of it here; if that isn't clear, ask. Never a take-home figure: if that's what they gave, ask for the salary before deductions. 0 only when otherPay is all there is. Below ${MINIMUM_WAGE}, the minimum wage, it's still worked out, with a warning. Above ${PAGE_MAXIMUM}, the Salary page's limit, up to ${GROSS_LIMIT}, it's still worked out, with a warning and no link.`,
 		),
 	age: z
 		.number({ error: AGE })
@@ -289,7 +289,7 @@ export function salaryWarnings(
 	details: Details,
 	b: Breakdown,
 	year: Year,
-	{ warnings: words }: Pick<ToolWords, "warnings">,
+	{ warnings: words }: Pick<ToolWords | ToolWords["commitments"], "warnings">,
 ): Warning[] {
 	const list: Warning[] = [];
 	if (b.belowMinimumWage)

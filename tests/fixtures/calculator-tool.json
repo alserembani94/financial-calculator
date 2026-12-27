@@ -4,7 +4,7 @@
 		"title": "Petawang",
 		"version": "1.2.0"
 	},
-	"instructions": "Petawang works out figures from Malaysia's public rules. `salary_breakdown` is for take-home and deductions. `commitments_breakdown` is for loans and other regular payments, what's left after them, and DSR. Petawang keeps nothing between calls, so send the salary details again to each. When you use it:\n1. Use only what the person told you. If their salary, age or marital status is missing, or whether the spouse works when married, ask; never guess. For someone married, divorced or widowed, ask about children under 18 too: none given counts as 0.\n2. Allowances, overtime and commission paid every month go in `otherPay`, never in the salary: ask if a salary given may already include them. For an allowance, ask whether EPF is taken from it, which the payslip shows, and whether it's taxed. A bonus and claims aren't counted: say so.\n3. For a credit card, ask what's owed on the latest statement. For a loan, ask what's paid a month, not the balance.\n4. Pass on every warning in the answer.\n5. Give the figures as they are, and say they're estimates, not financial advice (`notAdvice`). Give a benchmark with its publisher. Add no plan, no verdict on a figure and no product.\n6. Give the person the `link`, so they can check the breakdown on their own device. When it's null, give none and don't build one.\n7. Ask for `zakat` only when the person asks about zakat, and say who the figure is for (`zakat.appliesTo`).\n8. If the payslip differs, `assumptions` and `notes` give the usual reasons.",
+	"instructions": "Petawang works out figures from Malaysia's public rules. `salary_breakdown` is for take-home and deductions. `commitments_breakdown` is for loans and other regular payments, what's left after them, and DSR. Petawang keeps nothing between calls, so send the salary details again to each. When you use it:\n1. Use only what the person told you. `salary_breakdown` always needs a salary; `commitments_breakdown` needs one only for what's left, DSR and NDI. A salary needs an age and marital status too. If one is missing, or whether the spouse works when married, ask; never guess. For someone married, divorced or widowed, ask about children under 18 too: none given counts as 0.\n2. Allowances, overtime and commission paid every month go in `otherPay`, never in the salary: ask if a salary given may already include them. For an allowance, ask whether EPF is taken from it, which the payslip shows, and whether it's taxed. A bonus and claims aren't counted: say so.\n3. For a credit card, ask what's owed on the latest statement. For a loan, ask what the person pays a month, not the balance.\n4. Pass on every warning in the answer.\n5. Give the figures as they are, and say they're estimates, not financial advice (`notAdvice`). Give a benchmark with its publisher. Add no plan, no verdict on a figure and no product.\n6. Give the person the `link`, so they can check the breakdown on their own device. When it's null, give none and don't build one.\n7. Ask for `zakat` only when the person asks about zakat, and say who the figure is for (`zakat.appliesTo`).\n8. If the payslip differs, `assumptions` and `notes` give the usual reasons.",
 	"tools": [
 		{
 			"name": "salary_breakdown",
@@ -15,7 +15,7 @@
 				"type": "object",
 				"properties": {
 					"gross": {
-						"description": "Monthly gross salary in ringgit, before any deduction: basic pay without allowances, overtime, commission or bonus. Those go in otherPay. If the salary the person gave already includes any of them, take them out of it here; if that isn't clear, ask. 0 only when otherPay is all there is. Below RM 1,700, the minimum wage, it's still worked out, with a warning. Above RM 100,000, the Salary page's limit, up to RM 10,000,000, it's still worked out, with a warning and no link.",
+						"description": "Monthly gross salary in ringgit, before any deduction: basic pay without allowances, overtime, commission or bonus. Those go in otherPay. If the salary the person gave already includes any of them, take them out of it here; if that isn't clear, ask. Never a take-home figure: if that's what they gave, ask for the salary before deductions. 0 only when otherPay is all there is. Below RM 1,700, the minimum wage, it's still worked out, with a warning. Above RM 100,000, the Salary page's limit, up to RM 10,000,000, it's still worked out, with a warning and no link.",
 						"type": [
 							"number",
 							"string"
@@ -939,7 +939,7 @@
 		{
 			"name": "commitments_breakdown",
 			"title": "Commitments, DSR and NDI (Malaysia)",
-			"description": "Works out what someone in Malaysia pays a month for loans, cards and other regular payments: each as a monthly amount (a credit card at its minimum payment), with the totals. With their salary details it also gives what's left of the take-home, the debt service ratio (DSR) and the net disposable income (NDI), beside benchmarks from Bank Negara Malaysia and PIDM with their dates. Use it for how much of a pay goes to debts, what's left after them, or DSR. A salary without age or marital status is refused rather than guessed. It doesn't take a take-home figure, loan balances or day-to-day spending, and doesn't say whether a loan would be approved. Returns each amount in whole sen and as ringgit text, any warnings, a link that opens the same list on Petawang, and what the figures assume, in English or Malay. The figures are estimates. It doesn't give advice or recommend products.",
+			"description": "Works out what someone in Malaysia pays a month for loans, cards and other regular payments: each as a monthly amount (a credit card at its minimum payment), with the totals. With their salary details it also gives what's left of the take-home, the debt service ratio (DSR) and the net disposable income (NDI), beside benchmarks from Bank Negara Malaysia and PIDM, each with its source and the day it was last checked. Use it for how much of a pay goes to debts, what's left after them, or DSR. A salary without age or marital status is refused rather than guessed. It doesn't take a take-home figure, loan balances or day-to-day spending, and doesn't say whether a loan would be approved. Returns each amount in whole sen and as ringgit text, any warnings, a link that opens the same list on Petawang, and what the figures assume, in English or Malay. The figures are estimates. It doesn't give advice or recommend products.",
 			"inputSchema": {
 				"$schema": "https://json-schema.org/draft/2020-12/schema",
 				"type": "object",
@@ -967,7 +967,7 @@
 									"description": "What it is. Loans and credit, counted in DSR and NDI: house-loan, car-loan (motorbikes too), personal-loan, study-loan (PTPTN or another), bnpl (buy now, pay later) and other-loan (cooperative, family or any other). Other payments, not counted in them: rent, insurance (takaful too) and other-payment, such as childcare, family support, utilities, subscriptions or zakat the person pays directly."
 								},
 								"amount": {
-									"description": "What the person pays each time, in ringgit: the instalment, never the loan's balance.",
+									"description": "What the person pays each time, in ringgit: the instalment, never the loan's balance. For one shared with someone, such as a joint loan, ask what the person pays and say that's what was counted.",
 									"type": [
 										"number",
 										"string"
@@ -997,7 +997,7 @@
 						}
 					},
 					"cardsOwed": {
-						"description": "For each credit card, the whole amount owed on its latest statement, in ringgit, not what the person pays. The tool counts the minimum payment. An easy payment plan's instalment isn't in that: send it in payments as other-loan.",
+						"description": "For each credit card, the whole amount owed on its latest statement, in ringgit, not what the person pays. The tool counts the minimum payment. Leave out a card that owes nothing. For an easy payment plan on a card, add its instalment to payments as other-loan.",
 						"maxItems": 20,
 						"type": "array",
 						"items": {
@@ -1008,11 +1008,11 @@
 						}
 					},
 					"salary": {
-						"description": "The person's salary details, for the take-home that what's left, DSR and NDI are worked out from. Nothing is kept between calls, so send them again even if another Petawang tool had them. Leave it out when the person didn't give a salary: the answer then has the totals only, with a warning. The latest rules are used.",
+						"description": "The person's salary details, for the take-home that what's left, DSR and NDI are worked out from. Nothing is kept between calls, so send them again even if another Petawang tool had them. gross, age, status and the rest go inside it, and gross is before deductions: if the person knows only their take-home, ask for the gross. Leave salary out when they only want the totals, or didn't give one: the answer says so in a warning. The latest rules are used.",
 						"type": "object",
 						"properties": {
 							"gross": {
-								"description": "Monthly gross salary in ringgit, before any deduction: basic pay without allowances, overtime, commission or bonus. Those go in otherPay. If the salary the person gave already includes any of them, take them out of it here; if that isn't clear, ask. 0 only when otherPay is all there is. Below RM 1,700, the minimum wage, it's still worked out, with a warning. Above RM 100,000, the Salary page's limit, up to RM 10,000,000, it's still worked out, with a warning and no link.",
+								"description": "Monthly gross salary in ringgit, before any deduction: basic pay without allowances, overtime, commission or bonus. Those go in otherPay. If the salary the person gave already includes any of them, take them out of it here; if that isn't clear, ask. Never a take-home figure: if that's what they gave, ask for the salary before deductions. 0 only when otherPay is all there is. Below RM 1,700, the minimum wage, it's still worked out, with a warning. Above RM 100,000, the Salary page's limit, up to RM 10,000,000, it's still worked out, with a warning and no link.",
 								"type": [
 									"number",
 									"string"

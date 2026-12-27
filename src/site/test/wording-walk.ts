@@ -463,7 +463,11 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"tool.WARNINGS.belowMinimumWage": { usual: [170000] },
 	"tool.WARNINGS.noPageLink": { maximum: [10000000] },
 	"tool.WARNINGS.linkSalaryOnly": { maximum: [10000000] },
+	"tool.COMMITMENTS.warnings.belowMinimumWage": { usual: [170000] },
+	"tool.COMMITMENTS.warnings.noPageLink": { maximum: [10000000] },
+	"tool.COMMITMENTS.warnings.linkSalaryOnly": { other: [] },
 	"tool.COMMITMENTS.basis": {
+		smallCard: [{ kind: "card", amount: 4_005 }, 4_005],
 		card: [{ kind: "card", amount: 320_000 }, 16_000],
 		yearly: [{ kind: "insurance", amount: 120_000, often: "yearly" }, 10_000],
 		fortnightly: [

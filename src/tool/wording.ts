@@ -3,7 +3,7 @@
 // comes from the Salary screen's and the site's wording, so the tool and the page read the same.
 
 import type { Sen } from "#/breakdown";
-import type { Line } from "#/commitments";
+import { CARD_MINIMUM_FLOOR, fortnightMonths, type Line } from "#/commitments";
 import { FORM, LISTS } from "#/commitments/wording";
 import { formatRinggit } from "#/design-system/lib/money";
 
@@ -47,6 +47,16 @@ export const COMMITMENTS = {
 	/** Without a salary there's no take-home, so only the totals are worked out. */
 	noSalary:
 		"No salary was given, so these are the totals only. What's left, DSR and NDI are worked out from a take-home.",
+	/** `WARNINGS`, for an answer about commitments: the link opens them, not the salary's breakdown. */
+	warnings: {
+		...WARNINGS,
+		belowMinimumWage: (minimumWage: Sen) =>
+			`This salary is below the national minimum wage for full-time work, ${formatRinggit(minimumWage, { whole: true })} a month (Minimum Wages Order 2024). The take-home here is worked out on the pay given.`,
+		noPageLink: (upTo: Sen) =>
+			`Petawang's pages take a salary up to ${formatRinggit(upTo, { whole: true })}, so there's no link to these figures.`,
+		linkSalaryOnly: () =>
+			"The link opens these commitments with the salary alone, without the other pay, so the take-home, what's left, DSR and NDI differ from these.",
+	},
 	/** What the figures assume. */
 	onlyListed:
 		"Only the payments given are counted. Day-to-day spending such as food and petrol isn't.",
@@ -60,11 +70,15 @@ export const COMMITMENTS = {
 		}: Pick<Line, "kind" | "amount" | "often" | "paymentsLeft">,
 		monthly: Sen,
 	): string | undefined => {
+		// Under the floor, what's owed is the whole payment, not 5% or RM50.
+		if (kind === "card" && amount < CARD_MINIMUM_FLOOR)
+			return `The whole ${formatRinggit(amount)} owed, as it's under the ${formatRinggit(CARD_MINIMUM_FLOOR)} minimum. ${FORM.cardSource}`;
 		if (kind === "card") return `${FORM.hint.card} ${FORM.cardSource}`;
 		if (often === "yearly") return `${LISTS.facts.yearly(amount, monthly)}.`;
 		if (often !== "fortnightly") return undefined;
+		const months = fortnightMonths(paymentsLeft ?? 0);
 		return paymentsLeft === undefined
 			? `${formatRinggit(amount)} every two weeks, counted as ${formatRinggit(monthly)} a month: 26 payments a year, spread over 12 months.`
-			: `${formatRinggit(amount)} every two weeks, ${LISTS.facts.bnpl(paymentsLeft)}, counted as ${formatRinggit(monthly)} a month over the months they're paid in.`;
+			: `${formatRinggit(amount)} every two weeks, ${LISTS.facts.bnpl(paymentsLeft)}, counted as ${formatRinggit(monthly)} a month for ${months === 1 ? "1 month" : `${months} months`}.`;
 	},
 } as const;

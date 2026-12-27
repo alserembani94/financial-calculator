@@ -426,7 +426,8 @@ export const fortnightlyToMonthly = (amount: Sen): Sen =>
 	Math.floor((amount * 26 + 6) / 12);
 
 /** The months `payments` made every two weeks are paid in, this one included: 13 take 6 (#223). */
-const fortnightMonths = (payments: number) => Math.ceil((payments * 6) / 13);
+export const fortnightMonths = (payments: number) =>
+	Math.ceil((payments * 6) / 13);
 
 /**
  * A BNPL plan paid every two weeks, a month (#446): the average over a year

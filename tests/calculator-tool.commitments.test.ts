@@ -4,9 +4,10 @@
 // opens the same figures.
 
 import { describe, expect, it, vi } from "vitest";
-import { DEFAULT_OPTIONS } from "../src/breakdown";
+import { breakdown, DEFAULT_OPTIONS } from "../src/breakdown";
 import { commitments, type Line } from "../src/commitments";
 import { takeHomeOf } from "../src/commitments/take-home";
+import { KIND_NAMES } from "../src/commitments/wording";
 import { readLink } from "../src/prefill/link";
 import { shownStatus } from "../src/salary/shown";
 import { MAX_BODY } from "../worker/mcp";
@@ -76,7 +77,7 @@ describe("commitments_breakdown", () => {
 		expect(out.lines.map((l) => plain(l.basis))).toEqual([
 			undefined,
 			undefined,
-			"RM 150.00 every two weeks, 3 payments left, counted as RM 225.00 a month over the months they're paid in.",
+			"RM 150.00 every two weeks, 3 payments left, counted as RM 225.00 a month for 2 months.",
 			undefined,
 			"RM 1,200.00 a year, counted as RM 100.00 a month.",
 			expect.stringContaining("Counted as the minimum payment: 5%"),
@@ -103,6 +104,25 @@ describe("commitments_breakdown", () => {
 			expect(source.checkedOn).toMatch(/^\d{4}-\d\d-\d\d$/);
 			expect(source.href).toMatch(/^https:\/\/www\.(bnm|pidm)\.gov\.my\//);
 		}
+		expect(plain(below.ndi?.benchmarks[0].text)).toContain(
+			"NDI under RM 1,000 together with a DSR above 60%",
+		);
+		expect(plain(below.dsr?.basis)).toContain(
+			"(RM 1,000.00) divided by take-home (RM 4,268.20)",
+		);
+		expect(plain(below.ndi?.basis)).toContain(
+			"Take-home (RM 4,268.20) minus loans and credit a month (RM 1,000.00)",
+		);
+		expect(below.notAdvice).toContain("isn't financial advice");
+		expect(below.assumptions[0]).toContain("Only the payments given");
+		// Under RM1,000 with a DSR under 60%: BNM's finding is about both together.
+		const low = await callCommitments({
+			payments: [{ kind: "house-loan", amount: 800 }],
+			salary: { ...SALARY, gross: 1900 },
+		});
+		expect(low.ndi?.sen).toBeLessThan(100_000);
+		expect(low.dsr?.basisPoints).toBeLessThan(6000);
+		expect(low.ndi?.benchmarks[0]).not.toHaveProperty("meaning");
 		// 3,300 of 4,268.20 is 77.32%, and leaves 968.20: over 60% and under RM1,000.
 		const above = await loans(3300);
 		expect(above.dsr?.text).toBe("77.32%");
@@ -110,6 +130,25 @@ describe("commitments_breakdown", () => {
 		expect(above.dsr?.benchmarks[0].meaning).toContain("5.5 times");
 		expect(above.ndi?.sen).toBe(96_820);
 		expect(above.ndi?.benchmarks[0].meaning).toContain("arrears");
+	});
+
+	it("calls each kind what the page does", async () => {
+		const kinds = {
+			"house-loan": "House loan",
+			"study-loan": "PTPTN or study loan",
+			"other-loan": "Other loan",
+			"other-payment": "Other regular payment",
+		};
+		const out = await callCommitments({
+			payments: Object.keys(kinds).map((kind) => ({ kind, amount: 100 })),
+			cardsOwed: [40.05],
+		});
+		expect(out.lines.slice(0, 4).map((l) => l.name)).toEqual(
+			Object.values(kinds),
+		);
+		// Under RM50, a card's whole balance.
+		expect(out.lines[4].monthly.sen).toBe(4005);
+		expect(plain(out.lines[4].basis)).toContain("The whole RM 40.05 owed");
 	});
 
 	it("without a salary gives the totals alone, and says so", async () => {
@@ -151,6 +190,41 @@ describe("commitments_breakdown", () => {
 		expect(without?.ndi?.sen).toBe(341_820);
 		expect(out.warnings.map((w) => w.id)).toEqual(["link-salary-only"]);
 		expect(onPage(out.link).leftAfter?.takeHome).toBe(426_820);
+		// The page it opens is Commitments, not Salary, and the words say so.
+		expect(out.warnings[0].text).toContain("The link opens these commitments");
+	});
+
+	it("follows the LINDUNG 24 Jam choice", async () => {
+		const out = await callCommitments({
+			payments: [{ kind: "rent", amount: 900 }],
+			salary: { ...SALARY, skbbk: false },
+		});
+		const { takeHome } = breakdown(
+			{ salary: 500_000, otherPay: [], age: 30, status: "single", children: 0 },
+			{ ...DEFAULT_OPTIONS, skbbk: false },
+		);
+		expect(takeHome).toBeGreaterThan(426_820);
+		expect(out.takeHome?.sen).toBe(takeHome);
+	});
+
+	it("gives no DSR or NDI for a take-home of RM0 or less, and says why", async () => {
+		const out = await callCommitments({
+			payments: [{ kind: "car-loan", amount: 850 }],
+			// One sen of commission, less the least SOCSO.
+			salary: {
+				...SALARY,
+				gross: 0,
+				otherPay: [{ kind: "commission", amount: 0.01 }],
+			},
+		});
+		expect(out.takeHome?.sen).toBeLessThanOrEqual(0);
+		expect(out).not.toHaveProperty("dsr");
+		expect(out).not.toHaveProperty("ndi");
+		expect(out.warnings.map((w) => w.id)).toEqual([
+			"below-minimum-wage",
+			"link-salary-only",
+			"no-measures",
+		]);
 	});
 
 	it("warns, and still answers, about a salary the page would warn about or not take", async () => {
@@ -188,11 +262,10 @@ describe("commitments_breakdown", () => {
 			},
 		],
 		[
-			"amounts that round, one to nothing a month",
+			"amounts that round",
 			{
 				payments: [
 					{ kind: "insurance", amount: 99.99, every: "year" },
-					{ kind: "other-payment", amount: 0.01, every: "year" },
 					{ kind: "bnpl", amount: 33.33, every: "two-weeks" },
 				],
 			},
@@ -208,6 +281,19 @@ describe("commitments_breakdown", () => {
 		};
 		const out = await callCommitments({ ...args, salary });
 		const page = onPage(out.link);
+		// The page's list, line by line: the same kinds, for the same amounts.
+		expect(
+			[...page.groups.loans, ...page.groups.payments].map((counted) => [
+				KIND_NAMES[counted.line.kind],
+				counted.monthly,
+			]),
+		).toEqual(
+			["loans", "payments"].flatMap((group) =>
+				out.lines
+					.filter((line) => line.group === group)
+					.map((line) => [line.name, line.monthly.sen]),
+			),
+		);
 		expect(page.totals.loans).toBe(out.loansAndCredit.sen);
 		expect(page.totals.payments).toBe(out.otherPayments.sen);
 		expect(page.leftAfter?.takeHome).toBe(out.takeHome?.sen);
@@ -228,7 +314,7 @@ describe("commitments_breakdown", () => {
 		expect(out.total).toEqual(english.total);
 		expect(out.lines[3].name).toBe("Sewa");
 		expect(plain(out.lines[2].basis)).toContain(
-			"setiap dua minggu, tinggal 3 bayaran, dikira sebagai RM 225.00 sebulan",
+			"setiap dua minggu, tinggal 3 bayaran, dikira sebagai RM 225.00 sebulan selama 2 bulan.",
 		);
 		const said = JSON.stringify(out);
 		for (const word of ["take-home", "Counted as", "Below BNM", "a month"])
@@ -295,6 +381,11 @@ describe("what commitments_breakdown refuses (ADR-0010)", () => {
 			"payments left on a loan",
 			{ payments: [{ ...car, paymentsLeft: 12 }] },
 			"payments.0.paymentsLeft",
+		],
+		[
+			"a few sen a year, nothing a month",
+			{ payments: [{ kind: "insurance", amount: 0.05, every: "year" }] },
+			"payments.0.amount",
 		],
 		[
 			"an amount of 0",

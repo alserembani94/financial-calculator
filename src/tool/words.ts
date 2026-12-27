@@ -1,6 +1,6 @@
 // The calculator tool's words in each language it answers in (#239): its own (./wording.ts), and
-// the Salary screen's and the site's that a result repeats. Named picks, not whole modules, so the
-// Worker's bundle carries only these.
+// the Salary and Commitments screens' and the site's that a result repeats. Named picks, not whole
+// modules, so the Worker's bundle leaves the rest of each module out.
 
 import {
 	DSR as dsrEn,
@@ -92,6 +92,11 @@ const en = {
 		kindNames: kindNamesEn,
 		dsr: dsrEn,
 		ndi: ndiEn,
+		// The page shows BNM's pair of figures elsewhere on the card; here the words stand alone.
+		ndiSignal: {
+			...ndiEn.signal,
+			clear: `${ndiEn.signal.clear}. ${ndiEn.signal.neutral}`,
+		},
 	},
 };
 
@@ -126,6 +131,11 @@ export const TOOL_WORDS: ByLang<Words<typeof en>> = {
 			kindNames: kindNamesMs,
 			dsr: dsrMs,
 			ndi: ndiMs,
+			// The page shows BNM's pair of figures elsewhere on the card; here the words stand alone.
+			ndiSignal: {
+				...ndiMs.signal,
+				clear: `${ndiMs.signal.clear}. ${ndiMs.signal.neutral}`,
+			},
 		},
 	},
 };

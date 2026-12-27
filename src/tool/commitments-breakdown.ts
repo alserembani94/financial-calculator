@@ -15,6 +15,7 @@ import {
 } from "#/breakdown";
 import {
 	AMOUNT_MAX,
+	AMOUNT_MIN,
 	commitments,
 	GROUP_OF,
 	type Kind,
@@ -78,7 +79,7 @@ const EVERY_NAMES = Object.keys(OFTEN) as [SentOften, ...SentOften[]];
 const PAYMENTS = `a list of payments, each with a kind and an amount. payments and cardsOwed hold at least 1 and at most ${LINES_MAX} between them`;
 const PAYMENT = "an object with a kind and an amount";
 const KIND = `one of ${KINDS.join(", ")}. A credit card's balance goes in cardsOwed`;
-const AMOUNT = `ringgit above 0, up to ${ringgit(AMOUNT_MAX)} a month, with at most two decimal places (850 or 850.50)`;
+const AMOUNT = `ringgit, from 0.01 to ${ringgit(AMOUNT_MAX)} a month, with at most two decimal places (850 or 850.50)`;
 const EVERY =
 	"month (the default) for any kind, two-weeks for bnpl only, and year for insurance and other-payment only. For any other, send what's paid a month";
 const LEFT = `a whole number from ${PAYMENTS_LEFT_MIN} to ${PAYMENTS_LEFT_MAX}, for bnpl only`;
@@ -114,7 +115,7 @@ const payment = z
 					"What it is. Loans and credit, counted in DSR and NDI: house-loan, car-loan (motorbikes too), personal-loan, study-loan (PTPTN or another), bnpl (buy now, pay later) and other-loan (cooperative, family or any other). Other payments, not counted in them: rent, insurance (takaful too) and other-payment, such as childcare, family support, utilities, subscriptions or zakat the person pays directly.",
 				),
 			amount: ringgitField(AMOUNT).describe(
-				"What the person pays each time, in ringgit: the instalment, never the loan's balance.",
+				"What the person pays each time, in ringgit: the instalment, never the loan's balance. For one shared with someone, such as a joint loan, ask what the person pays and say that's what was counted.",
 			),
 			every: z
 				.enum(EVERY_NAMES, { error: EVERY })
@@ -143,13 +144,14 @@ const payment = z
 			ctx.addIssue({ code: "custom", path: ["every"], message: EVERY });
 		if (paymentsLeft !== undefined && kind !== "bnpl")
 			ctx.addIssue({ code: "custom", path: ["paymentsLeft"], message: LEFT });
-		// A payment every two weeks comes to more a month than each one: over the limit, the page
-		// wouldn't take the link.
+		// The limits are for the month too, or the page wouldn't take the link: a payment every two
+		// weeks comes to more than each one, and a few sen a year to nothing.
 		const sen = lineSen(value);
-		if (
-			sen !== null &&
-			monthlyAmount({ ...line, amount: sen, paymentsLeft }) > AMOUNT_MAX
-		)
+		const monthly =
+			sen === null
+				? null
+				: monthlyAmount({ ...line, amount: sen, paymentsLeft });
+		if (monthly !== null && (monthly < AMOUNT_MIN || monthly > AMOUNT_MAX))
 			ctx.addIssue({ code: "custom", path: ["amount"], message: AMOUNT });
 	});
 
@@ -173,12 +175,12 @@ export const commitmentsBreakdownInput = z
 		cardsOwed: listOf(ringgitField(OWED), CARDS)
 			.optional()
 			.describe(
-				"For each credit card, the whole amount owed on its latest statement, in ringgit, not what the person pays. The tool counts the minimum payment. An easy payment plan's instalment isn't in that: send it in payments as other-loan.",
+				"For each credit card, the whole amount owed on its latest statement, in ringgit, not what the person pays. The tool counts the minimum payment. Leave out a card that owes nothing. For an easy payment plan on a card, add its instalment to payments as other-loan.",
 			),
 		salary: salary
 			.optional()
 			.describe(
-				"The person's salary details, for the take-home that what's left, DSR and NDI are worked out from. Nothing is kept between calls, so send them again even if another Petawang tool had them. Leave it out when the person didn't give a salary: the answer then has the totals only, with a warning. The latest rules are used.",
+				"The person's salary details, for the take-home that what's left, DSR and NDI are worked out from. Nothing is kept between calls, so send them again even if another Petawang tool had them. gross, age, status and the rest go inside it, and gross is before deductions: if the person knows only their take-home, ask for the gross. Leave salary out when they only want the totals, or didn't give one: the answer says so in a warning. The latest rules are used.",
 			),
 		language: z
 			.enum(["en", "ms"], { error: LANGUAGE })
@@ -394,7 +396,7 @@ export function commitmentsBreakdown(
 				text: `${year.title}. ${year.sentence}`,
 			});
 		warnings.push(
-			...salaryWarnings(input.salary, details, b, LATEST_YEAR, words),
+			...salaryWarnings(input.salary, details, b, LATEST_YEAR, own),
 		);
 		if (against.measures === null)
 			warnings.push({ id: "no-measures", text: own.noMeasures });
@@ -415,14 +417,11 @@ export function commitmentsBreakdown(
 	const { dsr, ndi } = against.measures ?? { dsr: null, ndi: null };
 
 	// Each line as what it counts a month, which the page's own link holds, a card as what's owed.
-	// One that rounds to nothing a month has no line there, and adds nothing here either.
 	const linked = writeLines(
-		lines
-			.map((line) => ({
-				kind: line.kind,
-				amount: line.kind === "card" ? line.amount : monthlyAmount(line),
-			}))
-			.filter((line) => line.amount > 0),
+		lines.map((line) => ({
+			kind: line.kind,
+			amount: line.kind === "card" ? line.amount : monthlyAmount(line),
+		})),
 	);
 	const salaryLink =
 		details &&
@@ -473,7 +472,7 @@ export function commitmentsBreakdown(
 					benchmarks: [
 						{
 							id: "bnm-low-ndi",
-							text: own.ndi.signal[ndi.side],
+							text: own.ndiSignal[ndi.side],
 							...(ndi.side === "concern" && { meaning: own.ndi.concern }),
 							source: fsr,
 						},
