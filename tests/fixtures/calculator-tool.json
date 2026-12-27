@@ -1012,7 +1012,7 @@
 						"type": "object",
 						"properties": {
 							"gross": {
-								"description": "Monthly gross salary in ringgit, before any deduction: basic pay without allowances, overtime, commission or bonus. Those go in otherPay. If the salary the person gave already includes any of them, take them out of it here; if that isn't clear, ask. Never a take-home figure: if that's what they gave, ask for the salary before deductions. 0 only when otherPay is all there is. Below RM 1,700, the minimum wage, it's still worked out, with a warning. Above RM 100,000, the Salary page's limit, up to RM 10,000,000, it's still worked out, with a warning and no link.",
+								"description": "Monthly gross salary in ringgit, before any deduction: basic pay without allowances, overtime, commission or bonus. Those go in otherPay. If the salary the person gave already includes any of them, take them out of it here; if that isn't clear, ask. Never a take-home figure: if that's what they gave, leave salary out and send takeHome. 0 only when otherPay is all there is. Below RM 1,700, the minimum wage, it's still worked out, with a warning. Above RM 100,000, the Salary page's limit, up to RM 10,000,000, it's still worked out, with a warning and no link.",
 								"type": [
 									"number",
 									"string"
@@ -1103,7 +1103,7 @@
 						"additionalProperties": false
 					},
 					"takeHome": {
-						"description": "The person's own take-home a month, in ringgit, when they gave that and not a salary: pay after EPF, SOCSO, EIS and PCB. Use it for DSR as it is, with no need to ask for the salary. If payroll already takes a loan payment such as PTPTN out of it, add that payment back. Never work one out yourself: send salary, and the tool does. Not with salary.",
+						"description": "The person's own take-home in a usual month, in ringgit, when they gave that and not a salary: pay after EPF, SOCSO, EIS and PCB. Use it for DSR as it is, with no need to ask for the salary. If it isn't clear whether a figure is before or after deductions, ask. Leave out a bonus, ask for a month's when they gave a year's, and ask for the person's own when they gave a couple's. If payroll also takes out something in payments, such as PTPTN, insurance or a cooperative loan, add it back, or it's counted twice. Never work out a take-home from a salary yourself: send salary. Not with salary.",
 						"type": [
 							"number",
 							"string"

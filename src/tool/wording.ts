@@ -44,12 +44,12 @@ export const WARNINGS = {
 
 /** Commitments' own words: only what the Commitments page's don't already say. */
 export const COMMITMENTS = {
-	/** Without a salary there's no take-home, so only the totals are worked out. */
+	/** Without a salary or a take-home, only the totals are worked out. */
 	noSalary:
 		"No salary was given, so these are the totals only. What's left, DSR and NDI are worked out from a take-home.",
 	/** The person's own take-home, not one worked out: a link holds a salary, never a take-home. */
 	takeHomeAsGiven:
-		"This uses the take-home given, not one worked out from a salary. The link opens these commitments without it: what's left, DSR and NDI show there once a salary is added.",
+		"This uses the take-home given, not one worked out from a salary. The link opens these commitments without it, so any take-home, DSR and NDI there come from the salary on that page.",
 	/** `WARNINGS`, for an answer about commitments: the link opens them, not the salary's breakdown. */
 	warnings: {
 		...WARNINGS,

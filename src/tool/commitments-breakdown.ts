@@ -1,6 +1,6 @@
 // The Commitments calculator tool's core (ADR-0010): someone's loans, cards and other regular
-// payments as monthly amounts, with their totals, and, given a salary, what's left of its
-// take-home, DSR and NDI beside the published benchmarks. The same calculation and words as the
+// payments as monthly amounts, with their totals, and, given a salary or take-home, what's left
+// of it, DSR and NDI beside the published benchmarks. The same calculation and words as the
 // Commitments page. Pure, as salary-breakdown.ts: nothing browser-only, stored or logged.
 
 import { z } from "zod";
@@ -40,6 +40,7 @@ import {
 	amount,
 	checkSalaryFields,
 	detailsFrom,
+	grossMeans,
 	listOf,
 	malaysianYear,
 	money,
@@ -152,7 +153,13 @@ const payment = z
 
 const salary = z
 	.object(
-		{ ...salaryFields, skbbk: skbbkField },
+		{
+			...salaryFields,
+			gross: salaryFields.gross.describe(
+				grossMeans("leave salary out and send takeHome"),
+			),
+			skbbk: skbbkField,
+		},
 		{
 			error: (issue) => (issue.code === "invalid_type" ? SALARY : undefined),
 		},
@@ -180,7 +187,7 @@ export const commitmentsBreakdownInput = z
 		takeHome: ringgitField(TAKE_HOME)
 			.optional()
 			.describe(
-				"The person's own take-home a month, in ringgit, when they gave that and not a salary: pay after EPF, SOCSO, EIS and PCB. Use it for DSR as it is, with no need to ask for the salary. If payroll already takes a loan payment such as PTPTN out of it, add that payment back. Never work one out yourself: send salary, and the tool does. Not with salary.",
+				"The person's own take-home in a usual month, in ringgit, when they gave that and not a salary: pay after EPF, SOCSO, EIS and PCB. Use it for DSR as it is, with no need to ask for the salary. If it isn't clear whether a figure is before or after deductions, ask. Leave out a bonus, ask for a month's when they gave a year's, and ask for the person's own when they gave a couple's. If payroll also takes out something in payments, such as PTPTN, insurance or a cooperative loan, add it back, or it's counted twice. Never work out a take-home from a salary yourself: send salary. Not with salary.",
 			),
 		language: z
 			.enum(["en", "ms"], { error: LANGUAGE })
@@ -197,7 +204,7 @@ export const commitmentsBreakdownInput = z
 	// - a salary and a take-home together: which one to use would be a guess;
 	// - an unknown key: a mistyped one would go unnoticed.
 	// Worked out with a warning: neither of them (no-salary), a take-home as the person gave it, which
-	// the link can't carry (take-home-as-given), a take-home of RM0 or less
+	// the link can't carry (take-home-as-given), one worked out as RM0 or less
 	// (no-measures), and what salaryWarnings says about the salary.
 	.strict()
 	.superRefine(({ payments = [], cardsOwed = [], salary, takeHome }, ctx) => {
