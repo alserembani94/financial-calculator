@@ -254,6 +254,7 @@ describe("the generator", () => {
 	});
 
 	it("makes no network request: it renders the cards and the icons with fetch, http, https, sockets and DNS stubbed to throw", async () => {
+		// It draws every card, about 4 of the default 5 seconds on a slow GitHub machine.
 		const refuse = () => {
 			throw new Error("network request");
 		};
@@ -309,7 +310,7 @@ describe("the generator", () => {
 			"network request",
 		);
 		expect(() => dns.promises.lookup("example.com")).toThrow("network request");
-	});
+	}, 30_000);
 });
 
 describe("svgPng", () => {
