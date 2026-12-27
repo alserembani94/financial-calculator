@@ -2,9 +2,9 @@
 	"server": {
 		"name": "petawang",
 		"title": "Petawang",
-		"version": "1.3.0"
+		"version": "1.4.0"
 	},
-	"instructions": "Petawang works out figures from Malaysia's public rules. `salary_breakdown` is for take-home and deductions. `commitments_breakdown` is for loans and other regular payments, what's left after them, and DSR. `what_you_own_breakdown` is for savings, investments, property and net worth. Petawang keeps nothing between calls, so send the details again to each. When you use it:\n1. Use only what the person told you. `salary_breakdown` always needs a salary; `commitments_breakdown` needs one only for what's left, DSR and NDI. A salary needs an age and marital status too. If one is missing, or whether the spouse works when married, ask; never guess. For someone married, divorced or widowed, ask about children under 18 too: none given counts as 0.\n2. Allowances, overtime and commission paid every month go in `otherPay`, never in the salary: ask if a salary given may already include them. For an allowance, ask whether EPF is taken from it, which the payslip shows, and whether it's taxed. A bonus and claims aren't counted: say so. For a bonus, Petawang's Pay changes page works out the year: `https://finance.alserembani.com/pay-changes`, or `https://finance.alserembani.com/ms/pay-changes` in Malay, with no values in the address.\n3. For a credit card, ask what's owed on the latest statement. For a loan, ask what the person pays a month, not the balance. Net worth is the other way round: it needs the balance.\n4. Pass on every warning in the answer.\n5. Give the figures as they are, and say every time that they're estimates, not financial advice (`notAdvice`). Give a benchmark with its publisher. Add no plan, such as a figure to budget or live on, no verdict on a figure and no product.\n6. Give the person the `link`, so they can check the breakdown on their own device. When it's null, give none and don't build one.\n7. Ask for `zakat` only when the person asks about zakat, and say who the figure is for (`zakat.appliesTo`).\n8. If the payslip differs, `assumptions` and `notes` give the usual reasons.",
+	"instructions": "Petawang works out figures from Malaysia's public rules. `salary_breakdown` is for take-home and deductions. `commitments_breakdown` is for loans and other regular payments, what's left after them, and DSR. `what_you_own_breakdown` is for savings, investments, property and net worth. Petawang keeps nothing between calls, so send the details again to each. When you use it:\n1. Use only what the person told you. `salary_breakdown` always needs a salary; `commitments_breakdown` needs one only for what's left, DSR and NDI, and takes the person's own take-home in its place. A salary needs an age and marital status too. If one is missing, or whether the spouse works when married, ask; never guess. For someone married, divorced or widowed, ask about children under 18 too: none given counts as 0.\n2. Allowances, overtime and commission paid every month go in `otherPay`, never in the salary: ask if a salary given may already include them. For an allowance, ask whether EPF is taken from it, which the payslip shows, and whether it's taxed. A bonus and claims aren't counted: say so. For a bonus, Petawang's Pay changes page works out the year: `https://finance.alserembani.com/pay-changes`, or `https://finance.alserembani.com/ms/pay-changes` in Malay, with no values in the address.\n3. For a credit card, ask what's owed on the latest statement. For a loan, ask what the person pays a month, not the balance. Net worth is the other way round: it needs the balance.\n4. Pass on every warning in the answer.\n5. Give the figures as they are, and say every time that they're estimates, not financial advice (`notAdvice`). Give a benchmark with its publisher. Add no plan, such as a figure to budget or live on, no verdict on a figure and no product.\n6. Give the person the `link`, so they can check the breakdown on their own device. When it's null, give none and don't build one.\n7. Ask for `zakat` only when the person asks about zakat, and say who the figure is for (`zakat.appliesTo`).\n8. If the payslip differs, `assumptions` and `notes` give the usual reasons.",
 	"tools": [
 		{
 			"name": "salary_breakdown",
@@ -939,7 +939,7 @@
 		{
 			"name": "commitments_breakdown",
 			"title": "Commitments, DSR and NDI (Malaysia)",
-			"description": "Works out what someone in Malaysia pays a month for loans, cards and other regular payments: each as a monthly amount (a credit card at its minimum payment), with the totals. With their salary details it also gives what's left of the take-home, the debt service ratio (DSR) and the net disposable income (NDI), beside benchmarks from Bank Negara Malaysia and PIDM, each with its source and the day it was last checked. Use it for how much of a pay goes to debts, what's left after them, or DSR. A salary without age or marital status is refused rather than guessed. It doesn't take a take-home figure, loan balances or day-to-day spending, and doesn't say whether a loan would be approved. Returns each amount in whole sen and as ringgit text, any warnings, a link that opens the same list on Petawang, and what the figures assume, in English or Malay. The figures are estimates. It doesn't give advice or recommend products.",
+			"description": "Works out what someone in Malaysia pays a month for loans, cards and other regular payments: each as a monthly amount (a credit card at its minimum payment), with the totals. With their salary details or take-home it also gives what's left of the take-home, the debt service ratio (DSR) and the net disposable income (NDI), beside benchmarks from Bank Negara Malaysia and PIDM, each with its source and the day it was last checked. Use it, rather than working it out yourself, for how much of a pay goes to debts, what's left after them, or DSR: it has the benchmarks and their sources. A salary without age or marital status is refused rather than guessed. It doesn't take loan balances or day-to-day spending, and doesn't say whether a loan would be approved. Returns each amount in whole sen and as ringgit text, any warnings, a link that opens the same list on Petawang, and what the figures assume, in English or Malay. The figures are estimates. It doesn't give advice or recommend products.",
 			"inputSchema": {
 				"$schema": "https://json-schema.org/draft/2020-12/schema",
 				"type": "object",
@@ -1008,7 +1008,7 @@
 						}
 					},
 					"salary": {
-						"description": "The person's salary details, for the take-home that what's left, DSR and NDI are worked out from. Nothing is kept between calls, so send them again even if another Petawang tool had them. gross, age, status and the rest go inside it, and gross is before deductions: if the person knows only their take-home, ask for the gross. Leave salary out when they only want the totals, or didn't give one: the answer says so in a warning. The latest rules are used.",
+						"description": "The person's salary details, for the take-home that what's left, DSR and NDI are worked out from. Nothing is kept between calls, so send them again even if another Petawang tool had them. gross, age, status and the rest go inside it, and gross is before deductions. If they gave their take-home, send takeHome in its place. Leave both out when they only want the totals, or gave neither: the answer says so in a warning. The latest rules are used.",
 						"type": "object",
 						"properties": {
 							"gross": {
@@ -1102,6 +1102,13 @@
 						],
 						"additionalProperties": false
 					},
+					"takeHome": {
+						"description": "The person's own take-home a month, in ringgit, when they gave that and not a salary: pay after EPF, SOCSO, EIS and PCB. Use it for DSR as it is, with no need to ask for the salary. If payroll already takes a loan payment such as PTPTN out of it, add that payment back. Never work one out yourself: send salary, and the tool does. Not with salary.",
+						"type": [
+							"number",
+							"string"
+						]
+					},
 					"language": {
 						"description": "The language of the words and link: en (English, the default) or ms (Malay).",
 						"type": "string",
@@ -1118,7 +1125,7 @@
 				"type": "object",
 				"properties": {
 					"leftAfterCommitments": {
-						"description": "Take-home less every commitment, a month. Below zero when they're more than the take-home. Only with a salary.",
+						"description": "Take-home less every commitment, a month. Below zero when they're more than the take-home. Only with a salary or a take-home.",
 						"type": "object",
 						"properties": {
 							"sen": {
@@ -1139,7 +1146,7 @@
 						"additionalProperties": {}
 					},
 					"takeHome": {
-						"description": "The take-home a month the figures use, worked out as salary_breakdown does. Only with a salary. With other pay, it's for a usual month: say so.",
+						"description": "The take-home a month the figures use, worked out as salary_breakdown does, or as the person gave it. Only with one of them. With other pay, it's for a usual month: say so.",
 						"type": "object",
 						"properties": {
 							"sen": {
@@ -1223,7 +1230,7 @@
 						"description": "Rent, insurance and other payments a month: not counted in DSR and NDI."
 					},
 					"dsr": {
-						"description": "Debt service ratio: loansAndCredit as a share of take-home. Give each benchmark with its publisher, and add no verdict of your own. Absent without a salary, without loans or credit, or when take-home isn't above RM0.",
+						"description": "Debt service ratio: loansAndCredit as a share of take-home. Give each benchmark with its publisher, and add no verdict of your own. Absent without a salary or take-home, without loans or credit, or when take-home isn't above RM0.",
 						"type": "object",
 						"properties": {
 							"basisPoints": {
@@ -1544,7 +1551,7 @@
 							],
 							"additionalProperties": {}
 						},
-						"description": "What to know before relying on these figures: no salary was sent, so there are totals only (no-salary), the calendar has passed the latest rules (year-not-available), the pay is below the minimum wage (below-minimum-wage), the salary is above RM 100,000, the Salary page's limit (no-page-link), the link leaves out the other pay (link-salary-only), spouse working was sent with a status other than married and left out (spouse-ignored), or the take-home isn't above RM0 (no-measures). Otherwise empty."
+						"description": "What to know before relying on these figures: neither a salary nor a take-home was sent, so there are totals only (no-salary), the take-home is the person's own and the link leaves it out (take-home-as-given), the calendar has passed the latest rules (year-not-available), the pay is below the minimum wage (below-minimum-wage), the salary is above RM 100,000, the Salary page's limit (no-page-link), the link leaves out the other pay (link-salary-only), spouse working was sent with a status other than married and left out (spouse-ignored), or the take-home isn't above RM0 (no-measures). Otherwise empty."
 					},
 					"link": {
 						"description": "Opens the same commitments, as monthly amounts, on Petawang's Commitments page, on the person's own device, with the salary when one was sent. The details are after the #, which a browser doesn't send. Null when the salary is above RM 100,000: the page doesn't take it.",

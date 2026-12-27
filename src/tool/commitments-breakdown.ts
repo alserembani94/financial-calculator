@@ -88,6 +88,7 @@ const CARDS = `a list of what's owed on each credit card. payments and cardsOwed
 const OWED = `what's owed on the card's latest statement in ringgit, above 0 and up to ${ringgit(AMOUNT_MAX)}, with at most two decimal places (3200 or 3200.50)`;
 const SALARY =
 	"an object with gross, age and status, and spouse when status is married. Leave salary out when the person didn't give it";
+const TAKE_HOME = `the take-home a month in ringgit, above 0 and up to ${ringgit(AMOUNT_MAX)}, with at most two decimal places. Send takeHome or salary, not both`;
 const LANGUAGE = "en (English) or ms (Malay)";
 
 /** Ringgit as a number or as text, in sen; null outside a line's limits. */
@@ -174,7 +175,12 @@ export const commitmentsBreakdownInput = z
 		salary: salary
 			.optional()
 			.describe(
-				"The person's salary details, for the take-home that what's left, DSR and NDI are worked out from. Nothing is kept between calls, so send them again even if another Petawang tool had them. gross, age, status and the rest go inside it, and gross is before deductions: if the person knows only their take-home, ask for the gross. Leave salary out when they only want the totals, or didn't give one: the answer says so in a warning. The latest rules are used.",
+				"The person's salary details, for the take-home that what's left, DSR and NDI are worked out from. Nothing is kept between calls, so send them again even if another Petawang tool had them. gross, age, status and the rest go inside it, and gross is before deductions. If they gave their take-home, send takeHome in its place. Leave both out when they only want the totals, or gave neither: the answer says so in a warning. The latest rules are used.",
+			),
+		takeHome: ringgitField(TAKE_HOME)
+			.optional()
+			.describe(
+				"The person's own take-home a month, in ringgit, when they gave that and not a salary: pay after EPF, SOCSO, EIS and PCB. Use it for DSR as it is, with no need to ask for the salary. If payroll already takes a loan payment such as PTPTN out of it, add that payment back. Never work one out yourself: send salary, and the tool does. Not with salary.",
 			),
 		language: z
 			.enum(["en", "ms"], { error: LANGUAGE })
@@ -188,12 +194,15 @@ export const commitmentsBreakdownInput = z
 	// - a salary without its age or status, or contradicting itself (checkSalaryFields);
 	// - how often a payment is made, or payments left, for a kind that doesn't have it: the amount
 	//   may be for another period than the one sent;
-	// - an unknown key, such as a take-home: a mistyped one would go unnoticed, and the link needs
-	//   the salary.
-	// Worked out with a warning: no salary at all (no-salary), a take-home of RM0 or less
+	// - a salary and a take-home together: which one to use would be a guess;
+	// - an unknown key: a mistyped one would go unnoticed.
+	// Worked out with a warning: neither of them (no-salary), a take-home as the person gave it, which
+	// the link can't carry (take-home-as-given), a take-home of RM0 or less
 	// (no-measures), and what salaryWarnings says about the salary.
 	.strict()
-	.superRefine(({ payments = [], cardsOwed = [] }, ctx) => {
+	.superRefine(({ payments = [], cardsOwed = [], salary, takeHome }, ctx) => {
+		if (salary !== undefined && takeHome !== undefined)
+			ctx.addIssue({ code: "custom", path: ["takeHome"], message: TAKE_HOME });
 		const count = payments.length + cardsOwed.length;
 		if (count < 1 || count > LINES_MAX)
 			ctx.addIssue({ code: "custom", path: ["payments"], message: PAYMENTS });
@@ -238,12 +247,12 @@ export const commitmentsBreakdownOutput = z.looseObject({
 	leftAfterCommitments: amount
 		.optional()
 		.describe(
-			"Take-home less every commitment, a month. Below zero when they're more than the take-home. Only with a salary.",
+			"Take-home less every commitment, a month. Below zero when they're more than the take-home. Only with a salary or a take-home.",
 		),
 	takeHome: amount
 		.optional()
 		.describe(
-			"The take-home a month the figures use, worked out as salary_breakdown does. Only with a salary. With other pay, it's for a usual month: say so.",
+			"The take-home a month the figures use, worked out as salary_breakdown does, or as the person gave it. Only with one of them. With other pay, it's for a usual month: say so.",
 		),
 	total: amount.describe("Every commitment a month."),
 	loansAndCredit: amount.describe(
@@ -256,7 +265,7 @@ export const commitmentsBreakdownOutput = z.looseObject({
 		.extend({ basis, benchmarks: z.array(benchmark) })
 		.optional()
 		.describe(
-			"Debt service ratio: loansAndCredit as a share of take-home. Give each benchmark with its publisher, and add no verdict of your own. Absent without a salary, without loans or credit, or when take-home isn't above RM0.",
+			"Debt service ratio: loansAndCredit as a share of take-home. Give each benchmark with its publisher, and add no verdict of your own. Absent without a salary or take-home, without loans or credit, or when take-home isn't above RM0.",
 		),
 	ndi: amount
 		.extend({ basis, benchmarks: z.array(benchmark), lenders: z.string() })
@@ -294,7 +303,7 @@ export const commitmentsBreakdownOutput = z.looseObject({
 	warnings: z
 		.array(warning)
 		.describe(
-			`What to know before relying on these figures: no salary was sent, so there are totals only (no-salary), the calendar has passed the latest rules (year-not-available), the pay is below the minimum wage (below-minimum-wage), the salary is above ${PAGE_MAXIMUM}, the Salary page's limit (no-page-link), the link leaves out the other pay (link-salary-only), spouse working was sent with a status other than married and left out (spouse-ignored), or the take-home isn't above RM0 (no-measures). Otherwise empty.`,
+			`What to know before relying on these figures: neither a salary nor a take-home was sent, so there are totals only (no-salary), the take-home is the person's own and the link leaves it out (take-home-as-given), the calendar has passed the latest rules (year-not-available), the pay is below the minimum wage (below-minimum-wage), the salary is above ${PAGE_MAXIMUM}, the Salary page's limit (no-page-link), the link leaves out the other pay (link-salary-only), spouse working was sent with a status other than married and left out (spouse-ignored), or the take-home isn't above RM0 (no-measures). Otherwise empty.`,
 		),
 	link: z
 		.string()
@@ -370,7 +379,10 @@ export function commitmentsBreakdown(
 		skbbk: input.salary?.skbbk ?? DEFAULT_OPTIONS.skbbk,
 	};
 	const b = details && breakdown(details, options);
-	const against = commitments(lines, b?.takeHome ?? null);
+	const takeHome =
+		b?.takeHome ??
+		(input.takeHome === undefined ? null : lineSen(input.takeHome));
+	const against = commitments(lines, takeHome);
 	const steady =
 		details?.otherPay.some(varies) &&
 		breakdown(withoutVarying(details), options).takeHome;
@@ -379,7 +391,11 @@ export function commitmentsBreakdown(
 
 	const warnings: CommitmentsBreakdownOutput["warnings"] = [];
 	if (!input.salary || !details || !b)
-		warnings.push({ id: "no-salary", text: own.noSalary });
+		warnings.push(
+			takeHome === null
+				? { id: "no-salary", text: own.noSalary }
+				: { id: "take-home-as-given", text: own.takeHomeAsGiven },
+		);
 	else {
 		const year = words
 			.notes(b, options, calendarYear)
@@ -434,19 +450,19 @@ export function commitmentsBreakdown(
 	const hash = [salaryLink, linked].filter(Boolean).join("&");
 
 	return {
-		...(b &&
+		...(takeHome !== null &&
 			against.leftAfter && {
 				leftAfterCommitments: money(against.leftAfter.amounts.left),
-				takeHome: money(b.takeHome),
+				takeHome: money(takeHome),
 			}),
 		total: money(against.total),
 		loansAndCredit: money(against.totals.loans),
 		otherPayments: money(against.totals.payments),
-		...(b &&
+		...(takeHome !== null &&
 			dsr && {
 				dsr: {
 					...ratioOf(dsr),
-					basis: own.dsr.working(against.totals.loans, b.takeHome),
+					basis: own.dsr.working(against.totals.loans, takeHome),
 					benchmarks: [
 						{
 							id: "bnm-high-dsr",
@@ -458,11 +474,11 @@ export function commitmentsBreakdown(
 					],
 				},
 			}),
-		...(b &&
+		...(takeHome !== null &&
 			ndi && {
 				ndi: {
 					...money(ndi.sen),
-					basis: own.ndi.working(b.takeHome, against.totals.loans),
+					basis: own.ndi.working(takeHome, against.totals.loans),
 					benchmarks: [
 						{
 							id: "bnm-low-ndi",
