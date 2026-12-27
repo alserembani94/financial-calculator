@@ -90,6 +90,9 @@ const OWED = `what's owed on the card's latest statement in ringgit, above 0 and
 const SALARY =
 	"an object with gross, age and status, and spouse when status is married. Leave salary out when the person didn't give it";
 const TAKE_HOME = `the take-home a month in ringgit, above 0 and up to ${ringgit(AMOUNT_MAX)}, with at most two decimal places. Send takeHome or salary, not both`;
+/** Gemini put a take-home inside salary. Told only that the key is unknown, it dropped the figure. */
+const misplacedTakeHome = (keys: string[]) =>
+	`Unrecognized ${keys.length > 1 ? "keys" : "key"}: ${keys.map((key) => `"${key}"`).join(", ")}. takeHome goes beside salary, not inside it. When the person gave their take-home, send takeHome and leave salary out`;
 const LANGUAGE = "en (English) or ms (Malay)";
 
 /** Ringgit as a number or as text, in sen; null outside a line's limits. */
@@ -161,7 +164,14 @@ const salary = z
 			skbbk: skbbkField,
 		},
 		{
-			error: (issue) => (issue.code === "invalid_type" ? SALARY : undefined),
+			error: (issue) => {
+				if (issue.code === "invalid_type") return SALARY;
+				if (
+					issue.code === "unrecognized_keys" &&
+					issue.keys.includes("takeHome")
+				)
+					return misplacedTakeHome(issue.keys);
+			},
 		},
 	)
 	.strict()
