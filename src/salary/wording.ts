@@ -376,8 +376,8 @@ export function notes(
 			title: `${calendarYear}'s rules aren't in Petawang yet`,
 			sentence: `This uses ${options.year}'s rules, so your ${calendarYear} payslip may differ.`,
 		});
-	// The least EPF for
-	// full-time work isn't given: a part-time worker would take it as theirs (Atif, #595).
+	// The least EPF for full-time work isn't given: a part-time worker would take it as theirs
+	// (Atif, #595).
 	if (b.belowMinimumWage)
 		list.push({
 			id: "below-minimum-wage",

@@ -155,7 +155,7 @@ describe("notes that change this result (§5)", () => {
 		]);
 	});
 
-	it("warn about a salary below the minimum wage, whatever other pay there is, but not about no pay at all", () => {
+	it("warn about pay below the minimum wage, but not about no pay at all", () => {
 		const below = (salary: number, more = {}) => {
 			const { b, options } = run(salary, more);
 			const note = notes(b, options, 2026).find(
@@ -176,6 +176,11 @@ describe("notes that change this result (§5)", () => {
 		const alone = (amount: number) =>
 			below(0, { otherPay: [{ ...commission, amount: rm(amount) }] });
 		expect(alone(1700)).toBeUndefined();
+		// The Malay notes decide this themselves, so they're checked too.
+		const paid = run(0, { otherPay: [{ ...commission, amount: rm(1700) }] });
+		expect(ms.notes(paid.b, paid.options, 2026).map((n) => n.id)).not.toContain(
+			"below-minimum-wage",
+		);
 		expect(alone(1699.99)).toBe(warning);
 		expect(
 			below(0, {

@@ -153,6 +153,15 @@ describe("Pay changes (#578)", () => {
 		);
 	});
 
+	it("measures someone paid only by commission by the commission", async () => {
+		await open([], {
+			salary: 0,
+			otherPay: [{ id: 1, kind: "commission", amount: 300_000 }],
+		});
+		expect(main()).toContain("Your salary now All year RM 0.00");
+		expect(main()).not.toContain("inimum wage");
+	});
+
 	it("refuses a salary or other allowances below RM0", async () => {
 		const user = await open();
 		await user.click(button("Add a change"));
