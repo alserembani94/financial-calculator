@@ -12,6 +12,7 @@ import {
 	LATEST_YEAR,
 	type Options,
 } from "../src/breakdown";
+import type { CommitmentsBreakdownOutput } from "../src/tool/commitments-breakdown";
 import type { SalaryBreakdownOutput } from "../src/tool/salary-breakdown";
 import worker from "../worker/index";
 
@@ -80,19 +81,26 @@ export async function connect(era: Era): Promise<Client> {
 
 export const BASIC = { gross: 8000, age: 30, status: "single" } as const;
 
-/** One call to the tool with a fresh client: its structured result, or its error text. */
-export async function call(
-	args: Record<string, unknown>,
-): Promise<SalaryBreakdownOutput> {
+/** One call to a tool with a fresh client, whatever it answers. */
+export async function ask(name: string, args: Record<string, unknown>) {
 	const client = await connect("modern");
-	const result = await client.callTool({
-		name: "salary_breakdown",
-		arguments: args,
-	});
+	const result = await client.callTool({ name, arguments: args });
 	await client.close();
-	expect(result.isError, JSON.stringify(result)).toBeFalsy();
-	return result.structuredContent as SalaryBreakdownOutput;
+	return result;
 }
+
+/** A call that must be answered: its structured result. */
+async function answer(name: string, args: Record<string, unknown>) {
+	const result = await ask(name, args);
+	expect(result.isError, JSON.stringify(result)).toBeFalsy();
+	return result.structuredContent;
+}
+
+export const call = async (args: Record<string, unknown>) =>
+	(await answer("salary_breakdown", args)) as SalaryBreakdownOutput;
+
+export const callCommitments = async (args: Record<string, unknown>) =>
+	(await answer("commitments_breakdown", args)) as CommitmentsBreakdownOutput;
 
 /** The figures a result shows, in sen, to set beside the breakdown's. */
 export const figuresOf = (out: SalaryBreakdownOutput) => ({

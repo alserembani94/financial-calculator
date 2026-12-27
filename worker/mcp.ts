@@ -1,5 +1,5 @@
-// The calculator tool at /mcp (ADR-0010, spec #231): an MCP server with one read-only tool,
-// `salary_breakdown`. Stateless: a fresh server per request, nothing kept between requests.
+// The calculator tool at /mcp (ADR-0010, spec #231): an MCP server with two read-only tools,
+// `salary_breakdown` and `commitments_breakdown`. Stateless: a fresh server per request, nothing kept between requests.
 //
 // What it promises, each part tested in tests/calculator-tool*.test.ts:
 // - POST only (405 otherwise), so figures never travel in an address.
@@ -11,9 +11,14 @@
 // - No logs: the SDK's logger and error callback are no-ops, and nothing here calls `console`.
 // - A failure inside the calculation gets a fixed message: a thrown message could hold a figure.
 // - Every response is `Cache-Control: no-store`.
-// - Errors name the field and its limits, never the value (src/tool/salary-breakdown.ts).
+// - Errors name the field and its limits, never the value (src/tool/).
 
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import {
+	commitmentsBreakdown,
+	commitmentsBreakdownInput,
+	commitmentsBreakdownOutput,
+} from "#/tool/commitments-breakdown";
 import {
 	salaryBreakdown,
 	salaryBreakdownInput,
@@ -29,28 +34,56 @@ const HOST = "finance.alserembani.com";
 const DESCRIPTION =
 	"Works out a monthly salary breakdown for a private-sector employee in Malaysia, under the published rules for a year (the latest by default): take-home, EPF, SOCSO, EIS and PCB (monthly tax deduction), the employer's shares and cost, and, when asked, PPZ's zakat working for Muslims working in Kuala Lumpur, Putrajaya or Labuan. It needs the salary, age and marital status, and whether the spouse works when married. It also takes the allowances, overtime and commission someone usually gets every month, but not a bonus. Missing details, and contradictory ones that would change the figures, are refused rather than guessed. A year Petawang doesn't have gets the latest rules, with a warning. A salary below the RM1,700 minimum wage, or above RM100,000 (the Salary page's limit), is still worked out, with a warning, and above RM100,000 without a link. Returns each amount in whole sen and as ringgit text, any warnings, a link that opens the salary's breakdown on Petawang, what the figures assume, the reason for any figure that isn't the usual rate, and the rules year and sources, in English or Malay. The figures are estimates. It doesn't give advice or recommend products.";
 
+const COMMITMENTS_DESCRIPTION =
+	"Works out what someone in Malaysia pays a month for loans, cards and other regular payments: each as a monthly amount (a credit card at its minimum payment), with the totals. With their salary details it also gives what's left of the take-home, the debt service ratio (DSR) and the net disposable income (NDI), beside benchmarks from Bank Negara Malaysia and PIDM with their dates. Use it for how much of a pay goes to debts, what's left after them, or DSR. A salary without age or marital status is refused rather than guessed. It doesn't take a take-home figure, loan balances or day-to-day spending, and doesn't say whether a loan would be approved. Returns each amount in whole sen and as ringgit text, any warnings, a link that opens the same list on Petawang, and what the figures assume, in English or Malay. The figures are estimates. It doesn't give advice or recommend products.";
+
 /**
- * How to use an answer, most important first, for assistants whose app passes a server's
- * instructions on. Not every app does, so nothing here is the only place a limit is given.
+ * How to choose a tool and use an answer, most important first, for assistants whose app passes a
+ * server's instructions on. Not every app does, so nothing here is the only place a limit is given.
  */
 const INSTRUCTIONS = [
-	"Petawang works out figures from Malaysia's public rules. When you use it:",
+	"Petawang works out figures from Malaysia's public rules. `salary_breakdown` is for take-home and deductions. `commitments_breakdown` is for loans and other regular payments, what's left after them, and DSR. Petawang keeps nothing between calls, so send the salary details again to each. When you use it:",
 	"1. Use only what the person told you. If their salary, age or marital status is missing, or whether the spouse works when married, ask; never guess. For someone married, divorced or widowed, ask about children under 18 too: none given counts as 0.",
 	"2. Allowances, overtime and commission paid every month go in `otherPay`, never in the salary: ask if a salary given may already include them. For an allowance, ask whether EPF is taken from it, which the payslip shows, and whether it's taxed. A bonus and claims aren't counted: say so.",
-	"3. Pass on every warning in the answer.",
-	"4. Give the figures as they are, and say they're estimates, not financial advice (`notAdvice`). Add no plan, no verdict on a figure and no product.",
-	"5. Give the person the `link`, so they can check the breakdown on their own device. When it's null, give none and don't build one.",
-	"6. Ask for `zakat` only when the person asks about zakat, and say who the figure is for (`zakat.appliesTo`).",
-	"7. If the payslip differs, `assumptions` and `notes` give the usual reasons.",
+	"3. For a credit card, ask what's owed on the latest statement. For a loan, ask what's paid a month, not the balance.",
+	"4. Pass on every warning in the answer.",
+	"5. Give the figures as they are, and say they're estimates, not financial advice (`notAdvice`). Give a benchmark with its publisher. Add no plan, no verdict on a figure and no product.",
+	"6. Give the person the `link`, so they can check the breakdown on their own device. When it's null, give none and don't build one.",
+	"7. Ask for `zakat` only when the person asks about zakat, and say who the figure is for (`zakat.appliesTo`).",
+	"8. If the payslip differs, `assumptions` and `notes` give the usual reasons.",
 ].join("\n");
 
 /** A label for people, raised with each change to what the tool takes or gives. */
-const VERSION = "1.1.0";
+const VERSION = "1.2.0";
 
 const CALCULATION_FAILED =
 	"The breakdown couldn't be worked out for these details. Nothing was kept.";
 
 const quiet = () => {};
+
+/** Every tool works figures out and changes nothing. */
+const ANNOTATIONS = {
+	readOnlyHint: true,
+	destructiveHint: false,
+	idempotentHint: true,
+	openWorldHint: false,
+};
+
+/** A tool's answer, or the fixed message when working it out fails: a thrown one could hold a figure. */
+function answered<T extends Record<string, unknown>>(work: () => T) {
+	try {
+		const result = work();
+		return {
+			content: [{ type: "text" as const, text: JSON.stringify(result) }],
+			structuredContent: result,
+		};
+	} catch {
+		return {
+			isError: true,
+			content: [{ type: "text" as const, text: CALCULATION_FAILED }],
+		};
+	}
+}
 
 function server(): McpServer {
 	const mcp = new McpServer(
@@ -68,27 +101,20 @@ function server(): McpServer {
 			description: DESCRIPTION,
 			inputSchema: salaryBreakdownInput,
 			outputSchema: salaryBreakdownOutput,
-			annotations: {
-				readOnlyHint: true,
-				destructiveHint: false,
-				idempotentHint: true,
-				openWorldHint: false,
-			},
+			annotations: ANNOTATIONS,
 		},
-		async (input) => {
-			try {
-				const result = salaryBreakdown(input);
-				return {
-					content: [{ type: "text", text: JSON.stringify(result) }],
-					structuredContent: result,
-				};
-			} catch {
-				return {
-					isError: true,
-					content: [{ type: "text", text: CALCULATION_FAILED }],
-				};
-			}
+		async (input) => answered(() => salaryBreakdown(input)),
+	);
+	mcp.registerTool(
+		"commitments_breakdown",
+		{
+			title: "Commitments, DSR and NDI (Malaysia)",
+			description: COMMITMENTS_DESCRIPTION,
+			inputSchema: commitmentsBreakdownInput,
+			outputSchema: commitmentsBreakdownOutput,
+			annotations: ANNOTATIONS,
 		},
+		async (input) => answered(() => commitmentsBreakdown(input)),
 	);
 	return mcp;
 }

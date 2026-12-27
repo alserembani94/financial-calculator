@@ -445,12 +445,23 @@ const ageErrors = (age: number) =>
 		children: 0,
 	}).length > 0;
 
+/** Whole sen as ringgit in a link: "8000", "8000.50". */
+const ringgit = (sen: Sen) =>
+	sen % 100 === 0
+		? String(sen / 100)
+		: `${Math.floor(sen / 100)}.${String(sen % 100).padStart(2, "0")}`;
+
+/** Commitment lines as a link's text, without the `#`: read again, they come back the same. */
+export const writeLines = (lines: readonly LinkLine[]): string =>
+	lines
+		.map(({ kind, amount }) => {
+			const type = LINK_TYPE[kind];
+			return `${LINK_KEY[kind]}=${type ? `${type}:` : ""}${ringgit(amount)}`;
+		})
+		.join("&");
+
 /** Values written back as a link's text, without the `#`: read again, they come back the same. */
 export function writeLink(values: LinkValues): string {
-	const ringgit = (sen: Sen) =>
-		sen % 100 === 0
-			? String(sen / 100)
-			: `${Math.floor(sen / 100)}.${String(sen % 100).padStart(2, "0")}`;
 	const flag = (on: boolean) => (on ? "1" : "0");
 	const { status } = values;
 	const parts: [Key, string | null][] = [

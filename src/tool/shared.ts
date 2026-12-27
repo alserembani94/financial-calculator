@@ -7,21 +7,25 @@ import { z } from "zod";
 import {
 	AGE_MAX,
 	AGE_MIN,
+	type Breakdown,
 	CHILDREN_MAX,
 	type Details,
 	LATEST_YEAR,
 	type MaritalStatus,
 	OTHER_ALLOWANCES_MAX,
 	OTHER_PAY_KIND_MAX,
+	OTHER_PAY_MAX,
 	type OtherPay,
 	type OtherPayKind,
 	SALARY_MAX,
 	type Sen,
+	type Year,
 	yearFacts,
 } from "#/breakdown";
 import { formatRinggit } from "#/design-system/lib/money";
 import { ringgitToSen } from "#/prefill/link";
 import { taxFreeLimit } from "#/salary/facts";
+import type { ToolWords } from "./words";
 
 export const ringgit = (sen: Sen) => String(sen / 100);
 
@@ -275,6 +279,53 @@ export const detailsFrom = (input: SalaryFields): Details => ({
 	status: maritalStatus(input),
 	children: input.status === "single" ? 0 : (input.kids ?? 0),
 });
+
+/**
+ * What to know about the salary itself, in a fixed order: it's below the minimum wage, the link
+ * can't carry it or its other pay, or a detail was left out.
+ */
+export function salaryWarnings(
+	input: SalaryFields,
+	details: Details,
+	b: Breakdown,
+	year: Year,
+	{ warnings: words }: Pick<ToolWords, "warnings">,
+): Warning[] {
+	const list: Warning[] = [];
+	if (b.belowMinimumWage)
+		list.push({
+			id: "below-minimum-wage",
+			text: words.belowMinimumWage(yearFacts(year).minimumWage),
+		});
+	if (details.salary > SALARY_MAX)
+		list.push({ id: "no-page-link", text: words.noPageLink(SALARY_MAX) });
+	else if (details.otherPay.length > 0)
+		list.push({
+			id: "link-salary-only",
+			text: words.linkSalaryOnly(OTHER_PAY_MAX),
+		});
+	// Whether the spouse works only sets a married person's tax category; for anyone else it
+	// changes nothing (maritalStatus reads it only when married), and the link doesn't carry it.
+	// Only "working" gets here: "not-working" outside marriage is refused (checkSalaryFields).
+	if (input.status !== "married" && input.spouse !== undefined)
+		list.push({ id: "spouse-ignored", text: words.spouseIgnored });
+	return list;
+}
+
+/** What a take-home assumes, as the Salary page lists it, and why PCB may turn out lower. */
+export const salaryAssumptions = (
+	words: ToolWords,
+	hasOtherPay: boolean,
+): string[] => [
+	...(hasOtherPay
+		? [
+				words.otherPayAssumptions.samePay,
+				words.otherPayAssumptions.otherPay,
+				words.assumptions.oneEmployer,
+			]
+		: Object.values(words.assumptions)),
+	words.reliefs,
+];
 
 /**
  * The calendar year in Malaysia. The page reads the person's device clock; a Worker's clock is UTC,

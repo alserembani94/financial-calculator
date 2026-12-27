@@ -3,6 +3,8 @@
 // comes from the Salary screen's and the site's wording, so the tool and the page read the same.
 
 import type { Sen } from "#/breakdown";
+import type { Line } from "#/commitments";
+import { FORM, LISTS } from "#/commitments/wording";
 import { formatRinggit } from "#/design-system/lib/money";
 
 /** A note for a `year` before the earliest Petawang has: the latest rules are used instead. */
@@ -38,4 +40,31 @@ export const WARNINGS = {
 	/** `spouse: "working"` with a status other than married: the breakdown is the same without it. */
 	spouseIgnored:
 		"Whether a spouse works only counts for someone who's married, so it was left out.",
+} as const;
+
+/** Commitments' own words: only what the Commitments page's don't already say. */
+export const COMMITMENTS = {
+	/** Without a salary there's no take-home, so only the totals are worked out. */
+	noSalary:
+		"No salary was given, so these are the totals only. What's left, DSR and NDI are worked out from a take-home.",
+	/** What the figures assume. */
+	onlyListed:
+		"Only the payments given are counted. Day-to-day spending such as food and petrol isn't.",
+	/** How a line's monthly amount was worked out, when it isn't the amount given; else undefined. */
+	basis: (
+		{
+			kind,
+			amount,
+			often,
+			paymentsLeft,
+		}: Pick<Line, "kind" | "amount" | "often" | "paymentsLeft">,
+		monthly: Sen,
+	): string | undefined => {
+		if (kind === "card") return `${FORM.hint.card} ${FORM.cardSource}`;
+		if (often === "yearly") return `${LISTS.facts.yearly(amount, monthly)}.`;
+		if (often !== "fortnightly") return undefined;
+		return paymentsLeft === undefined
+			? `${formatRinggit(amount)} every two weeks, counted as ${formatRinggit(monthly)} a month: 26 payments a year, spread over 12 months.`
+			: `${formatRinggit(amount)} every two weeks, ${LISTS.facts.bnpl(paymentsLeft)}, counted as ${formatRinggit(monthly)} a month over the months they're paid in.`;
+	},
 } as const;

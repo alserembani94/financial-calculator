@@ -2,9 +2,9 @@
 	"server": {
 		"name": "petawang",
 		"title": "Petawang",
-		"version": "1.1.0"
+		"version": "1.2.0"
 	},
-	"instructions": "Petawang works out figures from Malaysia's public rules. When you use it:\n1. Use only what the person told you. If their salary, age or marital status is missing, or whether the spouse works when married, ask; never guess. For someone married, divorced or widowed, ask about children under 18 too: none given counts as 0.\n2. Allowances, overtime and commission paid every month go in `otherPay`, never in the salary: ask if a salary given may already include them. For an allowance, ask whether EPF is taken from it, which the payslip shows, and whether it's taxed. A bonus and claims aren't counted: say so.\n3. Pass on every warning in the answer.\n4. Give the figures as they are, and say they're estimates, not financial advice (`notAdvice`). Add no plan, no verdict on a figure and no product.\n5. Give the person the `link`, so they can check the breakdown on their own device. When it's null, give none and don't build one.\n6. Ask for `zakat` only when the person asks about zakat, and say who the figure is for (`zakat.appliesTo`).\n7. If the payslip differs, `assumptions` and `notes` give the usual reasons.",
+	"instructions": "Petawang works out figures from Malaysia's public rules. `salary_breakdown` is for take-home and deductions. `commitments_breakdown` is for loans and other regular payments, what's left after them, and DSR. Petawang keeps nothing between calls, so send the salary details again to each. When you use it:\n1. Use only what the person told you. If their salary, age or marital status is missing, or whether the spouse works when married, ask; never guess. For someone married, divorced or widowed, ask about children under 18 too: none given counts as 0.\n2. Allowances, overtime and commission paid every month go in `otherPay`, never in the salary: ask if a salary given may already include them. For an allowance, ask whether EPF is taken from it, which the payslip shows, and whether it's taxed. A bonus and claims aren't counted: say so.\n3. For a credit card, ask what's owed on the latest statement. For a loan, ask what's paid a month, not the balance.\n4. Pass on every warning in the answer.\n5. Give the figures as they are, and say they're estimates, not financial advice (`notAdvice`). Give a benchmark with its publisher. Add no plan, no verdict on a figure and no product.\n6. Give the person the `link`, so they can check the breakdown on their own device. When it's null, give none and don't build one.\n7. Ask for `zakat` only when the person asks about zakat, and say who the figure is for (`zakat.appliesTo`).\n8. If the payslip differs, `assumptions` and `notes` give the usual reasons.",
 	"tools": [
 		{
 			"name": "salary_breakdown",
@@ -925,6 +925,668 @@
 					"options",
 					"notes",
 					"sources",
+					"language"
+				],
+				"additionalProperties": {}
+			},
+			"annotations": {
+				"readOnlyHint": true,
+				"destructiveHint": false,
+				"idempotentHint": true,
+				"openWorldHint": false
+			}
+		},
+		{
+			"name": "commitments_breakdown",
+			"title": "Commitments, DSR and NDI (Malaysia)",
+			"description": "Works out what someone in Malaysia pays a month for loans, cards and other regular payments: each as a monthly amount (a credit card at its minimum payment), with the totals. With their salary details it also gives what's left of the take-home, the debt service ratio (DSR) and the net disposable income (NDI), beside benchmarks from Bank Negara Malaysia and PIDM with their dates. Use it for how much of a pay goes to debts, what's left after them, or DSR. A salary without age or marital status is refused rather than guessed. It doesn't take a take-home figure, loan balances or day-to-day spending, and doesn't say whether a loan would be approved. Returns each amount in whole sen and as ringgit text, any warnings, a link that opens the same list on Petawang, and what the figures assume, in English or Malay. The figures are estimates. It doesn't give advice or recommend products.",
+			"inputSchema": {
+				"$schema": "https://json-schema.org/draft/2020-12/schema",
+				"type": "object",
+				"properties": {
+					"payments": {
+						"description": "The loans and other regular payments the person makes, one for each. With cardsOwed, up to 20. Include one taken straight from the salary, such as PTPTN, but never EPF, SOCSO, EIS or PCB, which the take-home already leaves out. Leave out day-to-day spending such as food and petrol.",
+						"maxItems": 20,
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"kind": {
+									"type": "string",
+									"enum": [
+										"house-loan",
+										"car-loan",
+										"personal-loan",
+										"study-loan",
+										"bnpl",
+										"other-loan",
+										"rent",
+										"insurance",
+										"other-payment"
+									],
+									"description": "What it is. Loans and credit, counted in DSR and NDI: house-loan, car-loan (motorbikes too), personal-loan, study-loan (PTPTN or another), bnpl (buy now, pay later) and other-loan (cooperative, family or any other). Other payments, not counted in them: rent, insurance (takaful too) and other-payment, such as childcare, family support, utilities, subscriptions or zakat the person pays directly."
+								},
+								"amount": {
+									"description": "What the person pays each time, in ringgit: the instalment, never the loan's balance.",
+									"type": [
+										"number",
+										"string"
+									]
+								},
+								"every": {
+									"description": "How often it's paid. Defaults to month. two-weeks is for bnpl only, and year for insurance and other-payment only. The tool turns it into a monthly amount.",
+									"type": "string",
+									"enum": [
+										"month",
+										"two-weeks",
+										"year"
+									]
+								},
+								"paymentsLeft": {
+									"description": "For bnpl only: how many payments are left. It changes the figure only when every is two-weeks: a short plan is spread over the months it's still paid in. Ask for it then.",
+									"type": "integer",
+									"minimum": 1,
+									"maximum": 60
+								}
+							},
+							"required": [
+								"kind",
+								"amount"
+							],
+							"additionalProperties": false
+						}
+					},
+					"cardsOwed": {
+						"description": "For each credit card, the whole amount owed on its latest statement, in ringgit, not what the person pays. The tool counts the minimum payment. An easy payment plan's instalment isn't in that: send it in payments as other-loan.",
+						"maxItems": 20,
+						"type": "array",
+						"items": {
+							"type": [
+								"number",
+								"string"
+							]
+						}
+					},
+					"salary": {
+						"description": "The person's salary details, for the take-home that what's left, DSR and NDI are worked out from. Nothing is kept between calls, so send them again even if another Petawang tool had them. Leave it out when the person didn't give a salary: the answer then has the totals only, with a warning. The latest rules are used.",
+						"type": "object",
+						"properties": {
+							"gross": {
+								"description": "Monthly gross salary in ringgit, before any deduction: basic pay without allowances, overtime, commission or bonus. Those go in otherPay. If the salary the person gave already includes any of them, take them out of it here; if that isn't clear, ask. 0 only when otherPay is all there is. Below RM 1,700, the minimum wage, it's still worked out, with a warning. Above RM 100,000, the Salary page's limit, up to RM 10,000,000, it's still worked out, with a warning and no link.",
+								"type": [
+									"number",
+									"string"
+								]
+							},
+							"age": {
+								"type": "integer",
+								"minimum": 15,
+								"maximum": 99,
+								"description": "Age in whole years."
+							},
+							"status": {
+								"type": "string",
+								"enum": [
+									"single",
+									"married",
+									"divorced-or-widowed"
+								],
+								"description": "Marital status, as for income tax. divorced-or-widowed is also for a single person with an adopted child, as LHDN groups them."
+							},
+							"spouse": {
+								"description": "Whether the spouse works (has income of their own). Required when status is married. not-working only when married: it would change the tax category. working with another status is left out, with a warning.",
+								"type": "string",
+								"enum": [
+									"working",
+									"not-working"
+								]
+							},
+							"kids": {
+								"description": "Children under 18 the person claims for. Defaults to 0. Only for married or divorced-or-widowed. Older children who are studying, and children with a disability, can get more relief, which isn't included yet: tell the person if that applies.",
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 20
+							},
+							"otherPay": {
+								"description": "Allowances, overtime and commission the person usually gets every month, on top of gross. Leave it out when they mention none. At most one of each kind, and up to 5 of kind allowance. Never a bonus, one-off pay or claims for money spent: those aren't counted, so tell the person.",
+								"maxItems": 11,
+								"type": "array",
+								"items": {
+									"type": "object",
+									"properties": {
+										"kind": {
+											"type": "string",
+											"enum": [
+												"travel",
+												"meal",
+												"parking",
+												"childcare",
+												"allowance",
+												"overtime",
+												"commission"
+											],
+											"description": "What it is. Two of one kind with the same answers, such as petrol and car, are one amount: add them up. travel: a fixed amount for travel, petrol or a car. meal, parking and childcare: a fixed amount for each. allowance: any other, such as housing, phone, shift or cost of living. overtime and commission: the usual amount in a month."
+										},
+										"amount": {
+											"description": "Ringgit a month, before deductions. For pay that changes, a usual month's.",
+											"type": [
+												"number",
+												"string"
+											]
+										},
+										"epf": {
+											"description": "Allowances only, and required for them: whether EPF is taken from it. SOCSO and EIS follow the same answer. Employers differ, and the payslip shows it, so ask. If the person doesn't know, the usual answer is true, and false for travel: use it and tell them it's assumed.",
+											"type": "boolean"
+										},
+										"taxed": {
+											"description": "Allowances only, and required for them: whether it's taxed. Ask, with what LHDN leaves untaxed: travel for official duties, up to RM 500 a month; childcare for children up to 12, up to RM 250 a month; meal and parking, up to what's spent. With false, the tool taxes travel and childcare above those limits. If the person doesn't know, the usual answer is true for travel and allowance, and false for meal, parking and childcare: use it and tell them it's assumed.",
+											"type": "boolean"
+										}
+									},
+									"required": [
+										"kind",
+										"amount"
+									],
+									"additionalProperties": false
+								}
+							},
+							"skbbk": {
+								"description": "Whether SOCSO includes LINDUNG 24 Jam (SKBBK). Defaults to true: most employees pay it, and the opt-out window closed on 31 August 2026. false only for someone who opted out, or to compare. No effect before 2026.",
+								"type": "boolean"
+							}
+						},
+						"required": [
+							"gross",
+							"age",
+							"status"
+						],
+						"additionalProperties": false
+					},
+					"language": {
+						"description": "The language of the words and link: en (English, the default) or ms (Malay).",
+						"type": "string",
+						"enum": [
+							"en",
+							"ms"
+						]
+					}
+				},
+				"additionalProperties": false
+			},
+			"outputSchema": {
+				"$schema": "https://json-schema.org/draft/2020-12/schema",
+				"type": "object",
+				"properties": {
+					"leftAfterCommitments": {
+						"description": "Take-home less every commitment, a month. Below zero when they're more than the take-home. Only with a salary.",
+						"type": "object",
+						"properties": {
+							"sen": {
+								"type": "integer",
+								"minimum": -9007199254740991,
+								"maximum": 9007199254740991,
+								"description": "Whole sen: 1 ringgit = 100 sen."
+							},
+							"text": {
+								"type": "string",
+								"description": "The same amount as written on Petawang: RM 1,234.56."
+							}
+						},
+						"required": [
+							"sen",
+							"text"
+						],
+						"additionalProperties": {}
+					},
+					"takeHome": {
+						"description": "The take-home a month the figures use, worked out as salary_breakdown does. Only with a salary. With other pay, it's for a usual month: say so.",
+						"type": "object",
+						"properties": {
+							"sen": {
+								"type": "integer",
+								"minimum": -9007199254740991,
+								"maximum": 9007199254740991,
+								"description": "Whole sen: 1 ringgit = 100 sen."
+							},
+							"text": {
+								"type": "string",
+								"description": "The same amount as written on Petawang: RM 1,234.56."
+							}
+						},
+						"required": [
+							"sen",
+							"text"
+						],
+						"additionalProperties": {}
+					},
+					"total": {
+						"type": "object",
+						"properties": {
+							"sen": {
+								"type": "integer",
+								"minimum": -9007199254740991,
+								"maximum": 9007199254740991,
+								"description": "Whole sen: 1 ringgit = 100 sen."
+							},
+							"text": {
+								"type": "string",
+								"description": "The same amount as written on Petawang: RM 1,234.56."
+							}
+						},
+						"required": [
+							"sen",
+							"text"
+						],
+						"additionalProperties": {},
+						"description": "Every commitment a month."
+					},
+					"loansAndCredit": {
+						"type": "object",
+						"properties": {
+							"sen": {
+								"type": "integer",
+								"minimum": -9007199254740991,
+								"maximum": 9007199254740991,
+								"description": "Whole sen: 1 ringgit = 100 sen."
+							},
+							"text": {
+								"type": "string",
+								"description": "The same amount as written on Petawang: RM 1,234.56."
+							}
+						},
+						"required": [
+							"sen",
+							"text"
+						],
+						"additionalProperties": {},
+						"description": "Loans, cards and buy now, pay later a month: what DSR and NDI count."
+					},
+					"otherPayments": {
+						"type": "object",
+						"properties": {
+							"sen": {
+								"type": "integer",
+								"minimum": -9007199254740991,
+								"maximum": 9007199254740991,
+								"description": "Whole sen: 1 ringgit = 100 sen."
+							},
+							"text": {
+								"type": "string",
+								"description": "The same amount as written on Petawang: RM 1,234.56."
+							}
+						},
+						"required": [
+							"sen",
+							"text"
+						],
+						"additionalProperties": {},
+						"description": "Rent, insurance and other payments a month: not counted in DSR and NDI."
+					},
+					"dsr": {
+						"description": "Debt service ratio: loansAndCredit as a share of take-home. Give each benchmark with its publisher, and add no verdict of your own. Absent without a salary, without loans or credit, or when take-home isn't above RM0.",
+						"type": "object",
+						"properties": {
+							"basisPoints": {
+								"type": "integer",
+								"minimum": -9007199254740991,
+								"maximum": 9007199254740991,
+								"description": "Hundredths of a percent: 2706 is 27.06%."
+							},
+							"text": {
+								"type": "string"
+							},
+							"basis": {
+								"type": "string",
+								"description": "How it's worked out, as Petawang's Commitments page says it."
+							},
+							"benchmarks": {
+								"type": "array",
+								"items": {
+									"type": "object",
+									"properties": {
+										"id": {
+											"type": "string",
+											"description": "Which benchmark: the same in every language."
+										},
+										"text": {
+											"type": "string",
+											"description": "Where the figure stands, or what the body says, as Petawang words it."
+										},
+										"meaning": {
+											"description": "What the body's analysis found. Only on the side it marks.",
+											"type": "string"
+										},
+										"source": {
+											"type": "object",
+											"properties": {
+												"publisher": {
+													"type": "string"
+												},
+												"title": {
+													"type": "string"
+												},
+												"checkedOn": {
+													"type": "string",
+													"description": "The day Petawang last checked it, YYYY-MM-DD."
+												},
+												"href": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"publisher",
+												"title",
+												"checkedOn",
+												"href"
+											],
+											"additionalProperties": {}
+										}
+									},
+									"required": [
+										"id",
+										"text",
+										"source"
+									],
+									"additionalProperties": {}
+								}
+							}
+						},
+						"required": [
+							"basisPoints",
+							"text",
+							"basis",
+							"benchmarks"
+						],
+						"additionalProperties": {}
+					},
+					"ndi": {
+						"description": "Net disposable income: take-home less loansAndCredit. It doesn't take off otherPayments, so it differs from leftAfterCommitments. Absent when dsr is.",
+						"type": "object",
+						"properties": {
+							"sen": {
+								"type": "integer",
+								"minimum": -9007199254740991,
+								"maximum": 9007199254740991,
+								"description": "Whole sen: 1 ringgit = 100 sen."
+							},
+							"text": {
+								"type": "string",
+								"description": "The same amount as written on Petawang: RM 1,234.56."
+							},
+							"basis": {
+								"type": "string",
+								"description": "How it's worked out, as Petawang's Commitments page says it."
+							},
+							"benchmarks": {
+								"type": "array",
+								"items": {
+									"type": "object",
+									"properties": {
+										"id": {
+											"type": "string",
+											"description": "Which benchmark: the same in every language."
+										},
+										"text": {
+											"type": "string",
+											"description": "Where the figure stands, or what the body says, as Petawang words it."
+										},
+										"meaning": {
+											"description": "What the body's analysis found. Only on the side it marks.",
+											"type": "string"
+										},
+										"source": {
+											"type": "object",
+											"properties": {
+												"publisher": {
+													"type": "string"
+												},
+												"title": {
+													"type": "string"
+												},
+												"checkedOn": {
+													"type": "string",
+													"description": "The day Petawang last checked it, YYYY-MM-DD."
+												},
+												"href": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"publisher",
+												"title",
+												"checkedOn",
+												"href"
+											],
+											"additionalProperties": {}
+										}
+									},
+									"required": [
+										"id",
+										"text",
+										"source"
+									],
+									"additionalProperties": {}
+								}
+							},
+							"lenders": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"sen",
+							"text",
+							"basis",
+							"benchmarks",
+							"lenders"
+						],
+						"additionalProperties": {}
+					},
+					"withoutOvertimeAndCommission": {
+						"description": "The same in a month without the overtime and commission sent, which can change each month. Only when some was.",
+						"type": "object",
+						"properties": {
+							"takeHome": {
+								"type": "object",
+								"properties": {
+									"sen": {
+										"type": "integer",
+										"minimum": -9007199254740991,
+										"maximum": 9007199254740991,
+										"description": "Whole sen: 1 ringgit = 100 sen."
+									},
+									"text": {
+										"type": "string",
+										"description": "The same amount as written on Petawang: RM 1,234.56."
+									}
+								},
+								"required": [
+									"sen",
+									"text"
+								],
+								"additionalProperties": {}
+							},
+							"leftAfterCommitments": {
+								"type": "object",
+								"properties": {
+									"sen": {
+										"type": "integer",
+										"minimum": -9007199254740991,
+										"maximum": 9007199254740991,
+										"description": "Whole sen: 1 ringgit = 100 sen."
+									},
+									"text": {
+										"type": "string",
+										"description": "The same amount as written on Petawang: RM 1,234.56."
+									}
+								},
+								"required": [
+									"sen",
+									"text"
+								],
+								"additionalProperties": {}
+							},
+							"dsr": {
+								"type": "object",
+								"properties": {
+									"basisPoints": {
+										"type": "integer",
+										"minimum": -9007199254740991,
+										"maximum": 9007199254740991,
+										"description": "Hundredths of a percent: 2706 is 27.06%."
+									},
+									"text": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"basisPoints",
+									"text"
+								],
+								"additionalProperties": {}
+							},
+							"ndi": {
+								"type": "object",
+								"properties": {
+									"sen": {
+										"type": "integer",
+										"minimum": -9007199254740991,
+										"maximum": 9007199254740991,
+										"description": "Whole sen: 1 ringgit = 100 sen."
+									},
+									"text": {
+										"type": "string",
+										"description": "The same amount as written on Petawang: RM 1,234.56."
+									}
+								},
+								"required": [
+									"sen",
+									"text"
+								],
+								"additionalProperties": {}
+							}
+						},
+						"required": [
+							"takeHome",
+							"leftAfterCommitments"
+						],
+						"additionalProperties": {}
+					},
+					"lines": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"kind": {
+									"type": "string",
+									"description": "As sent, or card for each of cardsOwed."
+								},
+								"name": {
+									"type": "string",
+									"description": "The kind's name, in the result's language."
+								},
+								"group": {
+									"type": "string",
+									"description": "loans or payments."
+								},
+								"monthly": {
+									"type": "object",
+									"properties": {
+										"sen": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991,
+											"description": "Whole sen: 1 ringgit = 100 sen."
+										},
+										"text": {
+											"type": "string",
+											"description": "The same amount as written on Petawang: RM 1,234.56."
+										}
+									},
+									"required": [
+										"sen",
+										"text"
+									],
+									"additionalProperties": {},
+									"description": "What it counts a month."
+								},
+								"basis": {
+									"description": "How that was worked out, when it isn't the amount sent. Pass on a card's: it's an estimate of the minimum payment.",
+									"type": "string"
+								}
+							},
+							"required": [
+								"kind",
+								"name",
+								"group",
+								"monthly"
+							],
+							"additionalProperties": {}
+						},
+						"description": "Each payment in the order sent, then each card."
+					},
+					"warnings": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"id": {
+									"type": "string",
+									"description": "Which warning it is: the same in every language."
+								},
+								"text": {
+									"type": "string",
+									"description": "The warning, in the result's language."
+								}
+							},
+							"required": [
+								"id",
+								"text"
+							],
+							"additionalProperties": {}
+						},
+						"description": "What to know before relying on these figures: no salary was sent, so there are totals only (no-salary), the calendar has passed the latest rules (year-not-available), the pay is below the minimum wage (below-minimum-wage), the salary is above RM 100,000, the Salary page's limit (no-page-link), the link leaves out the other pay (link-salary-only), spouse working was sent with a status other than married and left out (spouse-ignored), or the take-home isn't above RM0 (no-measures). Otherwise empty."
+					},
+					"link": {
+						"description": "Opens the same commitments, as monthly amounts, on Petawang's Commitments page, on the person's own device, with the salary when one was sent. The details are after the #, which a browser doesn't send. Null when the salary is above RM 100,000: the page doesn't take it.",
+						"type": [
+							"string",
+							"null"
+						]
+					},
+					"assumptions": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						},
+						"description": "What the figures assume."
+					},
+					"notAdvice": {
+						"type": "string",
+						"description": "Petawang's own line that these are estimates, not financial advice. Pass it on."
+					},
+					"rulesYear": {
+						"description": "The year whose rules gave the take-home. Only with a salary.",
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					},
+					"language": {
+						"type": "string",
+						"enum": [
+							"en",
+							"ms"
+						]
+					}
+				},
+				"required": [
+					"total",
+					"loansAndCredit",
+					"otherPayments",
+					"lines",
+					"warnings",
+					"link",
+					"assumptions",
+					"notAdvice",
 					"language"
 				],
 				"additionalProperties": {}

@@ -2,7 +2,7 @@
 // English and Malay cards can't show a benchmark differently. Figures only; each wording module
 // writes its own sentences around them.
 
-import { formatRinggit } from "#/design-system";
+import { formatRinggit } from "#/design-system/lib/money";
 import type { Sen } from "./index";
 import { BENCHMARKS } from "./sources";
 

@@ -9,7 +9,6 @@ import {
 	isYear,
 	LATEST_YEAR,
 	type Options,
-	OTHER_PAY_MAX,
 	PCB_MINIMUM,
 	PPZ_SOURCE,
 	SALARY_MAX,
@@ -32,7 +31,9 @@ import {
 	malaysianYear,
 	money,
 	PAGE_MAXIMUM,
+	salaryAssumptions,
 	salaryFields,
+	salaryWarnings,
 	skbbkField,
 	source,
 	warning,
@@ -361,27 +362,7 @@ export function salaryBreakdown(
 				? `${yearNote.title}. ${yearNote.sentence}`
 				: yearNote.title,
 		});
-	const { minimumWage } = yearFacts(year);
-	if (b.belowMinimumWage)
-		warnings.push({
-			id: "below-minimum-wage",
-			text: words.warnings.belowMinimumWage(minimumWage),
-		});
-	if (abovePage)
-		warnings.push({
-			id: "no-page-link",
-			text: words.warnings.noPageLink(SALARY_MAX),
-		});
-	else if (hasOtherPay)
-		warnings.push({
-			id: "link-salary-only",
-			text: words.warnings.linkSalaryOnly(OTHER_PAY_MAX),
-		});
-	// Whether the spouse works only sets a married person's tax category; for anyone else it
-	// changes nothing (maritalStatus reads it only when married), and the link doesn't carry it.
-	// Only "working" gets here: "not-working" outside marriage is refused (superRefine).
-	if (input.status !== "married" && input.spouse !== undefined)
-		warnings.push({ id: "spouse-ignored", text: words.warnings.spouseIgnored });
+	warnings.push(...salaryWarnings(input, details, b, year, words));
 	const link = writeLink({
 		salary,
 		age: input.age,
@@ -448,16 +429,7 @@ export function salaryBreakdown(
 		link: abovePage
 			? null
 			: `${ORIGIN}/go/${language === "ms" ? "ms/" : ""}salary#${link}`,
-		assumptions: [
-			...(hasOtherPay
-				? [
-						words.otherPayAssumptions.samePay,
-						words.otherPayAssumptions.otherPay,
-						words.assumptions.oneEmployer,
-					]
-				: Object.values(words.assumptions)),
-			words.reliefs,
-		],
+		assumptions: salaryAssumptions(words, hasOtherPay),
 		notAdvice: words.disclaimer,
 		...(zakat && {
 			zakat: {

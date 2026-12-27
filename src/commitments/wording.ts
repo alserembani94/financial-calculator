@@ -7,7 +7,7 @@
 // CCRIS #226, learn more #227, Salary and Your map #228, copy §12).
 
 import type { ReactNode } from "react";
-import { formatBasisPoints, formatRinggit } from "#/design-system";
+import { formatBasisPoints, formatRinggit } from "#/design-system/lib/money";
 import { NAME_MAX } from "#/site/device-list";
 import { formatDate, formatMonth } from "#/site/language";
 import type { LinkSentence } from "#/site/link-sentence";
