@@ -478,6 +478,19 @@ describe("what commitments_breakdown refuses (ADR-0010)", () => {
 		for (const value of ["4321", "654321"]) expect(text).not.toContain(value);
 	});
 
+	it("says where a take-home goes when it's sent inside salary", async () => {
+		const refusal = async (salary: Record<string, unknown>) =>
+			JSON.stringify(
+				await ask("commitments_breakdown", { payments: [car], salary }),
+			);
+		const hint = "send takeHome and leave salary out";
+		const text = await refusal({ takeHome: 4321.09, bonus: 4321.09 });
+		expect(text).toContain(hint);
+		expect(text).toContain("bonus");
+		expect(text).not.toContain("4321");
+		expect(await refusal({ ...SALARY, bonus: 4321.09 })).not.toContain(hint);
+	});
+
 	it("keeps the answer short for a list with many wrong items", async () => {
 		const wrong = { kind: "x", amount: "x", every: "x", paymentsLeft: 0 };
 		for (const args of [

@@ -62,7 +62,7 @@ const INSTRUCTIONS = [
 ].join("\n");
 
 /** A label for people, raised with each change to what the tool takes or gives. */
-const VERSION = "1.4.0";
+const VERSION = "1.4.1";
 
 const CALCULATION_FAILED =
 	"The breakdown couldn't be worked out for these details. Nothing was kept.";
