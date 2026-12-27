@@ -31,8 +31,8 @@ Decided by Atif on 2026-12-12, for this tool and every calculator tool Petawang 
 
 The second tool, `commitments_breakdown`, follows the same rule (2026-12-27):
 
-- **Warns:** no salary, since the totals are right without one. It gives no take-home, DSR or NDI then. A take-home of RM0 or less, since there's nothing for DSR and NDI to be a share of. Everything said above about a salary also holds here.
-- **Rejects:** a salary without its age or status, a take-home in place of a salary (a mistyped one would go unnoticed, and the link needs the salary), a loan's balance in place of what's paid, how often a payment is made or payments left for a kind the Commitments page doesn't ask it of, and more lines than the page's list holds.
+- **Warns:** no salary and no take-home, since the totals are right without one. It gives no DSR or NDI then. The person's own take-home, since DSR and NDI are right for it but the link can't carry it: in a real chat, an assistant that couldn't send one worked DSR out itself, with lending limits that had no source. A take-home worked out from the salary as RM0 or less, since there's nothing for DSR and NDI to be a share of. Everything said above about a salary also holds here.
+- **Rejects:** a salary without its age or status, a take-home and a salary together, a take-home of RM0 or less sent as the person's own, a loan's balance in place of what's paid, how often a payment is made or payments left for a kind the Commitments page doesn't ask it of, and more lines than the page's list holds.
 - **Benchmarks** come with their publisher and the day they were checked, in the page's own words. The tool gives no overall rating.
 
 The third, `what_you_own_breakdown`, does too (2026-12-27):

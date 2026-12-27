@@ -217,6 +217,28 @@ describe("commitments_breakdown", () => {
 		expect(out.takeHome?.sen).toBe(takeHome);
 	});
 
+	it("takes the person's own take-home, and says the link leaves it out", async () => {
+		const out = await callCommitments({
+			payments: [
+				{ kind: "car-loan", amount: 700 },
+				{ kind: "rent", amount: 900 },
+			],
+			cardsOwed: [2000],
+			takeHome: "4100.50",
+		});
+		expect(out.takeHome?.sen).toBe(410_050);
+		expect(out.leftAfterCommitments?.sen).toBe(240_050);
+		expect(out.dsr).toMatchObject({ basisPoints: 1951 });
+		expect(plain(out.dsr?.basis ?? "")).toContain("take-home (RM 4,100.50)");
+		expect(out.ndi?.sen).toBe(330_050);
+		expect(out.warnings.map((w) => w.id)).toEqual(["take-home-as-given"]);
+		expect(out.warnings[0].text).toContain("the take-home given");
+		expect(out.link).toMatch(
+			/commitments#loan=car:700&pay=rent:900&card=2000$/,
+		);
+		expect(out).not.toHaveProperty("rulesYear");
+	});
+
 	it("gives no DSR or NDI for a take-home of RM0 or less, and says why", async () => {
 		const out = await callCommitments({
 			payments: [{ kind: "car-loan", amount: 850 }],
@@ -370,7 +392,35 @@ describe("what commitments_breakdown refuses (ADR-0010)", () => {
 			},
 			"salary.spouse",
 		],
-		["a take-home", { payments: [car], takeHome: 4321.09 }, "takeHome"],
+		[
+			"a take-home beside a salary",
+			{
+				payments: [car],
+				takeHome: 4321.09,
+				salary: { gross: 5000, age: 30, status: "single" },
+			},
+			"takeHome: the take-home",
+		],
+		[
+			"a take-home of RM0",
+			{ payments: [car], takeHome: 0 },
+			"takeHome: the take-home",
+		],
+		[
+			"a negative take-home",
+			{ payments: [car], takeHome: -4321.09 },
+			"takeHome: the take-home",
+		],
+		[
+			"a take-home with three decimals",
+			{ payments: [car], takeHome: 4321.098 },
+			"takeHome: the take-home",
+		],
+		[
+			"a take-home over the limit",
+			{ payments: [car], takeHome: 43210987 },
+			"takeHome: the take-home",
+		],
 		["a salary as a number", { payments: [car], salary: 4321.09 }, "salary"],
 		[
 			"a card among the payments",

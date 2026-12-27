@@ -88,6 +88,7 @@ describe.each<Era>(["modern", "legacy"])(
 				"payments",
 				"cardsOwed",
 				"salary",
+				"takeHome",
 				"language",
 			]);
 			expect(Object.keys(own.inputSchema.properties ?? {})).toEqual([

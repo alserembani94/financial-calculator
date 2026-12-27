@@ -29,6 +29,8 @@ export const WARNINGS: Words<typeof en.WARNINGS> = {
 export const COMMITMENTS: Words<typeof en.COMMITMENTS> = {
 	noSalary:
 		"Tiada gaji dinyatakan, jadi hanya jumlah komitmen ditunjukkan. Baki selepas komitmen, DSR dan NDI dikira daripada gaji bersih.",
+	takeHomeAsGiven:
+		"Kiraan ini menggunakan gaji bersih yang dinyatakan, bukan yang dikira daripada gaji. Pautan ini membuka komitmen ini tanpa gaji bersih itu, jadi sebarang gaji bersih, DSR dan NDI di situ dikira daripada gaji di halaman itu.",
 	warnings: {
 		...WARNINGS,
 		belowMinimumWage: (minimumWage) =>
