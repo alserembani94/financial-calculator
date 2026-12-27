@@ -2,9 +2,9 @@
 	"server": {
 		"name": "petawang",
 		"title": "Petawang",
-		"version": "1.2.0"
+		"version": "1.3.0"
 	},
-	"instructions": "Petawang works out figures from Malaysia's public rules. `salary_breakdown` is for take-home and deductions. `commitments_breakdown` is for loans and other regular payments, what's left after them, and DSR. Petawang keeps nothing between calls, so send the salary details again to each. When you use it:\n1. Use only what the person told you. `salary_breakdown` always needs a salary; `commitments_breakdown` needs one only for what's left, DSR and NDI. A salary needs an age and marital status too. If one is missing, or whether the spouse works when married, ask; never guess. For someone married, divorced or widowed, ask about children under 18 too: none given counts as 0.\n2. Allowances, overtime and commission paid every month go in `otherPay`, never in the salary: ask if a salary given may already include them. For an allowance, ask whether EPF is taken from it, which the payslip shows, and whether it's taxed. A bonus and claims aren't counted: say so.\n3. For a credit card, ask what's owed on the latest statement. For a loan, ask what the person pays a month, not the balance.\n4. Pass on every warning in the answer.\n5. Give the figures as they are, and say they're estimates, not financial advice (`notAdvice`). Give a benchmark with its publisher. Add no plan, no verdict on a figure and no product.\n6. Give the person the `link`, so they can check the breakdown on their own device. When it's null, give none and don't build one.\n7. Ask for `zakat` only when the person asks about zakat, and say who the figure is for (`zakat.appliesTo`).\n8. If the payslip differs, `assumptions` and `notes` give the usual reasons.",
+	"instructions": "Petawang works out figures from Malaysia's public rules. `salary_breakdown` is for take-home and deductions. `commitments_breakdown` is for loans and other regular payments, what's left after them, and DSR. `what_you_own_breakdown` is for savings, investments, property and net worth. Petawang keeps nothing between calls, so send the details again to each. When you use it:\n1. Use only what the person told you. `salary_breakdown` always needs a salary; `commitments_breakdown` needs one only for what's left, DSR and NDI. A salary needs an age and marital status too. If one is missing, or whether the spouse works when married, ask; never guess. For someone married, divorced or widowed, ask about children under 18 too: none given counts as 0.\n2. Allowances, overtime and commission paid every month go in `otherPay`, never in the salary: ask if a salary given may already include them. For an allowance, ask whether EPF is taken from it, which the payslip shows, and whether it's taxed. A bonus and claims aren't counted: say so.\n3. For a credit card, ask what's owed on the latest statement. For a loan, ask what the person pays a month, not the balance. Net worth is the other way round: it needs the balance.\n4. Pass on every warning in the answer.\n5. Give the figures as they are, and say they're estimates, not financial advice (`notAdvice`). Give a benchmark with its publisher. Add no plan, no verdict on a figure and no product.\n6. Give the person the `link`, so they can check the breakdown on their own device. When it's null, give none and don't build one.\n7. Ask for `zakat` only when the person asks about zakat, and say who the figure is for (`zakat.appliesTo`).\n8. If the payslip differs, `assumptions` and `notes` give the usual reasons.",
 	"tools": [
 		{
 			"name": "salary_breakdown",
@@ -1583,6 +1583,386 @@
 					"loansAndCredit",
 					"otherPayments",
 					"lines",
+					"warnings",
+					"link",
+					"assumptions",
+					"notAdvice",
+					"language"
+				],
+				"additionalProperties": {}
+			},
+			"annotations": {
+				"readOnlyHint": true,
+				"destructiveHint": false,
+				"idempotentHint": true,
+				"openWorldHint": false
+			}
+		},
+		{
+			"name": "what_you_own_breakdown",
+			"title": "What you own and net worth (Malaysia)",
+			"description": "Works out the net worth of someone in Malaysia: what they own less what they still owe, with and without EPF, and what they own split by when the money can be used (now, for set purposes or later, locked until 55 or 60, and property and things). It takes savings, investments, property and vehicles at the values the person gives, EPF by account with their age, and the balances still owed on loans and cards. It takes no salary, looks up no prices and projects nothing. Returns each amount in whole sen and as ringgit text, any warnings, a link that opens what's owned on Petawang, and what the figures assume, in English or Malay. The figures are estimates. It doesn't give advice or recommend products.",
+			"inputSchema": {
+				"$schema": "https://json-schema.org/draft/2020-12/schema",
+				"type": "object",
+				"properties": {
+					"items": {
+						"description": "What the person owns besides EPF, one for each, up to 20. Two of one kind can be sent apart or added up.",
+						"maxItems": 20,
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"kind": {
+									"type": "string",
+									"enum": [
+										"bank",
+										"fixed-deposit",
+										"asnb",
+										"tabung-haji",
+										"sspn",
+										"prs",
+										"unit-trust",
+										"shares",
+										"gold",
+										"other-investment",
+										"property",
+										"vehicle",
+										"other-thing"
+									],
+									"description": "What it is. bank: savings, current and e-wallet balances. asnb: ASB, ASM and other ASNB funds. prs: Private Retirement Scheme. unit-trust: any other unit trust fund. shares: shares, ETFs and REITs. gold: bars, coins or a gold account. property: a house, flat or land. vehicle: a car or motorbike. other-investment and other-thing: anything else, such as crypto, or jewellery and money lent."
+								},
+								"value": {
+									"description": "What it's worth today in ringgit, as the person gives it: never look up or guess a value. For property, vehicle and other-thing, what it would sell for, before any loan on it: the loan's balance goes in owed. For something owned with someone, the person's share of it.",
+									"type": [
+										"number",
+										"string"
+									]
+								}
+							},
+							"required": [
+								"kind",
+								"value"
+							],
+							"additionalProperties": false
+						}
+					},
+					"epf": {
+						"description": "EPF, by account, as the KWSP app shows it. Leave it out when they have none or didn't mention it. If they gave only one total, ask for each account: each can be used at a different time.",
+						"type": "object",
+						"properties": {
+							"age": {
+								"type": "integer",
+								"minimum": 15,
+								"maximum": 99,
+								"description": "The person's age in whole years: it decides which accounts there are, and when each can be used."
+							},
+							"persaraan": {
+								"description": "Akaun Persaraan's balance. Before 55 only.",
+								"type": [
+									"number",
+									"string"
+								]
+							},
+							"sejahtera": {
+								"description": "Akaun Sejahtera's balance. Before 55 only.",
+								"type": [
+									"number",
+									"string"
+								]
+							},
+							"fleksibel": {
+								"description": "Akaun Fleksibel's balance. Before 55 only.",
+								"type": [
+									"number",
+									"string"
+								]
+							},
+							"akaun55": {
+								"description": "Akaun 55's balance. From 55 only.",
+								"type": [
+									"number",
+									"string"
+								]
+							},
+							"emas": {
+								"description": "Akaun Emas's balance. From 55 only.",
+								"type": [
+									"number",
+									"string"
+								]
+							}
+						},
+						"required": [
+							"age"
+						],
+						"additionalProperties": false
+					},
+					"owed": {
+						"description": "The amount still owed on each loan and card, in ringgit: the balance, never the monthly payment. For a loan shared with someone, the person's share, as for what it paid for. Ask about loans, cards and buy now, pay later. Send an empty list when the person says they owe nothing; leave it out when you don't know, and the answer says so in a warning.",
+						"maxItems": 20,
+						"type": "array",
+						"items": {
+							"type": [
+								"number",
+								"string"
+							]
+						}
+					},
+					"language": {
+						"description": "The language of the words and link: en (English, the default) or ms (Malay).",
+						"type": "string",
+						"enum": [
+							"en",
+							"ms"
+						]
+					}
+				},
+				"additionalProperties": false
+			},
+			"outputSchema": {
+				"$schema": "https://json-schema.org/draft/2020-12/schema",
+				"type": "object",
+				"properties": {
+					"netWorth": {
+						"type": "object",
+						"properties": {
+							"sen": {
+								"type": "integer",
+								"minimum": -9007199254740991,
+								"maximum": 9007199254740991,
+								"description": "Whole sen: 1 ringgit = 100 sen."
+							},
+							"text": {
+								"type": "string",
+								"description": "The same amount as written on Petawang: RM 1,234.56."
+							}
+						},
+						"required": [
+							"sen",
+							"text"
+						],
+						"additionalProperties": {},
+						"description": "What's owned less what's owed. Below zero when more is owed."
+					},
+					"netWorthWithoutEpf": {
+						"description": "The same without EPF. Only when EPF was sent.",
+						"type": "object",
+						"properties": {
+							"sen": {
+								"type": "integer",
+								"minimum": -9007199254740991,
+								"maximum": 9007199254740991,
+								"description": "Whole sen: 1 ringgit = 100 sen."
+							},
+							"text": {
+								"type": "string",
+								"description": "The same amount as written on Petawang: RM 1,234.56."
+							}
+						},
+						"required": [
+							"sen",
+							"text"
+						],
+						"additionalProperties": {}
+					},
+					"owned": {
+						"type": "object",
+						"properties": {
+							"sen": {
+								"type": "integer",
+								"minimum": -9007199254740991,
+								"maximum": 9007199254740991,
+								"description": "Whole sen: 1 ringgit = 100 sen."
+							},
+							"text": {
+								"type": "string",
+								"description": "The same amount as written on Petawang: RM 1,234.56."
+							}
+						},
+						"required": [
+							"sen",
+							"text"
+						],
+						"additionalProperties": {},
+						"description": "Everything sent in items and epf."
+					},
+					"owed": {
+						"type": "object",
+						"properties": {
+							"sen": {
+								"type": "integer",
+								"minimum": -9007199254740991,
+								"maximum": 9007199254740991,
+								"description": "Whole sen: 1 ringgit = 100 sen."
+							},
+							"text": {
+								"type": "string",
+								"description": "The same amount as written on Petawang: RM 1,234.56."
+							}
+						},
+						"required": [
+							"sen",
+							"text"
+						],
+						"additionalProperties": {},
+						"description": "Everything sent in owed."
+					},
+					"groups": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"sen": {
+									"type": "integer",
+									"minimum": -9007199254740991,
+									"maximum": 9007199254740991,
+									"description": "Whole sen: 1 ringgit = 100 sen."
+								},
+								"text": {
+									"type": "string",
+									"description": "The same amount as written on Petawang: RM 1,234.56."
+								},
+								"id": {
+									"type": "string",
+									"description": "now, set, locked or things: the same in every language."
+								},
+								"name": {
+									"type": "string"
+								},
+								"note": {
+									"type": "string",
+									"description": "What the group means."
+								},
+								"share": {
+									"type": "object",
+									"properties": {
+										"basisPoints": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991,
+											"description": "Hundredths of a percent: 2706 is 27.06%."
+										},
+										"text": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"basisPoints",
+										"text"
+									],
+									"additionalProperties": {},
+									"description": "Its share of owned, rounded on its own."
+								}
+							},
+							"required": [
+								"sen",
+								"text",
+								"id",
+								"name",
+								"note",
+								"share"
+							],
+							"additionalProperties": {}
+						},
+						"description": "What's owned, split by when the money can be used. The four add up to owned."
+					},
+					"items": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"sen": {
+									"type": "integer",
+									"minimum": -9007199254740991,
+									"maximum": 9007199254740991,
+									"description": "Whole sen: 1 ringgit = 100 sen."
+								},
+								"text": {
+									"type": "string",
+									"description": "The same amount as written on Petawang: RM 1,234.56."
+								},
+								"kind": {
+									"type": "string",
+									"description": "As sent, or epf."
+								},
+								"name": {
+									"type": "string",
+									"description": "The kind's name, in the result's language."
+								},
+								"groups": {
+									"type": "array",
+									"items": {
+										"type": "string"
+									},
+									"description": "The groups its value is in, by id."
+								}
+							},
+							"required": [
+								"sen",
+								"text",
+								"kind",
+								"name",
+								"groups"
+							],
+							"additionalProperties": {}
+						},
+						"description": "Each item in the order sent, then EPF."
+					},
+					"warnings": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"id": {
+									"type": "string",
+									"description": "Which warning it is: the same in every language."
+								},
+								"text": {
+									"type": "string",
+									"description": "The warning, in the result's language."
+								}
+							},
+							"required": [
+								"id",
+								"text"
+							],
+							"additionalProperties": {}
+						},
+						"description": "What to know before relying on these figures: owed wasn't sent, so net worth is what's owned (owed-not-given), the link leaves out what's owed, so net worth there differs (link-without-owed), the link has Akaun 55 and Akaun Emas as one amount, so its groups differ (link-epf-together), or the EPF savings are above the page's limit, so there's no link (no-page-link). Otherwise empty."
+					},
+					"link": {
+						"description": "Opens what's owned on Petawang's What you own page, on the person's own device. The details are after the #, which a browser doesn't send. Null when the page wouldn't take it.",
+						"type": [
+							"string",
+							"null"
+						]
+					},
+					"assumptions": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						},
+						"description": "What the figures assume."
+					},
+					"notAdvice": {
+						"type": "string",
+						"description": "Petawang's own line that these are estimates, not financial advice. Pass it on."
+					},
+					"language": {
+						"type": "string",
+						"enum": [
+							"en",
+							"ms"
+						]
+					}
+				},
+				"required": [
+					"netWorth",
+					"owned",
+					"owed",
+					"groups",
+					"items",
 					"warnings",
 					"link",
 					"assumptions",

@@ -463,6 +463,7 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"tool.WARNINGS.belowMinimumWage": { usual: [170000] },
 	"tool.WARNINGS.noPageLink": { maximum: [10000000] },
 	"tool.WARNINGS.linkSalaryOnly": { maximum: [10000000] },
+	"tool.WHAT_YOU_OWN.warnings.noPageLink": { maximum: [500_000_000] },
 	"tool.COMMITMENTS.warnings.belowMinimumWage": { usual: [170000] },
 	"tool.COMMITMENTS.warnings.noPageLink": { maximum: [10000000] },
 	"tool.COMMITMENTS.warnings.linkSalaryOnly": { other: [] },

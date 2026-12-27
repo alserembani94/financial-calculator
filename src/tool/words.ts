@@ -54,15 +54,29 @@ import {
 	sourceTitle as sourceTitleMs,
 } from "#/site/wording.ms";
 import {
+	ACCESS as accessEn,
+	KINDS as ownKindsEn,
+	WORKING as ownWorkingEn,
+	SPLIT as splitEn,
+} from "#/what-you-own/wording";
+import {
+	ACCESS as accessMs,
+	KINDS as ownKindsMs,
+	WORKING as ownWorkingMs,
+	SPLIT as splitMs,
+} from "#/what-you-own/wording.ms";
+import {
 	COMMITMENTS as commitmentsEn,
 	SALARY_ONLY as salaryOnlyEn,
 	WARNINGS as warningsEn,
+	WHAT_YOU_OWN as whatYouOwnEn,
 	YEAR_NOTE as yearNoteEn,
 } from "./wording";
 import {
 	COMMITMENTS as commitmentsMs,
 	SALARY_ONLY as salaryOnlyMs,
 	WARNINGS as warningsMs,
+	WHAT_YOU_OWN as whatYouOwnMs,
 	YEAR_NOTE as yearNoteMs,
 } from "./wording.ms";
 
@@ -86,6 +100,13 @@ const en = {
 	sourceTitle: sourceTitleEn,
 	yearNote: yearNoteEn,
 	warnings: warningsEn,
+	whatYouOwn: {
+		...whatYouOwnEn,
+		access: accessEn,
+		kinds: ownKindsEn,
+		percent: splitEn.percent,
+		working: ownWorkingEn,
+	},
 	commitments: {
 		...commitmentsEn,
 		noMeasures: heroEn.noMeasures,
@@ -125,6 +146,13 @@ export const TOOL_WORDS: ByLang<Words<typeof en>> = {
 		sourceTitle: sourceTitleMs,
 		yearNote: yearNoteMs,
 		warnings: warningsMs,
+		whatYouOwn: {
+			...whatYouOwnMs,
+			access: accessMs,
+			kinds: ownKindsMs,
+			percent: splitMs.percent,
+			working: ownWorkingMs,
+		},
 		commitments: {
 			...commitmentsMs,
 			noMeasures: heroMs.noMeasures,

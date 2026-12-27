@@ -238,6 +238,17 @@ export const source = z.looseObject({
 	href: z.string(),
 });
 
+/** A list refused before its items are checked when it's too long: an error for each would make a very long answer. */
+export const listOf = <T extends z.ZodType>(
+	item: T,
+	most: number,
+	error: string,
+) =>
+	z.preprocess(
+		(list) => (Array.isArray(list) && list.length > most ? null : list),
+		z.array(item, { error }).max(most, { error }),
+	);
+
 export const warning = z.looseObject({
 	id: z.string().describe("Which warning it is: the same in every language."),
 	text: z.string().describe("The warning, in the result's language."),

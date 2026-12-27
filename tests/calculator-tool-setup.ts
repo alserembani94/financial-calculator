@@ -14,6 +14,7 @@ import {
 } from "../src/breakdown";
 import type { CommitmentsBreakdownOutput } from "../src/tool/commitments-breakdown";
 import type { SalaryBreakdownOutput } from "../src/tool/salary-breakdown";
+import type { WhatYouOwnBreakdownOutput } from "../src/tool/what-you-own-breakdown";
 import worker from "../worker/index";
 
 export const URL_MCP = "https://finance.alserembani.com/mcp";
@@ -101,6 +102,9 @@ export const call = async (args: Record<string, unknown>) =>
 
 export const callCommitments = async (args: Record<string, unknown>) =>
 	(await answer("commitments_breakdown", args)) as CommitmentsBreakdownOutput;
+
+export const callWhatYouOwn = async (args: Record<string, unknown>) =>
+	(await answer("what_you_own_breakdown", args)) as WhatYouOwnBreakdownOutput;
 
 /** The figures a result shows, in sen, to set beside the breakdown's. */
 export const figuresOf = (out: SalaryBreakdownOutput) => ({

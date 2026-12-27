@@ -5,7 +5,11 @@
 // from ./calculate.ts; these only turn them into the lines people read. Every string is whole, for
 // translation, with its Malay twin in ./wording.ms.ts.
 
-import { formatBasisPoints, formatRinggit, type Sen } from "#/design-system";
+import {
+	formatBasisPoints,
+	formatRinggit,
+	type Sen,
+} from "#/design-system/lib/money";
 import { ASNB_FIXED_PRICE, PIDM_LIMIT } from "#/guides/savings-sources";
 import { SHOWN_TO } from "#/projection";
 import type { Span } from "#/projection/data";

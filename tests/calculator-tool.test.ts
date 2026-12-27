@@ -47,8 +47,9 @@ describe.each<Era>(["modern", "legacy"])(
 			expect(tools.map(({ name, title }) => [name, title])).toEqual([
 				["salary_breakdown", "Salary breakdown (Malaysia)"],
 				["commitments_breakdown", "Commitments, DSR and NDI (Malaysia)"],
+				["what_you_own_breakdown", "What you own and net worth (Malaysia)"],
 			]);
-			const [tool, commitments] = tools;
+			const [tool, commitments, own] = tools;
 			for (const tool of tools) {
 				expect(tool.description).toMatch(
 					/It doesn't give advice or recommend products\.$/,
@@ -89,6 +90,12 @@ describe.each<Era>(["modern", "legacy"])(
 				"salary",
 				"language",
 			]);
+			expect(Object.keys(own.inputSchema.properties ?? {})).toEqual([
+				"items",
+				"epf",
+				"owed",
+				"language",
+			]);
 			// How to use an answer: every field it names is one the answer has.
 			const instructions = client.getInstructions() ?? "";
 			for (const rule of [
@@ -104,6 +111,7 @@ describe.each<Era>(["modern", "legacy"])(
 			expect(fields).toEqual([
 				"salary_breakdown",
 				"commitments_breakdown",
+				"what_you_own_breakdown",
 				"salary_breakdown",
 				"commitments_breakdown",
 				"otherPay",
@@ -114,7 +122,7 @@ describe.each<Era>(["modern", "legacy"])(
 				"assumptions",
 				"notes",
 			]);
-			for (const field of fields.slice(4))
+			for (const field of fields.slice(5))
 				expect(tool.outputSchema?.properties).toHaveProperty(
 					field.replace(".", ".properties."),
 				);
