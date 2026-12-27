@@ -7,7 +7,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { norm, text } from "#/design-system/test/text";
-import { dropUnsaved } from "#/prefill/unsaved";
+import { dropUnsaved, readUnsaved } from "#/prefill/unsaved";
 import { clear, salaryStorageKey } from "#/salary/storage";
 import { visit } from "#/site/test/visit";
 import { withEpfFigure } from "#/what-you-own/test/epf-figure";
@@ -242,10 +242,39 @@ describe("Salary from a prefilled link (#185): Save, Replace and Discard", () =>
 		expect(salary).toBeGreaterThan(0);
 		await visit("/salary#age=57&epf=100000");
 		expect(text(band())).toBe(
-			`${TITLE} They aren't saved yet. Saving them keeps your saved salary. The year isn't saved. Replace my details Discard`,
+			`${TITLE} They aren't saved yet. Saving them keeps the rest of your saved details. The year isn't saved. Saving replaces your saved EPF accounts with this link's. Replace my details Discard`,
 		);
 		await userEvent.setup().click(button("Replace my details") as HTMLElement);
 		expect(record()).toMatchObject({ salary, otherPay, age: 57 });
+	});
+
+	it("the same after correcting the link's age: only the age is swapped", async () => {
+		saved({ children: 2, status: "divorced-or-widowed" });
+		const { salary } = record() ?? {};
+		await visit("/salary#age=57");
+		await openForm();
+		const user = userEvent.setup();
+		await user.clear(ageBox());
+		await user.type(ageBox(), "58");
+		await user.click(button("Replace my details") as HTMLElement);
+		expect(record()).toMatchObject({
+			salary,
+			age: 58,
+			status: "divorced-or-widowed",
+			children: 2,
+		});
+	});
+
+	it("a figure still being typed never goes into the next link opened", async () => {
+		saved();
+		const { router } = await visit("/salary#gross=8000&age=30");
+		await openForm();
+		const user = userEvent.setup();
+		await user.clear(salaryBox());
+		await user.type(salaryBox(), "9000");
+		await act(() => router.navigate({ href: "/salary#age=57" }));
+		await waitFor(() => expect(ageBox().value).toBe("57"));
+		expect(readUnsaved()?.values).toMatchObject({ salary: null, age: 57 });
 	});
 
 	it("saves a salary typed just before Save", async () => {

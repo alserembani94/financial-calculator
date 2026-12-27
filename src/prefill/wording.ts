@@ -12,7 +12,7 @@ export const BAND = {
 		"They aren't saved yet. Replacing your saved details also clears anything this link didn't include. The year isn't saved.",
 	/** Saved Details exist, and the link has no salary: only its own few values are swapped. */
 	lineKeepRest:
-		"They aren't saved yet. Saving them keeps your saved salary. The year isn't saved.",
+		"They aren't saved yet. Saving them keeps the rest of your saved details. The year isn't saved.",
 	save: "Save as my details",
 	replace: "Replace my details",
 	discard: "Discard",

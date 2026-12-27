@@ -197,7 +197,8 @@ export function saveFromLink(
 					...kept,
 					age: only.age ?? kept.age,
 					savingsType: only.savingsType ?? kept.savingsType,
-					savedOn: record.savedOn,
+					// The day is the age's, for the 6-month note (§6): kept when the link gave none.
+					...(only.age !== null && { savedOn: record.savedOn }),
 				}
 			: record),
 		savingsNow: record.savingsNow ?? kept?.savingsNow ?? null,

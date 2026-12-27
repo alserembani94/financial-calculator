@@ -24,6 +24,7 @@ import {
 	dropUnsaved,
 	editUnsaved,
 	editUnsavedOtherPay,
+	readUnsaved,
 	saveUnsaved,
 	type Unsaved,
 } from "#/prefill/unsaved";
@@ -102,6 +103,41 @@ function fromUnsaved({ values, otherPay }: Unsaved): Start {
 			wifeDeduction: values.wifeDeduction ?? DEFAULT_OPTIONS.wifeDeduction,
 			year: values.year ?? DEFAULT_OPTIONS.year,
 		},
+	};
+}
+
+/**
+ * The form's other values as a link's: one the link left out, still as Salary starts, stays left
+ * out. Written, it would make a link with no salary clear the saved one (`keepsSavedSalary`).
+ */
+function linkValues(
+	link: Unsaved["values"],
+	{
+		status,
+		children,
+		skbbk,
+		zakat,
+		wifeDeduction,
+	}: Pick<Start, "status" | "children"> &
+		Pick<Options, "skbbk" | "zakat" | "wifeDeduction">,
+) {
+	const kept = <T>(carried: T | null, value: T, starts: T): T | null =>
+		carried === null && value === starts ? null : value;
+	return {
+		status:
+			status === ""
+				? ("married" as const)
+				: link.status === null && status === "single"
+					? null
+					: status,
+		children: kept(link.children, children, 0),
+		skbbk: kept(link.skbbk, skbbk, DEFAULT_OPTIONS.skbbk),
+		zakat: kept(link.zakat, zakat, DEFAULT_OPTIONS.zakat),
+		wifeDeduction: kept(
+			link.wifeDeduction,
+			wifeDeduction,
+			DEFAULT_OPTIONS.wifeDeduction,
+		),
 	};
 }
 
@@ -205,10 +241,9 @@ export function useSalary() {
 	);
 	const settledSalaryOk = !fieldBad(settled, "salary");
 	const settledAgeOk = !fieldBad(settled, "age");
-	const keepUnsaved = unsaved !== null;
 	useEffect(() => {
 		if (!touched) return;
-		if (keepUnsaved) {
+		if (unsaved) {
 			const kept = {
 				salary: settledSalaryOk
 					? settledSalary
@@ -219,11 +254,13 @@ export function useSalary() {
 			editUnsavedOtherPay(otherPay);
 			editUnsaved({
 				...kept,
-				status: status === "" ? "married" : status,
-				children,
-				skbbk: options.skbbk,
-				zakat: options.zakat,
-				wifeDeduction: options.wifeDeduction,
+				...linkValues(unsaved.values, {
+					status,
+					children,
+					skbbk: options.skbbk,
+					zakat: options.zakat,
+					wifeDeduction: options.wifeDeduction,
+				}),
 			});
 			return;
 		}
@@ -249,7 +286,7 @@ export function useSalary() {
 			savedTakeHome({ saved: { kind: "saved", saved: record }, unsaved: null }),
 		);
 	}, [
-		keepUnsaved,
+		unsaved,
 		touched,
 		settledSalary,
 		settledSalaryOk,
@@ -274,8 +311,12 @@ export function useSalary() {
 		};
 		if (!touched || (last.salary === kept?.salary && last.age === kept?.age))
 			return;
-		if (keepUnsaved) editUnsaved(last);
-		else
+		if (unsaved) {
+			// Not once another link is held in the tab: these fields are the last one's.
+			const held = readUnsaved()?.values;
+			if (held?.salary === kept?.salary && held?.age === kept?.age)
+				editUnsaved(last);
+		} else
 			lastSaved.current = saveSalaryParts({
 				...last,
 				otherPay,
@@ -385,9 +426,12 @@ export function useSalary() {
 					otherPay,
 					values: {
 						...unsaved.values,
-						// Until something is edited, only what the link said: the band reads what it left out.
-						...(touched && {
-							status: status === "" ? ("married" as const) : status,
+						...linkValues(unsaved.values, {
+							status,
+							children,
+							skbbk: options.skbbk,
+							zakat: options.zakat,
+							wifeDeduction: options.wifeDeduction,
 						}),
 					},
 				};
@@ -415,18 +459,18 @@ export function useSalary() {
 			// What the fields hold now, where valid: an edit may not have settled yet (RE184-1).
 			// A link of commitments only has no details here to edit (CR229-4).
 			const valid = (field: "salary" | "age") => !fieldBad(live, field);
-			// Untouched, the fields hold only the link's values and Salary's starting ones: writing
-			// those would make a link with no salary clear the saved one.
-			if (unsaved && touched) {
+			if (unsaved) {
 				editUnsavedOtherPay(otherPay);
 				editUnsaved({
 					...(valid("salary") && { salary }),
 					...(valid("age") && { age }),
-					status: status === "" ? "married" : status,
-					children,
-					skbbk: options.skbbk,
-					zakat: options.zakat,
-					wifeDeduction: options.wifeDeduction,
+					...linkValues(unsaved.values, {
+						status,
+						children,
+						skbbk: options.skbbk,
+						zakat: options.zakat,
+						wifeDeduction: options.wifeDeduction,
+					}),
 				});
 			}
 			saveUnsaved();
