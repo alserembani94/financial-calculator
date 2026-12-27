@@ -595,10 +595,7 @@ export function salaryBreakdown(
 				: yearNote.title,
 		});
 	const { minimumWage } = yearFacts(year);
-	// For someone paid by commission alone, the order's RM1,700 is for the commission itself
-	// (P.U.(A) 376/2024, para 3(2)).
-	const commission = otherPay.find((pay) => pay.kind === "commission");
-	if ((salary || (commission?.amount ?? 0)) < minimumWage)
+	if (b.belowMinimumWage)
 		warnings.push({
 			id: "below-minimum-wage",
 			text: words.warnings.belowMinimumWage(minimumWage),

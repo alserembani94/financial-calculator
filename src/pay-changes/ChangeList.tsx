@@ -1,5 +1,11 @@
 import { type ReactNode, useId } from "react";
-import { type Details, type Sen, type Year, yearFacts } from "#/breakdown";
+import {
+	belowMinimumWage,
+	type Details,
+	type Sen,
+	type Year,
+	yearFacts,
+} from "#/breakdown";
 import { Button, Card, formatRinggit, Link } from "#/design-system";
 import { SALARY_WORDS } from "#/salary/words";
 import { usePageHref, useWords } from "#/site/page-language";
@@ -84,9 +90,9 @@ export function ChangeList({
 	);
 	const lines = [...list, ...unseen].sort((a, b) => a.from - b.from);
 	const least = yearFacts(year).minimumWage;
-	/** Paid, below the minimum wage. That's for basic pay, so other pay doesn't lift one over it (#596). */
-	const low = list.filter(
-		({ pay, otherPay }) => pay < least && (pay > 0 || otherPay.length > 0),
+	/** Paid, below the minimum wage (#596). */
+	const low = list.filter(({ pay, otherPay }) =>
+		belowMinimumWage({ salary: pay, otherPay }, year),
 	);
 	/** Someone whose job has ended has no salary "now" (#593). */
 	const own = oldSalary

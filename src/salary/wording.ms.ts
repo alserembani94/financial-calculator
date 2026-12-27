@@ -350,7 +350,7 @@ export const notes: Words<typeof en.notes> = (b, options, calendarYear) => {
 			title: `Peraturan tahun ${calendarYear} belum ada dalam Petawang`,
 			sentence: `Pecahan ini menggunakan peraturan tahun ${options.year}, jadi slip gaji anda bagi ${calendarYear} mungkin berbeza.`,
 		});
-	if (b.pay.total > 0 && b.grossSalary < facts.minimumWage)
+	if (b.belowMinimumWage)
 		list.push({
 			id: "below-minimum-wage",
 			title: `Gaji ini di bawah gaji minimum, iaitu ${formatRinggit(facts.minimumWage)} sebulan`,

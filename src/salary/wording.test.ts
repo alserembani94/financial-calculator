@@ -155,7 +155,7 @@ describe("notes that change this result (§5)", () => {
 		]);
 	});
 
-	it("warn about a salary below the minimum wage, whatever other pay there is, but not about no pay at all", () => {
+	it("warn about pay below the minimum wage, but not about no pay at all", () => {
 		const below = (salary: number, more = {}) => {
 			const { b, options } = run(salary, more);
 			const note = notes(b, options, 2026).find(
@@ -168,9 +168,29 @@ describe("notes that change this result (§5)", () => {
 		expect(below(1700)).toBeUndefined();
 		expect(below(1699.99)).toBe(warning);
 		// The minimum wage is for basic pay, so other pay doesn't lift a salary over it.
-		const commission = { id: 1, kind: "commission", amount: rm(500) };
+		const commission = {
+			id: 1,
+			kind: "commission" as const,
+			amount: rm(500),
+		};
 		expect(below(1500, { otherPay: [commission] })).toBe(warning);
 		expect(below(0, { otherPay: [commission] })).toBe(warning);
+		// Someone paid by commission alone has the RM1,700 for the commission itself: Minimum Wages
+		// Order 2024, para 3(2).
+		const alone = (amount: number) =>
+			below(0, { otherPay: [{ ...commission, amount: rm(amount) }] });
+		expect(alone(1700)).toBeUndefined();
+		// The Malay notes decide this themselves, so they're checked too.
+		const paid = run(0, { otherPay: [{ ...commission, amount: rm(1700) }] });
+		expect(ms.notes(paid.b, paid.options, 2026).map((n) => n.id)).not.toContain(
+			"below-minimum-wage",
+		);
+		expect(alone(1699.99)).toBe(warning);
+		expect(
+			below(0, {
+				otherPay: [{ ...commission, kind: "overtime", amount: rm(5000) }],
+			}),
+		).toBe(warning);
 		// No pay at all is someone without a job.
 		expect(below(0)).toBeUndefined();
 	});

@@ -146,11 +146,20 @@ describe("Pay changes (#578)", () => {
 	it("warns about today's salary with its other pay, even at RM0 (#596)", async () => {
 		await open([], {
 			salary: 0,
-			otherPay: [{ id: 1, kind: "commission", amount: 300_000 }],
+			otherPay: [{ id: 1, kind: "overtime", amount: 300_000 }],
 		});
 		expect(main()).toContain(
 			"Your salary now All year Below the minimum wage, RM 1,700.00 a month RM 0.00",
 		);
+	});
+
+	it("measures someone paid only by commission by the commission", async () => {
+		await open([], {
+			salary: 0,
+			otherPay: [{ id: 1, kind: "commission", amount: 300_000 }],
+		});
+		expect(main()).toContain("Your salary now All year RM 0.00");
+		expect(main()).not.toContain("inimum wage");
 	});
 
 	it("refuses a salary or other allowances below RM0", async () => {
