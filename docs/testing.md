@@ -48,6 +48,8 @@ The model is `src/commitments/CommitmentsScreen.prefill.ms.test.tsx`: 5 Malay te
 - Before looping over a list, check that the list isn't empty.
 - Check the thing itself. "Not shown" also passes when the name is misspelt, so first show it can appear.
 - Start from a clean page. `src/design-system/test/setup.ts` clears storage and settings after every unit test.
+- **Screen test files share a loaded app**, English with English and Malay with Malay, because loading it again for each file doubled the run. So a file must leave the app's modules as it found them. One that mocks or resets them (other than the devtools), or gives React Aria other words, goes in the `ownApp` list in `vitest.config.ts`.
+- Name a Malay screen's test file `….ms.test.tsx`: the name gives it React Aria's Malay words. If a test passes alone and fails in the full run, look for something an earlier file left behind.
 - Find things by role and name, as a person would, not by class. Use a `data-` attribute when there is no role.
 
 ## Names, files and helpers

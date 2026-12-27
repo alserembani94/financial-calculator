@@ -1,7 +1,7 @@
 // The Salary screen on a Malay page (#110): its headings, labels, errors and stepper names in
 // Malay, and React Aria's own words from the Malay table. React Aria keeps the table it first
 // reads for the page's life, so this file gives it the Malay one before anything renders, as
-// src/main.tsx does on a Malay page (vitest gives each test file its own window and modules).
+// src/main.tsx does on a Malay page (the Malay tests share an app only with each other, vitest.config.ts).
 
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
