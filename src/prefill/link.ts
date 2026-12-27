@@ -28,7 +28,7 @@ import {
 } from "#/commitments";
 import { SAVINGS_NOW_MAX, type Savings } from "#/projection";
 import { type FormKind, isFormKind, VALUE_MAX, valueMin } from "#/what-you-own";
-import { isFrom55Age } from "#/what-you-own/epf";
+import { type EpfUnder55, isFrom55Age } from "#/what-you-own/epf";
 
 /** The newest format version this Petawang reads. A link without `v` is version 1. */
 export const LINK_VERSION = 1;
@@ -459,6 +459,27 @@ export const writeLines = (lines: readonly LinkLine[]): string =>
 			return `${LINK_KEY[kind]}=${type ? `${type}:` : ""}${ringgit(amount)}`;
 		})
 		.join("&");
+
+/**
+ * What you own as a link's text, without the `#`: the items, and EPF's accounts before 55. An
+ * empty account is written too, since the page keeps the saved figure for one a link leaves out.
+ * No age goes with them: a link's age belongs to the details, and saving it would replace the
+ * saved salary with a link that has none. So EPF from 55, whose one key needs the age, isn't here.
+ */
+export const writeOwn = (
+	items: readonly LinkItem[],
+	epf: EpfUnder55 | null,
+): string =>
+	[
+		...(epf === null
+			? []
+			: [
+					`epf=${ringgit(epf.persaraan)}`,
+					`epfs=${ringgit(epf.sejahtera)}`,
+					`epff=${ringgit(epf.fleksibel)}`,
+				]),
+		...items.map(({ kind, value }) => `own=${kind}:${ringgit(value)}`),
+	].join("&");
 
 /** Values written back as a link's text, without the `#`: read again, they come back the same. */
 export function writeLink(values: LinkValues): string {

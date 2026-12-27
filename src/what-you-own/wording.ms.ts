@@ -2,7 +2,7 @@
 // docs/research/what-you-own-copy.md, ditulis daripada maksudnya (brand.md, suara Melayu). Yang
 // bertanda draf ada dalam §17 salinan itu, untuk semakan pemilik.
 
-import { formatBasisPoints, formatRinggit } from "#/design-system";
+import { formatBasisPoints, formatRinggit } from "#/design-system/lib/money";
 import { ASNB_FIXED_PRICE, PIDM_LIMIT } from "#/guides/savings-sources";
 import { SHOWN_TO } from "#/projection";
 import type { Span } from "#/projection/data";

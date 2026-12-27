@@ -1,5 +1,5 @@
-// The calculator tool at /mcp (ADR-0010, spec #231): an MCP server with two read-only tools,
-// `salary_breakdown` and `commitments_breakdown`. Stateless: a fresh server per request, nothing kept between requests.
+// The calculator tool at /mcp (ADR-0010, spec #231): an MCP server with three read-only tools,
+// `salary_breakdown`, `commitments_breakdown` and `what_you_own_breakdown`. Stateless: a fresh server per request, nothing kept between requests.
 //
 // What it promises, each part tested in tests/calculator-tool*.test.ts:
 // - POST only (405 otherwise), so figures never travel in an address.
@@ -24,6 +24,11 @@ import {
 	salaryBreakdownInput,
 	salaryBreakdownOutput,
 } from "#/tool/salary-breakdown";
+import {
+	whatYouOwnBreakdown,
+	whatYouOwnBreakdownInput,
+	whatYouOwnBreakdownOutput,
+} from "#/tool/what-you-own-breakdown";
 
 /** Bytes. A real call is well under 2 KB, envelope included. */
 export const MAX_BODY = 8192;
@@ -37,24 +42,27 @@ const DESCRIPTION =
 const COMMITMENTS_DESCRIPTION =
 	"Works out what someone in Malaysia pays a month for loans, cards and other regular payments: each as a monthly amount (a credit card at its minimum payment), with the totals. With their salary details it also gives what's left of the take-home, the debt service ratio (DSR) and the net disposable income (NDI), beside benchmarks from Bank Negara Malaysia and PIDM, each with its source and the day it was last checked. Use it for how much of a pay goes to debts, what's left after them, or DSR. A salary without age or marital status is refused rather than guessed. It doesn't take a take-home figure, loan balances or day-to-day spending, and doesn't say whether a loan would be approved. Returns each amount in whole sen and as ringgit text, any warnings, a link that opens the same list on Petawang, and what the figures assume, in English or Malay. The figures are estimates. It doesn't give advice or recommend products.";
 
+const WHAT_YOU_OWN_DESCRIPTION =
+	"Works out the net worth of someone in Malaysia: what they own less what they still owe, with and without EPF, and what they own split by when the money can be used (now, for set purposes or later, locked until 55 or 60, and property and things). It takes savings, investments, property and vehicles at the values the person gives, EPF by account with their age, and the balances still owed on loans and cards. It takes no salary, looks up no prices and projects nothing. Returns each amount in whole sen and as ringgit text, any warnings, a link that opens what's owned on Petawang, and what the figures assume, in English or Malay. The figures are estimates. It doesn't give advice or recommend products.";
+
 /**
  * How to choose a tool and use an answer, most important first, for assistants whose app passes a
  * server's instructions on. Not every app does, so nothing here is the only place a limit is given.
  */
 const INSTRUCTIONS = [
-	"Petawang works out figures from Malaysia's public rules. `salary_breakdown` is for take-home and deductions. `commitments_breakdown` is for loans and other regular payments, what's left after them, and DSR. Petawang keeps nothing between calls, so send the salary details again to each. When you use it:",
+	"Petawang works out figures from Malaysia's public rules. `salary_breakdown` is for take-home and deductions. `commitments_breakdown` is for loans and other regular payments, what's left after them, and DSR. `what_you_own_breakdown` is for savings, investments, property and net worth. Petawang keeps nothing between calls, so send the details again to each. When you use it:",
 	"1. Use only what the person told you. `salary_breakdown` always needs a salary; `commitments_breakdown` needs one only for what's left, DSR and NDI. A salary needs an age and marital status too. If one is missing, or whether the spouse works when married, ask; never guess. For someone married, divorced or widowed, ask about children under 18 too: none given counts as 0.",
-	"2. Allowances, overtime and commission paid every month go in `otherPay`, never in the salary: ask if a salary given may already include them. For an allowance, ask whether EPF is taken from it, which the payslip shows, and whether it's taxed. A bonus and claims aren't counted: say so.",
-	"3. For a credit card, ask what's owed on the latest statement. For a loan, ask what the person pays a month, not the balance.",
+	"2. Allowances, overtime and commission paid every month go in `otherPay`, never in the salary: ask if a salary given may already include them. For an allowance, ask whether EPF is taken from it, which the payslip shows, and whether it's taxed. A bonus and claims aren't counted: say so. For a bonus, Petawang's Pay changes page works out the year: `https://finance.alserembani.com/pay-changes`, or `https://finance.alserembani.com/ms/pay-changes` in Malay, with no values in the address.",
+	"3. For a credit card, ask what's owed on the latest statement. For a loan, ask what the person pays a month, not the balance. Net worth is the other way round: it needs the balance.",
 	"4. Pass on every warning in the answer.",
-	"5. Give the figures as they are, and say they're estimates, not financial advice (`notAdvice`). Give a benchmark with its publisher. Add no plan, no verdict on a figure and no product.",
+	"5. Give the figures as they are, and say every time that they're estimates, not financial advice (`notAdvice`). Give a benchmark with its publisher. Add no plan, such as a figure to budget or live on, no verdict on a figure and no product.",
 	"6. Give the person the `link`, so they can check the breakdown on their own device. When it's null, give none and don't build one.",
 	"7. Ask for `zakat` only when the person asks about zakat, and say who the figure is for (`zakat.appliesTo`).",
 	"8. If the payslip differs, `assumptions` and `notes` give the usual reasons.",
 ].join("\n");
 
 /** A label for people, raised with each change to what the tool takes or gives. */
-const VERSION = "1.2.0";
+const VERSION = "1.3.0";
 
 const CALCULATION_FAILED =
 	"The breakdown couldn't be worked out for these details. Nothing was kept.";
@@ -115,6 +123,17 @@ function server(): McpServer {
 			annotations: ANNOTATIONS,
 		},
 		async (input) => answered(() => commitmentsBreakdown(input)),
+	);
+	mcp.registerTool(
+		"what_you_own_breakdown",
+		{
+			title: "What you own and net worth (Malaysia)",
+			description: WHAT_YOU_OWN_DESCRIPTION,
+			inputSchema: whatYouOwnBreakdownInput,
+			outputSchema: whatYouOwnBreakdownOutput,
+			annotations: ANNOTATIONS,
+		},
+		async (input) => answered(() => whatYouOwnBreakdown(input)),
 	);
 	return mcp;
 }

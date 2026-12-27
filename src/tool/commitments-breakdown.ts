@@ -40,6 +40,7 @@ import {
 	amount,
 	checkSalaryFields,
 	detailsFrom,
+	listOf,
 	malaysianYear,
 	money,
 	PAGE_MAXIMUM,
@@ -98,13 +99,6 @@ const ringgitField = (error: string) =>
 	z
 		.union([z.number(), z.string()], { error })
 		.refine((value) => lineSen(value) !== null, { error });
-
-/** A list refused before its items are checked when it's too long: an error for each would make a very long answer. */
-const listOf = <T extends z.ZodType>(item: T, error: string) =>
-	z.preprocess(
-		(list) => (Array.isArray(list) && list.length > LINES_MAX ? null : list),
-		z.array(item, { error }).max(LINES_MAX, { error }),
-	);
 
 const payment = z
 	.object(
@@ -167,12 +161,12 @@ const salary = z
 
 export const commitmentsBreakdownInput = z
 	.object({
-		payments: listOf(payment, PAYMENTS)
+		payments: listOf(payment, LINES_MAX, PAYMENTS)
 			.optional()
 			.describe(
 				`The loans and other regular payments the person makes, one for each. With cardsOwed, up to ${LINES_MAX}. Include one taken straight from the salary, such as PTPTN, but never EPF, SOCSO, EIS or PCB, which the take-home already leaves out. Leave out day-to-day spending such as food and petrol.`,
 			),
-		cardsOwed: listOf(ringgitField(OWED), CARDS)
+		cardsOwed: listOf(ringgitField(OWED), LINES_MAX, CARDS)
 			.optional()
 			.describe(
 				"For each credit card, the whole amount owed on its latest statement, in ringgit, not what the person pays. The tool counts the minimum payment. Leave out a card that owes nothing. For an easy payment plan on a card, add its instalment to payments as other-loan.",

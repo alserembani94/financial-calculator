@@ -35,6 +35,12 @@ The second tool, `commitments_breakdown`, follows the same rule (2026-12-27):
 - **Rejects:** a salary without its age or status, a take-home in place of a salary (a mistyped one would go unnoticed, and the link needs the salary), a loan's balance in place of what's paid, how often a payment is made or payments left for a kind the Commitments page doesn't ask it of, and more lines than the page's list holds.
 - **Benchmarks** come with their publisher and the day they were checked, in the page's own words. The tool gives no overall rating.
 
+The third, `what_you_own_breakdown`, does too (2026-12-27):
+
+- **Warns:** nothing said about what's owed, since what's owned is still right. A prefilled link can't carry what's owed, so the page opened from it shows another net worth. From 55 it leaves out EPF too: that key needs the age, and saving a link with an age but no salary would replace the saved salary.
+- **Rejects:** EPF without the age, or without each of the accounts that age has, since which can be used now would be a guess. EPF as one total is the common case: the assistant is told to ask for each account.
+- **No projection.** [ADR-0003](0003-projections-accepted-at-medium-risk.md)'s range and what it assumes stay together, on the page, since an assistant may repeat one number alone.
+
 A refusal returns no figures. It names the fields that are wrong and what each accepts (an answer that turns on another field is checked once that field is right), and it never repeats the value sent.
 
 ## What it can't promise

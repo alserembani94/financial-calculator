@@ -51,3 +51,18 @@ export const COMMITMENTS: Words<typeof en.COMMITMENTS> = {
 			: `${formatRinggit(amount)} setiap dua minggu, tinggal ${paymentsLeft} bayaran, dikira sebagai ${formatRinggit(monthly)} sebulan selama ${fortnightMonths(paymentsLeft)} bulan.`;
 	},
 };
+
+export const WHAT_YOU_OWN: Words<typeof en.WHAT_YOU_OWN> = {
+	warnings: {
+		owedNotGiven:
+			"Baki pinjaman atau kad tidak dinyatakan, jadi nilai bersih di sini ialah jumlah harta sahaja.",
+		linkWithoutOwed:
+			"Pautan ini hanya membuka harta yang disenaraikan, tanpa baki pinjaman dan kad, jadi nilai bersih di situ berbeza. Di Petawang, baki itu diambil daripada halaman Komitmen.",
+		linkWithoutEpf:
+			"Pautan ini tidak termasuk KWSP, jadi angka di situ berbeza. Baki setiap akaun boleh dimasukkan di halaman itu.",
+		noLinkEpf:
+			"Pautan tidak dapat menyertakan simpanan KWSP bagi umur 55 ke atas, jadi tiada pautan untuk angka ini. Baki setiap akaun boleh dimasukkan di halaman Harta anda di Petawang.",
+	},
+	valuesGiven:
+		"Setiap nilai ialah nilai yang dinyatakan. Petawang tidak mencari harga atau menyemak nilai.",
+};

@@ -82,3 +82,21 @@ export const COMMITMENTS = {
 			: `${formatRinggit(amount)} every two weeks, ${LISTS.facts.bnpl(paymentsLeft)}, counted as ${formatRinggit(monthly)} a month for ${months === 1 ? "1 month" : `${months} months`}.`;
 	},
 } as const;
+
+/** What you own's own words: only what the What you own page's don't already say. */
+export const WHAT_YOU_OWN = {
+	warnings: {
+		owedNotGiven:
+			"What's still owed on loans and cards wasn't given, so net worth here is only what's owned.",
+		linkWithoutOwed:
+			"The link opens what's owned, not what's owed, so net worth there differs. On Petawang, what's owed comes from the Commitments page.",
+		/** From 55 a link to the page can't carry EPF without the salary's details too. */
+		linkWithoutEpf:
+			"The link leaves out EPF, so the figures there differ. Each account can be entered on the page.",
+		noLinkEpf:
+			"A link can't carry EPF from 55, so there's no link to these figures. Each account can be entered on Petawang's What you own page.",
+	},
+	/** What the figures assume. */
+	valuesGiven:
+		"Each value is the one given. Petawang doesn't look up prices or check values.",
+} as const;
