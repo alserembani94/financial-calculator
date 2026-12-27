@@ -235,6 +235,19 @@ describe("Salary from a prefilled link (#185): Save, Replace and Discard", () =>
 		await waitFor(() => expect(record()).toMatchObject({ age: 41 }));
 	});
 
+	it("a link with an age and EPF only: Replace keeps the saved salary and other pay, and the band says so", async () => {
+		const otherPay = [{ id: 1, kind: "commission", amount: 10_000 }];
+		saved({ otherPay });
+		const { salary } = record() ?? {};
+		expect(salary).toBeGreaterThan(0);
+		await visit("/salary#age=57&epf=100000");
+		expect(text(band())).toBe(
+			`${TITLE} They aren't saved yet. Saving them keeps your saved salary. The year isn't saved. Replace my details Discard`,
+		);
+		await userEvent.setup().click(button("Replace my details") as HTMLElement);
+		expect(record()).toMatchObject({ salary, otherPay, age: 57 });
+	});
+
 	it("saves a salary typed just before Save", async () => {
 		await visit("/salary#gross=5000&age=30");
 		await openForm();

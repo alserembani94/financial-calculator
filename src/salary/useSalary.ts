@@ -385,7 +385,10 @@ export function useSalary() {
 					otherPay,
 					values: {
 						...unsaved.values,
-						status: status === "" ? ("married" as const) : status,
+						// Until something is edited, only what the link said: the band reads what it left out.
+						...(touched && {
+							status: status === "" ? ("married" as const) : status,
+						}),
 					},
 				};
 	/** The link's commitments, kept with its edited details for the band. */
@@ -412,7 +415,9 @@ export function useSalary() {
 			// What the fields hold now, where valid: an edit may not have settled yet (RE184-1).
 			// A link of commitments only has no details here to edit (CR229-4).
 			const valid = (field: "salary" | "age") => !fieldBad(live, field);
-			if (unsaved) {
+			// Untouched, the fields hold only the link's values and Salary's starting ones: writing
+			// those would make a link with no salary clear the saved one.
+			if (unsaved && touched) {
 				editUnsavedOtherPay(otherPay);
 				editUnsaved({
 					...(valid("salary") && { salary }),

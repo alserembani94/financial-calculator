@@ -313,6 +313,48 @@ describe("Your map's field emptied from 55 (CR320-5)", () => {
 	});
 });
 
+describe("a link with an age and EPF but no salary", () => {
+	const OTHER_PAY = [{ id: 1, kind: "commission", amount: 10_000 }];
+
+	it.each([
+		["EPF from 55 alone", "#age=57&epf=100000"],
+		["with items", "#own=bank:100&age=57&epf=100000"],
+		["the kind of EPF savings", "#age=57&epf=100000&epftype=syariah"],
+	])(
+		"%s: Save changes the age and EPF, and keeps the saved salary",
+		(_, link) => {
+			savedSalary({
+				salary: 700_000,
+				status: "married-spouse-not-working",
+				children: 2,
+				zakat: true,
+				otherPay: OTHER_PAY,
+			});
+			arrive(link, load());
+			saveUnsaved();
+			expect(shownDetails().saved).toMatchObject({
+				saved: {
+					salary: 700_000,
+					age: 57,
+					status: "married-spouse-not-working",
+					children: 2,
+					zakat: true,
+					otherPay: OTHER_PAY,
+					savingsNow: { amount: 10_000_000 },
+					savingsType: link.includes("syariah") ? "syariah" : "conventional",
+				},
+			});
+		},
+	);
+
+	it("a salary key without a salary still replaces the record", () => {
+		savedSalary();
+		arrive("#age=57&kids=0&status=married&spouse=working", load());
+		saveUnsaved();
+		expect(load()).toMatchObject({ saved: { salary: null, age: 57 } });
+	});
+});
+
 describe("Save and Replace with What you own's part (#320)", () => {
 	it("Replace swaps the whole list but EPF, under new ids, and unlinks a replaced property's loan", () => {
 		savedSalary();

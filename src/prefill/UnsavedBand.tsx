@@ -8,7 +8,12 @@ import { usePageHref, useWords } from "#/site/page-language";
 import { EDIT_HASH } from "#/site/SiteHeader";
 import { isEpfItem } from "#/what-you-own/index";
 import { loadWhatYouOwn } from "#/what-you-own/storage";
-import { type Arrival, carriesDetails, type Unsaved } from "./unsaved";
+import {
+	type Arrival,
+	carriesDetails,
+	keepsSavedSalary,
+	type Unsaved,
+} from "./unsaved";
 import { PREFILL_WORDS } from "./words";
 
 /** The confirmation after Save, Replace or Discard, which focus moves to. */
@@ -158,6 +163,7 @@ export function UnsavedBand({
 	const [title, ...rest] = unsaved ? [BAND.title, ...notes] : notes;
 	const askSpouse = unsaved?.values.status === "married";
 	const details = unsaved !== null && carriesDetails(unsaved);
+	const keepsRest = unsaved !== null && keepsSavedSalary(unsaved);
 	const swapsList =
 		unsaved?.commitments != null && replacingCommitments && !blocked;
 	// What you own's part, when the link carried a What you own key (#320). A link of Salary's or
@@ -193,11 +199,13 @@ export function UnsavedBand({
 								: !details
 									? partsLine
 									: replacing
-										? BAND.lineReplace
+										? keepsRest
+											? BAND.lineKeepRest
+											: BAND.lineReplace
 										: BAND.lineNew}
 						</p>
 					) : null}
-					{details && otherPaySaved && !blocked ? (
+					{details && !keepsRest && otherPaySaved && !blocked ? (
 						<p className="text-small text-content-secondary">
 							{BAND.replaceOtherPay}
 						</p>
