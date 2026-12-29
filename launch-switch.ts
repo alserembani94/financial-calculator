@@ -37,12 +37,40 @@ export function buildHasMalay(
 	env: Readonly<Record<string, string | undefined>> = process.env,
 	launched: boolean = MALAY_LAUNCHED,
 ): boolean {
-	const value = env.MALAY_PAGES;
+	// Read first, so a mistyped value throws after launch too.
+	const on = isOn(env, "MALAY_PAGES");
+	return launched || on;
+}
+
+/**
+ * Whether the Petawang skill has launched (#609): `true` puts its ZIP on the site. Until then nothing
+ * on the site offers it. Launch is #615's, after the lawyer's answer.
+ */
+export const SKILL_LAUNCHED = false;
+
+/**
+ * Whether a build has the Petawang skill: once launched, always; before that, only when
+ * `PETAWANG_SKILL` is `on`, for trying it out. `buildHasMalay`'s rules, so any other value throws.
+ */
+export function buildHasSkill(
+	env: Readonly<Record<string, string | undefined>> = process.env,
+	launched: boolean = SKILL_LAUNCHED,
+): boolean {
+	const on = isOn(env, "PETAWANG_SKILL");
+	return launched || on;
+}
+
+/** Whether a switch is `on` in the environment. Throws on anything but `on`, empty or unset. */
+function isOn(
+	env: Readonly<Record<string, string | undefined>>,
+	name: string,
+): boolean {
+	const value = env[name];
 	if (value !== undefined && value !== "" && value !== "on")
 		throw new Error(
-			`launch-switch: MALAY_PAGES is "${value}"; set it to "on" or leave it unset`,
+			`launch-switch: ${name} is "${value}"; set it to "on" or leave it unset`,
 		);
-	return launched || value === "on";
+	return value === "on";
 }
 
 /**

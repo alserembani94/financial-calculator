@@ -4,6 +4,16 @@
 
 **It hasn't launched.** Nothing on the site, in `llms.txt` or on the calculator tool's server points to it. Launch waits for the lawyer (#615).
 
+## The ZIP
+
+The site build makes `petawang-malaysia-money.zip` from the file, for people to upload to Claude. `SKILL_LAUNCHED` in `launch-switch.ts` decides whether it's on the site; it's `false`. To make one without launching, to try it in Claude:
+
+```bash
+PETAWANG_SKILL=on bun run build
+```
+
+It's then in `dist/`. Don't set `PETAWANG_SKILL` in Cloudflare's build settings: that would launch it.
+
 ## What it must keep to
 
 - **No rates, limits from the rules, or benchmarks.** People keep their copy for years and it doesn't update itself. The tools and the pages give the current figures.

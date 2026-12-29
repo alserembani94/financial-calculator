@@ -19,6 +19,7 @@
 			"**/og-cards.ts",
 			"**/answer-files.ts",
 			"**/llms-txt.ts",
+			"**/skill-zip.ts",
 			"**/golden-count.ts",
 			"**/data-upkeep.ts",
 			"**/live-check.ts",

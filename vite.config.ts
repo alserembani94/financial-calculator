@@ -13,11 +13,13 @@ import { readHeaders } from "./headers.ts";
 import { jsonPick } from "./json-pick.ts";
 import {
 	buildHasMalay,
+	buildHasSkill,
 	ignoredRouteFolders,
 	malayDefine,
 } from "./launch-switch.ts";
 import { reactCompiler } from "./react-compiler.ts";
 import { devTitle, previewNotFound, seoShells } from "./seo-shells.ts";
+import { skillFile } from "./skill-zip.ts";
 
 /**
  * A production build's route tree, without the showcase (#18). It's written to
@@ -98,6 +100,8 @@ const config = defineConfig(({ command, isPreview }) => {
 			// /rules.json, its schema and /llms.txt (spec #27 §7).
 			// With the Malay pages, llms.txt gives the Malay prefilled links too (#186).
 			answerFiles(malay),
+			// The Petawang skill's ZIP, once it launches (#611).
+			skillFile(build && buildHasSkill()),
 			// No research data file that isn't law in any script the browser gets.
 			lawOnlyBundle(),
 		],
