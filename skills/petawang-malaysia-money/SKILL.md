@@ -25,7 +25,7 @@ Petawang (https://finance.alserembani.com) works out Malaysian salary, commitmen
 
 The tools come from a connector, usually named Petawang (so `Petawang:salary_breakdown`). Look for them, searching your deferred tools if you have any, before you decide there's none.
 
-- **With the tool**, call it, and follow its descriptions for what goes where. Give its figures, its warnings and its `link` as they are.
+- **With the tool**, call it, and follow its descriptions for what goes where. Give its figures, its warnings and its `link` as they are. When `link` is null, give none and don't build one.
 - **Without it**, build a link as below. The page works the figures out when the person opens it. You can add up or divide the numbers the person gave you, but anything that needs a rate, a limit or a benchmark comes from the page: say it's there, and leave your own estimate out.
 - **For Pay changes**, give a Salary link with their usual pay, then tell them to choose Pay changes (Perubahan gaji) on that page, in the same tab, and add the change there with its month. Their pay carries over without being saved. Its own address, https://finance.alserembani.com/pay-changes, takes no values.
 - **The rows with a full address** take no values: give the address alone, and say what the page shows or works out. In Malay, put `/ms` before the page: `https://finance.alserembani.com/ms/tax-relief`.
@@ -36,13 +36,13 @@ A tool call sends the figures to Petawang, which works them out and keeps nothin
 
 Use only what the person told you, because a guessed detail gives a figure that looks right and isn't. Ask in one short message, then carry on.
 
-- **A salary** needs the monthly pay before deductions, age and marital status. Married: whether the spouse works. Married, divorced or widowed: children under 18.
+- **A salary** needs the monthly pay before deductions, age and marital status. If it may already include allowances, overtime or commission, ask: they go in separately. Married: whether the spouse works. Married, divorced or widowed: children under 18.
 - **DSR or what's left** works from either a salary or the person's own take-home. With a take-home, use the tool's `takeHome` straight away; there's no need for the salary. If there's no tool, or yours has no `takeHome`, divide the monthly loan payments by the take-home yourself and show the sum. A card counts at its minimum payment, so ask what that is.
 - **A credit card** needs what's owed on the latest statement. **A loan** needs the monthly payment for DSR, and the balance still owed for net worth.
-- **EPF** needs each account's balance, which the KWSP app shows: a single total hides when each part can be used.
+- **EPF** needs their age, and each account's balance, which the KWSP app shows: a single total hides when each part can be used.
 - **Zakat** comes up only if the person raises it: otherwise leave it out of both questions and answer. Petawang's figure is for Muslims working in Kuala Lumpur, Putrajaya or Labuan; for another state, say so and point to that state's zakat body.
 
-If they'd rather not say, give the link without that detail and tell them what the page will assume or ask.
+If they'd rather not say, give the link without that detail and tell them what happens. The page asks for a missing salary or age, and whether a spouse works. It doesn't ask about the rest: with no status it works out a single person, and with no children given it counts none.
 
 ## 3. Give the answer
 
@@ -71,7 +71,7 @@ Only when there's no tool for the question. The tool gives its own link.
 
 Amounts are plain ringgit: `8000` or `8000.50`. Make every payment monthly (a year ÷ 12; two weeks × 26 ÷ 12) and say you did.
 
-**Salary** (Commitments and Your map read these too)
+**Salary** (Commitments and Your map read these too, except `year`: there it reaches only Your map's EPF savings and Tax relief)
 
 | Key | Value |
 | --- | --- |
@@ -81,7 +81,7 @@ Amounts are plain ringgit: `8000` or `8000.50`. Make every payment monthly (a ye
 | `spouse` | `working` or `not-working`, only when married |
 | `kids` | Children under 18, not with `single` |
 | `year` | `2025` only when they ask for it. For any other earlier year leave it out, and say Petawang doesn't have that year |
-| `zakat` | `1` to show the zakat working |
+| `zakat` | `1` to show the zakat working. On Commitments and Your map it counts as a monthly payment, so use it there only if they pay zakat through their salary |
 | `skbbk` | `0` only when they say they opted out of LINDUNG 24 Jam |
 
 **Commitments**: one key for each loan or payment, up to 20
@@ -100,13 +100,13 @@ A take-home has no key. Give the link with the loans, and say the page needs the
 | Key | Value |
 | --- | --- |
 | `own` | `bank:`, `fd:`, `asnb:`, `th:` (Tabung Haji), `unittrust:`, `prs:`, `sspn:`, `shares:`, `gold:`, `property:`, `vehicle:`, `otherinvest:` or `other:`, as in `own=asnb:12000` |
-| `epf` | Akaun Persaraan. From 55: Akaun 55 plus Akaun Emas |
+| `epf` | Akaun Persaraan. From 55: Akaun 55 plus Akaun Emas, with `age` too, or the page takes it as Akaun Persaraan. Never `epf` alone on this page |
 | `epfs`, `epff` | Akaun Sejahtera and Akaun Fleksibel, before 55 only |
 | `epftype` | `syariah` when they say their savings are Simpanan Shariah. Only Your map uses it, for EPF savings at 60 |
 
 Loan balances aren't in a link, so net worth looks too high until the person adds them on Commitments. Tell them.
 
-**Saving** a link replaces what the person saved for each part it carries: salary, commitments or what they own. So put in everything they told you for that part, and never `status`, `spouse` or `kids` without `gross`.
+**Saving** a link replaces what the person saved for each part it carries: salary, commitments or what they own. So put in everything they told you for that part, and never `status`, `spouse`, `kids`, `skbbk` or `zakat` without `gross`: saving that link would clear a saved salary.
 
 Examples:
 

@@ -6,10 +6,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { skillEntry } from "@modelcontextprotocol/server/ext/skills";
 import { describe, expect, it } from "vitest";
+import { SALARY_MAX } from "../src/breakdown/details.ts";
 import { YEARS } from "../src/breakdown/years.ts";
+import { LINES_MAX } from "../src/commitments/index.ts";
 import {
 	KEYS,
 	LINE_KEYS,
+	OWN_MAX,
 	readLink,
 	writeLines,
 	writeLink,
@@ -79,6 +82,16 @@ describe("the Petawang skill", () => {
 		for (const [, page, hash] of links) {
 			expect(redirects).toMatch(new RegExp(`^${page} `, "m"));
 			expect(readAndWritten(hash)).toEqual(hash.split("&").sort());
+		}
+	});
+
+	it("gives no other kind of address: only Petawang's, and values only after a #", () => {
+		const all = skill.match(/https?:\/\/[^\s`)]+/g) ?? [];
+		expect(all.length).toBeGreaterThan(10);
+		for (const address of all) {
+			expect(address.startsWith(ORIGIN), address).toBe(true);
+			expect(address, address).not.toContain("?");
+			if (address.includes("/go/")) expect(address).toContain("#");
 		}
 	});
 
@@ -161,6 +174,32 @@ describe("the Petawang skill", () => {
 			expect(readAndWritten(hash)).toEqual(hash.split("&").sort());
 	});
 
+	it("gives the limits a link keeps", () => {
+		expect(skill).toContain(
+			`one key for each loan or payment, up to ${LINES_MAX}\n`,
+		);
+		expect(skill).toContain(`one \`own\` for each thing, up to ${OWN_MAX},`);
+		expect(row("gross")).toContain(`up to ${SALARY_MAX / 100}.`);
+	});
+
+	it("never lets a link clear a saved salary: names each key that would", () => {
+		const said = /never ([^:]+) without `gross`/.exec(skill)?.[1] ?? "";
+		const named = [...said.matchAll(/`([a-z]+)`/g)].map((m) => m[1]);
+		// `keepsSavedSalary` (src/prefill/unsaved.ts): age, EPF savings, their type and a year are safe.
+		const safe = [
+			"gross",
+			"age",
+			"epf",
+			"epftype",
+			"epfs",
+			"epff",
+			"year",
+			"v",
+		];
+		const leftOut = ["wife"];
+		expect([...named, ...safe, ...leftOut].sort()).toEqual([...KEYS].sort());
+	});
+
 	it("offers each earlier year of rules, and no other", () => {
 		expect(
 			[...row("year").matchAll(/`(\d{4})`/g)].map((m) => Number(m[1])),
@@ -183,40 +222,43 @@ describe("the Petawang skill", () => {
 	// People keep their copy for years, so a rate or a benchmark in it would go out of date unseen.
 	it("holds no number that can go out of date", () => {
 		const text = skill
-			.replace(/^---\n[\s\S]*?\n---\n/, "")
+			.replace(/^ {2}version: .*$/m, "")
 			.replace(/https:\/\/\S+/g, "")
 			.replace(/^(#+ )?\d\. /gm, "$1");
-		const numbers = new Set(text.match(/\d+(?:,\d{3})*(?:\.\d+)?%?/g));
-		expect(numbers).toEqual(
-			new Set([
-				// The parts of a year, and ages in the law on EPF, which the link's keys depend on.
-				"12",
-				"26",
-				"55",
-				"60",
-				"18",
-				// The scheme's name, LINDUNG 24 Jam.
-				"24",
-				// What a link takes: its limits, its flags and an earlier year.
-				"20",
-				"100000",
-				"1",
-				"0",
-				"2025",
-				// The example: RM800 of a take-home of RM4,000, and the amounts in the tables' examples.
-				"800",
-				"800.00",
-				"4,000",
-				"4,000.00",
-				"20.00%",
-				"8000",
-				"8000.50",
-				"825.30",
-				"120",
-				"3000",
-				"900",
-				"12000",
-			]),
-		);
+		expect(text).not.toMatch(/per ?cent/i);
+		const times: Record<string, number> = {};
+		for (const [number] of text.matchAll(/\d+(?:,\d{3})*(?:\.\d+)?%?/g))
+			times[number] = (times[number] ?? 0) + 1;
+		// How often each is there, so a number that's fine as an age can't slip in as a rate.
+		expect(times).toEqual({
+			// The parts of a year, and the ages the link's keys and Your map depend on.
+			"12": 2,
+			"26": 1,
+			"18": 2,
+			"55": 3,
+			"60": 2,
+			// The scheme's name, LINDUNG 24 Jam.
+			"24": 1,
+			// What a link takes: its limits (checked above), its flags and an earlier year.
+			"20": 2,
+			"100000": 1,
+			"1": 1,
+			"0": 1,
+			"2025": 1,
+			// The example: RM800 of a take-home of RM4,000.
+			"800": 1,
+			"800.00": 1,
+			"4,000": 1,
+			"4,000.00": 1,
+			"20.00%": 1,
+			// Amounts in the tables' examples.
+			"8000": 1,
+			"8000.50": 1,
+			"825.30": 1,
+			"120": 1,
+			"3000": 1,
+			"900": 1,
+			"12000": 1,
+		});
 	});
 });
