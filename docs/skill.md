@@ -6,13 +6,17 @@
 
 ## The ZIP
 
-The site build makes `petawang-malaysia-money.zip` from the file, for people to upload to Claude. `SKILL_LAUNCHED` in `launch-switch.ts` decides whether it's on the site; it's `false`. To make one without launching, to try it in Claude:
+The site build makes `petawang-malaysia-money.zip` from the file, for people to upload to Claude. `SKILL_LAUNCHED` in `launch-switch.ts` decides whether it's on the site; it's `false`. At launch, raise `VERSION` in `worker/mcp.ts` too. To make one without launching, to try it in Claude:
 
 ```bash
 PETAWANG_SKILL=on bun run build
 ```
 
-It's then in `dist/`. Don't set `PETAWANG_SKILL` in Cloudflare's build settings: that would launch it.
+It's then in `dist/`. Setting `PETAWANG_SKILL` in Cloudflare's build settings would launch it. So would `bun run deploy` from a computer with that build in `dist/`, so build again without it first.
+
+## Served with the calculator tool
+
+The same switch makes the calculator tool's server offer the skill through MCP's Skills extension, so people who add the connector get it without a file, and it changes with each deploy. According to [Claude's documentation](https://claude.com/docs/connectors/building/skills.md) (read on 29 December 2026), Claude loads it in chats on its paid plans and in Claude Code, a new one can take a day to show, and a changed one hours. Not tried in Claude yet (#614).
 
 ## What it must keep to
 

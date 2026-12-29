@@ -98,6 +98,19 @@ describe("the Worker build", () => {
 		expect(modules).toContain(join(root, "worker/index.ts"));
 	}, 60_000);
 
+	it("carries the Petawang skill only when a build turns it on (#612)", async () => {
+		const off = await builtEntry();
+		process.env.PETAWANG_SKILL = "on";
+		const on = await buildWorker(join(root, "worker/index.ts")).finally(() => {
+			delete process.env.PETAWANG_SKILL;
+		});
+		const words = "Looks up Malaysian personal money figures in Petawang";
+		expect(readFileSync(on.file, "utf8")).toContain(words);
+		const text = readFileSync(off.file, "utf8");
+		expect(text).not.toContain(words);
+		expect(text).not.toContain("skills/list");
+	}, 60_000);
+
 	it("keeps the entry's not-found behaviour", async () => {
 		const { file } = await builtEntry();
 		const worker = (await import(pathToFileURL(file).href)).default;

@@ -43,8 +43,8 @@ export function buildHasMalay(
 }
 
 /**
- * Whether the Petawang skill has launched (#609): `true` puts its ZIP on the site. Until then nothing
- * on the site offers it. Launch is #615's, after the lawyer's answer.
+ * Whether the Petawang skill has launched (#609): `true` puts its ZIP on the site and
+ * serves it from the calculator tool's server. Until then nothing offers it. Launch is #615's, after the lawyer's answer.
  */
 export const SKILL_LAUNCHED = false;
 
@@ -58,6 +58,11 @@ export function buildHasSkill(
 ): boolean {
 	const on = isOn(env, "PETAWANG_SKILL");
 	return launched || on;
+}
+
+/** Vite's `define` for the Worker: whether the calculator tool's server serves the skill (#612). */
+export function skillDefine(skill: boolean): Record<string, string> {
+	return { __PETAWANG_SKILL__: JSON.stringify(skill) };
 }
 
 /** Whether a switch is `on` in the environment. Throws on anything but `on`, empty or unset. */

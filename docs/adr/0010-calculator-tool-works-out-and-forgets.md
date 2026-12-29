@@ -43,6 +43,14 @@ The third, `what_you_own_breakdown`, does too (2026-12-27):
 
 A refusal returns no figures. It names the fields that are wrong and what each accepts (an answer that turns on another field is checked once that field is right), and it never repeats the value sent.
 
+## The Petawang skill
+
+Decided on 2026-12-29 (#609). The server can also offer the **Petawang skill**: a file of instructions that tells an assistant when to use Petawang and how to give its answers.
+
+- It's fixed text, the same for everyone. An assistant asks for it by name and sends no figures, and the guarantees above hold for those requests too. One differs: when an assistant asks for a skill that isn't there, the refusal repeats the name it asked for. That's a name, never a figure.
+- The three tools, what they take and what they answer don't change with it.
+- One switch turns it on, together with its ZIP on the site. It stays off until the lawyer says whether Petawang answers for what an assistant says when it follows Petawang's instructions (#615).
+
 ## What it can't promise
 
 - An account member running a live tail on the Worker sees request addresses and headers, but never the POST body.

@@ -67,7 +67,8 @@ afterEach(() => {
 
 export type Era = "modern" | "legacy";
 
-export async function connect(era: Era): Promise<Client> {
+/** `through` is the Worker the client talks to, for a test that loads one of its own. */
+export async function connect(era: Era, through = viaWorker): Promise<Client> {
 	const client = new Client(
 		{ name: "test", version: "1.0.0" },
 		era === "modern"
@@ -75,7 +76,7 @@ export async function connect(era: Era): Promise<Client> {
 			: {},
 	);
 	await client.connect(
-		new StreamableHTTPClientTransport(new URL(URL_MCP), { fetch: viaWorker }),
+		new StreamableHTTPClientTransport(new URL(URL_MCP), { fetch: through }),
 	);
 	return client;
 }
