@@ -5,7 +5,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { skillEntry } from "@modelcontextprotocol/server/ext/skills";
-import { describe, expect, it } from "vitest";
+import { strFromU8, unzipSync } from "fflate";
+import { describe, expect, it, vi } from "vitest";
+import { buildHasSkill } from "../launch-switch.ts";
+import { SKILL_FILE, skillFile, skillZip } from "../skill-zip.ts";
 import { SALARY_MAX } from "../src/breakdown/details.ts";
 import { YEARS } from "../src/breakdown/years.ts";
 import { LINES_MAX } from "../src/commitments/index.ts";
@@ -25,7 +28,7 @@ import { connect } from "./calculator-tool-setup.ts";
 
 const NAME = "petawang-malaysia-money";
 const repo = join(import.meta.dirname, "..");
-const skill = readFileSync(join(repo, "skills", NAME, "SKILL.md"), "utf8");
+const skill = readFileSync(SKILL_FILE, "utf8");
 const redirects = readFileSync(join(repo, "public/_redirects"), "utf8");
 
 /** Everything between backticks, in order. */
@@ -260,5 +263,53 @@ describe("the Petawang skill", () => {
 			"900": 1,
 			"12000": 1,
 		});
+	});
+});
+
+describe("the Petawang skill's ZIP (#611)", () => {
+	/** What the build writes, by file name. */
+	const written = (on: boolean) => {
+		const files: Record<string, Uint8Array> = {};
+		const hook = skillFile(on).generateBundle as unknown as (
+			this: unknown,
+		) => void;
+		hook.call({
+			emitFile: (file: { fileName: string; source: Uint8Array }) => {
+				files[file.fileName] = file.source;
+			},
+		});
+		return files;
+	};
+
+	it("holds the source file and nothing else, in the skill's folder", () => {
+		const files = written(true);
+		expect(Object.keys(files)).toEqual([`${NAME}.zip`]);
+		const inside = unzipSync(files[`${NAME}.zip`]);
+		expect(Object.keys(inside)).toEqual([`${NAME}/SKILL.md`]);
+		expect(strFromU8(inside[`${NAME}/SKILL.md`])).toBe(skill);
+	});
+
+	it("is the same bytes on another day, in another time zone", () => {
+		const zone = process.env.TZ;
+		const made = ["Asia/Kuala_Lumpur", "America/Los_Angeles"].map((TZ, i) => {
+			process.env.TZ = TZ;
+			vi.setSystemTime(new Date(Date.UTC(2026 + i, 5, 1)));
+			return skillZip(skill);
+		});
+		if (zone === undefined) delete process.env.TZ;
+		else process.env.TZ = zone;
+		expect(made[0]).toEqual(made[1]);
+	});
+
+	it("isn't in the build until it launches, unless a build asks for it", () => {
+		expect(written(false)).toEqual({});
+		expect(buildHasSkill({})).toBe(false);
+		expect(buildHasSkill({ PETAWANG_SKILL: "" })).toBe(false);
+		expect(buildHasSkill({ PETAWANG_SKILL: "on" })).toBe(true);
+		expect(buildHasSkill({}, true)).toBe(true);
+		for (const launched of [false, true])
+			expect(() => buildHasSkill({ PETAWANG_SKILL: "yes" }, launched)).toThrow(
+				/PETAWANG_SKILL is "yes"/,
+			);
 	});
 });

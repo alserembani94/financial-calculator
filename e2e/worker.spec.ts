@@ -8,6 +8,8 @@ import {
 	Client,
 	StreamableHTTPClientTransport,
 } from "@modelcontextprotocol/client";
+import { SKILL_LAUNCHED } from "../launch-switch";
+import { SKILL_ZIP } from "../skill-zip";
 import { YEARS } from "../src/breakdown/years";
 import { ORIGIN, PAGES } from "../src/seo/pages";
 import { BUILT, dist, EXPECTED, ICONS, notFound } from "./built";
@@ -62,6 +64,17 @@ test("the build has no file at /mcp, and the Worker is built outside dist/ (#237
 	const res = await get("/mcp", navigate);
 	expect(res.status).toBe(404);
 	expect(await res.text()).toContain(`<title>${notFound.title}</title>`);
+});
+
+test("the Petawang skill's address is not found until it launches (#611)", async () => {
+	expect(existsSync(join(dist, SKILL_ZIP))).toBe(SKILL_LAUNCHED);
+	const res = await get(`/${SKILL_ZIP}`, navigate);
+	expect(res.status).toBe(SKILL_LAUNCHED ? 200 : 404);
+	expect(res.headers.get("cache-control")).toBe("no-cache");
+	expect(security(res)).toEqual(EXPECTED);
+	if (SKILL_LAUNCHED)
+		expect(res.headers.get("content-type")).toBe("application/zip");
+	else expect(await res.text()).toContain(`<title>${notFound.title}</title>`);
 });
 
 test("/mcp answers the calculator tool in workerd, in both protocol eras (#238)", async () => {
