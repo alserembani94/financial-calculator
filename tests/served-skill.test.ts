@@ -56,7 +56,8 @@ describe("the served skill, launched", () => {
 		const client = await connect("modern", through);
 		// What Claude looks for before it lists skills.
 		expect(client.getServerCapabilities()).toMatchObject({
-			resources: {},
+			// No stream of changes is offered, since the server opens none.
+			resources: { listChanged: false },
 			extensions: { "io.modelcontextprotocol/skills": {} },
 		});
 		const skills = new SkillsClient(client);
@@ -111,6 +112,24 @@ describe("the served skill, launched", () => {
 				})
 			).status,
 		).toBe(403);
+		// calculator-tool-setup.ts fails the test if anything was printed.
+	});
+});
+
+describe("a skill whose text is broken", () => {
+	afterEach(() =>
+		vi.doUnmock("../skills/petawang-malaysia-money/SKILL.md?raw"),
+	);
+
+	it("is left out, the tools go on working, and nothing is printed", async () => {
+		vi.doMock("../skills/petawang-malaysia-money/SKILL.md?raw", () => ({
+			default: "No name or description",
+		}));
+		const { through } = await launched();
+		const client = await connect("modern", through);
+		expect((await new SkillsClient(client).list()).skills).toEqual([]);
+		await client.close();
+		expect((await seen(through, "modern")).answer).toBeDefined();
 		// calculator-tool-setup.ts fails the test if anything was printed.
 	});
 });

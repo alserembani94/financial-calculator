@@ -110,7 +110,11 @@ async function server(): Promise<McpServer> {
 		{ name: "petawang", title: "Petawang", version: VERSION },
 		{
 			logger: {},
-			capabilities: { tools: { listChanged: false } },
+			capabilities: {
+				tools: { listChanged: false },
+				// Without this the SDK offers a stream of changes, which `maxSubscriptions` then refuses.
+				...(SERVES_SKILL && { resources: { listChanged: false } }),
+			},
 			instructions: INSTRUCTIONS,
 			...(SERVES_SKILL && { extensions: [await servedSkill()] }),
 		},

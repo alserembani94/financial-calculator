@@ -12,7 +12,7 @@ The site build makes `petawang-malaysia-money.zip` from the file, for people to 
 PETAWANG_SKILL=on bun run build
 ```
 
-It's then in `dist/`. Don't set `PETAWANG_SKILL` in Cloudflare's build settings: that would launch it.
+It's then in `dist/`. Setting `PETAWANG_SKILL` in Cloudflare's build settings would launch it. So would `bun run deploy` from a computer with that build in `dist/`, so build again without it first.
 
 ## Served with the calculator tool
 
