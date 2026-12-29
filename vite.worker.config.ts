@@ -9,8 +9,11 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import { lawOnlyBundle } from "./answer-files.ts";
 import { jsonPick } from "./json-pick.ts";
+import { buildHasSkill, skillDefine } from "./launch-switch.ts";
 
 export default defineConfig({
+	// The Petawang skill, once it launches (#612).
+	define: skillDefine(buildHasSkill()),
 	resolve: { tsconfigPaths: true },
 	plugins: [jsonPick(), lawOnlyBundle()],
 	// The pages' public/ files belong to dist/ only.

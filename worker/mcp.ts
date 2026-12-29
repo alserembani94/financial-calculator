@@ -12,6 +12,8 @@
 // - A failure inside the calculation gets a fixed message: a thrown message could hold a figure.
 // - Every response is `Cache-Control: no-store`.
 // - Errors name the field and its limits, never the value (src/tool/).
+//
+// Once it launches, it also serves the Petawang skill (worker/skill.ts, #612), under the same promises.
 
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import {
@@ -29,6 +31,7 @@ import {
 	whatYouOwnBreakdownInput,
 	whatYouOwnBreakdownOutput,
 } from "#/tool/what-you-own-breakdown";
+import { servedSkill } from "./skill";
 
 /** Bytes. A real call is well under 2 KB, envelope included. */
 export const MAX_BODY = 8192;
@@ -60,6 +63,15 @@ const INSTRUCTIONS = [
 	"7. Ask for `zakat` only when the person asks about zakat, and say who the figure is for (`zakat.appliesTo`).",
 	"8. If the payslip differs, `assumptions` and `notes` give the usual reasons.",
 ].join("\n");
+
+declare const __PETAWANG_SKILL__: boolean;
+
+/**
+ * Whether this build serves the Petawang skill (`skillDefine`, launch-switch.ts). Off when nothing says,
+ * as in the unit tests. A build with it off doesn't carry the skill.
+ */
+const SERVES_SKILL =
+	typeof __PETAWANG_SKILL__ === "boolean" && __PETAWANG_SKILL__;
 
 /** A label for people, raised with each change to what the tool takes or gives. */
 const VERSION = "1.4.1";
@@ -93,13 +105,14 @@ function answered<T extends Record<string, unknown>>(work: () => T) {
 	}
 }
 
-function server(): McpServer {
+async function server(): Promise<McpServer> {
 	const mcp = new McpServer(
 		{ name: "petawang", title: "Petawang", version: VERSION },
 		{
 			logger: {},
 			capabilities: { tools: { listChanged: false } },
 			instructions: INSTRUCTIONS,
+			...(SERVES_SKILL && { extensions: [await servedSkill()] }),
 		},
 	);
 	mcp.registerTool(
