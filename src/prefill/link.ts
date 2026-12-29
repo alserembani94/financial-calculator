@@ -156,7 +156,8 @@ export const NO_VALUES: Readonly<LinkValues> = Object.freeze({
 	year: null,
 });
 
-const KEYS = [
+/** Every key that can be given once. The ones that repeat are `LINE_KEYS` and `own`. */
+export const KEYS = [
 	"gross",
 	"age",
 	"status",

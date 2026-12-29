@@ -65,6 +65,11 @@ Petawang's breakdown offered to AI assistants as a tool they call with the figur
 _Avoid_: API, endpoint, MCP (in anything people read), AI feature, integration
 _Malay_: alat pengiraan (a draft for Atif's review; not "kalkulator", which reads as Petawang's pages)
 
+**Petawang skill**:
+A file of instructions a person adds to their own AI assistant. It tells the assistant when to use Petawang, what to ask, and how to give the answer: with the calculator tool, a prefilled link or a page's address. It works nothing out and holds no rates.
+_Avoid_: plugin, extension, prompt pack, AI feature
+_Malay_: kemahiran Petawang (a draft for Atif's review)
+
 **Breakdown**:
 The split of a gross salary, and any other pay, into the employee's statutory deductions (EPF, SOCSO, EIS, PCB), take-home, and the employer's contributions.
 _Avoid_: payslip, summary
