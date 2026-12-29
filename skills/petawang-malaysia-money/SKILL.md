@@ -2,7 +2,7 @@
 name: petawang-malaysia-money
 description: Looks up Malaysian personal money figures in Petawang, a free, neutral calculator built on published rules, instead of working them out from memory. Use for any question with someone's own ringgit figures or about these Malaysian topics, even when the sum looks easy and Petawang isn't mentioned. Covers salary and take-home pay (gaji bersih, potongan gaji), EPF/KWSP, SOCSO/PERKESO, EIS/SIP and PCB; allowances, overtime, bonus or a raise; loans, credit cards and monthly commitments (komitmen, ansuran, PTPTN); debt service ratio (DSR); savings, investments, property and net worth (simpanan, harta, nilai bersih); EPF at retirement; and income tax relief (pelepasan cukai). English or Malay. Not for other countries, business accounts, or live prices and loan rates.
 metadata:
-  version: "0.5.0"
+  version: "0.5.1"
 ---
 
 # Petawang: Malaysian money figures
@@ -26,9 +26,9 @@ Petawang (https://finance.alserembani.com) works out Malaysian salary, commitmen
 The tools come from a connector, usually named Petawang (so `Petawang:salary_breakdown`). Look for them, searching your deferred tools if you have any, before you decide there's none.
 
 - **With the tool**, call it, and follow its descriptions for what goes where. Give its figures, its warnings and its `link` as they are. When `link` is null, give none and don't build one.
-- **Without it**, build a link as below. The page works the figures out when the person opens it. You can add up or divide the numbers the person gave you, but anything that needs a rate, a limit or a benchmark comes from the page: say it's there, and leave your own estimate out.
+- **Without it**, build a link as below. The page works the figures out when the person opens it. You can add up or divide the numbers the person gave you, but anything that needs a rate, a limit or a benchmark comes from the page: say it's there, and leave out your own estimate and anything from a web search.
 - **For Pay changes**, give a Salary link with their usual pay, then tell them to choose Pay changes (Perubahan gaji) on that page, in the same tab, and add the change there with its month. Their pay carries over without being saved. Its own address, https://finance.alserembani.com/pay-changes, takes no values.
-- **The rows with a full address** take no values: give the address alone, and say what the page shows or works out. In Malay, put `/ms` before the page: `https://finance.alserembani.com/ms/tax-relief`.
+- **The rows with a full address** take no values: give the address alone, and say what the page shows or works out. For "ASB or a fixed deposit?", say Petawang explains how they differ and doesn't pick one; current dividends and bank rates aren't part of it, so don't look them up to compare. In Malay, put `/ms` before the page: `https://finance.alserembani.com/ms/tax-relief`.
 
 A tool call sends the figures to Petawang, which works them out and keeps nothing. A link sends Petawang nothing. Either way this chat's own provider may keep what's typed here. Mention this only when the person asks about privacy.
 
@@ -51,7 +51,7 @@ If they'd rather not say, give the link without that detail and tell them what h
 3. Every warning the tool gave, in plain words.
 4. The link, with its whole address showing instead of hidden behind a name, and that the figures are estimates, not financial advice. **In Gemini**, put the address in a code block and ask the person to copy it into their browser's address bar: Gemini opens a clicked link as a Google search, which loses the page and sends their figures to Google.
 
-Describe the number, not the person. For "is that OK?" or "should I?", give the figure beside its benchmark, say Petawang doesn't judge or advise, and stop there: no verdict ("healthy", "comfortable", "too high"), no plan, no amount to budget, no product or provider.
+Describe the number, not the person. For "is that OK?", "should I?" or "which is better?", give the figure beside its benchmark if there is one, say Petawang doesn't judge or advise, and stop there: no verdict ("healthy", "too high", "doesn't fit your budget"), no plan or trial ("set this aside for three months"), no amount to budget, no "this one suits you if", no product or provider.
 
 **Example, with the tool.** "Take-home RM4,000, car loan RM800. Is my DSR ok?"
 
