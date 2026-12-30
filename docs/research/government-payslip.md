@@ -19,7 +19,7 @@ Source numbers such as [S4] are listed in §11. This file explains rules. It isn
 |---|---|---|---|---|
 | Permanent, pensionable (after *pemberian taraf berpencen*, PTB) | No, unless they volunteer | No | No | Yes, with no EPF relief |
 | Permanent, on the pension route but before PTB | Yes, until PTB | No | No | Yes |
-| Permanent, chose EPF | Yes | No (Federal and State) | No | Yes |
+| Permanent, chose EPF | Yes | No by our reading of the order (Federal and State). Practice after a contract period isn't confirmed (§3.2) | No | Yes |
 | Contract of service, including interim hires since 1 Feb 2024 | Yes | Yes | No | Yes |
 | MySTEP | Yes | Yes | **Unclear** | Yes |
 | Contract *for* service | No | No | No | No, by inference: not employment income |
@@ -30,7 +30,7 @@ Source numbers such as [S4] are listed in §11. This file explains rules. It isn
 Six points stand out:
 
 1. **No government or statutory-body employee pays EIS.** That holds for permanent, contract, pension and EPF staff. MySTEP is the one open case (§3.4).
-2. **SOCSO follows permanent or contract, not pension or EPF.** A permanent officer on EPF doesn't pay SOCSO. A contract officer does.
+2. **SOCSO follows permanent or contract, not pension or EPF.** By our reading, a permanent federal or state officer on EPF doesn't pay SOCSO and a contract officer does. What happens in practice after a move from contract to permanent isn't confirmed (§3.2).
 3. **A pension isn't deducted from pay.** Nothing in the Pensions Act takes a contribution from the worker.
 4. **The usual fixed allowances aren't taxed.** Housing, public service, cost of living and entertainment allowances are treated as tax-exempt for public staff. The same allowances paid in cash by a private employer usually are taxed. This changes PCB, and the repo has it the other way (§9).
 5. **Some of those untaxed allowances still count for EPF.** Housing, public service and cost of living do. Entertainment, special payments and the regional incentive don't.
@@ -141,7 +141,9 @@ The yearly special aid (*Bantuan Khas Kewangan*) isn't EPF wages, isn't taxed an
 ### 3.2 SOCSO
 
 - PERKESO lists "Penjawat awam Persekutuan dan Negeri bertaraf tetap" as excluded. It says contract and temporary staff of the Federal and State governments and of statutory bodies must be registered. [C] [S13]
-- The exclusion is by gazette order, not in Act 4 itself: P.U.(B) 240/2013 and P.U.(B) 239/2013, read earlier for [socso.md](socso.md).
+- The exclusion is by gazette order, not in Act 4 itself: P.U.(B) 240/2013 and P.U.(B) 239/2013, read earlier for [socso.md](socso.md). We reread the first on 30 December 2026, from the Attorney General's Chambers' list of P.U.(B) notices. [C]
+- **What P.U.(B) 240/2013 says about contract staff who become permanent.** Para 2(1) exempts "all employees of the Federal Government and State Governments". Para 2(2) keeps in those "who are employed as temporary or contract employees". Para 3 says a contract worker later employed as permanent "shall not be deprived of any benefits to which he is entitled under the Act subject to contribution eligibility". [C]
+- **It doesn't say in terms when contributions stop.** Our reading is that they stop on permanent appointment, and that para 3 protects cover already earned. [I] Payroll practice may differ. Ask PERKESO or the payroll office before Petawang sets SOCSO to zero for this group. [U]
 - Act 4's "wages" includes overtime, which EPF's doesn't. It leaves out travelling allowance, special expenses and annual bonus. [C] s.2(24) [S4] That ITP, ITKA and BISH count is [I].
 
 ### 3.3 LINDUNG 24 Jam (SKBBK)
@@ -363,6 +365,7 @@ Look at the payslip together, or have its owner read these out. **Don't collect 
 - [ ] Any label for the retirement scheme, such as *Pencen* or *KWSP*
 - [ ] Which deduction lines exist at all: KWSP, PERKESO, SIP, *cukai*, zakat, LTAT
 - [ ] **MySTEP:** is there a SIP or EIS line?
+- [ ] **Permanent after a contract:** is there still a PERKESO line, and how long after the change?
 - [ ] **Contract or interim:** is there really no SIP line? Is LINDUNG 24 Jam shown apart from SOCSO?
 - [ ] Is the KWSP amount near 11% of basic salary, or of basic + ITP + ITKA + BISH?
 - [ ] At a wage of RM5,000 or less, is the employer's KWSP share 13% or 12%? (This is the open item M3 in [owner-questions.md](owner-questions.md).)
@@ -396,12 +399,13 @@ None of those files were changed.
 2. EIS for MySTEP.
 3. EPF rates before PTB, in an official statement.
 4. How BIP, BIPK and most smaller allowances are treated.
-5. Which statutory bodies have their own pay terms, so that their permanent staff pay SOCSO (§2.7).
-6. Whether LTAT contributions get tax relief. Nothing on LHDN's or LTAT's site turned up in a search.
-7. Whether KWSP's 2018 "required to continue contributing" line reaches pensionable staff who haven't changed jobs (§3.1).
-8. State rules, including Sabah and Sarawak.
-9. The rest of JPA's service circular book (MyPPSM). We searched the appointments and pension volumes only.
-10. What happens to interim contracts that end in January 2027.
+5. Whether federal and state staff who move from contract to permanent keep paying SOCSO in practice (§3.2).
+6. Which statutory bodies have their own pay terms, so that their permanent staff pay SOCSO (§2.7).
+7. Whether LTAT contributions get tax relief. Nothing on LHDN's or LTAT's site turned up in a search.
+8. Whether KWSP's 2018 "required to continue contributing" line reaches pensionable staff who haven't changed jobs (§3.1).
+9. State rules, including Sabah and Sarawak.
+10. The rest of JPA's service circular book (MyPPSM). We searched the appointments and pension volumes only.
+11. What happens to interim contracts that end in January 2027.
 
 ## 11. Sources
 
