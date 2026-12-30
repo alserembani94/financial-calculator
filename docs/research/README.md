@@ -22,6 +22,10 @@ Last updated: 2026-11-06. **Research only: the owner has asked not to start buil
 
 [salary-by-month.md](salary-by-month.md): working out a year from pay already known plus a flat salary for the rest: how PCB carries earlier months, changing employer with and without Form TP3, comparing an offered salary, what to ask for and what would change in the code. **Research only.**
 
+## Government workers' payslips (researched 2026-12-30)
+
+[government-payslip.md](government-payslip.md): how pay and deductions work for government staff by group (pensionable, permanent on EPF, contract and interim, MySTEP, armed forces and police): who pays EPF, SOCSO, EIS and PCB, which allowances are taxed or count for EPF, how a pension is worked out, worked payslips, what to look for on a payslip, and what it corrects in the reports below. **Research only.**
+
 ## Commitments (researched 2026-12-07)
 
 [commitments.md](commitments.md): how Malaysian commitments work, for a future Commitments section of Your map: housing loans and Islamic home financing, hire purchase (including the June 2026 move from the Rule of 78 to reducing balance), personal financing, credit cards, BNPL, PTPTN, microcredit, cooperatives and salary-deduction caps, DSR, CCRIS and AKPK. **Research only.** BNM and AGC pages couldn't be opened directly from the research session, so caps should be checked against the primary PDFs before any goes into code (its open question Q1).
