@@ -91,7 +91,8 @@ The Acts cover them like other contract or temporary staff. [I] Federal daily-ra
 
 - State permanent and contract staff follow the same split as federal ones for SOCSO and EIS. [C] [S5, S13]
 - Statutory bodies and local authorities use Act 239, not Act 227. [C] [S2] Their SOCSO exemption has its own order and turns on the Act 239 "New Scheme". See [socso.md](socso.md) §2.1.
-- **Permanent statutory-body staff on EPF:** whether they are outside SOCSO isn't clear from that order. [U]
+- **Permanent statutory-body staff on EPF:** the "New Scheme" isn't a pension scheme. Act 239 s.2 defines it as the government's revised pay and terms of service from 1 January 1976 and later revisions. [C] [S2] So permanent staff on government pay terms look exempt from SOCSO even on EPF, and permanent staff of a body with its own pay terms look covered. [I] Which bodies have their own terms wasn't checked. [U]
+- **So a permanent worker's payslip can show both EPF and SOCSO.** The employer type and its pay terms decide whether that's expected. [I]
 - Sarawak has hired permanent, non-pensionable staff on EPF since 2024. [R] See [epf.md](epf.md). Other states' own practice wasn't checked. [U]
 
 ### 2.8 Teachers and doctors
@@ -395,7 +396,7 @@ None of those files were changed.
 2. EIS for MySTEP.
 3. EPF rates before PTB, in an official statement.
 4. How BIP, BIPK and most smaller allowances are treated.
-5. SOCSO for permanent statutory-body staff on EPF.
+5. Which statutory bodies have their own pay terms, so that their permanent staff pay SOCSO (§2.7).
 6. Whether LTAT contributions get tax relief. Nothing on LHDN's or LTAT's site turned up in a search.
 7. Whether KWSP's 2018 "required to continue contributing" line reaches pensionable staff who haven't changed jobs (§3.1).
 8. State rules, including Sabah and Sarawak.
