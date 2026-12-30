@@ -164,7 +164,7 @@ EIS covers people employed under a contract of service. A sole proprietor has no
 
 - **Voluntary.** The Act lets a self-employed person choose to contribute. [C] Act 452 s.43(8) [S3]
 - **i-Saraan:** the government adds 20%, up to **RM500 a year** (reached at RM2,500) and RM5,000 in a lifetime. For Malaysians under 60. [C] KWSP, read 30 Dec 2026 [S10]
-- **i-Saraan Plus**, for e-hailing and delivery riders: 20%, up to RM600 a year. See [epf.md](epf.md) §7.
+- **i-Saraan Plus**, for e-hailing and delivery riders: 20%, up to RM600 a year, only when money goes in through the platform. See [epf.md](epf.md) §7 and [self-employed-prototype-gaps.md](self-employed-prototype-gaps.md) §4.
 - All voluntary contributions together: RM100,000 a year. [C] [S10]
 - No employer adds the usual 12% or 13%.
 
@@ -172,7 +172,7 @@ EIS covers people employed under a contract of service. A sole proprietor has no
 
 ### 5.1 From the self-employed person's money
 
-**Platform work (Act 872, from 31 March 2026).** The platform must register the worker and deduct **1.25%** of earnings for SOCSO. [C] s.83 [S11]; P.U.(A) 143/2026 [S12] If that falls short of the plan, the worker pays the difference. [C] s.83(e) [S11]
+**Platform work (Act 872, from 31 March 2026).** The platform must register the worker and deduct **1.25%** of earnings for SOCSO. [C] s.83 [S11]; P.U.(A) 143/2026 [S12] If that falls short of the plan, the worker pays the difference. [C] s.83(e) [S11] Deductions can run until 24 months are covered, and not every platform deducts yet: see [self-employed-prototype-gaps.md](self-employed-prototype-gaps.md) §1.
 
 - Any other deduction from a gig worker's earnings is an offence unless a law or the Director General allows it, or it corrects an overpayment from the last three months. [C] s.12 [S11]
 - The Act also covers some work **without** a platform: actors, film crew, singers, musicians, make-up artists, translators, journalists, caregivers, photographers and videographers. [C] Schedule [S11] For them the client has **no** duty to deduct SOCSO, because s.83 names only platform providers. [I]
@@ -185,11 +185,12 @@ These duties fall on "any person", so a one-person business is included. [C] ITA
 
 | Paid to someone who isn't tax resident in Malaysia | Withhold |
 |---|---|
-| Royalties, including the right to use **software** | 10% |
+| Royalties, including the right to use **software** (an exemption may apply, see below) | 10% |
 | Technical, advisory or management services | 10% |
 | Interest | 15% |
 | Contract work done in Malaysia | 10% + 3% |
 
+- **Software used only to run the business** (admin, internal management, support): exempt from 1 January 2027, cloud software included. [C] P.U.(A) 457/2026. It replaces a 2019 order, P.U.(A) 147/2019, that we haven't read, so the 10% may not apply in 2026 either. [U] See [self-employed-prototype-gaps.md](self-employed-prototype-gaps.md) §5.
 - **Online ads:** LHDN treats it as a royalty when the business builds its own campaign on a foreign platform. [C] Practice Note 1/2018 [S38]
 - **Selling on a foreign platform:** in LHDN's example of a small online seller, the monthly subscription is caught and the per-sale fees aren't. [C] e-commerce guidelines, example 5 [S39]
 - Pay LHDN within one month, or 10% is added. If it isn't paid, the cost can't be deducted. [C] ss.39(1), 109 [S1]

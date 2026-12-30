@@ -21,6 +21,7 @@ Last updated: 2026-11-06. **Research only: the owner has asked not to start buil
 ## Self-employed people and sole proprietors (researched 2026-12-30)
 
 [self-employed-deductions.md](self-employed-deductions.md): what the self-employed and sole proprietors have to pay, required and voluntary apart: income tax and CP500 instalments, LINDUNG Kendiri, platform deductions, voluntary EPF, business zakat, SSM, service tax, e-Invoice, what counts as a cost, tax on payments abroad, Sarawak's own licence, what changes once they hire, a worked example, and what isn't confirmed. **Research only.**
+[self-employed-prototype-gaps.md](self-employed-prototype-gaps.md): a critical review of the self-employed research prototype, part by part, with the facts behind it: how the platform's 1.25% works, who else must have SOCSO cover, a driver's car, i-Saraan Plus. **Research only.**
 
 [employment-types.md](employment-types.md): every type of worker side by side (private employees, government, people who work for themselves, a job plus a business, not working), with who pays EPF, SOCSO, EIS and tax in each. **Research only.**
 
