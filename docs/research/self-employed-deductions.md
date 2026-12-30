@@ -103,6 +103,9 @@ After that, the same reliefs, rates and rebates apply as for an employee. The re
 - **2026 only:** LHDN won't charge the CP500 penalty. The newest statement, of 30 November 2026, names two groups: people with a salary only, and people with a salary plus other income "such as" rent, interest and royalties. **Someone with business income only isn't named, so don't treat them as covered.** [C] for the text [S32], [I] for the gap. A salary plus a side business is probably covered. [I] A June 2026 press report reads it the same way. [R] [S7]
 - **In the first year there may be no CP500**, because there's no earlier tax to base it on. The whole year's tax can then fall due at once. [I]
 - We found no rule that makes someone tell LHDN when they start a business. [I] They do need a tax number to file. [C] s.66A [S1]
+- **No monthly scheme like PCB was found.** CP500 is the closest. The law fixes no dates: LHDN sets the times and amounts, and may change the number of instalments when someone applies. s.107B(1), (2) [S1] [C] for the text. Whether LHDN would agree to twelve is unknown. [U]
+- Whether someone can pay LHDN any amount early, without a CP500, isn't stated on the LHDN pages we read. LHDN's payment page asks for a bill number, or a tax number for now, and has a code for instalments (084). [C] for the page [S47], [U] for paying early.
+- **After filing**, e-Ansuran on MyTax splits a tax balance of RM300 or more into 2 to 6 payments, approved automatically. [C] as of March 2025 [S48] LHDN says the late-payment increase still applies when it allows instalments. [C] [S49]
 
 **A job plus a business:** PCB covers the salary, and CP500 covers the rest. Both count toward the year's tax on Form B. PCB doesn't see the business profit, so a balance at filing is likely. [I] A side income counts as business even without SSM registration. LHDN lists freelancers, dropshippers and e-hailing drivers. [C] for the list [S31] We found no exemption for small side incomes. [U]
 
@@ -344,6 +347,9 @@ Read on 30 December 2026.
 - **[S44]** LHDN, [stamp duty statement, 7 Aug 2026](https://www.hasil.gov.my/wp-content/uploads/20260807-Kenyataan-Media-HASiL_LAYANAN-DUTI-SETEM-BAGI-SURAT-CARA-PENGGAJIAN.pdf), and [stamping FAQ](https://www.hasil.gov.my/wp-content/uploads/FAQ_Stamping_Employment_Contracts.pdf).
 - **[S45]** Halim Hong & Quek, [analysis of both tax bills](https://hhq.com.my/posts/analysis-of-finance-bill-2026-and-the-measures-for-the-collection-administration-and-enforcement-of-tax-bill-2026/). Read in a browser. It says the yearly limit is for companies that aren't small, but Schedule 3 para 19A as it stands applies it to sole proprietors too.
 - **[S46]** KS Chia & Associates, [tax administration changes](https://kschia.com.my/budget-2027-part-2-tax-administration-malaysia/). Read in a browser.
+- **[S47]** LHDN, [payment methods](https://www.hasil.gov.my/individu/bayaran/kaedah-pembayaran/), read 30 Dec 2026.
+- **[S48]** LHDN, [e-Ansuran statement, 18 Mar 2025](https://www.hasil.gov.my/wp-content/uploads/20250318-kenyataan-media-hasil-permohonan-ansuran-untuk-bayaran-baki-cukai-atau-tunggakan-cukai-secara-dalam-talian-melalui-e-ansuran-di-portal-mytax.pdf).
+- **[S49]** LHDN, [paying a tax balance](https://www.hasil.gov.my/individu/bayaran/baki-cukai-kena-bayar/), read 30 Dec 2026.
 
 ## 11. What the second pass changed
 
