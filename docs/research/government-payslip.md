@@ -25,7 +25,10 @@ Source numbers such as [S4] are listed in §11. This file explains rules. It isn
 | Contract *for* service | No | No | No | No, by inference: not employment income |
 | Armed forces | No. LTAT instead, for ranks and officers under Act 101 | No | No | Yes |
 | Police | By permanent route, as above | No | No | Yes |
+| Statutory body with its own pay terms, such as KWSP or LHDN | Yes | Likely yes, not confirmed (§2.7) | No | Yes |
 | Company owned by the government (GLC) | As private | As private | As private | As private |
+
+The full list, type by type, is in §2.11. GLCs and GLICs are in §2.10.
 
 Six points stand out:
 
@@ -89,11 +92,27 @@ The Acts cover them like other contract or temporary staff. [I] Federal daily-ra
 
 ### 2.7 States, statutory bodies, local authorities
 
-- State permanent and contract staff follow the same split as federal ones for SOCSO and EIS. [C] [S5, S13]
-- Statutory bodies and local authorities use Act 239, not Act 227. [C] [S2] Their SOCSO exemption has its own order and turns on the Act 239 "New Scheme". See [socso.md](socso.md) §2.1.
-- **Permanent statutory-body staff on EPF:** the "New Scheme" isn't a pension scheme. Act 239 s.2 defines it as the government's revised pay and terms of service from 1 January 1976 and later revisions. [C] [S2] So permanent staff on government pay terms look exempt from SOCSO even on EPF, and permanent staff of a body with its own pay terms look covered. [I] Which bodies have their own terms wasn't checked. [U]
-- **So a permanent worker's payslip can show both EPF and SOCSO.** The employer type and its pay terms decide whether that's expected. [I]
-- Sarawak has hired permanent, non-pensionable staff on EPF since 2024. [R] See [epf.md](epf.md). Other states' own practice wasn't checked. [U]
+**States.** State permanent and contract staff follow the same split as federal ones for SOCSO and EIS. [C] [S5, S13] Pensions come under the same Act 227. [C] [S1] Sarawak has hired permanent, non-pensionable staff on EPF since 2024. [R] See [epf.md](epf.md). Other states' own practice wasn't checked. [U]
+
+**Statutory bodies and local authorities** use Act 239, not Act 227. [C] [S2] None of their staff pay EIS, permanent or contract. [C] Act 800, First Schedule, para 7 [S5]
+
+**What makes a statutory body.** Two government texts say the same: it's set up under federal law as a public authority or agency, and it's **not** a local authority or a company under the Companies Act. [C] Act 240 s.2 [S29]; Treasury circular WP 7.2, para 2.1.1 [S30] Act 800 itself has no definition, so using this one for EIS is [I].
+
+**There are three kinds of federal statutory body.** [C] WP 7.2, para 2.2 and Appendix A, list as at 1 August 2025 [S30]
+
+| Kind | Pay | How many | Examples |
+|---|---|---|---|
+| Ordinary (BBB) | Public sector pay system | 94 | The public universities, MARA, FELDA, RISDA, PTPTN, CIDB, DBKL, Perbadanan Putrajaya |
+| Separate pay (BBDS) | Own system, still government funded | 2 | MIDA, SME Corp |
+| Separate pay and exempt (BBDSB) | Own system, pays its own way | 35 | BNM, BSN, KWSP, KWAP, LHDN, LTAT, Tabung Haji, PERKESO, PIDM, SC, SSM, LPPSA |
+
+**Why this matters: SOCSO.** P.U.(B) 239/2013 exempts statutory-body and local-authority staff who are under the Act 239 "New Scheme". It keeps temporary and contract staff in SOCSO. [C] [S31] The "New Scheme" isn't a pension scheme. It's the pay and terms that the Government made or approved, from 1 January 1976 and later revisions. [C] Act 239 s.2 [S2] So:
+
+- **Ordinary body, permanent:** no SOCSO, even on EPF. [I]
+- **Separate-pay body, permanent:** SOCSO looks due, because its own pay terms look to be outside the New Scheme. [I] This isn't certain. The Act 239 meaning also covers revisions "approved by the Government", and separate pay may count as that. We didn't find any of these bodies saying what it does. [U]
+- **Any body, contract or temporary:** SOCSO is due. [C]
+
+**So a permanent worker's payslip can show both EPF and SOCSO.** The type of employer decides whether that's expected. [I]
 
 ### 2.8 Teachers and doctors
 
@@ -106,20 +125,76 @@ There's no separate deduction rule. A teacher or doctor is permanent, contract o
 - **Officers commissioned before 1 January 2016** aren't compulsory contributors. They may join the voluntary scheme, so their payslip may show no LTAT line. [C] [S27]
 - The Act text we read is as at 1 November 2022. LTAT's own page, read in December 2026, still gives 10% and 15%. [C] [S27]
 - **Police** are inside Act 227's public service, so they follow the permanent routes. [C] [S1]
-- Neither pays SOCSO: Act 4's First Schedule names both. [C] paras (6), (7) [S4]
-- Neither pays EIS, on the reading that both are part of the public service of the Federation. [I] [S5]
+- **Fire and rescue, prisons, immigration and customs** aren't named in Act 4's exclusions. They follow the ordinary public service rules: permanent staff are out through P.U.(B) 240/2013, and contract staff are in. [I] [S4]
+- Armed forces and police don't pay SOCSO: Act 4's First Schedule names both. [C] paras (6), (7) [S4]
+- They don't pay EIS either, on the reading that both are part of the public service of the Federation. [I] [S5]
 
-### 2.10 Out of scope, and GLCs
+### 2.10 GLCs and GLICs
 
-Judges, ministers and members of parliament have their own laws. They're out of scope.
+**Neither is a group of civil servants.** The test is the legal employer on the offer letter: a company, or a body set up by its own Act.
 
-A government-linked company is a company. Its staff aren't "public service", "statutory body" or "local authority" staff, so private rules apply. [I] A body set up by its own Act is different, even if it acts like a company. The test is the legal employer on the payslip or offer letter.
+**GLC (government-linked company).** The Ministry of Finance describes it as a company that a GLIC or statutory body invests in and controls, whose main aim is commercial. [C] [S32] A company isn't a statutory body (§2.7), so its staff follow **private rules**: EPF, SOCSO, EIS and PCB. [I] That holds however large the government's share is.
+
+**GLIC (government-linked investment company).** The Ministry's FAQ lists seven. [C] for the list [S32] They split two ways:
+
+| GLIC | What it is | EPF | SOCSO | EIS |
+|---|---|---|---|---|
+| Khazanah, PNB | Company | Yes | Yes | Yes |
+| KWSP, KWAP, LTAT, Tabung Haji | Statutory body, separate pay and exempt (§2.7) | Yes | Likely, not confirmed for permanent staff | **No** |
+| Menteri Kewangan Diperbadankan (MKD) | Corporation under Act 375 | Not checked | Not checked | Not checked |
+
+[C] for which are statutory bodies [S30], [I] for the deductions.
+
+Some things that look like exceptions:
+
+- **Tabung Haji's Act calls its officers "public servants"**, but only for the Penal Code. The board sets their terms of service. [C] Act 535 ss.44, 45 [S33]
+- **A subsidiary of a statutory body is a company**, so it follows private rules even though its parent doesn't. [I]
+- **Civil servants moved to a company** can keep a government pension if that service still counts for it. The EPF Act treats the arrangement as an "approved fund", so EPF isn't compulsory. [C] Act 452 s.2 "approved fund" (a)(ii), s.52(1) [S3] A GLC payslip with no EPF line can be right for this reason. [I]
+- **Untaxed allowances don't carry over.** The tax treatment in §3.5 is for public staff. Assume a GLC's allowances are taxed as any private employer's are. [I] For statutory bodies on their own pay, it isn't confirmed. [U]
+
+### 2.11 Every type, side by side
+
+"Yes" and "No" are for a Malaysian under 60. PCB applies to every row except contract *for* service. SOCSO includes LINDUNG 24 Jam unless the person opted out. A star means our reading, not a direct statement. The reasons are in the sections named.
+
+| Type | EPF | SOCSO | EIS | Other | See |
+|---|---|---|---|---|---|
+| **Federal or state** | | | | | |
+| Permanent, pensionable | Only if they volunteer | No | No | Pension, no deduction | 2.1 |
+| Permanent, not yet pensionable | Yes | No | No | | 2.1 |
+| Permanent, chose EPF | Yes | No*. After a contract, practice not confirmed | No | | 2.2, 3.2 |
+| Contract of service or interim | Yes | Yes | No | Gratuity may follow | 2.3 |
+| Temporary, daily or part-time | Yes* | Yes | No | | 2.6 |
+| Retired and rehired on contract, 55 or over | Their choice | Yes, work injury only from 60* | No | | 2.3 |
+| Foreign, on contract | Yes, at the foreign worker rates* | Yes, with a valid pass* | No | | [epf.md](epf.md), [socso.md](socso.md) |
+| **Local council** | | | | | |
+| Permanent | By route, as federal | No* | No | Employer pays 17.5% if pensionable | 2.7 |
+| Contract or temporary | Yes | Yes | No | | 2.7 |
+| **Statutory body** | | | | | |
+| Ordinary, permanent | By route, as federal | No* | No | Employer pays 17.5% if pensionable | 2.7 |
+| Ordinary, combined pension and EPF scheme | Yes | No* | No | Pension for earlier service | 2.2 |
+| Separate pay, permanent | Yes* | Likely, not confirmed | No | | 2.7 |
+| Any, contract or temporary | Yes | Yes | No | | 2.7 |
+| **Uniformed** | | | | | |
+| Armed forces, other ranks | No | No | No* | LTAT 10% until pension terms | 2.9 |
+| Armed forces, officers from 1 Jan 2016 | No | No | No* | LTAT 10% | 2.9 |
+| Armed forces, officers before 2016 | No | No | No* | LTAT only if they join | 2.9 |
+| Police | By route, as federal | No | No* | | 2.9 |
+| Fire and rescue, prisons, immigration, customs | By route, as federal* | By permanent or contract* | No | Some have own allowance tables | 2.9, 4.2 |
+| **Not civil servants** | | | | | |
+| MySTEP in a government office | Yes | Yes | Unclear | | 2.5 |
+| MySTEP hired by a GLC | Yes* | Yes* | Yes* | | 2.5 |
+| Contract *for* service | No* | No* | No* | No PCB* | 2.4 |
+| GLC staff | Yes | Yes | Yes | Private rules | 2.10 |
+
+Teachers, doctors and nurses aren't a type of their own. They sit in the row that matches how they were appointed (§2.8).
+
+**Out of scope:** judges, ministers and members of parliament have their own laws. Ministers and other members of the administration are left out of the EPF Act. [C] First Schedule, para 9 [S3]
 
 ## 3. Each deduction, by group
 
 ### 3.1 EPF
 
-**Who.** Nothing in the EPF Act's First Schedule excludes government or pensionable staff today, and "employer" includes "any Government" and statutory bodies. Section 43(8) lets "a pensionable employee" *elect* to pay, "notwithstanding subsection (1)". So EPF is voluntary after PTB. [C] for the text, [I] for the conclusion [S3]
+**Who.** Nothing in the EPF Act's First Schedule excludes government or pensionable staff today, and "employer" includes "any Government" and statutory bodies. Section 43(8) lets "a pensionable employee" *elect* to pay, "notwithstanding subsection (1)". The Act also treats a government pension scheme as an "approved fund" for people on the pensionable establishment, and says no contributions are payable for them. [C] s.2 "approved fund" (a)(i), s.52(1) So EPF is voluntary after PTB. [C] for the text, [I] for the conclusion [S3]
 
 **One KWSP page reads differently.** It says that since 1 January 2018, public workers who made the pensionable employees' withdrawal "are required to continue contributing to the EPF in line with the Portability Scheme". [C] for the words [S25] KWSP's brochure explains portability as changing jobs between agencies, or to the private sector, without losing the pension, for people appointed from 1 January 2012. Read with JPA's para 10.3 (§2.1), we take it to be about people who move jobs, not every pensionable officer. [I] A payslip from someone pensionable who has stayed in one job would settle it.
 
@@ -144,6 +219,8 @@ The yearly special aid (*Bantuan Khas Kewangan*) isn't EPF wages, isn't taxed an
 - The exclusion is by gazette order, not in Act 4 itself: P.U.(B) 240/2013 and P.U.(B) 239/2013, read earlier for [socso.md](socso.md). We reread the first on 30 December 2026, from the Attorney General's Chambers' list of P.U.(B) notices. [C]
 - **What P.U.(B) 240/2013 says about contract staff who become permanent.** Para 2(1) exempts "all employees of the Federal Government and State Governments". Para 2(2) keeps in those "who are employed as temporary or contract employees". Para 3 says a contract worker later employed as permanent "shall not be deprived of any benefits to which he is entitled under the Act subject to contribution eligibility". [C]
 - **It doesn't say in terms when contributions stop.** Our reading is that they stop on permanent appointment, and that para 3 protects cover already earned. [I] Payroll practice may differ. Ask PERKESO or the payroll office before Petawang sets SOCSO to zero for this group. [U]
+- **Payroll follows a code.** JANM Perak told federal offices in July 2019 to register and deduct PERKESO for "bertaraf sementara, kontrak dan interim", codes B34 and B30 in the payroll system. For teachers it named contract of service and interim appointments. [C] [S34] So the deduction should change when the person's code changes. [I] A PERKESO line that continues after a permanent appointment may mean the code wasn't changed, or that PERKESO reads para 3 differently. We can't tell which. [U]
+- **The unions read it the same way.** CUEPACS' president said in November 2025 that PERKESO contributions cover contract and temporary public staff only, not permanent ones, and asked for a voluntary scheme. [R] [S35]
 - Act 4's "wages" includes overtime, which EPF's doesn't. It leaves out travelling allowance, special expenses and annual bonus. [C] s.2(24) [S4] That ITP, ITKA and BISH count is [I].
 
 ### 3.3 LINDUNG 24 Jam (SKBBK)
@@ -328,7 +405,7 @@ How it's worked out:
 
 The payslip answers most of them. In this order:
 
-1. **Who is the employer?** Federal or State government, statutory body or local authority, armed forces, or a company.
+1. **Who is the employer?** Federal or State government, statutory body or local authority, armed forces, or a company. For a GLC, GLIC or agency, ask: was it set up by its own Act, or is it a Bhd or Sdn Bhd? A company goes to today's private rules.
 2. **Permanent, contract or MySTEP?** This settles SOCSO.
 3. **Is EPF deducted?** If yes, use it as shown. If a permanent worker has none, they're most likely pensionable.
 4. **Is SOCSO deducted?** This checks question 2.
@@ -384,6 +461,7 @@ The EC form answers the tax and EPF questions better than a monthly payslip does
 | [pcb.md](pcb.md) §3.16 table | A pensionable officer on RM5,000 has PCB of RM134.20 | Confirmed, for RM5,000 of *basic salary*. |
 | [epf.md](epf.md), government table | EPF by appointment status; 17.5% paid by the employer only; the option is narrow | Confirmed. **Incomplete:** Act 239's later option (s.6B) and combined scheme (s.6E) are missing. |
 | [epf.md](epf.md), "Not checked" | Which allowances count as EPF wages; LTAT | Answered in §3.1 and §2.9. |
+| [eis.md](eis.md), "Statutory body" helper text | "Created by its own Act" means statutory body; Sdn Bhd or Bhd means private | Confirmed as the government's own test. WP 7.2 cites the Companies Act 2016, which closes that file's gap about the 2016 Act. |
 | [eis.md](eis.md) A6, A7 | Government, statutory and local authority staff are excluded | Confirmed again, with a clearer PERKESO statement. MySTEP is a new gap. |
 | [socso.md](socso.md) §2.1 | Permanent or contract is the test | Confirmed by PERKESO's page. |
 | [cross-check.md](cross-check.md) §3.3 | Armed forces "Not checked" for EPF | LTAT 10% from Act 101. MySTEP has no row of its own. |
@@ -400,12 +478,14 @@ None of those files were changed.
 3. EPF rates before PTB, in an official statement.
 4. How BIP, BIPK and most smaller allowances are treated.
 5. Whether federal and state staff who move from contract to permanent keep paying SOCSO in practice (§3.2).
-6. Which statutory bodies have their own pay terms, so that their permanent staff pay SOCSO (§2.7).
+6. Whether the 37 bodies with their own pay (§2.7) deduct SOCSO from permanent staff. We now know which bodies they are, but not what they do. State statutory bodies weren't listed.
 7. Whether LTAT contributions get tax relief. Nothing on LHDN's or LTAT's site turned up in a search.
 8. Whether KWSP's 2018 "required to continue contributing" line reaches pensionable staff who haven't changed jobs (§3.1).
 9. State rules, including Sabah and Sarawak.
 10. The rest of JPA's service circular book (MyPPSM). We searched the appointments and pension volumes only.
 11. What happens to interim contracts that end in January 2027.
+12. Who employs MKD's staff, and what they pay (§2.10).
+13. Whether MySTEP workers placed at a GLC are employed by the GLC or by someone else (§2.11).
 
 ## 11. Sources
 
@@ -439,3 +519,10 @@ Read on 30 December 2026. Acts are the updated texts from the [Attorney General'
 - **[S26]** JPA, MyPPSM circular book: [appointments volume](https://docs.jpa.gov.my/docs/myppsm/PPSM/UP/Pelantikan/102/), UP.1.1.1 paras 60 to 64 (printed pp.87–88); [pension volume](https://docs.jpa.gov.my/docs/myppsm/PPSM/PP/pencen/65/), para 10.3 (printed p.43). Read through the book's own search text.
 - **[S27]** LTAT, [FAQ](https://www.ltat.gov.my/faq/), "Contributors and contributions". Read in a browser.
 - **[S28]** JPA, [SSPA circulars page](https://sspa.jpa.gov.my/pekeliling.html), updated 21 September 2026.
+- **[S29]** Statutory Bodies (Accounts and Annual Reports) Act 1980 (Act 240), as at 1 Dec 2011: s.2. It still names the Companies Act 1965; WP 7.2 names the 2016 Act.
+- **[S30]** Treasury circular [WP 7.2](https://jaip.pahang.gov.my/storage/muat-turun/pekeliling/perbendaharaan/1pp-wp-7.pdf), bonus policy for federal statutory bodies, in force 1 Sep 2025: paras 2.1 and 2.2, Appendix A (PDF pp.12 to 21). A copy on a Pahang state site. Read in a browser. The list is for that circular's purposes, and it can change.
+- **[S31]** P.U.(B) 239/2013 (statutory bodies and local authorities) and P.U.(B) 240/2013 (Federal and State), from the [Attorney General's Chambers](https://lom.agc.gov.my/subsid.php?type=pub). Both in force from 1 Jun 2013.
+- **[S32]** Ministry of Finance, [FAQ on GLICs and GLCs](https://www.mof.gov.my/portal/pdf/bahagian/gic/faq.pdf). Read in a browser.
+- **[S33]** Tabung Haji Act 1995 (Act 535): ss.44, 45.
+- **[S34]** JANM Perak, [PERKESO for temporary, contract and interim staff](https://perak.anm.gov.my/images/JANM/AO/Perak/2019/gaji/buletin_PELAKSANAAN_PERKESO.pdf), 5 Jul 2019. Read in a browser.
+- **[S35]** RTM, [20 Nov 2025](https://berita.rtm.gov.my/nasional/senarai-berita-nasional/senarai-artikel/cuepacs-sokong-caruman-sukarela-kwsp-diperluas-penjawat-awam-tetap/). Press report.
