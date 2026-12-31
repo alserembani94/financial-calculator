@@ -555,6 +555,14 @@ Non-resident: RM5,000/mo, Kaedah 1. Zakat is RM1,500/yr, or RM125/mo. MTD stays 
 - **It must go to a Malaysian statutory body.** Zakat paid abroad earns no rebate, even for a resident: PR 3/2023 Example 6 refuses a payment to Majlis Ugama Islam Singapura.
 - **Unchanged across the years.** s.6A was last amended by Act 823 (YA2019). Act 862 (YA2025) and Act 874 (YA2026) do not touch it, and PR 3/2023 is still LHDN's current ruling.
 
+### 8.1a Several kinds, and zakat taken from ASNB and EPF (checked 1 January 2027)
+
+- **Every kind counts together.** s.6A(3) covers "any zakat, fitrah" and other obligatory Islamic dues paid in the year to a state religious authority with its receipt. Income, savings, business and fitrah zakat are added up, then the s.6A(4) cap applies to the total.
+- **ASNB Class B: claimable.** ASNB says holders can claim the rebate with the official receipt from their state zakat centre. For ASB, zakat for the year ending 31 December 2026 is recorded in January 2027, so it belongs to YA2027. [ASNB, Zakat Khultah](https://www.asnb.com.my/zakat-khultah). Class A has no zakat taken.
+- **EPF Simpanan Shariah: likely claimable, not stated.** From 2026, members who have opted in by 31 December have zakat taken from the dividend. EPF sends it to the state authority, which issues the receipt to the member. That matches s.6A(3), but EPF's page doesn't mention the tax rebate. The year would be the one it's paid in, as with ASNB (inferred). EPF paid nothing for 2025; members pay that themselves at 3.19% of the dividend. [EPF, Simpanan Shariah Business Zakat](https://www.kwsp.gov.my/en/member/account-centre/simpanan-shariah-business-zakat), read in a browser.
+- **Tabung Haji: not confirmed.** It pays business zakat for depositors before the profit rate. We couldn't open its FAQ, and found nothing saying a depositor gets a receipt.
+- **For Petawang:** zakat taken from a dividend never leaves take-home, so it isn't a commitment. It would only count on Tax relief.
+
 ### 8.2 Payroll (MTD/PCB)
 
 In LHDN's computerised MTD specification (2025 and 2026 are identical on all of this):
