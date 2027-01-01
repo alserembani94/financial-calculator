@@ -73,7 +73,7 @@ pcbYear  = Salary's PCB × 12
 refund   = tp1 ? 0 : max(0, pcbYear − taxAfter)
 ```
 
-Everything is in sen. It reuses `annualTax()` and the year config, plus `salaryZakatCounted()`'s rule for zakat. The new caps go into the year config from `tax-ya2025.json` and `tax-ya2026.json`, beside `epfRelief`.
+Everything is in sen. It reuses `annualTax()` and the year config, plus `eachZakat()`'s rule for zakat. The new caps go into the year config from `tax-ya2025.json` and `tax-ya2026.json`, beside `epfRelief`.
 
 ## A first version, if the map wants a small start
 
