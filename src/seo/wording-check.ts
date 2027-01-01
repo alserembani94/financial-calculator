@@ -107,6 +107,8 @@ export const MALAY_ALLOWED_PHRASES: readonly RegExp[] = [
 	// KWSP's own name for its scheme for people who work for themselves (#321), the same in both
 	// languages, and its page's address: not "saraan" for a salary.
 	/\bi\u2060?-\u2060?Saraan\b/giu,
+	// What isn't zakat (#651, approved copy): gifts named as themselves, not as donations.
+	/\bSedekah, wakaf, fidyah dan kaffarah bukan zakat\b/gu,
 	// "Make sure", not "pasti" with an ending.
 	/\bpastikan\b/giu,
 	// LHDN's term for chargeable income (#111): a tax term, not gross salary.

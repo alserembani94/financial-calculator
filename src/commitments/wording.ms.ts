@@ -314,10 +314,51 @@ export const LISTS: Words<typeof en.LISTS> = {
 		statement: (month) =>
 			`Penyata ${formatMonth(month, "ms")}. Penyata yang lebih baharu mungkin menunjukkan jumlah berbeza.`,
 	},
-	zakat: {
-		name: "Zakat, daripada pecahan gaji anda",
-		link: "Ubah di halaman Gaji",
+};
+
+export const ZAKAT: Words<typeof en.ZAKAT> = {
+	name: "Zakat",
+	hint: "Fitrah, wang simpanan, emas dan zakat lain yang anda bayar",
+	title: "Zakat yang anda bayar",
+	intro:
+		"Tambah setiap jenis yang anda bayar secara berkala. Zakat yang dibayar sekali sahaja dimasukkan di halaman Pelepasan cukai.",
+	add: "Tambah zakat",
+	// Draft (#651).
+	back: "Kembali ke zakat yang anda bayar",
+	counted: "Dikira sebulan",
+	year: "Zakat setahun",
+	fromSalary: "Daripada pecahan gaji anda",
+	noneDue: "Tiada zakat, di bawah nisab",
+	change: "Ubah di halaman Gaji",
+	chooseKind: "Pilih jenis zakat ini",
+	which: "Zakat jenis apa?",
+	kinds: {
+		pendapatan: "Zakat pendapatan",
+		fitrah: "Zakat fitrah",
+		savings: "Zakat wang simpanan",
+		gold: "Zakat emas",
+		shares: "Zakat saham dan pelaburan",
+		digital: "Zakat aset digital",
+		business: "Zakat perniagaan",
+		other: "Zakat lain",
 	},
+	// The kinds' own names already say zakat.
+	inSentence: {
+		pendapatan: "Zakat pendapatan",
+		fitrah: "Zakat fitrah",
+		savings: "Zakat wang simpanan",
+		gold: "Zakat emas",
+		shares: "Zakat saham dan pelaburan",
+		digital: "Zakat aset digital",
+		business: "Zakat perniagaan",
+		other: "Zakat lain",
+	},
+	otherHint:
+		"Seperti zakat perak, tanaman atau ternakan. Sedekah, wakaf, fidyah dan kaffarah bukan zakat, jadi tidak dimasukkan di sini.",
+	// Draft (#651).
+	nameHint: nameHint("Untuk ibu bapa"),
+	salaryCounts: (monthly) =>
+		`Zakat daripada pecahan gaji anda, ${formatRinggit(monthly)} sebulan, akan dikira juga.`,
 };
 
 export const HERO: Words<typeof en.HERO> = {

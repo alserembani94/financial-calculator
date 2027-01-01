@@ -656,6 +656,7 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		yearDue: [120_000, 12, null],
 	},
 	// #638: months on each side of a year's end, and Ogos.
+	"commitments.ZAKAT.salaryCounts": { monthly: [8_625] },
 	"commitments.LISTS.facts.nextDue": {
 		february: ["2027-02"],
 		august: ["2026-08"],

@@ -36,6 +36,7 @@ import {
 	type Part,
 	type Purpose,
 	type Sen,
+	type ZakatKind,
 } from "./index";
 import { BENCHMARKS, FSR_2024_H1, type LearnMoreId, PIDM_DSR } from "./sources";
 
@@ -389,11 +390,59 @@ export const LISTS = {
 		statement: (month: string) =>
 			`Statement from ${formatMonth(month, "en")}. A newer one may show a different amount.`,
 	},
-	/** Salary's zakat, one line under other monthly payments, with a link to change it (#190). */
-	zakat: {
-		name: "Zakat, from your salary breakdown",
-		link: "Change it on Salary",
-	},
+} as const;
+
+/**
+ * Zakat (#651): its choice in the picker, its one row, and the sheet with each kind. Approved in
+ * docs/research/zakat-copy.md; the lines it doesn't have are marked as drafts.
+ */
+export const ZAKAT = {
+	/** The choice, and the row. */
+	name: "Zakat",
+	hint: "Fitrah, savings, gold and other kinds you pay",
+	title: "Zakat you pay",
+	intro:
+		"Add each kind you pay regularly. Zakat you pay once goes on Tax relief.",
+	add: "Add zakat",
+	/** The back button's name for screen readers, from a kind to the sheet's list. Draft. */
+	back: "Back to zakat you pay",
+	counted: "Counted a month",
+	year: "Zakat for the year",
+	/** Salary's zakat in the list. */
+	fromSalary: "From your salary breakdown",
+	noneDue: "None due, below the nisab",
+	change: "Change in Salary",
+	/** A line saved before kinds. */
+	chooseKind: "Choose which kind this is",
+	which: "Which kind of zakat?",
+	kinds: {
+		pendapatan: "Income (pendapatan)",
+		fitrah: "Fitrah",
+		savings: "Savings (wang simpanan)",
+		gold: "Gold (emas)",
+		shares: "Shares and investments (saham)",
+		digital: "Digital assets (aset digital)",
+		business: "Business (perniagaan)",
+		other: "Other zakat",
+	} satisfies Record<ZakatKind, string>,
+	/** A kind on its own in a sentence, as in "Due this month". Drafts, but for savings. */
+	inSentence: {
+		pendapatan: "Zakat on income",
+		fitrah: "Zakat fitrah",
+		savings: "Zakat on savings",
+		gold: "Zakat on gold",
+		shares: "Zakat on shares and investments",
+		digital: "Zakat on digital assets",
+		business: "Zakat on business",
+		other: "Other zakat",
+	} satisfies Record<ZakatKind, string>,
+	otherHint:
+		"Such as silver, crops or livestock. Sedekah, wakaf, fidyah and kaffarah aren't zakat, so they don't go here.",
+	/** Draft: an example for its own name. */
+	nameHint: nameHint("For my parents"),
+	/** A saved line given a kind other than zakat pendapatan: Salary's counts again. */
+	salaryCounts: (monthly: Sen) =>
+		`Zakat from your salary breakdown, ${formatRinggit(monthly)} a month, will count as well.`,
 } as const;
 
 /**

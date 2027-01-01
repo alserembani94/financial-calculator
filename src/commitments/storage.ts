@@ -30,6 +30,7 @@ import {
 	isKind,
 	isLender,
 	isPurpose,
+	isZakatKind,
 	LINES_MAX,
 	type Line,
 	monthsProblem,
@@ -95,6 +96,7 @@ function lineFrom(value: unknown): Line | null {
 		statement,
 		paymentsLeft,
 		purpose,
+		zakatKind,
 		interest,
 		flatRate,
 		agreementMonths,
@@ -133,6 +135,9 @@ function lineFrom(value: unknown): Line | null {
 	)
 		line.paymentsLeft = paymentsLeft;
 	if (kind === "otherPayment" && isPurpose(purpose)) line.purpose = purpose;
+	// #651: a kind this build doesn't know costs the kind only, so it's asked again.
+	if (line.purpose === "zakat" && isZakatKind(zakatKind))
+		line.zakatKind = zakatKind;
 	// #222: how interest is charged, as chosen; a flat rate and its months only with a flat rate.
 	if (isInterestKind(kind) && isInterest(interest)) {
 		line.interest = interest;

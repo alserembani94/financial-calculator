@@ -1,12 +1,12 @@
-import { Fragment, type ReactNode, useEffect, useId, useState } from "react";
-import { Button as RACButton, Link as RACLink } from "react-aria-components";
+import { HandCoins } from "lucide-react";
+import { type ReactNode, useEffect, useId, useState } from "react";
+import { Link as RACLink } from "react-aria-components";
 import {
 	Button,
 	buttonStyles,
 	Card,
 	formatRinggit,
 	isMotionReduced,
-	Link,
 	PageRow,
 	PageRows,
 	PageSide,
@@ -31,13 +31,7 @@ import { usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
 import { SiteHeader } from "#/site/SiteHeader";
 import { InlineConfirm } from "#/site/sheet/InlineConfirm";
-import {
-	AddSheet,
-	PickList,
-	PickTileBody,
-	pickTile,
-	useFocusAfterClose,
-} from "#/site/sheet/sheet";
+import { AddSheet, PickList, useFocusAfterClose } from "#/site/sheet/sheet";
 import { ToolLinkLine } from "#/site/ToolLinkLine";
 import {
 	dropHeldLoan,
@@ -59,24 +53,35 @@ import { CommitmentForm } from "./CommitmentForm";
 import type { CommitmentEntry } from "./commitment-form";
 import {
 	type CcrisGroup,
+	type Commitments,
 	type Counted,
 	ccrisKinds,
 	countdown,
+	eachZakat,
 	GROUPS,
 	type Group,
 	type Guarantor,
 	isAssetKind,
+	isZakat,
 	type Kind,
 	kindsIn,
 	type LeftAfter,
 	type Line,
 	lineAsOf,
-	monthsApart,
 	PARTS,
 	type Part,
 } from "./index";
+import { KindTile } from "./KindTile";
 import { KIND_ICONS } from "./kind-icons";
 import { LearnMore } from "./LearnMore";
+import {
+	FIGURE,
+	LineReminder,
+	Parts,
+	ROW,
+	ROW_TEXT,
+	useLineFacts,
+} from "./list-row";
 import { DsrCard, NdiCard } from "./MeasureCards";
 import { removeLines } from "./remove-notes";
 import {
@@ -96,11 +101,13 @@ import {
 } from "./take-home";
 import { useShownCommitments } from "./useShownCommitments";
 import { COMMITMENTS_WORDS } from "./words";
+import { type ZakatStep, ZakatSteps, zakatTitle } from "./ZakatSheet";
+import { useZakatName } from "./zakat-name";
 
 /** What the sheet shows: nothing, the picker (back from `from`'s form), or a kind's form. */
 type Sheet =
 	| { at: "closed" }
-	| { at: "pick"; from?: Kind }
+	| { at: "pick"; from?: Choice }
 	| {
 			at: "form";
 			kind: Kind;
@@ -111,7 +118,12 @@ type Sheet =
 			 * give again, the loan details open and focus on them (CR223-3, QA223-4).
 			 */
 			stillPaying?: boolean;
-	  };
+	  }
+	/** The Zakat sheet (#625), and what opened it: the Zakat row, or Add. */
+	| { at: "zakat"; step: ZakatStep; opener: string };
+
+/** What the picker offers: each kind of commitment, and zakat, which is one row of several (#625). */
+type Choice = Kind | "zakat";
 
 /**
  * Add a commitment, or the message in its place once the list is full: whichever shows takes
@@ -127,8 +139,9 @@ const REMOVE_ALL_ID = "commitment-remove-all";
 const OFFER_ID = "commitment-asset-offer";
 /** The offer itself, brought into view as it shows (QA314-1). */
 const OFFER_SECTION_ID = "commitment-asset-offer-card";
-/** Salary's zakat's row: there's one at most. */
+/** The Zakat row: there's one at most; and its button, which opens its sheet. */
 const ZAKAT_ROW_ID = "commitment-zakat";
+const ZAKAT_EDIT_ID = "commitment-zakat-edit";
 /** A line's row, by its id: unique in the list (#206). */
 const rowId = (line: Line) => `commitment-${line.id}`;
 /** A line's edit button, which names it: focus goes back to it after its form is saved. */
@@ -166,7 +179,7 @@ export function CommitmentsScreen() {
 }
 
 function CommitmentsPage({ arrival }: { arrival: Arrival }) {
-	const { PAGE, DEVICE, LISTS, CCRIS, TO_TAX_RELIEF, ASSET_OFFER } =
+	const { PAGE, DEVICE, ZAKAT, CCRIS, TO_TAX_RELIEF, ASSET_OFFER } =
 		useWords(COMMITMENTS_WORDS);
 	const href = usePageHref();
 	/**
@@ -252,7 +265,13 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 			if (fromLink) return;
 			const gone = (id: number) => !now.lines.some((line) => line.id === id);
 			if (offer && gone(offer.loanId)) setOffer(null);
-			if (sheet.at === "form" && sheet.line && gone(sheet.line.id)) {
+			const open =
+				sheet.at === "form"
+					? sheet.line
+					: sheet.at === "zakat" && sheet.step.at !== "list"
+						? sheet.step.line
+						: undefined;
+			if (open && gone(open.id)) {
 				setSheet({ at: "closed" });
 				setFocusTo(ADD_ID);
 			}
@@ -305,7 +324,8 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 			stillPaying: countdown(line, month)?.ended ?? false,
 		});
 	};
-	const onSave = (
+	/** Keeps a new or edited line: its id, whether a new one was added, and whether the list is full. */
+	const saveLine = (
 		kind: Kind,
 		line: Line | undefined,
 		entry: CommitmentEntry,
@@ -331,6 +351,14 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 				? [...now.lines, { id, kind, ...edited }]
 				: now.lines;
 		keep(next);
+		return { id, added, filled: isFull({ ...now, lines: next }) };
+	};
+	const onSave = (
+		kind: Kind,
+		line: Line | undefined,
+		entry: CommitmentEntry,
+	) => {
+		const { id, added, filled } = saveLine(kind, line, entry);
 		setSheet({ at: "closed" });
 		// A new house or car loan, saved: the offer, right after Add, which keeps focus as after any
 		// new line; the offer's question is announced (#314).
@@ -347,21 +375,44 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 		// counts again. The line that fills the list: Add, which opened the sheet, gives way to the
 		// message.
 		if (line) setFocusTo(editId(line));
-		else if (isFull({ ...now, lines: next })) setFocusTo(FULL_ID);
+		else if (filled) setFocusTo(FULL_ID);
+	};
+	const zakatStep = (step: ZakatStep) =>
+		setSheet((now) => (now.at === "zakat" ? { ...now, step } : now));
+	// Back to what opened it, or to Add: the row is gone with its last zakat, and Add once the
+	// list is full.
+	const closeSheet = () => {
+		if (sheet.at === "zakat") setFocusTo(sheet.opener);
+		setSheet({ at: "closed" });
+	};
+	// A zakat saves as any line does, and the sheet goes back to its list, so another kind can follow.
+	const onSaveZakat = (line: Line | undefined, entry: CommitmentEntry) => {
+		const id = saveLine("otherPayment", line, entry).id;
+		zakatStep({ at: "list", focus: id });
+	};
+	const onRemoveZakat = (line: Line) => {
+		const next = current().lines.filter(({ id }) => id !== line.id);
+		keep(next);
+		if (eachZakat(next, takeHome?.zakat ?? null).length > 0)
+			zakatStep({ at: "list", focus: "add" });
+		else closeSheet();
 	};
 	// Removing a loan takes its link to What you own with it: the item there stays, unlinked (#314).
 	const onRemove = (line: Line) => {
 		// From `lg` Add is at the top of the page, so focus goes to the line now in its place, or the
 		// one before it: a long list doesn't jump away (#523). On phones Add is right after the lists.
-		const shownLines = GROUPS.flatMap((group) =>
-			result.groups[group].map((each) => each.line),
+		const shownRows = GROUPS.flatMap((group) =>
+			result.groups[group]
+				.filter((each) => !isZakat(each.line))
+				.map((each) => editId(each.line)),
 		);
-		const at = shownLines.findIndex(({ id }) => id === line.id);
-		const near = shownLines[at + 1] ?? shownLines[at - 1];
+		if (result.zakat) shownRows.push(ZAKAT_EDIT_ID);
+		const at = shownRows.indexOf(editId(line));
+		const near = shownRows[at + 1] ?? shownRows[at - 1];
 		keep(current().lines.filter(({ id }) => id !== line.id));
 		setOffer(null);
 		setSheet({ at: "closed" });
-		setFocusTo(wide && near ? editId(near) : ADD_ID);
+		setFocusTo(wide && near ? near : ADD_ID);
 	};
 	const onRemoveAll = () => {
 		keep([]);
@@ -372,8 +423,8 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 	const full = isFull(fromLink ? { lines } : stored);
 	const listed = lines.length > 0 || result.zakat !== null;
 	const kinds = ccrisKinds([...result.groups.loans, ...result.groups.payments]);
-	// The laptop card's names: each line's kind, with its own name (PM226-2). Salary's zakat isn't
-	// a loan either.
+	// The laptop card's names: each line's kind, with its own name (PM226-2). Zakat is one of them,
+	// as it's one row (#625).
 	const named = (inGroup: readonly Line[]) =>
 		inGroup.map((line) => CCRIS.card.line(line.kind, line.name));
 	const names: Record<CcrisGroup, string[]> = {
@@ -381,8 +432,8 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 		mayNot: named(kinds.groups.mayNot),
 		depends: named(kinds.groups.depends),
 		notPart: [
-			...named(kinds.groups.notPart),
-			...(result.zakat !== null ? [LISTS.zakat.name] : []),
+			...named(kinds.groups.notPart.filter((line) => !isZakat(line))),
+			...(result.zakat !== null ? [ZAKAT.name] : []),
 		],
 	};
 	const top = (
@@ -461,9 +512,17 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 					<GroupList
 						key={group}
 						group={group}
-						counted={result.groups[group]}
+						counted={result.groups[group].filter(({ line }) => !isZakat(line))}
 						month={month}
 						zakat={group === "payments" ? result.zakat : null}
+						onZakat={() => {
+							setOffer(null);
+							setSheet({
+								at: "zakat",
+								step: { at: "list" },
+								opener: ZAKAT_EDIT_ID,
+							});
+						}}
 						total={result.totals[group]}
 						after={
 							group === "loans" && !wide && kinds.loans > 0 ? (
@@ -564,10 +623,37 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 			<SiteFooter />
 			<CommitmentSheet
 				sheet={sheet}
-				zakatFromSalary={result.zakat !== null}
-				onSheet={setSheet}
+				onClose={closeSheet}
+				onBack={(from) => setSheet({ at: "pick", from })}
+				onPick={(kind) =>
+					setSheet(
+						kind === "zakat"
+							? {
+									at: "zakat",
+									step: { at: result.zakat ? "list" : "kinds" },
+									opener: ADD_ID,
+								}
+							: { at: "form", kind },
+					)
+				}
 				onSave={onSave}
 				onRemove={onRemove}
+				zakatSteps={(step) => (
+					<ZakatSteps
+						step={step}
+						lines={lines}
+						counted={result.groups.payments.filter(({ line }) => isZakat(line))}
+						zakat={result.zakat}
+						salaryZakat={takeHome?.zakat ?? null}
+						month={month}
+						full={full}
+						onStep={zakatStep}
+						onBackToPicker={() => setSheet({ at: "pick", from: "zakat" })}
+						onClose={closeSheet}
+						onSave={onSaveZakat}
+						onRemove={onRemoveZakat}
+					/>
+				)}
 			/>
 		</div>
 	);
@@ -673,13 +759,15 @@ function Hero({
 	/** The payments that aren't monthly and are due this month (#639). */
 	due: readonly Counted[];
 }) {
-	const { HERO, FORM, lineName } = useWords(COMMITMENTS_WORDS);
+	const { HERO, FORM, ZAKAT, lineName } = useWords(COMMITMENTS_WORDS);
 	/** A payment with no name of its own is called by what it's for, else by its kind. */
-	const dueName = ({ kind, name, purpose }: Line) =>
+	const dueName = ({ kind, name, purpose, zakatKind }: Line) =>
 		name ||
-		(purpose && purpose !== "other"
-			? FORM.purpose.names[purpose]
-			: lineName(kind, ""));
+		(zakatKind
+			? ZAKAT.inSentence[zakatKind]
+			: purpose && purpose !== "other"
+				? FORM.purpose.names[purpose]
+				: lineName(kind, ""));
 	const dueAmount = due.reduce((sum, { line }) => sum + line.amount, 0);
 	const dueShare = due.reduce((sum, { monthly }) => sum + monthly, 0);
 	const { takeHome, amounts, shares, over } = leftAfter;
@@ -817,15 +905,9 @@ function NoSalary() {
 	);
 }
 
-/** A list's row, the same for a line and Salary's zakat so the two can't drift (CR221-6). */
-const ROW =
-	"flex flex-wrap items-start justify-between gap-x-3 border-t border-line-neutral py-2 first:border-t-0 first:pt-0";
-/** A row's figure: beside the name while it fits, under it at large text. */
-const FIGURE = "ms-auto min-w-0 py-2.5 tabular-nums wrap-anywhere";
-
 /**
- * One group's card: its lines, each opening its form with its short facts under its name, Salary's
- * zakat when it's shown (other monthly payments only), and its total a month. A line past its last
+ * One group's card: its lines, each opening its form with its short facts under its name, the one
+ * Zakat row (other monthly payments only), and its total a month. A line past its last
  * month says so, isn't in the total, and offers Remove and "Still paying" (#223); a line with no end
  * entered 6 months ago or more, and a card with a statement 2 months old, carry a gentle note.
  */
@@ -834,6 +916,7 @@ function GroupList({
 	counted,
 	month,
 	zakat,
+	onZakat,
 	total,
 	after,
 	onEdit,
@@ -844,8 +927,10 @@ function GroupList({
 	counted: readonly Counted[];
 	/** This month, as the lines are counted to it. */
 	month: string;
-	/** Salary's zakat a month, read only, or null for none (#190). */
-	zakat: Sen | null;
+	/** The Zakat row (#625): one for every kind, Salary's included; null for none. */
+	zakat: Commitments["zakat"];
+	/** Opens the sheet with each kind. */
+	onZakat: () => void;
 	total: Sen;
 	/** Under the total: the CCRIS summary line, on phones, for loans and credit (#226). */
 	after?: ReactNode;
@@ -854,36 +939,10 @@ function GroupList({
 	onStillPaying: (line: Line) => void;
 	onRemove: (line: Line) => void;
 }) {
-	const { LISTS, KIND_NAMES, lineName } = useWords(COMMITMENTS_WORDS);
-	const href = usePageHref();
+	const { LISTS, KIND_NAMES, ZAKAT, lineName } = useWords(COMMITMENTS_WORDS);
+	const zakatName = useZakatName();
 	const headingId = useId();
-	// A line's short facts.
-	const factsOf = ({ line, monthly, countdown, ended, due }: Counted) => {
-		// With its due month, what it counts a month is left to the row's own figure (#638).
-		const share = due === null ? monthly : null;
-		const apart = monthsApart(line.often);
-		const counting = countdown !== null && !ended ? countdown : null;
-		return [
-			line.kind === "card"
-				? LISTS.facts.card(line.amount, line.statement)
-				: null,
-			line.kind === "bnpl" && counting ? LISTS.facts.bnpl(counting.left) : null,
-			apart !== null && apart > 1
-				? LISTS.facts.everyMonths(line.amount, apart, share)
-				: null,
-			due === null
-				? null
-				: due === month
-					? LISTS.facts.dueNow
-					: LISTS.facts.nextDue(due),
-			line.interest === "flat" && line.flatRate !== undefined
-				? LISTS.facts.flatRate(line.flatRate)
-				: null,
-			line.kind !== "bnpl" && counting
-				? LISTS.facts.ends(counting.lastMonth)
-				: null,
-		].filter((fact) => fact !== null);
-	};
+	const factsOf = useLineFacts(month);
 	return (
 		<section aria-labelledby={headingId}>
 			<Card>
@@ -940,16 +999,7 @@ function GroupList({
 												describedBy={nameId(line)}
 											/>
 										</div>
-										{reminder ? (
-											<span
-												className="text-small text-content-secondary"
-												data-reminder={reminder.kind}
-											>
-												{reminder.kind === "statement"
-													? LISTS.reminders.statement(reminder.statement)
-													: LISTS.reminders.stillSame(reminder.enteredIn)}
-											</span>
-										) : null}
+										<LineReminder reminder={reminder} />
 										{ended && countdown ? (
 											<Ended
 												line={line}
@@ -973,16 +1023,33 @@ function GroupList({
 							);
 						})}
 						{zakat !== null ? (
-							// Read only: it's Salary's, so it's changed there, never stored here (#190).
 							<li id={ZAKAT_ROW_ID} data-kind="zakat" className={ROW}>
-								<span className="flex min-w-0 flex-[1_1_12rem] flex-col items-start gap-1 pt-2.5">
-									<span className="text-body">{LISTS.zakat.name}</span>
-									<Link href={href("/salary")} className="text-small">
-										{LISTS.zakat.link}
-									</Link>
-								</span>
-								<span className={FIGURE} data-figure="zakat" data-sen={zakat}>
-									{formatRinggit(zakat)}
+								<div className={ROW_TEXT}>
+									<Button
+										id={ZAKAT_EDIT_ID}
+										variant="tertiary"
+										aria-label={LISTS.edit("otherPayment", ZAKAT.name)}
+										className="min-w-0 px-0 text-start"
+										onPress={onZakat}
+									>
+										{ZAKAT.name}
+									</Button>
+									<span className="text-small text-content-secondary">
+										<Parts parts={[...new Set(zakat.each.map(zakatName))]} />
+									</span>
+									{/* Saved before kinds (#632): the sheet asks which, so the row says so too. */}
+									{zakat.each.some(({ line }) => line && !line.zakatKind) ? (
+										<span className="text-small" data-note="choose-kind">
+											{ZAKAT.chooseKind}
+										</span>
+									) : null}
+								</div>
+								<span
+									className={FIGURE}
+									data-figure="zakat"
+									data-sen={zakat.counted}
+								>
+									{formatRinggit(zakat.counted)}
 								</span>
 							</li>
 						) : null}
@@ -1002,21 +1069,6 @@ function GroupList({
 			</Card>
 		</section>
 	);
-}
-
-/** A line's facts, each kept whole as they wrap, with its "·" at its end, never starting a line. */
-function Parts({ parts }: { parts: readonly string[] }) {
-	const { LISTS } = useWords(COMMITMENTS_WORDS);
-	return parts.map((part, i) => (
-		<Fragment key={part}>
-			{i > 0 ? " " : null}
-			<span
-				className={`inline-block max-w-full ${part === LISTS.facts.dueNow ? "font-semibold text-content-primary" : ""}`}
-			>
-				{i < parts.length - 1 ? `${part}\u00a0·` : part}
-			</span>
-		</Fragment>
-	));
 }
 
 /**
@@ -1080,35 +1132,34 @@ function Ended({
 /** The sheet: the picker, then the kind's form; or, from a line, its form to edit. */
 function CommitmentSheet({
 	sheet,
-	zakatFromSalary,
-	onSheet,
+	onClose,
+	onBack,
+	onPick,
 	onSave,
 	onRemove,
+	zakatSteps,
 }: {
 	sheet: Sheet;
-	/** Salary's zakat is a line: "Zakat paid directly" isn't offered (#190). */
-	zakatFromSalary: boolean;
-	onSheet: (sheet: Sheet) => void;
+	onClose: () => void;
+	/** From a kind's form to the picker. */
+	onBack: (from: Choice) => void;
+	/** The Zakat sheet's content, at its step. */
+	zakatSteps: (step: ZakatStep) => ReactNode;
+	onPick: (choice: Choice) => void;
 	onSave: (kind: Kind, line: Line | undefined, entry: CommitmentEntry) => void;
 	onRemove: (line: Line) => void;
 }) {
-	const { PICKER, FORM } = useWords(COMMITMENTS_WORDS);
+	const { PICKER, FORM, ZAKAT } = useWords(COMMITMENTS_WORDS);
 	const title =
 		sheet.at === "form"
 			? FORM.title[sheet.line ? "edit" : "add"](sheet.kind)
-			: PICKER.title;
+			: sheet.at === "zakat"
+				? zakatTitle(ZAKAT, sheet.step)
+				: PICKER.title;
 	return (
-		<AddSheet
-			isOpen={sheet.at !== "closed"}
-			title={title}
-			onClose={() => onSheet({ at: "closed" })}
-		>
+		<AddSheet isOpen={sheet.at !== "closed"} title={title} onClose={onClose}>
 			{sheet.at === "pick" ? (
-				<Picker
-					from={sheet.from}
-					onPick={(kind) => onSheet({ at: "form", kind })}
-					onCancel={() => onSheet({ at: "closed" })}
-				/>
+				<Picker from={sheet.from} onPick={onPick} onCancel={onClose} />
 			) : sheet.at === "form" ? (
 				<CommitmentForm
 					// A new form for each kind and line: its fields start from what's saved.
@@ -1116,29 +1167,30 @@ function CommitmentSheet({
 					kind={sheet.kind}
 					line={sheet.line}
 					stillPaying={sheet.stillPaying ?? false}
-					zakatFromSalary={zakatFromSalary}
-					onBack={() => onSheet({ at: "pick", from: sheet.kind })}
-					onCancel={() => onSheet({ at: "closed" })}
+					onBack={() => onBack(sheet.kind)}
+					onCancel={onClose}
 					onSave={(entry) => onSave(sheet.kind, sheet.line, entry)}
 					onRemove={onRemove}
 				/>
+			) : sheet.at === "zakat" ? (
+				zakatSteps(sheet.step)
 			) : null}
 		</AddSheet>
 	);
 }
 
-/** "What kind of commitment?": the ten kinds in their two groups, each with its line. */
+/** "What kind of commitment?": the ten kinds in their two groups, and zakat, each with its line. */
 function Picker({
 	from,
 	onPick,
 	onCancel,
 }: {
-	/** The kind whose form "Back" came from: it takes focus again. */
-	from?: Kind;
-	onPick: (kind: Kind) => void;
+	/** The choice "Back" came from: it takes focus again. */
+	from?: Choice;
+	onPick: (choice: Choice) => void;
 	onCancel: () => void;
 }) {
-	const { PICKER } = useWords(COMMITMENTS_WORDS);
+	const { PICKER, KIND_NAMES, ZAKAT } = useWords(COMMITMENTS_WORDS);
 	const baseId = useId();
 	return (
 		<div className="flex flex-col gap-4 text-content-primary">
@@ -1164,11 +1216,26 @@ function Picker({
 								<li key={kind}>
 									<KindTile
 										kind={kind}
+										icon={KIND_ICONS[kind]}
+										name={KIND_NAMES[kind]}
+										line={PICKER.examples[kind]}
 										autoFocus={kind === from}
-										onPick={onPick}
+										onPick={() => onPick(kind)}
 									/>
 								</li>
 							))}
+							{group === "payments" ? (
+								<li>
+									<KindTile
+										kind="zakat"
+										icon={HandCoins}
+										name={ZAKAT.name}
+										line={ZAKAT.hint}
+										autoFocus={from === "zakat"}
+										onPick={() => onPick("zakat")}
+									/>
+								</li>
+							) : null}
 						</PickList>
 					</section>
 				);
@@ -1177,38 +1244,5 @@ function Picker({
 				{PICKER.cancel}
 			</Button>
 		</div>
-	);
-}
-
-function KindTile({
-	kind,
-	autoFocus,
-	onPick,
-}: {
-	kind: Kind;
-	autoFocus: boolean;
-	onPick: (kind: Kind) => void;
-}) {
-	const { PICKER, KIND_NAMES } = useWords(COMMITMENTS_WORDS);
-	const nameId = useId();
-	const exampleId = useId();
-	return (
-		<RACButton
-			className={pickTile()}
-			autoFocus={autoFocus}
-			aria-labelledby={nameId}
-			aria-describedby={exampleId}
-			data-kind={kind}
-			onPress={() => onPick(kind)}
-		>
-			<PickTileBody icon={KIND_ICONS[kind]}>
-				<span id={nameId} className="text-body font-semibold">
-					{KIND_NAMES[kind]}
-				</span>
-				<span id={exampleId} className="text-small text-content-secondary">
-					{PICKER.examples[kind]}
-				</span>
-			</PickTileBody>
-		</RACButton>
 	);
 }

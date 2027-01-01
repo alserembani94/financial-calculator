@@ -4,6 +4,7 @@ import { axeViolations } from "./axe";
 import {
 	addLoan,
 	CCRIS_226,
+	eachZakatStep,
 	FORMS_221,
 	FORMS_222,
 	LEARN_227,
@@ -16,6 +17,7 @@ import {
 	seedSalary,
 	TAGS_226,
 	WORDS_223,
+	ZAKAT_651,
 } from "./commitments";
 import { expect, test } from "./fixtures";
 import { fixClock, pick, THEME_KEY } from "./page";
@@ -86,7 +88,7 @@ for (const path of ["/commitments", "/ms/commitments"])
 	});
 
 for (const path of ["/commitments", "/ms/commitments"] as const)
-	test(`${path}: axe finds nothing in the #221 forms and the zakat line, in light and dark`, async ({
+	test(`${path}: axe finds nothing in the #221 forms and the Zakat sheet, in light and dark`, async ({
 		browser,
 	}) => {
 		const W = FORMS_221[path === "/commitments" ? "en" : "ms"];
@@ -103,6 +105,7 @@ for (const path of ["/commitments", "/ms/commitments"] as const)
 				{ ...line(1, "card", 300_000), statement: "2026-11" },
 				{ ...line(2, "bnpl", 12_000), paymentsLeft: 4 },
 				{ ...line(3, "insurance", 120_000), often: "yearly" },
+				...ZAKAT_651,
 			]);
 			await page.goto(path);
 			await page.getByRole("heading", { level: 1 }).waitFor();
@@ -126,6 +129,9 @@ for (const path of ["/commitments", "/ms/commitments"] as const)
 				await page.keyboard.press("Escape");
 				await expect(page.getByRole("dialog")).toHaveCount(0);
 			}
+			await eachZakatStep(page, W, async (at) =>
+				expect(await axeViolations(page), `${theme} ${at}`).toEqual([]),
+			);
 			await context.close();
 		}
 	});

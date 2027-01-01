@@ -71,8 +71,7 @@ answersCases({
 	zakatPayroll:
 		"Majikan menolaknya daripada PCB saya (melalui potongan gaji atau Borang TP1)",
 	zakatSelf: "Saya bayar sendiri",
-	zakatOnce:
-		"Zakat ditolak terus daripada cukai, sekali sahaja: daripada Gaji atau Komitmen, bukan kedua-duanya.",
+	zakatOnce: "Zakat ditolak terus daripada cukai, sebagai rebat.",
 	zakatAmountUnanswered: (zakat) =>
 		`Zakat: ${zakat}, tidak dikira sehingga anda memilih cara ia dibayar`,
 	zakatWorking: (monthly, months) => `${monthly} sebulan × ${months}`,

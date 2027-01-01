@@ -189,6 +189,30 @@ export type Purpose = (typeof PURPOSES)[number];
 export const isPurpose = (value: unknown): value is Purpose =>
 	typeof value === "string" && (PURPOSES as readonly string[]).includes(value);
 
+/**
+ * What a zakat is for (#627, CONTEXT.md "Kind of zakat"), in the form's order. Zakat on an EPF
+ * withdrawal and arrears aren't regular payments, so they're entered on Tax relief.
+ */
+export const ZAKAT_KINDS = [
+	"pendapatan",
+	"fitrah",
+	"savings",
+	"gold",
+	"shares",
+	"digital",
+	"business",
+	"other",
+] as const;
+export type ZakatKind = (typeof ZAKAT_KINDS)[number];
+
+export const isZakatKind = (value: unknown): value is ZakatKind =>
+	typeof value === "string" &&
+	(ZAKAT_KINDS as readonly string[]).includes(value);
+
+/** Whether a line is zakat: one part of the list's Zakat row, never a row of its own (#625). */
+export const isZakat = ({ purpose }: Pick<Line, "purpose">) =>
+	purpose === "zakat";
+
 /** A BNPL plan's payments left: from 1 to 60 (copy §5.3). */
 export const PAYMENTS_LEFT_MIN = 1;
 export const PAYMENTS_LEFT_MAX = 60;
@@ -404,6 +428,8 @@ export interface Line {
 	paymentsLeft?: number;
 	/** What an other regular payment is for; none when it wasn't said. */
 	purpose?: Purpose;
+	/** Which zakat it is (#651); none on a line saved before, until the person chooses. */
+	zakatKind?: ZakatKind;
 	/**
 	 * How a car or personal loan's interest is charged (#222), as the person chose; none on one
 	 * saved before #222 or from a link, which the form shows as on the balance.
@@ -636,6 +662,16 @@ export function reminder(
 		: null;
 }
 
+/**
+ * Whether the person's own zakat takes the place of Salary's: one is zakat pendapatan, or was saved
+ * before kinds (#651), so it may be (#632).
+ */
+export const replacesSalary = (lines: readonly Line[]) =>
+	lines.some(
+		(line) =>
+			isZakat(line) && (line.zakatKind ?? "pendapatan") === "pendapatan",
+	);
+
 /** One zakat a person pays: a line's, or Salary's zakat pendapatan, which isn't a line. */
 export interface Zakat {
 	/** Its line; null for Salary's. */
@@ -646,19 +682,19 @@ export interface Zakat {
 
 /**
  * The zakat that counts, the one rule for every page (#650): Commitments, Salary's card, Your map,
- * What you own and Tax relief. Salary's monthly zakat counts when its option is on, unless it's
- * under the nisab, so nothing is due (RM 0), or a line already says it's zakat: zakat is counted
- * once (#190), and the person's own line is the one kept.
+ * What you own and Tax relief. Every line that is zakat counts. Salary's zakat pendapatan counts
+ * first, beside them, when its option is on, something is due (not RM 0, under the nisab) and none
+ * of them replaces it (`replacesSalary`).
  */
 export function eachZakat(
 	lines: readonly Line[],
 	salaryZakat: Sen | null,
 ): Zakat[] {
 	const own = lines
-		.filter(({ purpose }) => purpose === "zakat")
+		.filter(isZakat)
 		.map((line) => ({ line, monthly: monthlyAmount(line) }));
-	return own.length === 0 && salaryZakat
-		? [{ line: null, monthly: salaryZakat }]
+	return salaryZakat && !replacesSalary(lines)
+		? [{ line: null, monthly: salaryZakat }, ...own]
 		: own;
 }
 
@@ -746,11 +782,12 @@ export interface Commitments {
 	/** Each group's lines, in the order they were added, with what each counts a month. */
 	groups: Record<Group, Counted[]>;
 	/**
-	 * Salary's zakat a month, shown and counted as one line under other monthly payments, when it
-	 * counts (`eachZakat`); null when it doesn't.
+	 * The list's one Zakat row (#625), under other monthly payments: each zakat that counts
+	 * (`eachZakat`), and what they count a month. Null with none. The lines among them are in
+	 * `groups.payments` too.
 	 */
-	zakat: Sen | null;
-	/** Each group's total a month; other monthly payments' includes Salary's zakat. */
+	zakat: { each: Zakat[]; counted: Sen } | null;
+	/** Each group's total a month; other monthly payments' includes every zakat. */
 	totals: Record<Group, Sen>;
 	/** Both groups together, a month. */
 	total: Sen;
@@ -774,7 +811,7 @@ export function basisPoints(part: Sen, whole: Sen): number {
 /**
  * Each line's monthly amount, the lines in their groups, each group's total, and, given a
  * take-home a month, what's left after them with each part's share (#219). Given Salary's zakat a
- * month (#221), it's counted once with other monthly payments, unless a line is already zakat.
+ * month (#221), it's counted with other monthly payments as `eachZakat` says.
  * Given this month, "2026-12" (#223), each line with an end counts down to it (a BNPL plan paid
  * every two weeks counts the payments left this month, #446), a line past its
  * last month is left out of every total, and each line gets its reminder; with none, every line
@@ -808,17 +845,17 @@ export function commitments(
 			(total, { monthly, ended }) => (ended ? total : total + monthly),
 			0,
 		);
-	const zakat =
-		eachZakat(lines, salaryZakat).find(({ line }) => line === null)?.monthly ??
-		null;
+	const each = eachZakat(lines, salaryZakat);
+	const counted = each.reduce((total, { monthly }) => total + monthly, 0);
 	const totals = {
 		loans: sum(groups.loans),
-		payments: sum(groups.payments) + (zakat ?? 0),
+		payments:
+			sum(groups.payments.filter(({ line }) => !isZakat(line))) + counted,
 	};
 	const total = totals.loans + totals.payments;
 	return {
 		groups,
-		zakat,
+		zakat: each.length > 0 ? { each, counted } : null,
 		totals,
 		total,
 		leftAfter: takeHome === null ? null : leftAfter(totals, takeHome),
