@@ -37,6 +37,7 @@ import {
 	taxRow,
 } from "#/breakdown/rules";
 import {
+	acrossYear,
 	eachZakat,
 	type Line,
 	type ZakatInYear,
@@ -461,10 +462,18 @@ function donationsFrom(
 
 // --- Zakat (#329) -----------------------------------------------------------------------------
 
+/** A zakat in the year, with the year's own figure in place of Commitments' or Salary's (#655). */
+export interface YearsZakat extends ZakatInYear {
+	/** What it comes to from Commitments, or from Salary for Salary's. */
+	unchanged: Sen;
+	/** Its figure was changed for this year, so RM 0 is an answer: it wasn't paid. */
+	changed: boolean;
+}
+
 /** Zakat for the year, each kind counted once (#297.3): a rebate, taken off the tax itself. */
 export interface ZakatYear {
 	/** Each zakat with its months of the year, Salary's first. */
-	each: readonly ZakatInYear[];
+	each: readonly YearsZakat[];
 	/** All of it: the three parts below together. */
 	year: Sen;
 	/** Through the employer, so PCB is already lower by it. */
@@ -480,18 +489,30 @@ export interface ZakatYear {
 /**
  * The year's zakat for the page, from the one calculation every page reads (`eachZakat`, #650),
  * split by how each is paid (#653); null without any. A zakat comes to the same for the year
- * however it's paid.
+ * however it's paid. `changedTo` gives a zakat's own figure for the year (#655), Salary's for a null
+ * line: spread over the 12 months, as zakat that isn't monthly is.
  */
 export function zakatFor(
 	year: Year,
 	salaryZakat: Sen | null,
 	lines: readonly Line[],
 	salaryPaid: ZakatPaid | null = null,
+	changedTo: (line: Line | null) => Sen | null | undefined = () => null,
 ): ZakatYear | null {
-	const each = zakatInYear(
-		eachZakat(lines, salaryZakat, salaryPaid),
-		year,
-	).filter((zakat) => zakat.year > 0);
+	const each = zakatInYear(eachZakat(lines, salaryZakat, salaryPaid), year)
+		.map((zakat): YearsZakat => {
+			const figure = changedTo(zakat.line) ?? null;
+			if (figure === null)
+				return { ...zakat, unchanged: zakat.year, changed: false };
+			return {
+				...zakat,
+				byMonth: acrossYear(figure),
+				year: figure,
+				unchanged: zakat.year,
+				changed: true,
+			};
+		})
+		.filter((zakat) => zakat.year > 0 || zakat.changed);
 	if (each.length === 0) return null;
 	const paid = (how: ZakatPaid | null) =>
 		each.filter((zakat) => zakat.paid === how);

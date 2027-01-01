@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useId, useState } from "react";
-import type { Year } from "#/breakdown";
+import type { Sen, Year } from "#/breakdown";
+import type { Line } from "#/commitments";
 import { commitmentsStorageKey, loadCommitments } from "#/commitments/storage";
 import { useShownCommitments } from "#/commitments/useShownCommitments";
 import {
@@ -16,6 +17,7 @@ import {
 	type Arrival,
 	dropUnsaved,
 	editUnsavedOwnChild,
+	editUnsavedSalaryZakat,
 	editUnsavedTax,
 	saveUnsaved,
 } from "#/prefill/unsaved";
@@ -55,6 +57,7 @@ import {
 	NO_LINE_PARTS,
 	nextEntryId,
 	type PaidEntry,
+	salaryZakatYears,
 	saveTax,
 	type TaxRecord,
 	taxStorageKey,
@@ -62,6 +65,7 @@ import {
 	withEntries,
 	withLineParts,
 	withOverride,
+	withSalaryZakatYears,
 	withSspnOwnChild,
 	withStatement,
 	withYear,
@@ -162,6 +166,11 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 		(link?.own ? linkOwnChild : undefined) ?? record.sspnOwnChild;
 	/** The record the lines are read from: with a link's lines, their own answers, not the saved. */
 	const lineRecord = fromLink ? withLineParts(record, linkParts) : record;
+	// The years' own figures for a link's Salary zakat (#655): with the link until Save, as the
+	// answers about its lines are.
+	const [linkZakat, setLinkZakat] = useState(() => link?.salaryZakat ?? {});
+	const shownRecord =
+		shown.unsaved !== null ? withSalaryZakatYears(record, linkZakat) : record;
 	const [sheet, setSheet] = useState<Sheet>({ at: "closed" });
 	const wide = useMediaQuery(LG_QUERY);
 	// The result moves between its places under the title and beside the sections as the page
@@ -191,7 +200,7 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 		donations,
 	} = yearFigures({
 		year,
-		record,
+		record: shownRecord,
 		lineRecord,
 		lines,
 		salary,
@@ -244,6 +253,17 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 		const parts = linePartsOf(edit(lineRecord));
 		setLinkParts(parts);
 		editUnsavedTax(parts);
+	};
+	/** A zakat's figure for the year (#655): Salary's, for a null line, has no line to name. */
+	const changeZakat = (line: Line | null, amount: Sen | null) => {
+		if (line) return storeLines((now) => withOverride(now, year, line, amount));
+		if (shown.unsaved === null)
+			return store((now) => withYear(now, year, { salaryZakat: amount }));
+		const figures = salaryZakatYears(
+			withYear(shownRecord, year, { salaryZakat: amount }),
+		);
+		setLinkZakat(figures);
+		editUnsavedSalaryZakat(figures);
 	};
 	/** After Save or Discard: what's saved now shows, as on a return visit. */
 	const showSaved = () => {
@@ -383,6 +403,7 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 					onPaid={(line, paid) => {
 						if (!payZakat(line, paid)) setBlocked(true);
 					}}
+					onOverride={changeZakat}
 				/>
 			) : null}
 			<FromWhatYouOwn

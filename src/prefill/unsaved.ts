@@ -40,7 +40,9 @@ import {
 	type LineParts,
 	loadTax,
 	NO_LINE_PARTS,
+	type SalaryZakatYears,
 	saveLineParts,
+	saveSalaryZakatYears,
 	saveTax,
 	withSspnOwnChild,
 	type YesNo,
@@ -134,6 +136,13 @@ export function editUnsavedSalaryPaid(salaryPaid: ZakatPaid) {
 	const unsaved = readUnsaved();
 	if (unsaved && carriesDetails(unsaved))
 		keepUnsaved({ ...unsaved, salaryPaid });
+}
+
+/** Each year's own figure for a link's Salary zakat (#655). Nothing without details from a link. */
+export function editUnsavedSalaryZakat(salaryZakat: SalaryZakatYears) {
+	const unsaved = readUnsaved();
+	if (unsaved && carriesDetails(unsaved))
+		keepUnsaved({ ...unsaved, salaryZakat });
 }
 
 /**
@@ -493,9 +502,13 @@ export function saveUnsaved() {
 			kept ? lines : undefined,
 		);
 	}
-	// The link's salary replaced the saved one, and its zakat's answer with it: with none given yet,
-	// it's asked again (#653). After the lines, so an answer isn't read from the list before.
-	if (unsaved && carriesDetails(unsaved))
+	// The link's salary replaced the saved one, and what was said about its zakat with it: with no
+	// answer given yet, how it's paid is asked again (#653), and a year's own figure goes (#655).
+	// After the lines, so an answer isn't read from the list before. A link that keeps the saved
+	// salary keeps what was said about its zakat too.
+	if (unsaved && carriesDetails(unsaved) && !keepsSavedSalary(unsaved)) {
 		saveSalaryPaid(unsaved.salaryPaid ?? null);
+		saveSalaryZakatYears(unsaved.salaryZakat ?? {});
+	}
 	dropUnsaved();
 }

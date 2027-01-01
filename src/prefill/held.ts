@@ -5,7 +5,12 @@
 // close a module cycle (CR320-6). Nothing here imports a page's store.
 
 import type { OtherPay } from "#/breakdown";
-import { isZakatPaid, type Line, type ZakatPaid } from "#/commitments";
+import {
+	isZakatPaid,
+	type Line,
+	replacesSalary,
+	type ZakatPaid,
+} from "#/commitments";
 import { linesFrom } from "#/commitments/storage";
 import { type HeldChanges, heldChangesFrom } from "#/pay-changes/storage";
 import { otherPayFrom } from "#/salary/other-pay";
@@ -13,6 +18,8 @@ import {
 	isYesNo,
 	type LineParts,
 	linePartsFrom,
+	type SalaryZakatYears,
+	salaryZakatYearsFrom,
 	type YesNo,
 } from "#/tax/storage";
 import type { OwnFromLink } from "#/what-you-own/from-link";
@@ -42,6 +49,8 @@ export interface Unsaved {
 	otherPay?: readonly OtherPay[];
 	/** How the link's Salary zakat is paid (#653): answers about a link stay with it until Save. */
 	salaryPaid?: ZakatPaid;
+	/** Each year's own figure for the link's Salary zakat (#655), as `salaryPaid` is. */
+	salaryZakat?: SalaryZakatYears;
 	/**
 	 * Pay changes' list as edited while the link's details show (#585). Saved with them;
 	 * absent while nothing was edited, and the saved list shows and stays as it is.
@@ -161,6 +170,7 @@ export function readUnsaved(): Unsaved | null {
 		details,
 		otherPay,
 		salaryPaid,
+		salaryZakat,
 		payChanges,
 		commitments,
 		tax,
@@ -181,12 +191,14 @@ export function readUnsaved(): Unsaved | null {
 	const off = heldOff(ownOff, owned);
 	const added = otherPayFrom(otherPay);
 	const changes = heldChangesFrom(payChanges);
+	const zakatYears = salaryZakatYearsFrom(salaryZakat);
 	// A link of commitments or What you own only, whose part didn't read back, holds nothing.
 	if (details === false && carried === null && owned === null) return null;
 	return {
 		...(details === false && { details: false }),
 		...(added.length > 0 && { otherPay: added }),
 		...(isZakatPaid(salaryPaid) && { salaryPaid }),
+		...(Object.keys(zakatYears).length > 0 && { salaryZakat: zakatYears }),
 		...(changes && { payChanges: changes }),
 		...(carried !== null && { commitments: carried }),
 		...(owned !== null && { own: owned }),
@@ -221,6 +233,12 @@ export function keepUnsaved(unsaved: Unsaved) {
 		...(unsaved.details === false && { details: false }),
 		...(unsaved.otherPay?.length && { otherPay: unsaved.otherPay }),
 		...(unsaved.salaryPaid && { salaryPaid: unsaved.salaryPaid }),
+		// Gone with the zakat they're about, as the saved ones are (#655, `saveSalaryZakatYears`).
+		...(unsaved.salaryZakat &&
+			unsaved.values.zakat &&
+			!replacesSalary(unsaved.commitments ?? []) && {
+				salaryZakat: unsaved.salaryZakat,
+			}),
 		...(unsaved.payChanges && { payChanges: unsaved.payChanges }),
 		...(unsaved.commitments && { commitments: unsaved.commitments }),
 		...(unsaved.commitments && unsaved.tax && { tax: unsaved.tax }),

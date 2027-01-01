@@ -73,14 +73,24 @@ answersCases({
 		unanswered:
 			"Zakat in 2026 RM 1,302.00 RM 1,302.00, not counted until you choose how it's paid",
 	},
+	zakatChange: {
+		button: "Change the figure for 2026",
+		field: "Paid in 2026",
+		zero: "Enter RM 0 if you didn't pay it in 2026.",
+		doneSalary:
+			"Changed here. From your salary, it's RM 108.50 a month in 2026.",
+		doneLine: "Changed here. Commitments still shows RM 120.00 a month.",
+		toSalary: "Use Salary's figure",
+		toCommitments: "Use the Commitments figure",
+	},
 	zakatMany: [
 		"Zakat",
 		"Zakat comes off the tax itself, as a rebate.",
 		"Tabung Savings (wang simpanan) RM 3,000.00 a year",
-		"Tabung: How is it paid? I pay it myself RM 3,000.00",
+		"Tabung: How is it paid? I pay it myself Tabung: Change the figure for 2026 RM 3,000.00",
 		"Business (perniagaan) RM 150.00 every 3 months × 4",
-		"Business (perniagaan): How is it paid? Through my employer (from my salary or Form TP1) RM 600.00",
-		"Fitrah RM 120.00 a year RM 120.00",
+		"Business (perniagaan): How is it paid? Through my employer (from my salary or Form TP1) Business (perniagaan): Change the figure for 2026 RM 600.00",
+		"Fitrah RM 120.00 a year Fitrah: Change the figure for 2026 RM 120.00",
 		"Zakat in 2026 RM 3,720.00",
 		"Through your employer RM 600.00 Already in your lower PCB, so it doesn't add to a refund. If you declared this late in the year, your refund may be higher.",
 		"Paid yourself RM 3,120.00 Comes off your tax when you file, up to your tax for the year.",

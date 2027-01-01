@@ -22,6 +22,7 @@ import {
 import { useWords } from "#/site/page-language";
 import { SITE_WORDS } from "#/site/words";
 import { AmountText } from "./AmountText";
+import { ChangeFigure } from "./ChangeFigure";
 import type { ZakatYear } from "./calculate";
 import { WRAP } from "./HouseLoan";
 import { TAX_WORDS } from "./words";
@@ -31,6 +32,7 @@ export function ZakatCard({
 	zakat,
 	overTax,
 	onPaid,
+	onOverride,
 }: {
 	year: Year;
 	zakat: ZakatYear;
@@ -38,6 +40,8 @@ export function ZakatCard({
 	overTax: boolean;
 	/** How one is paid, Salary's for a null line: the same answer shows in Commitments. */
 	onPaid: (line: Line | null, paid: ZakatPaid) => void;
+	/** One's figure for this year, Salary's for a null line; null to put it back (#655). */
+	onOverride: (line: Line | null, amount: Sen | null) => void;
 }) {
 	const { ZAKAT: W, FROM_COMMITMENTS } = useWords(TAX_WORDS);
 	const { ZAKAT } = useWords(COMMITMENTS_WORDS);
@@ -45,7 +49,8 @@ export function ZakatCard({
 	const nameOf = useZakatName();
 	const headingId = useId();
 	const late = zakat.each.some(
-		({ line, paid }) => paid === "payroll" && hasDueMonth(line?.often),
+		({ line, paid, year: sen }) =>
+			sen > 0 && paid === "payroll" && hasDueMonth(line?.often),
 	);
 	return (
 		<section aria-labelledby={headingId}>
@@ -55,7 +60,9 @@ export function ZakatCard({
 				</h3>
 				<p className="text-small text-content-secondary">{W.intro}</p>
 				<ul className="flex flex-col">
-					{zakat.each.map(({ line, paid, monthly, year: sen }) => {
+					{zakat.each.map((each) => {
+						const { line, paid, monthly, year: sen } = each;
+						const apart = monthsApart(line?.often) ?? 1;
 						const name = nameOf({ line });
 						const kind = line?.zakatKind;
 						return (
@@ -77,10 +84,11 @@ export function ZakatCard({
 										className="text-small text-content-secondary"
 										data-note="zakat-worked"
 									>
-										{FROM_COMMITMENTS.worked(
-											line?.amount ?? monthly,
-											monthsApart(line?.often) ?? 1,
-										)}
+										{!each.changed
+											? FROM_COMMITMENTS.worked(line?.amount ?? monthly, apart)
+											: line
+												? FROM_COMMITMENTS.changeDone(line.amount, apart)
+												: FROM_COMMITMENTS.changeDoneSalary(monthly, year)}
 									</span>
 									{kind === "fitrah" ? null : (
 										<Select
@@ -106,6 +114,18 @@ export function ZakatCard({
 											))}
 										</Select>
 									)}
+									<ChangeFigure
+										// A year's own form: it closes when the year changes.
+										key={year}
+										year={year}
+										figure={sen}
+										fromCommitments={each.unchanged}
+										changed={each.changed}
+										name={name}
+										fromSalary={line === null}
+										canBeZero
+										onOverride={(amount) => onOverride(line, amount)}
+									/>
 								</div>
 								<span
 									className={FIGURE}

@@ -18,7 +18,7 @@ import { clearPayChanges } from "#/pay-changes/storage";
 import { SAVINGS_NOW_MAX, type Savings } from "#/projection";
 import { clearSimulator } from "#/simulator/storage";
 import { deviceStorage, isRecord } from "#/site/device-storage";
-import { clearTax } from "#/tax/storage";
+import { clearTax, saveSalaryZakatYears } from "#/tax/storage";
 import { clearWhatYouOwn } from "#/what-you-own/storage";
 import { otherPayFrom } from "./other-pay";
 
@@ -169,7 +169,10 @@ export function load(): Loaded {
  * the page is closed.
  */
 export function save(saved: Saved): boolean {
-	return store.write(saved, saved);
+	const kept = store.write(saved, saved);
+	// Tax relief's figures for this salary's zakat go when its option does (#655).
+	if (kept && !saved.zakat) saveSalaryZakatYears({});
+	return kept;
 }
 
 /** Whether this tab's copy is what shows: the last save was refused, so it isn't kept (CR218-2). */

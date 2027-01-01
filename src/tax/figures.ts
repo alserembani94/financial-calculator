@@ -44,6 +44,7 @@ import {
 	entriesIn,
 	keepMatching,
 	loadTax,
+	overrideFor,
 	type PaidEntry,
 	type TaxRecord,
 	type YearRecord,
@@ -118,7 +119,7 @@ export function openRecord(saved: LoadedCommitments) {
 /** What `yearFigures` reads: the page's record, the lines shown and the salary shown, for a year. */
 export interface YearInput {
 	year: Year;
-	/** The page's own record: the year's entries and its TP1 answer. */
+	/** The page's own record: the year's entries, its TP1 answer and its figure for Salary's zakat. */
 	record: TaxRecord;
 	/** The record the answers about lines come from: with a link's lines, their own (#332). */
 	lineRecord: TaxRecord;
@@ -188,7 +189,13 @@ export function yearFigures({
 		...ownSources(own),
 	];
 	const from = salary ? fromSalary(salary.details, salary.options, year) : null;
-	const zakat = from ? zakatFor(year, from.zakat, lines, salaryPaid) : null;
+	const zakat = from
+		? zakatFor(year, from.zakat, lines, salaryPaid, (line) =>
+				line
+					? overrideFor(lineRecord, year, line)?.amount
+					: record.years[year]?.salaryZakat,
+			)
+		: null;
 	const figures = from
 		? workOut(from, counting, { tp1: answers.tp1, zakat })
 		: null;

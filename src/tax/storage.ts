@@ -17,6 +17,7 @@ import {
 	AMOUNT_MIN,
 	isKind,
 	isPurpose,
+	isZakat,
 	isZakatPaid,
 	type Kind,
 	type Line,
@@ -101,7 +102,10 @@ export interface LineAnswer extends LineKey {
 	price?: HousePrice;
 }
 
-/** "Change the figure for {year}" on an answered Commitments line (#291.5): this year's figure. */
+/**
+ * "Change the figure for {year}" on an answered Commitments line (#291.5) or a zakat (#655): this
+ * year's figure. Only a zakat's can be RM 0: it wasn't paid that year.
+ */
 export interface LineOverride extends LineKey {
 	amount: Sen;
 }
@@ -132,7 +136,15 @@ export interface YearRecord {
 	 * loan line (#331), one per line at most.
 	 */
 	statementInterest?: StatementInterest[];
+	/**
+	 * The year's own figure for Salary's zakat (#655), which has no line for `overrides` to name.
+	 * Null once it's put back, so a save clears the one kept; never read as null.
+	 */
+	salaryZakat?: Sen | null;
 }
+
+/** Each year's own figure for Salary's zakat (#655), for the years that have one. */
+export type SalaryZakatYears = Partial<Record<Year, Sen>>;
 
 /**
  * The whole record: the years, and, once and not per year, `lines`, the answers about Commitments
@@ -303,6 +315,10 @@ export function lineAnswersFrom(values: readonly unknown[]): LineAnswer[] {
 	return answers;
 }
 
+/** Whether a year's figure can be this: RM 0 only for a zakat, when it wasn't paid (#655). */
+const isYearAmount = (amount: unknown, zakat: boolean): amount is Sen =>
+	isWhole(amount) && amount >= (zakat ? 0 : AMOUNT_MIN) && amount <= AMOUNT_MAX;
+
 /** A year's figure changes as kept, each checked on its own; a second one for a line is dropped. */
 export function overridesFrom(values: readonly unknown[]): LineOverride[] {
 	const overrides: LineOverride[] = [];
@@ -312,9 +328,7 @@ export function overridesFrom(values: readonly unknown[]): LineOverride[] {
 		const { amount } = value;
 		if (
 			!key ||
-			!isWhole(amount) ||
-			amount < AMOUNT_MIN ||
-			amount > AMOUNT_MAX ||
+			!isYearAmount(amount, isZakat(key)) ||
 			overrides.some((o) => o.line === key.line)
 		)
 			continue;
@@ -343,7 +357,7 @@ export function recordFrom(raw: unknown): TaxRecord {
 		const part = (years as Record<string, unknown>)[String(year)];
 		if (part === null || typeof part !== "object" || Array.isArray(part))
 			continue;
-		const { entries, tp1, zakat, overrides, statementInterest } =
+		const { entries, tp1, zakat, overrides, statementInterest, salaryZakat } =
 			part as Record<string, unknown>;
 		const read: YearRecord = {
 			entries: Array.isArray(entries) ? entriesFrom(entries) : [],
@@ -357,12 +371,14 @@ export function recordFrom(raw: unknown): TaxRecord {
 		if (Array.isArray(overrides)) read.overrides = overridesFrom(overrides);
 		if (Array.isArray(statementInterest))
 			read.statementInterest = statementsFrom(statementInterest);
+		if (isYearAmount(salaryZakat, true)) read.salaryZakat = salaryZakat;
 		if (
 			Array.isArray(entries) ||
 			read.tp1 ||
 			read.zakat ||
 			read.overrides ||
-			read.statementInterest
+			read.statementInterest ||
+			read.salaryZakat !== undefined
 		)
 			record.years[year] = read;
 	}
@@ -400,7 +416,7 @@ function storedRaw(): Record<string, unknown> {
  * The record as it's written: this tab's entries and answers over what's kept now, so the fields a
  * newer build saved (a year's new field, an entry's own new fields, a year this tab never read, a
  * higher `version`) aren't dropped by an older tab's save (CR327-6). Each year's `entries`, and its
- * `tp1`, `zakat`, `overrides` and `statementInterest` once set here, are this tab's, as are the
+ * `tp1`, `zakat`, `overrides`, `statementInterest` and `salaryZakat` once set here, are this tab's, as are the
  * record's `lines` once read; an entry keeps the stored fields of the entry with its id and relief.
  * Stored entries and figures this build can't read are kept after this tab's (#351).
  *
@@ -433,6 +449,7 @@ function written(record: TaxRecord): Record<string, unknown> {
 			...before,
 			...(part.tp1 && { tp1: part.tp1 }),
 			...(part.zakat && { zakat: part.zakat }),
+			...(part.salaryZakat !== undefined && { salaryZakat: part.salaryZakat }),
 			...(part.overrides && {
 				overrides: figuresOver(part.overrides, storedOverrides, overridesFrom),
 			}),
@@ -655,6 +672,56 @@ export const withOverride = (
 			amount === null ? others : [...others, { ...keyOf(line), amount }],
 	});
 };
+
+/** Each year's own figure for Salary's zakat (#655), as the record has them. */
+export function salaryZakatYears(record: TaxRecord): SalaryZakatYears {
+	const figures: SalaryZakatYears = {};
+	for (const year of YEARS) {
+		const figure = record.years[year]?.salaryZakat;
+		if (figure != null) figures[year] = figure;
+	}
+	return figures;
+}
+
+/** Those figures as kept in the tab with a link (#655), each checked as the saved record's are. */
+export function salaryZakatYearsFrom(raw: unknown): SalaryZakatYears {
+	const figures: SalaryZakatYears = {};
+	if (!isRecord(raw)) return figures;
+	for (const year of YEARS) {
+		const figure = raw[String(year)];
+		if (isYearAmount(figure, true)) figures[year] = figure;
+	}
+	return figures;
+}
+
+/**
+ * The record with these figures for Salary's zakat in place of its own (#655): a link's, while its
+ * details show and as they're saved, or none once Salary's zakat is gone. The same record when it
+ * had them already.
+ */
+export function withSalaryZakatYears(
+	record: TaxRecord,
+	figures: SalaryZakatYears,
+): TaxRecord {
+	let next = record;
+	for (const year of YEARS) {
+		const salaryZakat = figures[year] ?? null;
+		if ((record.years[year]?.salaryZakat ?? null) !== salaryZakat)
+			next = withYear(next, year, { salaryZakat });
+	}
+	return next;
+}
+
+/**
+ * Saves these as the years' own figures for Salary's zakat (#655). With none, once Salary's zakat is
+ * gone: its option is saved off, or a zakat pendapatan saved in Commitments takes its place. At that
+ * save, not when Tax relief next opens: on again by then, the old figure would come back unseen.
+ */
+export function saveSalaryZakatYears(figures: SalaryZakatYears): void {
+	const { record } = loadTax();
+	const next = withSalaryZakatYears(record, figures);
+	if (next !== record) saveTax(next);
+}
 
 /** A house loan's interest for a year from the bank's statement (#331), if typed and still its line's. */
 export const statementFor = (record: TaxRecord, year: Year, line: Line) =>

@@ -750,6 +750,17 @@ export function zakatMonth(
 	return { counted: sum(zakat) - covered, covered };
 }
 
+/**
+ * A year's figure in each month, January first: December takes what the months leave, so RM1,000 a
+ * year is RM83.33 a month and RM83.37 in December, never RM999.96 (#452).
+ */
+export function acrossYear(year: Sen): Sen[] {
+	const monthly = spreadOver(year, 12);
+	return Array.from({ length: 12 }, (_, month) =>
+		month < 11 ? monthly : year - monthly * 11,
+	);
+}
+
 /** A zakat with its year. */
 export interface ZakatInYear extends Zakat {
 	/** What's paid in each month of the year, January first: 0 once a line has ended. */
@@ -761,8 +772,7 @@ export interface ZakatInYear extends Zakat {
 /**
  * Each zakat's months of `year`. A line counts a month's figure in each month it hasn't ended in
  * (`countdown`, the same rule as the totals). One paid every 3, 6 or 12 months, all year, counts
- * what it comes to in the year (#452, #637): December takes what the months leave, so RM1,000 a
- * year is RM83.33 a month and RM83.37 in December, never RM999.96.
+ * what it comes to in the year (#637, `acrossYear`).
  */
 export const zakatInYear = (
 	zakat: readonly Zakat[],
@@ -773,11 +783,12 @@ export const zakatInYear = (
 		const ended = (month: number) =>
 			line !== null &&
 			(countdown(line, addMonths(`${year}-01`, month))?.ended ?? false);
-		const byMonth = Array.from({ length: 12 }, (_, month) =>
-			ended(month) ? 0 : monthly,
-		);
-		if (line && hasDueMonth(line.often) && !ended(11))
-			byMonth[11] = yearAmount(line) - monthly * 11;
+		const byMonth =
+			line && hasDueMonth(line.often) && !ended(11)
+				? acrossYear(yearAmount(line))
+				: Array.from({ length: 12 }, (_, month) =>
+						ended(month) ? 0 : monthly,
+					);
 		return { ...each, byMonth, year: byMonth.reduce((a, b) => a + b, 0) };
 	});
 
