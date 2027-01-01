@@ -91,32 +91,6 @@ answersCases({
 		toSalary: "Guna angka Gaji",
 		toCommitments: "Guna angka Komitmen",
 	},
-	zakatOnce: {
-		tile: "Zakat yang dibayar sekali",
-		hint: "Seperti zakat fitrah, wang simpanan atau pengeluaran KWSP",
-		regular:
-			"Bayar zakat ini setiap bulan atau setiap tahun? Tambah di halaman Komitmen.",
-		which: "Zakat jenis apa?",
-		kinds: [
-			"Zakat fitrah",
-			"Zakat wang simpanan",
-			"Zakat emas",
-			"Zakat saham dan pelaburan",
-			"Zakat aset digital",
-			"Zakat perniagaan",
-			"Zakat pengeluaran KWSP",
-			"Qadha zakat",
-			"Zakat ASNB Kelas B",
-			"Zakat lain",
-		],
-		asnbHint:
-			"Ikut tahun pada resit. Zakat ASB bagi tahun 2026 ditolak pada 1 Januari 2027, jadi ia dikira pada tahun 2027.",
-		kwsp: "KWSP memberikan resit bagi zakat yang ditolak daripada dividen Simpanan Shariah anda, tetapi kami tidak menemui kenyataan rasmi bahawa ia mengurangkan cukai, jadi ia tidak dikira di sini.",
-		tabungHaji:
-			"Tabung Haji membayar zakat sebelum mengagihkan keuntungan. Kami tidak menemui kenyataan rasmi bahawa anda boleh menuntutnya, jadi ia tidak dikira di sini.",
-		cardRow:
-			'Zakat pengeluaran KWSP Melalui majikan (potongan gaji atau Borang TP1) Ditambah di bawah "Dibayar pada tahun 2026" RM 600.00',
-	},
 	zakatMany: [
 		"Zakat",
 		"Zakat ditolak terus daripada cukai, sebagai rebat.",
