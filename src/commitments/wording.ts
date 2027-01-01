@@ -174,6 +174,16 @@ export const FORM = {
 			yearly: "Every year",
 		},
 	},
+	/** The next month it's due, for a payment that isn't monthly (#638). */
+	due: {
+		label: "Next month it's due (optional)",
+		none: "Not set",
+		/** Under it: the one after the month picked, and how it goes on. */
+		after: (month: string, apart: number) =>
+			apart === 12
+				? "Then the same month every year."
+				: `Then ${formatMonth(month, "en")}, and every ${apart} months after that.`,
+	},
 	/** Under how often, when it isn't monthly: what the line counts a month (copy §5.2). */
 	countedAs: (monthly: Sen) => `Counted as ${formatRinggit(monthly)} a month.`,
 	/** What an other regular payment is for (#190, copy §5.2), in the module's order. */
@@ -325,6 +335,10 @@ export const FORM = {
 	},
 } as const;
 
+/** What a payment that isn't monthly counts a month, after its amount; "" for no share shown (#638). */
+const countedShare = (monthly: Sen | null) =>
+	monthly === null ? "" : `, counted as ${formatRinggit(monthly)} a month`;
+
 /** The two lists (copy §6). */
 export const LISTS = {
 	titles: {
@@ -345,12 +359,15 @@ export const LISTS = {
 		/** A BNPL plan's payments left. "1 payment left" isn't in the copy: its plural is. */
 		bnpl: (left: number) =>
 			left === 1 ? "1 payment left" : `${left} payments left`,
-		/** Every 3 or 6 months (#637). */
-		everyMonths: (amount: Sen, months: number, monthly: Sen) =>
-			`${formatRinggit(amount)} every ${months} months, counted as ${formatRinggit(monthly)} a month`,
+		/** Every 3 or 6 months (#637). No share a month when its due month shows instead (#638). */
+		everyMonths: (amount: Sen, months: number, monthly: Sen | null) =>
+			`${formatRinggit(amount)} every ${months} months${countedShare(monthly)}`,
 		/** A payment made once a year. */
-		yearly: (yearly: Sen, monthly: Sen) =>
-			`${formatRinggit(yearly)} a year, counted as ${formatRinggit(monthly)} a month`,
+		yearly: (yearly: Sen, monthly: Sen | null) =>
+			`${formatRinggit(yearly)} a year${countedShare(monthly)}`,
+		/** The next month it's due, and in that month (#638). */
+		nextDue: (month: string) => `Next in ${formatMonth(month, "en")}`,
+		dueNow: "Due this month",
 		/** A flat-rate loan's rate (#222). */
 		flatRate: (bp: number) => `Flat rate ${percent(bp)}`,
 		/** A loan with months left: its last month, as counted down (#223). */

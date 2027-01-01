@@ -11,6 +11,7 @@ import {
 	DETAIL_KINDS,
 	flatRateProblem,
 	flatToBalanceRate,
+	hasDueMonth,
 	type Interest,
 	isInterestKind,
 	type Kind,
@@ -18,6 +19,7 @@ import {
 	type Line,
 	monthlyAmount,
 	monthsProblem,
+	nextDue,
 	OFTEN_CHOICES,
 	type Often,
 	owedProblem,
@@ -34,6 +36,8 @@ export interface CommitmentTyped {
 	amount: Sen | null;
 	name: string;
 	often: Often;
+	/** The next month it's due, for a payment that isn't monthly (#638); null for not set. */
+	nextDue: string | null;
 	/** A credit card's statement month. */
 	statement: string;
 	/** A BNPL plan's payments left. */
@@ -53,12 +57,14 @@ export interface CommitmentTyped {
 /** What the fields hold as the form opens: the line's, or the defaults while adding. */
 export const openingTyped = (
 	line: Line | undefined,
-	latestStatement: string,
+	/** This month: a new card's statement, and where a due month is counted from. */
+	month: string,
 ): CommitmentTyped => ({
 	amount: line?.amount ?? null,
 	name: line?.name ?? "",
 	often: line?.often ?? "monthly",
-	statement: line?.statement ?? latestStatement,
+	nextDue: line ? nextDue(line, month) : null,
+	statement: line?.statement ?? month,
 	paymentsLeft: line?.paymentsLeft ?? null,
 	purpose: line?.purpose ?? null,
 	interest: line?.interest ?? "balance",
@@ -160,6 +166,7 @@ export function commitmentEntry(
 		amount,
 		name: cleanName(typed.name),
 		...(OFTEN_CHOICES[kind] && { often }),
+		...(hasDueMonth(often) && typed.nextDue && { nextDue: typed.nextDue }),
 		...(kind === "card" && { statement }),
 		...(kind === "bnpl" && paymentsLeft !== null && { paymentsLeft }),
 		...(kind === "otherPayment" && purpose && { purpose }),

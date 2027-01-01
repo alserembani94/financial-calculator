@@ -458,6 +458,7 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 						key={group}
 						group={group}
 						counted={result.groups[group]}
+						month={month}
 						zakat={group === "payments" ? result.zakat : null}
 						total={result.totals[group]}
 						after={
@@ -808,6 +809,7 @@ const FIGURE = "ms-auto min-w-0 py-2.5 tabular-nums wrap-anywhere";
 function GroupList({
 	group,
 	counted,
+	month,
 	zakat,
 	total,
 	after,
@@ -817,6 +819,8 @@ function GroupList({
 }: {
 	group: Group;
 	counted: readonly Counted[];
+	/** This month, as the lines are counted to it. */
+	month: string;
 	/** Salary's zakat a month, read only, or null for none (#190). */
 	zakat: Sen | null;
 	total: Sen;
@@ -831,7 +835,9 @@ function GroupList({
 	const href = usePageHref();
 	const headingId = useId();
 	// A line's short facts.
-	const factsOf = ({ line, monthly, countdown, ended }: Counted) => {
+	const factsOf = ({ line, monthly, countdown, ended, due }: Counted) => {
+		// With its due month, what it counts a month is left to the row's own figure (#638).
+		const share = due === null ? monthly : null;
 		const apart = monthsApart(line.often);
 		const counting = countdown !== null && !ended ? countdown : null;
 		return [
@@ -840,10 +846,15 @@ function GroupList({
 				: null,
 			line.kind === "bnpl" && counting ? LISTS.facts.bnpl(counting.left) : null,
 			apart === 12
-				? LISTS.facts.yearly(line.amount, monthly)
+				? LISTS.facts.yearly(line.amount, share)
 				: apart !== null && apart > 1
-					? LISTS.facts.everyMonths(line.amount, apart, monthly)
+					? LISTS.facts.everyMonths(line.amount, apart, share)
 					: null,
+			due === null
+				? null
+				: due === month
+					? LISTS.facts.dueNow
+					: LISTS.facts.nextDue(due),
 			line.interest === "flat" && line.flatRate !== undefined
 				? LISTS.facts.flatRate(line.flatRate)
 				: null,
@@ -974,10 +985,13 @@ function GroupList({
 
 /** A line's facts, each kept whole as they wrap, with its "·" at its end, never starting a line. */
 function Parts({ parts }: { parts: readonly string[] }) {
+	const { LISTS } = useWords(COMMITMENTS_WORDS);
 	return parts.map((part, i) => (
 		<Fragment key={part}>
 			{i > 0 ? " " : null}
-			<span className="inline-block max-w-full">
+			<span
+				className={`inline-block max-w-full ${part === LISTS.facts.dueNow ? "font-semibold text-content-primary" : ""}`}
+			>
 				{i < parts.length - 1 ? `${part}\u00a0·` : part}
 			</span>
 		</Fragment>

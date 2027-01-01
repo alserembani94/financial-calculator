@@ -143,6 +143,15 @@ export const FORM: Words<typeof en.FORM> = {
 			yearly: "Setiap tahun",
 		},
 	},
+	// Draft (#638).
+	due: {
+		label: "Bulan bayaran seterusnya (pilihan)",
+		none: "Belum ditetapkan",
+		after: (month, apart) =>
+			apart === 12
+				? "Selepas itu, pada bulan yang sama setiap tahun."
+				: `Selepas itu, ${formatMonth(month, "ms")} dan setiap ${apart} bulan seterusnya.`,
+	},
 	countedAs: (monthly) => `Dikira sebagai ${formatRinggit(monthly)} sebulan.`,
 	purpose: {
 		label: "Untuk apa",
@@ -269,6 +278,10 @@ export const FORM: Words<typeof en.FORM> = {
 	},
 };
 
+/** What a payment that isn't monthly counts a month, after its amount; "" for no share shown (#638). */
+const countedShare = (monthly: number | null) =>
+	monthly === null ? "" : `, dikira sebagai ${formatRinggit(monthly)} sebulan`;
+
 export const LISTS: Words<typeof en.LISTS> = {
 	titles: {
 		loans: "Pinjaman dan kredit",
@@ -282,9 +295,12 @@ export const LISTS: Words<typeof en.LISTS> = {
 		bnpl: (left) => `Tinggal ${left} bayaran`,
 		// Draft (#637).
 		everyMonths: (amount, months, monthly) =>
-			`${formatRinggit(amount)} setiap ${months} bulan, dikira sebagai ${formatRinggit(monthly)} sebulan`,
+			`${formatRinggit(amount)} setiap ${months} bulan${countedShare(monthly)}`,
 		yearly: (yearly, monthly) =>
-			`${formatRinggit(yearly)} setahun, dikira sebagai ${formatRinggit(monthly)} sebulan`,
+			`${formatRinggit(yearly)} setahun${countedShare(monthly)}`,
+		// Draft (#638).
+		nextDue: (month) => `Seterusnya ${formatMonth(month, "ms")}`,
+		dueNow: "Perlu dibayar bulan ini",
 		flatRate: (bp) => `Kadar rata ${percent(bp)}`,
 		ends: (month) => `Tamat ${formatMonth(month, "ms")}`,
 	},

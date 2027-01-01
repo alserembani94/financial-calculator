@@ -5,9 +5,11 @@
 
 import { describe, expect, it } from "vitest";
 import {
+	addMonths,
 	amountProblem,
 	cardMinimum,
 	commitments,
+	dueMonths,
 	fortnightlyMonthly,
 	fortnightlyToMonthly,
 	GROUP_OF,
@@ -17,6 +19,7 @@ import {
 	LINK_KEY,
 	type Line,
 	monthlyAmount,
+	nextDue,
 	OFTEN_CHOICES,
 	oftenFits,
 	PAYMENTS_LEFT_MAX,
@@ -295,6 +298,77 @@ describe("how often a payment is made (#221)", () => {
 		expect(december.measures?.dsr?.basisPoints).toBe(562);
 		// Ended after April: out of the totals.
 		expect(commitments([plan], 426_820, null, "2027-05").totals.loans).toBe(0);
+	});
+});
+
+describe("the next month a payment is due (#638)", () => {
+	const due = (every: Line["often"], month: string) =>
+		nextDue({ often: every, nextDue: "2027-02" }, month);
+
+	it.each([
+		// Before the month picked, in it, and the month after it.
+		["quarterly", "2026-12", "2027-02"],
+		["quarterly", "2027-02", "2027-02"],
+		["quarterly", "2027-03", "2027-05"],
+		["halfYearly", "2026-09", "2027-02"],
+		["halfYearly", "2027-03", "2027-08"],
+		["halfYearly", "2027-08", "2027-08"],
+		["yearly", "2027-02", "2027-02"],
+		["yearly", "2027-03", "2028-02"],
+		// Across a year's end, and several rounds on.
+		["quarterly", "2027-12", "2028-02"],
+		["halfYearly", "2029-09", "2030-02"],
+		["yearly", "2031-01", "2031-02"],
+	] as const)(
+		"%s, picked as February 2027, seen in %s: %s",
+		(every, month, next) => {
+			expect(due(every, month)).toBe(next);
+		},
+	);
+
+	it("is the same round for round whichever of its months was saved", () => {
+		for (const every of ["quarterly", "halfYearly", "yearly"] as const) {
+			const months = dueMonths(every, "2026-11");
+			for (const saved of months)
+				expect(nextDue({ often: every, nextDue: saved }, "2026-11")).toBe(
+					saved,
+				);
+			// A month past the choices, such as a hand edit's, comes back to one of them.
+			expect(
+				nextDue(
+					{ often: every, nextDue: addMonths("2026-11", months.length + 1) },
+					"2026-11",
+				),
+			).toBe(months[1]);
+		}
+	});
+
+	it("is none without one, or on a payment made every month or two weeks", () => {
+		expect(nextDue({ often: "yearly" }, "2027-02")).toBeNull();
+		expect(due("monthly", "2027-02")).toBeNull();
+		expect(due("fortnightly", "2027-02")).toBeNull();
+		expect(due(undefined, "2027-02")).toBeNull();
+	});
+
+	it("offers this month and the rest of one round", () => {
+		expect(dueMonths("quarterly", "2026-12")).toEqual([
+			"2026-12",
+			"2027-01",
+			"2027-02",
+		]);
+		expect(dueMonths("halfYearly", "2026-12")).toHaveLength(6);
+		expect(dueMonths("yearly", "2026-12").at(-1)).toBe("2027-11");
+		expect(dueMonths("monthly", "2026-12")).toEqual([]);
+	});
+
+	it("changes no total", () => {
+		const insurance: Line = {
+			...line("insurance", 120_000),
+			often: "yearly",
+			nextDue: "2026-12",
+		};
+		const { totals } = commitments([insurance], null, null, "2026-12");
+		expect(totals.payments).toBe(10_000);
 	});
 });
 

@@ -10,6 +10,7 @@ import { InlineConfirm } from "#/site/sheet/InlineConfirm";
 import { useFocusOnOpen } from "#/site/sheet/sheet";
 import {
 	AmountField,
+	DueField,
 	FIELD_IDS,
 	InterestChoice,
 	LoanDetails,
@@ -68,10 +69,8 @@ export function CommitmentForm({
 	onRemove: (line: Line) => void;
 }) {
 	const { FORM } = useWords(COMMITMENTS_WORDS);
-	const [months] = useState(() =>
-		statementMonths(thisMonth(), line?.statement),
-	);
-	const [typed, setTyped] = useState(() => openingTyped(line, months[0]));
+	const [month] = useState(() => thisMonth());
+	const [typed, setTyped] = useState(() => openingTyped(line, month));
 	const change = (part: Partial<CommitmentTyped>) =>
 		setTyped((before) => ({ ...before, ...part }));
 	const [detailsOpen, setDetailsOpen] = useState(
@@ -125,10 +124,22 @@ export function CommitmentForm({
 				</Button>
 			)}
 			<AmountField {...fields} />
-			{kind === "card" ? <StatementField {...fields} months={months} /> : null}
+			{kind === "card" ? (
+				<StatementField
+					{...fields}
+					months={statementMonths(month, line?.statement)}
+				/>
+			) : null}
 			{kind === "bnpl" ? <PaymentsLeftField {...fields} /> : null}
 			{OFTEN_CHOICES[kind] ? (
-				<OftenChoice {...fields} choices={OFTEN_CHOICES[kind]} />
+				<>
+					<OftenChoice
+						{...fields}
+						choices={OFTEN_CHOICES[kind]}
+						month={month}
+					/>
+					<DueField {...fields} month={month} />
+				</>
 			) : null}
 			{kind === "otherPayment" ? (
 				<PurposeField

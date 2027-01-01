@@ -317,6 +317,24 @@ describe("saved details (#221)", () => {
 		},
 	);
 
+	it("keep the next month it's due as picked, this one, a past or a later one (#638)", () => {
+		for (const nextDue of ["2026-12", "2026-03", "2027-11"])
+			expect(
+				read({ kind: "insurance", often: "yearly", nextDue })[0].nextDue,
+			).toBe(nextDue);
+	});
+
+	it.each([
+		["a month that isn't one", { often: "yearly", nextDue: "2027-13" }],
+		["not a month", { often: "yearly", nextDue: 202702 }],
+		["on a monthly payment", { often: "monthly", nextDue: "2027-02" }],
+		["on one that doesn't say how often", { nextDue: "2027-02" }],
+	])("drop a due month that's %s, and keep the payment (#638)", (_, more) => {
+		const [kept] = read({ kind: "insurance", ...more });
+		expect(kept).toMatchObject({ kind: "insurance", amount: 70_670 });
+		expect(kept).not.toHaveProperty("nextDue");
+	});
+
 	it("read a line saved before them as it was: monthly, no statement, no payments left, no purpose", () => {
 		// #218's shape exactly.
 		for (const kind of ["card", "bnpl", "insurance", "otherPayment"])

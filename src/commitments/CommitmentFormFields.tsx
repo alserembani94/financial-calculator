@@ -26,8 +26,10 @@ import {
 } from "./commitment-form";
 import {
 	AMOUNT_MAX,
+	addMonths,
 	CONTRACTS,
 	type Contract,
+	dueMonths,
 	INTEREST_METHODS,
 	type Interest,
 	type InterestKind,
@@ -35,6 +37,7 @@ import {
 	LENDERS,
 	type Lender,
 	LINK_KEY,
+	monthsApart,
 	type Often,
 	OWED_MAX,
 	PURPOSES,
@@ -56,6 +59,7 @@ export const FIELD_IDS: Record<CommitmentField, string> = {
 };
 const STATEMENT_ID = "commitment-statement";
 const OFTEN_ID = "commitment-often";
+const DUE_ID = "commitment-next-due";
 const PURPOSE_ID = "commitment-purpose";
 const INTEREST_ID = "commitment-interest";
 const CONTRACT_ID = "commitment-contract";
@@ -222,7 +226,12 @@ export function OftenChoice({
 	change,
 	problems,
 	choices,
-}: FieldsProps & { choices: readonly Often[] }) {
+	month,
+}: FieldsProps & {
+	choices: readonly Often[];
+	/** This month, which the months it can be due in start from (#638). */
+	month: string;
+}) {
 	const { FORM } = useWords(COMMITMENTS_WORDS);
 	const counted = countedMonthly(kind, typed, problems);
 	return (
@@ -231,7 +240,14 @@ export function OftenChoice({
 				id={OFTEN_ID}
 				label={FORM.often.label}
 				value={typed.often}
-				onChange={(value) => change({ often: value as Often })}
+				onChange={(value) => {
+					const often = value as Often;
+					// The month picked stays while it's still one of the choices (#638).
+					const stays =
+						typed.nextDue !== null &&
+						dueMonths(often, month).includes(typed.nextDue);
+					change({ often, nextDue: stays ? typed.nextDue : null });
+				}}
 			>
 				{choices.map((choice) => (
 					<Radio key={choice} value={choice}>
@@ -243,6 +259,49 @@ export function OftenChoice({
 			</RadioGroup>
 			<LiveLine data-figure="counted-as">
 				{counted === null ? "" : FORM.countedAs(counted)}
+			</LiveLine>
+		</div>
+	);
+}
+
+/** DueField's choice for no month. */
+const NOT_SET = "none";
+
+/** The next month it's due, for a payment that isn't monthly, and when the one after falls (#638). */
+export function DueField({
+	typed,
+	change,
+	month,
+}: FieldsProps & {
+	/** This month: the first it can be due in. */
+	month: string;
+}) {
+	const { FORM } = useWords(COMMITMENTS_WORDS);
+	const months = dueMonths(typed.often, month);
+	const apart = monthsApart(typed.often);
+	if (months.length === 0 || apart === null) return null;
+	return (
+		<div className="flex flex-col">
+			<Select
+				id={DUE_ID}
+				label={FORM.due.label}
+				placeholder={FORM.due.none}
+				selectedKey={typed.nextDue ?? NOT_SET}
+				onSelectionChange={(key) =>
+					change({ nextDue: key === NOT_SET ? null : String(key) })
+				}
+				className="max-w-sm"
+			>
+				{[NOT_SET, ...months].map((each) => (
+					<SelectItem key={each} id={each}>
+						{each === NOT_SET ? FORM.due.none : FORM.month(each)}
+					</SelectItem>
+				))}
+			</Select>
+			<LiveLine data-note="due-after">
+				{typed.nextDue === null
+					? ""
+					: FORM.due.after(addMonths(typed.nextDue, apart), apart)}
 			</LiveLine>
 		</div>
 	);
