@@ -1,7 +1,11 @@
 // Malay for the calculator tool's own words (#239), written from the meaning (docs/brand.md, Malay
 // voice), typed as the English with every string widened. A draft for Atif's review.
 
-import { CARD_MINIMUM_FLOOR, fortnightMonths } from "#/commitments";
+import {
+	CARD_MINIMUM_FLOOR,
+	fortnightMonths,
+	monthsApart,
+} from "#/commitments";
 import { FORM, LISTS } from "#/commitments/wording.ms";
 import { formatRinggit } from "#/design-system/lib/money";
 import type { Words } from "#/site/language";
@@ -46,9 +50,10 @@ export const COMMITMENTS: Words<typeof en.COMMITMENTS> = {
 		if (kind === "card" && amount < CARD_MINIMUM_FLOOR)
 			return `Kesemua ${formatRinggit(amount)} yang terhutang, kerana jumlahnya kurang daripada bayaran minimum ${formatRinggit(CARD_MINIMUM_FLOOR)}. ${FORM.cardSource}`;
 		if (kind === "card") return `${FORM.hint.card} ${FORM.cardSource}`;
-		if (often === "yearly")
-			return `${LISTS.facts.everyMonths(amount, 12, monthly)}.`;
-		if (often !== "fortnightly") return undefined;
+		const apart = monthsApart(often);
+		if (apart === 1) return undefined;
+		if (apart !== null)
+			return `${LISTS.facts.everyMonths(amount, apart, monthly)}.`;
 		return paymentsLeft === undefined
 			? `${formatRinggit(amount)} setiap dua minggu, dikira sebagai ${formatRinggit(monthly)} sebulan: 26 bayaran setahun, dibahagikan kepada 12 bulan.`
 			: `${formatRinggit(amount)} setiap dua minggu, tinggal ${paymentsLeft} bayaran, dikira sebagai ${formatRinggit(monthly)} sebulan selama ${fortnightMonths(paymentsLeft)} bulan.`;
