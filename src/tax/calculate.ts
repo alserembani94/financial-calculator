@@ -40,7 +40,9 @@ import {
 	countdown,
 	type Line,
 	monthlyAmount,
+	monthsApart,
 	salaryZakatCounted,
+	yearAmount,
 } from "#/commitments";
 import type { ReliefId } from "./ids";
 import type { Source } from "./lines";
@@ -470,7 +472,10 @@ export interface ZakatYear {
 	byMonth: readonly Sen[];
 	/** For the year: the months together, the same figure however it's paid. */
 	year: Sen;
-	/** Every line is yearly and paid all year: the year is the yearly amounts typed (#452). */
+	/**
+	 * No line is monthly and all are paid all year: the year is the amounts typed, times the payments
+	 * in it, with no × 12 to show (#452, #637).
+	 */
 	yearly?: boolean;
 }
 
@@ -482,9 +487,10 @@ const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
  *
  * Each line counts what Commitments counts a month (`monthlyAmount`), in each month of the year it
  * hasn't ended in (`countdown`'s `ended`, Commitments' rule for its totals): a line with no end
- * counts every month. So the year is a month's figure × 12 for a line paid all year. A yearly line
- * paid all year counts its yearly amount (Atif, 2026-12-21, #452): December takes what the months
- * leave, so RM1,000 a year is RM83.33 a month and RM83.37 in December, never RM999.96. Payroll and
+ * counts every month. So the year is a month's figure × 12 for a line paid all year. A line paid
+ * every 3, 6 or 12 months counts what it comes to in the year (Atif, 2026-12-21, #452; #637):
+ * December takes what the months leave, so RM1,000 a year is RM83.33 a month and RM83.37 in
+ * December, never RM999.96. Payroll and
  * "I pay it myself" use the same months, so switching between them never moves the refund (QA329-2).
  */
 export function zakatFor(
@@ -504,12 +510,13 @@ export function zakatFor(
 	const paidIn = (line: Line, month: number) =>
 		!countdown(line, `${year}-${String(month).padStart(2, "0")}`)?.ended;
 	const allYear = (line: Line) => MONTHS.every((month) => paidIn(line, month));
+	const isMonthly = (line: Line) => monthsApart(line.often) === 1;
 	const inMonth = (line: Line, month: number) => {
 		if (!paidIn(line, month)) return 0;
 		const monthly = monthlyAmount(line);
-		// A yearly line paid all year: December takes the rest of the yearly amount.
-		return month === 12 && line.often === "yearly" && allYear(line)
-			? line.amount - monthly * 11
+		// Paid all year: December takes the rest of the year's amount.
+		return month === 12 && !isMonthly(line) && allYear(line)
+			? yearAmount(line) - monthly * 11
 			: monthly;
 	};
 	const byMonth = MONTHS.map((month) =>
@@ -522,7 +529,7 @@ export function zakatFor(
 		monthly: Math.max(...byMonth.slice(0, 11), 0) || Math.max(...byMonth),
 		byMonth,
 		year: total,
-		...(own.every((line) => line.often === "yearly" && allYear(line))
+		...(own.every((line) => !isMonthly(line) && allYear(line))
 			? { yearly: true }
 			: {}),
 	};
@@ -537,7 +544,7 @@ export function zakatFor(
 export function zakatWorking(
 	zakat: ZakatYear,
 ): { monthly: Sen; months: number } | { yearly: Sen } | null {
-	// Yearly lines paid all year show the yearly amount, with no × 12 (Atif, 2026-12-21).
+	// With no monthly line, the year's amount shows, with no × 12 (Atif, 2026-12-21).
 	if (zakat.yearly) return { yearly: zakat.year };
 	const paid = zakat.byMonth.filter((each) => each > 0);
 	const [monthly] = paid;

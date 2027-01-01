@@ -21,6 +21,9 @@ commitmentsCases({
 	changeField: (year) => `Paid in ${year}`,
 	changeDone: (monthly) =>
 		`Changed here. Commitments still shows ${monthly} a month.`,
+	halfYearly: "RM 600.00 every 6 months × 2",
+	halfYearlyChanged:
+		"Changed here. Commitments still shows RM 600.00 every 6 months.",
 	reset: "Use the Commitments figure",
 	today: (year) =>
 		`These are your commitments today. If ${year} was different, change the figure for ${year}.`,

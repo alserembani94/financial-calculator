@@ -284,7 +284,7 @@ describe("Commitments: card, BNPL, insurance and other payments (#221)", () => {
 		]);
 	});
 
-	it("insurance: every month or every year, a yearly amount counted a twelfth a month", async () => {
+	it("insurance: every month, 3 months, 6 months or year, counted a month (#637)", async () => {
 		await visit();
 		const user = userEvent.setup();
 		const form = await pick(user, "Insurance or takaful");
@@ -293,7 +293,15 @@ describe("Commitments: card, BNPL, insurance and other payments (#221)", () => {
 			within(often)
 				.getAllByRole("radio")
 				.map((r) => r.closest("label")?.textContent),
-		).toEqual(["Every month", "Every year"]);
+		).toEqual([
+			"Every month",
+			"Every 3 months",
+			"Every 6 months",
+			"Every year",
+		]);
+		expect(
+			within(often).getByRole("radio", { name: "Every month" }),
+		).toBeChecked();
 		await user.type(amountIn(form), "1200");
 		await user.click(within(often).getByRole("radio", { name: "Every year" }));
 		expect(
@@ -302,12 +310,24 @@ describe("Commitments: card, BNPL, insurance and other payments (#221)", () => {
 		await save(user, form);
 		await closed();
 		await add(user, "Insurance or takaful", "50");
+		const halfYearly = await pick(user, "Insurance or takaful");
+		await user.type(amountIn(halfYearly), "300");
+		await user.click(
+			within(halfYearly).getByRole("radio", { name: "Every 6 months" }),
+		);
+		await save(user, halfYearly);
+		await closed();
 		expect(rows(PAYMENTS)).toEqual([
 			"Insurance or takaful RM 1,200.00 a year, counted as RM 100.00 a month RM 100.00",
 			"Insurance or takaful RM 50.00",
+			"Insurance or takaful RM 300.00 every 6 months, counted as RM 50.00 a month RM 50.00",
 		]);
-		expect(total(PAYMENTS)).toBe("RM 150.00");
-		expect(stored()?.lines.map((l) => l.often)).toEqual(["yearly", "monthly"]);
+		expect(total(PAYMENTS)).toBe("RM 200.00");
+		expect(stored()?.lines.map((l) => l.often)).toEqual([
+			"yearly",
+			"monthly",
+			"halfYearly",
+		]);
 	});
 
 	it("other regular payment: what it's for, in #190's order, with its hint, and yearly too", async () => {
@@ -327,6 +347,9 @@ describe("Commitments: card, BNPL, insurance and other payments (#221)", () => {
 		]);
 		expect(form.querySelector("select[name]")).toBeNull();
 		expect(form.querySelector("#commitment-purpose")).not.toBeNull();
+		expect(trigger(form, /What it's for$/)).toHaveAccessibleDescription(
+			'Cukai pintu, cukai tanah and maintenance fees go under "Property charges".',
+		);
 		await user.type(amountIn(form), "90");
 		await user.click(within(form).getByRole("radio", { name: "Every year" }));
 		await choose(user, form, /What it's for$/, "Road tax");

@@ -136,11 +136,18 @@ export const FORM: Words<typeof en.FORM> = {
 		// Not in the copy's columns (its "Field" column names it): written from the meaning.
 		label: "Kekerapan",
 		bnpl: { monthly: "Bulanan", fortnightly: "Setiap dua minggu" },
-		yearly: { monthly: "Setiap bulan", yearly: "Setiap tahun" },
+		byMonths: {
+			monthly: "Setiap bulan",
+			quarterly: "Setiap 3 bulan",
+			halfYearly: "Setiap 6 bulan",
+			yearly: "Setiap tahun",
+		},
 	},
 	countedAs: (monthly) => `Dikira sebagai ${formatRinggit(monthly)} sebulan.`,
 	purpose: {
 		label: "Untuk apa",
+		// Draft (#637).
+		hint: 'Cukai pintu, cukai tanah dan yuran penyelenggaraan termasuk dalam "Caj hartanah".',
 		names: {
 			zakat: "Zakat yang dibayar sendiri",
 			childcare: "Asuhan anak atau yuran sekolah",
@@ -273,6 +280,9 @@ export const LISTS: Words<typeof en.LISTS> = {
 		card: (owed, statement) =>
 			`Minimum: 5% daripada ${formatRinggit(owed)}${statement ? `\u00a0· Penyata ${formatMonth(statement, "ms")}` : ""}`,
 		bnpl: (left) => `Tinggal ${left} bayaran`,
+		// Draft (#637).
+		everyMonths: (amount, months, monthly) =>
+			`${formatRinggit(amount)} setiap ${months} bulan, dikira sebagai ${formatRinggit(monthly)} sebulan`,
 		yearly: (yearly, monthly) =>
 			`${formatRinggit(yearly)} setahun, dikira sebagai ${formatRinggit(monthly)} sebulan`,
 		flatRate: (bp) => `Kadar rata ${percent(bp)}`,

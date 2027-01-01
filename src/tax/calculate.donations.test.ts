@@ -391,6 +391,27 @@ describe("zakat, a rebate counted once (#329, #297.3)", () => {
 		expect(yearly && zakatWorking(yearly)).toEqual({ yearly: 100_000 });
 	});
 
+	it("a line every 3 or 6 months counts the payments in the year, to the sen (#637)", () => {
+		// RM100 every 3 months: RM33.33 a month, RM400 a year, so December takes RM33.37.
+		const quarterly = line(10_000, "zakat", "quarterly", 1);
+		const zakat = zakatFor(2026, null, [quarterly]);
+		expect(zakat).toMatchObject({ monthly: 3_333, year: 40_000, yearly: true });
+		expect(zakat?.byMonth.at(-1)).toBe(3_337);
+		// With RM200 every 6 months: RM400 more, still with no × 12 to show.
+		const both = zakatFor(2026, null, [
+			quarterly,
+			line(20_000, "zakat", "halfYearly", 2),
+		]);
+		expect(both && zakatWorking(both)).toEqual({ yearly: 80_000 });
+		// Beside a monthly line, it isn't all from amounts for the year.
+		const mixed = zakatFor(2026, null, [
+			quarterly,
+			line(5_000, "zakat", undefined, 2),
+		]);
+		expect(mixed?.year).toBe(100_000);
+		expect(mixed).not.toHaveProperty("yearly");
+	});
+
 	it("not answered: it counts nothing, so the refund isn't overstated", () => {
 		const year = workOut(withZakat, [], {
 			zakat: zakatFor(2026, withZakat.zakat, []),

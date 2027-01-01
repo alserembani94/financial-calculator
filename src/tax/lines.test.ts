@@ -12,7 +12,6 @@ import {
 	askedLines,
 	choicesFor,
 	commitmentSources,
-	commitmentsYear,
 	groupOf,
 } from "./lines";
 import { reliefsFor } from "./reliefs";
@@ -109,12 +108,6 @@ describe("what Counts as offers (copy §6.2)", () => {
 });
 
 describe("the year's figure (#291.5)", () => {
-	it("is a month's amount × 12, or a yearly line's amount", () => {
-		expect(commitmentsYear({ amount: 45_000 })).toBe(540_000);
-		expect(commitmentsYear({ amount: 45_000, often: "monthly" })).toBe(540_000);
-		expect(commitmentsYear({ amount: 120_000, often: "yearly" })).toBe(120_000);
-	});
-
 	it("follows a changed amount on Commitments, and keeps the answer", () => {
 		const before = line({ id: 1, kind: "insurance", amount: 25_000 });
 		const record = withAnswer(emptyRecord(), before, "lifeInsurance");
