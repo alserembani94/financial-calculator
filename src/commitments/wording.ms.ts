@@ -316,6 +316,17 @@ export const LISTS: Words<typeof en.LISTS> = {
 	},
 };
 
+const ZAKAT_KINDS = {
+	pendapatan: "Zakat pendapatan",
+	fitrah: "Zakat fitrah",
+	savings: "Zakat wang simpanan",
+	gold: "Zakat emas",
+	shares: "Zakat saham dan pelaburan",
+	digital: "Zakat aset digital",
+	business: "Zakat perniagaan",
+	other: "Zakat lain",
+};
+
 export const ZAKAT: Words<typeof en.ZAKAT> = {
 	name: "Zakat",
 	hint: "Fitrah, wang simpanan, emas dan zakat lain yang anda bayar",
@@ -325,6 +336,7 @@ export const ZAKAT: Words<typeof en.ZAKAT> = {
 	add: "Tambah zakat",
 	// Draft (#651).
 	back: "Kembali ke zakat yang anda bayar",
+	backToKinds: "Kembali ke jenis zakat",
 	counted: "Dikira sebulan",
 	year: "Zakat setahun",
 	fromSalary: "Daripada pecahan gaji anda",
@@ -332,27 +344,9 @@ export const ZAKAT: Words<typeof en.ZAKAT> = {
 	change: "Ubah di halaman Gaji",
 	chooseKind: "Pilih jenis zakat ini",
 	which: "Zakat jenis apa?",
-	kinds: {
-		pendapatan: "Zakat pendapatan",
-		fitrah: "Zakat fitrah",
-		savings: "Zakat wang simpanan",
-		gold: "Zakat emas",
-		shares: "Zakat saham dan pelaburan",
-		digital: "Zakat aset digital",
-		business: "Zakat perniagaan",
-		other: "Zakat lain",
-	},
+	kinds: ZAKAT_KINDS,
 	// The kinds' own names already say zakat.
-	inSentence: {
-		pendapatan: "Zakat pendapatan",
-		fitrah: "Zakat fitrah",
-		savings: "Zakat wang simpanan",
-		gold: "Zakat emas",
-		shares: "Zakat saham dan pelaburan",
-		digital: "Zakat aset digital",
-		business: "Zakat perniagaan",
-		other: "Zakat lain",
-	},
+	inSentence: ZAKAT_KINDS,
 	otherHint:
 		"Seperti zakat perak, tanaman atau ternakan. Sedekah, wakaf, fidyah dan kaffarah bukan zakat, jadi tidak dimasukkan di sini.",
 	// Draft (#651).

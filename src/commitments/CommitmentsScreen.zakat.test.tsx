@@ -170,7 +170,7 @@ describe("Commitments: adding, changing and removing zakat", () => {
 
 		await press(user, "Income (pendapatan)");
 		expect(oftenChosen()).toEqual(["Every month"]);
-		await press(user, "Back to zakat you pay");
+		await press(user, "Back to the kinds of zakat");
 		await waitFor(() =>
 			expect(
 				within(sheet()).getByRole("button", { name: "Income (pendapatan)" }),
@@ -293,6 +293,28 @@ describe("Commitments: adding, changing and removing zakat", () => {
 	});
 });
 
+it("Commitments: zakat typed while another tab fills the list goes to the message, and isn't added", async () => {
+	savedLines([
+		FITRAH,
+		...Array.from({ length: 18 }, () => ({ kind: "rent" as const })),
+	]);
+	await visit();
+	const user = userEvent.setup();
+	await openRow(user);
+	await press(user, "Add zakat");
+	await press(user, "Gold (emas)");
+	await user.type(within(sheet()).getAllByRole("textbox")[0], "50");
+	savedLines([
+		FITRAH,
+		...Array.from({ length: 19 }, () => ({ kind: "rent" as const })),
+	]);
+	await press(user, "Save commitment");
+	expect(stored()?.lines).toHaveLength(20);
+	await waitFor(() =>
+		expect(within(sheet()).getByText(/You've added 20 lines/)).toHaveFocus(),
+	);
+});
+
 describe("Commitments: zakat saved before kinds (#632)", () => {
 	it("is kept in the row, asks for its kind, and replaces Salary's until another kind is chosen", async () => {
 		savedSalary({ zakat: true });
@@ -310,7 +332,7 @@ describe("Commitments: zakat saved before kinds (#632)", () => {
 		// Zakat pendapatan is what Salary's is: nothing more would count.
 		await press(user, "Income (pendapatan)");
 		expect(text(sheet())).not.toContain("will count as well");
-		await press(user, "Back to zakat you pay");
+		await press(user, "Back to the kinds of zakat");
 		await press(user, "Savings (wang simpanan)");
 		expect(text(sheet())).toContain(
 			"Zakat from your salary breakdown, RM 86.25 a month, will count as well.",

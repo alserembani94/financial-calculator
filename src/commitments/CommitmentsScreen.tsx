@@ -387,8 +387,9 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 	};
 	// A zakat saves as any line does, and the sheet goes back to its list, so another kind can follow.
 	const onSaveZakat = (line: Line | undefined, entry: CommitmentEntry) => {
-		const id = saveLine("otherPayment", line, entry).id;
-		zakatStep({ at: "list", focus: id });
+		const { id, added } = saveLine("otherPayment", line, entry);
+		// Filled in another tab meanwhile: focus goes to the message in Add zakat's place.
+		zakatStep({ at: "list", focus: line || added ? id : "add" });
 	};
 	const onRemoveZakat = (line: Line) => {
 		const next = current().lines.filter(({ id }) => id !== line.id);

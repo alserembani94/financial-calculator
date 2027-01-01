@@ -406,6 +406,8 @@ export const ZAKAT = {
 	add: "Add zakat",
 	/** The back button's name for screen readers, from a kind to the sheet's list. Draft. */
 	back: "Back to zakat you pay",
+	/** The same, from a zakat's form to the kinds. Draft. */
+	backToKinds: "Back to the kinds of zakat",
 	counted: "Counted a month",
 	year: "Zakat for the year",
 	/** Salary's zakat in the list. */

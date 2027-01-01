@@ -83,7 +83,10 @@ export function ZakatForm({
 			onSubmit={submit}
 			className="flex flex-col gap-4 text-content-primary"
 		>
-			<BackButton label={ZAKAT.back} onPress={onBack} />
+			<BackButton
+				label={line?.zakatKind ? ZAKAT.back : ZAKAT.backToKinds}
+				onPress={onBack}
+			/>
 			{line?.zakatKind ? (
 				<p className="text-small text-content-secondary">{FORM.kindFixed}</p>
 			) : null}
