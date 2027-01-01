@@ -168,7 +168,7 @@ export const ZAKAT = {
 		`${formatRinggit(monthly)} a month × ${months}`,
 	/** Draft (Atif, 2026-12-21): lines paid all year but not monthly show the year's amount, no × 12. */
 	workingYearly: (yearly: Sen) => `${formatRinggit(yearly)} a year`,
-	once: "Zakat comes off the tax itself, once: from Salary or from Commitments, not both.",
+	once: "Zakat comes off the tax itself, as a rebate.",
 	payrollNote:
 		"Your employer takes it with PCB, so your PCB is already lower by it, and it doesn't add to a refund.",
 	selfNote:

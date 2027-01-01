@@ -71,6 +71,9 @@ export const FORMS_221 = {
 		other: "Other regular payment",
 		statement: /Statement month$/,
 		purpose: /What it's for$/,
+		zakat: "Zakat",
+		addZakat: "Add zakat",
+		otherZakat: "Other zakat",
 		fortnightly: "Every two weeks",
 		error: "Please enter a whole number of payments left, from 1 to 60",
 	},
@@ -83,6 +86,9 @@ export const FORMS_221 = {
 		other: "Bayaran tetap lain",
 		statement: /Bulan penyata$/,
 		purpose: /Untuk apa$/,
+		zakat: "Zakat",
+		addZakat: "Tambah zakat",
+		otherZakat: "Zakat lain",
 		fortnightly: "Setiap dua minggu",
 		error: "Sila masukkan baki bayaran sebagai nombor bulat, dari 1 hingga 60",
 	},
@@ -253,4 +259,39 @@ export async function addLoan(
 	await dialog.getByRole("textbox", { name: O.amount }).fill("1850");
 	await dialog.getByRole("button", { name: O.save }).click();
 	await expect(dialog).toHaveCount(0);
+}
+
+/** Two zakat lines for its sheet (#651): one with a name and a due month, one from before kinds. */
+export const ZAKAT_651 = [
+	{
+		...line(21, "otherPayment", 99_999_999, "Majlis Agama Islam Negeri"),
+		purpose: "zakat",
+		zakatKind: "shares",
+		often: "halfYearly",
+		nextDue: "2026-12",
+	},
+	{ ...line(22, "otherPayment", 10_000), purpose: "zakat" },
+];
+
+/** Opens the Zakat sheet at each of its steps, and checks each: its list, the kinds, and a form. */
+export async function eachZakatStep(
+	page: Page,
+	W: (typeof FORMS_221)["en" | "ms"],
+	check: (at: string) => Promise<void>,
+) {
+	await page.locator("#commitment-zakat-edit").click();
+	const dialog = page.getByRole("dialog");
+	await expect(dialog.locator('[data-zakat="none"]')).toBeVisible();
+	await settle(page);
+	await check("zakat list");
+	await dialog.getByRole("button", { name: W.addZakat }).click();
+	await dialog.getByRole("button", { name: W.otherZakat }).waitFor();
+	await settle(page);
+	await check("zakat kinds");
+	await dialog.getByRole("button", { name: W.otherZakat }).click();
+	await expect(dialog.locator("#commitment-amount")).toBeFocused();
+	await settle(page);
+	await check("zakat form");
+	await page.keyboard.press("Escape");
+	await expect(page.getByRole("dialog")).toHaveCount(0);
 }

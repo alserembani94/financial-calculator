@@ -424,6 +424,17 @@ describe("saved details (#221)", () => {
 		);
 	});
 
+	it("keep a zakat's kind, and drop one that isn't a kind or isn't on zakat, never the line (#651)", () => {
+		const zakat = { kind: "otherPayment", purpose: "zakat" };
+		expect(read({ ...zakat, zakatKind: "gold" })[0].zakatKind).toBe("gold");
+		const [bad] = read({ ...zakat, zakatKind: "toString" });
+		expect(bad).toMatchObject(zakat);
+		expect(bad).not.toHaveProperty("zakatKind");
+		expect(
+			read({ kind: "otherPayment", purpose: "family", zakatKind: "gold" })[0],
+		).not.toHaveProperty("zakatKind");
+	});
+
 	it("drop details that belong to another kind", () => {
 		expect(
 			read({ kind: "car", statement: "2026-11", paymentsLeft: 4 }),

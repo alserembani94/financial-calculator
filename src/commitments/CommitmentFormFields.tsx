@@ -143,7 +143,11 @@ export function AmountField({
 	change,
 	problems,
 	tried,
-}: FieldsProps) {
+	hint,
+}: FieldsProps & {
+	/** The line under it, for the kinds that have one. */
+	hint?: string;
+}) {
 	const { FORM } = useWords(COMMITMENTS_WORDS);
 	const problem = problems.amount;
 	const onChange = (amount: Sen | null) => change({ amount });
@@ -153,7 +157,7 @@ export function AmountField({
 				id={FIELD_IDS.amount}
 				name={LINK_KEY[kind]}
 				label={FORM.amount[kind]}
-				description={(FORM.hint as Partial<Record<Kind, string>>)[kind]}
+				description={hint}
 				defaultValue={typed.amount ?? undefined}
 				maxValue={AMOUNT_MAX}
 				onLiveChange={onChange}
@@ -295,15 +299,8 @@ export function DueField({
 	);
 }
 
-/** What an other regular payment is for (#221). */
-export function PurposeField({
-	typed,
-	change,
-	offerZakat,
-}: FieldsProps & {
-	/** Not while Salary's zakat is a line (#190). */
-	offerZakat: boolean;
-}) {
+/** What an other regular payment is for (#221). Zakat is a choice of its own (#625). */
+export function PurposeField({ typed, change }: FieldsProps) {
 	const { FORM } = useWords(COMMITMENTS_WORDS);
 	const { CONTROLS } = useWords(SITE_WORDS);
 	return (
@@ -318,7 +315,7 @@ export function PurposeField({
 			}}
 			className="max-w-sm"
 		>
-			{PURPOSES.filter((each) => each !== "zakat" || offerZakat).map((each) => (
+			{PURPOSES.filter((each) => each !== "zakat").map((each) => (
 				<SelectItem key={each} id={each}>
 					{FORM.purpose.names[each]}
 				</SelectItem>

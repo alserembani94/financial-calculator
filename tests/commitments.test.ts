@@ -29,6 +29,7 @@ import {
 	paymentsLeftProblem,
 	previousMonths,
 	yearAmount,
+	ZAKAT_KINDS,
 	zakatInYear,
 } from "../src/commitments";
 import { line } from "./commitments-setup";
@@ -430,7 +431,7 @@ describe("what an other payment is for, and Salary's zakat (#190, #221)", () => 
 	it("counts Salary's zakat once, as an other monthly payment, never in DSR", () => {
 		const lines = [line("car", 70_670), line("rent", 90_000)];
 		const result = commitments(lines, 426_820, 7_500);
-		expect(result.zakat).toBe(7_500);
+		expect(result.zakat?.counted).toBe(7_500);
 		expect(result.totals).toEqual({ loans: 70_670, payments: 97_500 });
 		expect(result.total).toBe(168_170);
 		expect(result.leftAfter?.amounts.left).toBe(426_820 - 168_170);
@@ -463,7 +464,7 @@ describe("what an other payment is for, and Salary's zakat (#190, #221)", () => 
 			{ line: direct, monthly: 10_000 },
 		]);
 		const result = commitments([direct], 426_820, 7_500);
-		expect(result.zakat).toBeNull();
+		expect(result.zakat?.counted).toBe(10_000);
 		expect(result.totals.payments).toBe(10_000);
 		// Another purpose leaves it counted.
 		const family = {
@@ -471,6 +472,25 @@ describe("what an other payment is for, and Salary's zakat (#190, #221)", () => 
 			purpose: "family" as const,
 		};
 		expect(commitments([family], 426_820, 7_500).totals.payments).toBe(17_500);
+	});
+
+	it("counts Salary's beside every kind but zakat pendapatan, and the same kind each time (#651)", () => {
+		const of = (zakatKind: Line["zakatKind"]): Line => ({
+			...line("otherPayment", 10_000),
+			purpose: "zakat",
+			zakatKind,
+		});
+		const counted = (...kinds: Line["zakatKind"][]) =>
+			commitments(kinds.map(of), 426_820, 7_500).zakat?.counted;
+		for (const kind of ZAKAT_KINDS)
+			expect([kind, counted(kind)]).toEqual([
+				kind,
+				kind === "pendapatan" ? 10_000 : 17_500,
+			]);
+		expect(counted("fitrah", "fitrah")).toBe(27_500);
+		expect(counted("fitrah", "pendapatan")).toBe(20_000);
+		// No kind yet, beside one that has: Salary's still stays out (#632).
+		expect(counted("fitrah", undefined)).toBe(20_000);
 	});
 
 	it("gives each zakat its months of a year, which add up to what's paid (#650)", () => {

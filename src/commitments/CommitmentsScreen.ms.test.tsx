@@ -400,7 +400,6 @@ describe("Commitments in Malay: card, BNPL, insurance, other payments and zakat 
 		expect(
 			screen.getAllByRole("option").map((o) => norm(o.textContent ?? "")),
 		).toEqual([
-			"Zakat yang dibayar sendiri",
 			"Asuhan anak atau yuran sekolah",
 			"Sara keluarga",
 			"Utiliti dan telefon",
@@ -463,11 +462,12 @@ describe("Commitments in Malay: card, BNPL, insurance, other payments and zakat 
 		expect(englishIn(read(form))).toEqual([]);
 	});
 
-	it("Salary's zakat: one line linking to Gaji, and Zakat yang dibayar sendiri hidden", async () => {
+	// The states with words of their own (#651): Salary's, below the nisab, and a line with no kind.
+	const salary = (amount: number) =>
 		localStorage.setItem(
 			salaryStorageKey,
 			JSON.stringify({
-				salary: 500_000,
+				salary: amount,
 				age: 30,
 				status: "single",
 				children: 0,
@@ -477,23 +477,78 @@ describe("Commitments in Malay: card, BNPL, insurance, other payments and zakat 
 				savedOn: "2026-06-05",
 			}),
 		);
+	const openZakat = async (user: ReturnType<typeof userEvent.setup>) => {
+		await user.click(screen.getByRole("button", { name: "Edit Zakat" }));
+		return sheet();
+	};
+
+	it("the Zakat row and its sheet, from the kinds to the total", async () => {
+		salary(500_000);
 		savedLines([{ kind: "rent", amount: 90_000 }]);
 		const { container } = await visit();
 		expect(read(list(PAYMENTS))).toBe(
-			"Bayaran bulanan lain Sewa RM 900.00 Zakat, daripada pecahan gaji anda Ubah di halaman Gaji RM 86.25 Jumlah sebulan RM 986.25",
+			"Bayaran bulanan lain Sewa RM 900.00 Zakat Zakat pendapatan RM 86.25 Jumlah sebulan RM 986.25",
 		);
-		expect(
-			within(list(PAYMENTS)).getByRole("link", {
-				name: "Ubah di halaman Gaji",
-			}),
-		).toHaveAttribute("href", "/ms/salary");
 		expect(englishIn(read(container))).toEqual([]);
-		expect(await axe(container)).toHaveNoViolations();
 		const user = userEvent.setup();
-		const form = await pick(user, "Bayaran tetap lain");
-		await user.click(within(form).getByRole("button", { name: /Untuk apa$/ }));
+		const dialog = await openZakat(user);
+		const press = (name: string) =>
+			user.click(within(dialog).getByRole("button", { name }));
 		expect(
-			screen.queryByRole("option", { name: "Zakat yang dibayar sendiri" }),
-		).toBeNull();
+			within(dialog).getByRole("link", { name: "Ubah di halaman Gaji" }),
+		).toHaveAttribute("href", "/ms/salary");
+		await press("Tambah zakat");
+		expect(dialog).toHaveAccessibleName("Zakat jenis apa?");
+		expect(
+			within(dialog)
+				.getAllByRole("listitem")
+				.map((item) => read(item)),
+		).toEqual([
+			"Zakat pendapatan",
+			"Zakat fitrah",
+			"Zakat wang simpanan",
+			"Zakat emas",
+			"Zakat saham dan pelaburan",
+			"Zakat aset digital",
+			"Zakat perniagaan",
+			"Zakat lain Seperti zakat perak, tanaman atau ternakan. Sedekah, wakaf, fidyah dan kaffarah bukan zakat, jadi tidak dimasukkan di sini.",
+		]);
+		await press("Zakat wang simpanan");
+		expect(englishIn(read(dialog))).toEqual([]);
+		await user.type(within(dialog).getAllByRole("textbox")[0], "1200");
+		await save(user, dialog);
+		expect(read(dialog)).toContain(
+			"Zakat yang anda bayar Tambah setiap jenis yang anda bayar secara berkala. Zakat yang dibayar sekali sahaja dimasukkan di halaman Pelepasan cukai. Zakat pendapatan Daripada pecahan gaji anda Ubah di halaman Gaji RM 86.25 Zakat wang simpanan RM 1,200.00 setahun, dikira sebagai RM 100.00 sebulan RM 100.00 Tambah zakat Dikira sebulan RM 186.25 Zakat setahun RM 2,235.00",
+		);
+		expect(await axe(dialog)).toHaveNoViolations();
+	});
+
+	it("zakat with no kind yet, and none due below the nisab", async () => {
+		salary(500_000);
+		savedLines([{ kind: "otherPayment", purpose: "zakat", amount: 10_000 }]);
+		const { unmount } = await visit();
+		const user = userEvent.setup();
+		const dialog = await openZakat(user);
+		expect(read(within(dialog).getByRole("listitem"))).toContain(
+			"Pilih jenis zakat ini",
+		);
+		await user.click(
+			within(within(dialog).getByRole("listitem")).getByRole("button"),
+		);
+		await user.click(
+			within(dialog).getByRole("button", { name: "Zakat emas" }),
+		);
+		expect(read(dialog)).toContain(
+			"Zakat daripada pecahan gaji anda, RM 86.25 sebulan, akan dikira juga.",
+		);
+		await user.click(
+			within(dialog).getByRole("button", { name: "Simpan perubahan" }),
+		);
+		unmount();
+		salary(250_000);
+		await visit();
+		expect(read(await openZakat(user))).toContain(
+			"Zakat pendapatan Tiada zakat, di bawah nisab Ubah di halaman Gaji",
+		);
 	});
 });

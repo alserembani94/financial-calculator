@@ -62,8 +62,7 @@ answersCases({
 	zakatQuestion: "How is your zakat paid?",
 	zakatPayroll: "My employer takes it off my PCB (through payroll or Form TP1)",
 	zakatSelf: "I pay it myself",
-	zakatOnce:
-		"Zakat comes off the tax itself, once: from Salary or from Commitments, not both.",
+	zakatOnce: "Zakat comes off the tax itself, as a rebate.",
 	zakatAmountUnanswered: (zakat) =>
 		`Zakat: ${zakat}, not counted until you choose how it's paid`,
 	zakatWorking: (monthly, months) => `${monthly} a month × ${months}`,

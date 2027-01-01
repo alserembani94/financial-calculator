@@ -336,7 +336,6 @@ describe("Commitments: card, BNPL, insurance and other payments (#221)", () => {
 		const form = await pick(user, "Other regular payment");
 		expect(trigger(form, /What it's for$/)).toHaveTextContent("Choose one");
 		expect(await options(user, form, /What it's for$/)).toEqual([
-			"Zakat paid directly",
 			"Childcare or school fees",
 			"Family support",
 			"Utilities and phone",

@@ -338,6 +338,15 @@ describe("zakat, a rebate counted once (#329, #297.3)", () => {
 			byMonth: Array(12).fill(17_500),
 			year: 210_000,
 		});
+		// Another kind counts beside Salary's (#651): RM1,302.00 + RM120.00 a year.
+		const fitrah = {
+			...line(12_000, "zakat", "yearly"),
+			zakatKind: "fitrah" as const,
+		};
+		expect(zakatFor(2026, 10_850, [fitrah])).toMatchObject({
+			monthly: 11_850,
+			year: 142_200,
+		});
 		// And with both, the tax counts the line's, never Salary's too.
 		const year = workOut(withZakat, [], {
 			zakat: zakatFor(2026, withZakat.zakat, own),

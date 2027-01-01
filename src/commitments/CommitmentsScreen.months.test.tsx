@@ -447,9 +447,7 @@ describe("Commitments: keeping the list current (#223)", () => {
 		expect(stored()).toEqual({ lines: [], lastId: 3 });
 		expect(rows(LOANS)).toEqual([]);
 		// Salary's zakat isn't a commitment saved here: it stays, from Salary.
-		expect(rows(PAYMENTS)).toEqual([
-			expect.stringMatching(/^Zakat, from your salary breakdown /),
-		]);
+		expect(rows(PAYMENTS)).toEqual(["Zakat Income (pendapatan) RM 86.25"]);
 		expect(
 			screen.queryByRole("button", { name: "Remove all commitments" }),
 		).toBeNull();

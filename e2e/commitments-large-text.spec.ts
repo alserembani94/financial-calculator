@@ -5,6 +5,7 @@ import type { Page } from "@playwright/test";
 import {
 	addLoan,
 	CCRIS_226,
+	eachZakatStep,
 	FORMS_221,
 	FORMS_222,
 	KEY,
@@ -18,6 +19,7 @@ import {
 	seedSalary,
 	TAGS_226,
 	WORDS_223,
+	ZAKAT_651,
 } from "./commitments";
 import { expect, test } from "./fixtures";
 import {
@@ -297,6 +299,7 @@ for (const width of [314, 320, 375])
 				often: "yearly",
 				purpose: "property",
 			},
+			...ZAKAT_651,
 		]);
 		const wide: string[] = [];
 		const orphans: string[] = [];
@@ -383,6 +386,10 @@ for (const width of [314, 320, 375])
 				await page.keyboard.press("Escape");
 				await expect(page.getByRole("dialog")).toHaveCount(0);
 			}
+			await eachZakatStep(page, W, async (at) => {
+				await check(at);
+				orphans.push(...(await factsWithLooseDots(page)));
+			});
 		}
 		expect(wide).toEqual([]);
 		expect(orphans).toEqual([]);

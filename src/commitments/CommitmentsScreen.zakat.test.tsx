@@ -1,0 +1,364 @@
+// The Zakat row and its sheet (#651): every kind of zakat in one row, Salary's beside them.
+// RM 5,000.00 at 30, single: RM 1,035.00 of zakat a year, RM 86.25 a month (PPZ), and RM 4,268.20
+// take-home.
+
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { axe } from "vitest-axe";
+import { norm, read, text } from "#/design-system/test/text";
+import type { Line } from ".";
+import {
+	addButton,
+	figureOf,
+	freshCommitments,
+	PAYMENTS,
+	pick,
+	rows,
+	savedLines,
+	savedSalary,
+	sheet,
+	stored,
+	total,
+	visit,
+} from "./test/commitments-screen";
+
+freshCommitments();
+
+vi.mock("#/devtools", () => ({ default: () => null }));
+
+type User = ReturnType<typeof userEvent.setup>;
+
+const ZAKAT: Partial<Line> = { kind: "otherPayment", purpose: "zakat" };
+const FITRAH: Partial<Line> = {
+	...ZAKAT,
+	zakatKind: "fitrah",
+	amount: 12_000,
+	often: "yearly",
+};
+/** As saved before kinds: "Zakat paid directly". */
+const BEFORE: Partial<Line> = { ...ZAKAT, amount: 10_000 };
+
+const editRow = () => screen.getByRole("button", { name: "Edit Zakat" });
+const openRow = async (user: User) => {
+	await user.click(editRow());
+	return sheet();
+};
+/** The sheet's list, a row each, as it reads. */
+const inSheet = () =>
+	within(sheet())
+		.getAllByRole("listitem")
+		.map((row) => read(row));
+const sheetFigure = (name: string) =>
+	norm(sheet().querySelector(`[data-figure="${name}"]`)?.textContent);
+const press = (user: User, name: string | RegExp) =>
+	user.click(within(sheet()).getByRole("button", { name }));
+const oftenChosen = () =>
+	within(sheet())
+		.getAllByRole<HTMLInputElement>("radio")
+		.filter((radio) => radio.checked)
+		.map((radio) => norm(radio.closest("label")?.textContent));
+
+const SALARY_ROW =
+	"Income (pendapatan) From your salary breakdown Change in Salary RM 86.25";
+
+describe("Commitments: the Zakat row", () => {
+	it("holds Salary's zakat, counted and never stored, with its link to Salary in the sheet", async () => {
+		savedSalary({ zakat: true });
+		savedLines([{ amount: 70_670 }, { kind: "rent", amount: 90_000 }]);
+		const { container } = await visit();
+		expect(rows(PAYMENTS)).toEqual([
+			"Rent RM 900.00",
+			"Zakat Income (pendapatan) RM 86.25",
+		]);
+		expect(total(PAYMENTS)).toBe("RM 986.25");
+		// RM 4,268.20 − RM 706.70 − RM 986.25.
+		expect(text(figureOf("hero-left"))).toBe("RM 2,575.25");
+		expect(JSON.stringify(stored())).not.toMatch(/zakat/i);
+		expect(await axe(container)).toHaveNoViolations();
+
+		const user = userEvent.setup();
+		const dialog = await openRow(user);
+		expect(dialog).toHaveAccessibleName("Zakat you pay");
+		expect(inSheet()).toEqual([SALARY_ROW]);
+		expect(
+			within(dialog).getByRole("link", { name: "Change in Salary" }),
+		).toHaveAttribute("href", "/salary");
+		expect(sheetFigure("zakat-counted")).toBe("RM 86.25");
+		// RM 86.25 × 12.
+		expect(sheetFigure("zakat-year")).toBe("RM 1,035.00");
+		expect(await axe(dialog)).toHaveNoViolations();
+		await press(user, "Close");
+		await waitFor(() => expect(editRow()).toHaveFocus());
+	});
+
+	it("isn't there without any zakat: only the choice in the picker", async () => {
+		// RM 2,500.00 is below the nisab: Salary's option is on, and none is due (PM221-1).
+		savedSalary({ zakat: true, salary: 250_000 });
+		savedLines([{ kind: "rent", amount: 90_000 }]);
+		await visit();
+		expect(rows(PAYMENTS)).toEqual(["Rent RM 900.00"]);
+		expect(screen.queryByText(/zakat/i)).toBeNull();
+		await userEvent.setup().click(addButton());
+		expect(
+			within(sheet()).getByRole("button", { name: "Zakat" }),
+		).toBeInTheDocument();
+	});
+
+	it("says none is due from Salary below the nisab, beside another kind", async () => {
+		savedSalary({ zakat: true, salary: 250_000 });
+		savedLines([FITRAH]);
+		await visit();
+		expect(rows(PAYMENTS)).toEqual(["Zakat Fitrah RM 10.00"]);
+		await openRow(userEvent.setup());
+		expect(inSheet()).toEqual([
+			"Income (pendapatan) None due, below the nisab Change in Salary",
+			"Fitrah RM 120.00 a year, counted as RM 10.00 a month RM 10.00",
+		]);
+	});
+
+	it("keeps the other kinds with Salary's zakat off", async () => {
+		savedSalary();
+		savedLines([FITRAH, FITRAH]);
+		await visit();
+		// A kind added twice is named once.
+		expect(rows(PAYMENTS)).toEqual(["Zakat Fitrah RM 20.00"]);
+		await openRow(userEvent.setup());
+		expect(inSheet()).toHaveLength(2);
+	});
+
+	it("shows a due month as any payment does, in the sheet and under the main total", async () => {
+		savedSalary();
+		savedLines([{ ...FITRAH, nextDue: "2026-12" }]);
+		await visit();
+		expect(
+			norm(document.querySelector('[data-note="due-now"]')?.textContent),
+		).toBe(
+			"Due this month: Zakat fitrah, RM 120.00. Counted above as RM 10.00 a month.",
+		);
+		await openRow(userEvent.setup());
+		expect(inSheet()[0]).toContain("Due this month");
+	});
+});
+
+describe("Commitments: adding, changing and removing zakat", () => {
+	it("adds the first from the picker: the kind, its usual how often, then the list", async () => {
+		await visit();
+		const user = userEvent.setup();
+		await pick(user, "Zakat");
+		expect(sheet()).toHaveAccessibleName("Which kind of zakat?");
+		const kinds = within(sheet()).getByRole("list");
+		expect(
+			within(kinds)
+				.getAllByRole("button")
+				.map((b) => norm(within(b).getAllByText(/./)[0].textContent)),
+		).toEqual([
+			"Income (pendapatan)",
+			"Fitrah",
+			"Savings (wang simpanan)",
+			"Gold (emas)",
+			"Shares and investments (saham)",
+			"Digital assets (aset digital)",
+			"Business (perniagaan)",
+			"Other zakat",
+		]);
+		expect(await axe(sheet())).toHaveNoViolations();
+		// Back goes to the picker, as there's no list yet.
+		await press(user, "Back to the kinds of commitment");
+		expect(sheet()).toHaveAccessibleName("Add a commitment");
+		await press(user, "Zakat");
+
+		await press(user, "Income (pendapatan)");
+		expect(oftenChosen()).toEqual(["Every month"]);
+		await press(user, "Back to the kinds of zakat");
+		await waitFor(() =>
+			expect(
+				within(sheet()).getByRole("button", { name: "Income (pendapatan)" }),
+			).toHaveFocus(),
+		);
+		await press(user, "Savings (wang simpanan)");
+		expect(oftenChosen()).toEqual(["Every year"]);
+		expect(await axe(sheet())).toHaveNoViolations();
+
+		// Nothing typed: it says so, and saves nothing.
+		await press(user, "Save commitment");
+		const amount = within(sheet()).getAllByRole("textbox")[0];
+		expect(amount).toHaveAccessibleDescription(/./);
+		expect(amount).toBeInvalid();
+		expect(stored()).toBeNull();
+		await user.type(amount, "1200");
+		await press(user, "Save commitment");
+		expect(sheet()).toHaveAccessibleName("Zakat you pay");
+		expect(inSheet()).toEqual([
+			"Savings (wang simpanan) RM 1,200.00 a year, counted as RM 100.00 a month RM 100.00",
+		]);
+		await waitFor(() =>
+			expect(
+				within(sheet()).getByRole("button", {
+					name: "Edit Savings (wang simpanan)",
+				}),
+			).toHaveFocus(),
+		);
+		expect(stored()?.lines).toEqual([
+			expect.objectContaining({
+				purpose: "zakat",
+				zakatKind: "savings",
+				often: "yearly",
+				amount: 120_000,
+			}),
+		]);
+	});
+
+	it("opens the row's list from the picker once there is one, and takes the same kind twice, by name", async () => {
+		savedSalary({ zakat: true });
+		savedLines([FITRAH]);
+		await visit();
+		const user = userEvent.setup();
+		await pick(user, "Zakat");
+		expect(sheet()).toHaveAccessibleName("Zakat you pay");
+		await press(user, "Add zakat");
+		await press(user, "Fitrah");
+		const [amount, name] = within(sheet()).getAllByRole("textbox");
+		await user.type(amount, "24");
+		await user.type(name, "For my parents");
+		await press(user, "Save commitment");
+		expect(inSheet()).toEqual([
+			SALARY_ROW,
+			"Fitrah RM 120.00 a year, counted as RM 10.00 a month RM 10.00",
+			"For my parents Fitrah · RM 24.00 a year, counted as RM 2.00 a month RM 2.00",
+		]);
+		// Salary's RM 86.25 + RM 10.00 + RM 2.00, and RM 1,035.00 + RM 120.00 + RM 24.00.
+		expect(sheetFigure("zakat-counted")).toBe("RM 98.25");
+		expect(sheetFigure("zakat-year")).toBe("RM 1,179.00");
+		await press(user, "Close");
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		expect(rows(PAYMENTS)).toEqual([
+			"Zakat Income (pendapatan) · Fitrah · For my parents RM 98.25",
+		]);
+	});
+
+	it("zakat pendapatan replaces Salary's, and removing it brings Salary's back", async () => {
+		savedSalary({ zakat: true });
+		savedLines([{ ...ZAKAT, zakatKind: "pendapatan", amount: 10_000 }, FITRAH]);
+		await visit();
+		expect(total(PAYMENTS)).toBe("RM 110.00");
+		const user = userEvent.setup();
+		await openRow(user);
+		expect(inSheet()).toHaveLength(2);
+		await press(user, "Edit Income (pendapatan)");
+		const amount = within(sheet()).getAllByRole("textbox")[0];
+		await user.clear(amount);
+		await user.type(amount, "150");
+		await press(user, "Save changes");
+		expect(inSheet()[0]).toBe("Income (pendapatan) RM 150.00");
+		await press(user, "Edit Income (pendapatan)");
+		await press(user, "Remove this commitment");
+		await press(user, "Remove");
+		expect(inSheet()).toEqual([
+			SALARY_ROW,
+			"Fitrah RM 120.00 a year, counted as RM 10.00 a month RM 10.00",
+		]);
+		await waitFor(() =>
+			expect(
+				within(sheet()).getByRole("button", { name: "Add zakat" }),
+			).toHaveFocus(),
+		);
+		expect(stored()?.lines).toHaveLength(1);
+	});
+
+	it("closes once the last zakat is removed, as there's no row left", async () => {
+		savedLines([FITRAH]);
+		await visit();
+		const user = userEvent.setup();
+		await openRow(user);
+		await press(user, "Edit Fitrah");
+		await press(user, "Remove this commitment");
+		await press(user, "Remove");
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		expect(stored()?.lines).toEqual([]);
+		await waitFor(() => expect(addButton()).toHaveFocus());
+	});
+
+	it("each counts towards the 20: the sheet says the list is full instead of Add zakat", async () => {
+		savedLines([
+			FITRAH,
+			...Array.from({ length: 19 }, () => ({ kind: "rent" as const })),
+		]);
+		await visit();
+		await openRow(userEvent.setup());
+		expect(
+			within(sheet()).queryByRole("button", { name: "Add zakat" }),
+		).toBeNull();
+		expect(text(sheet())).toMatch(/You've added 20 lines/);
+	});
+});
+
+it("Commitments: zakat typed while another tab fills the list goes to the message, and isn't added", async () => {
+	savedLines([
+		FITRAH,
+		...Array.from({ length: 18 }, () => ({ kind: "rent" as const })),
+	]);
+	await visit();
+	const user = userEvent.setup();
+	await openRow(user);
+	await press(user, "Add zakat");
+	await press(user, "Gold (emas)");
+	await user.type(within(sheet()).getAllByRole("textbox")[0], "50");
+	savedLines([
+		FITRAH,
+		...Array.from({ length: 19 }, () => ({ kind: "rent" as const })),
+	]);
+	await press(user, "Save commitment");
+	expect(stored()?.lines).toHaveLength(20);
+	await waitFor(() =>
+		expect(within(sheet()).getByText(/You've added 20 lines/)).toHaveFocus(),
+	);
+});
+
+describe("Commitments: zakat saved before kinds (#632)", () => {
+	it("is kept in the row, asks for its kind, and replaces Salary's until another kind is chosen", async () => {
+		savedSalary({ zakat: true });
+		savedLines([{ ...BEFORE, name: "PPZ" }]);
+		await visit();
+		expect(rows(PAYMENTS)).toEqual([
+			"Zakat PPZ Choose which kind this is RM 100.00",
+		]);
+		const user = userEvent.setup();
+		await openRow(user);
+		expect(inSheet()).toEqual(["PPZ Choose which kind this is RM 100.00"]);
+		await press(user, "Edit PPZ");
+		expect(sheet()).toHaveAccessibleName("Which kind of zakat?");
+
+		// Zakat pendapatan is what Salary's is: nothing more would count.
+		await press(user, "Income (pendapatan)");
+		expect(text(sheet())).not.toContain("will count as well");
+		await press(user, "Back to the kinds of zakat");
+		await press(user, "Savings (wang simpanan)");
+		expect(text(sheet())).toContain(
+			"Zakat from your salary breakdown, RM 86.25 a month, will count as well.",
+		);
+		// Its amount, how often and name are as saved.
+		const [amount, name] = within(sheet()).getAllByRole("textbox");
+		expect(norm((amount as HTMLInputElement).value)).toBe("RM 100.00");
+		expect(name).toHaveValue("PPZ");
+		expect(oftenChosen()).toEqual(["Every month"]);
+		await press(user, "Save changes");
+		expect(inSheet()).toEqual([
+			SALARY_ROW,
+			"PPZ Savings (wang simpanan) RM 100.00",
+		]);
+		expect(sheetFigure("zakat-counted")).toBe("RM 186.25");
+	});
+
+	it("can be removed without choosing a kind", async () => {
+		savedLines([BEFORE]);
+		await visit();
+		const user = userEvent.setup();
+		await openRow(user);
+		await press(user, /^Edit/);
+		await press(user, "Remove this commitment");
+		await press(user, "Remove");
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		expect(stored()?.lines).toEqual([]);
+	});
+});
