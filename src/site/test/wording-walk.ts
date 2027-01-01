@@ -683,6 +683,8 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"commitments.FORM.interest.onBalance": { example: [557], high: [3_286] },
 	"commitments.HERO.from": { figures: [426_820, 215_483] },
 	"commitments.HERO.over": { over: [30_000] },
+	"commitments.HERO.due": { one: ["Cukai pintu", 30_000, 5_000] },
+	"commitments.HERO.dueMany": { three: [3, 159_000, 19_000] },
 	"commitments.HERO.percent": { share: [4951], below: [-1000] },
 	"commitments.HERO.share": { share: [2706], below: [-1000] },
 	"commitments.HERO.bar": {

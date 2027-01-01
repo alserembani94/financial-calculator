@@ -326,6 +326,11 @@ export const HERO: Words<typeof en.HERO> = {
 		`Daripada gaji bersih ${formatRinggit(takeHome)}, selepas komitmen ${formatRinggit(total)}`,
 	over: (over) =>
 		`Komitmen anda ${formatRinggit(over)} sebulan lebih daripada gaji bersih.`,
+	// Draft (#639).
+	due: (name, amount, monthly) =>
+		`Perlu dibayar bulan ini: ${name}, ${formatRinggit(amount)}. Dalam kiraan di atas, ${formatRinggit(monthly)} sebulan.`,
+	dueMany: (count, amount, monthly) =>
+		`Perlu dibayar bulan ini: ${count} bayaran, berjumlah ${formatRinggit(amount)}. Dalam kiraan di atas, ${formatRinggit(monthly)} sebulan.`,
 	parts: {
 		loans: "Pinjaman dan kredit",
 		payments: "Bayaran bulanan lain",

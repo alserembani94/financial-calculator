@@ -408,6 +408,12 @@ export const HERO = {
 	/** When the commitments are more than take-home, by how much. */
 	over: (over: Sen) =>
 		`Your commitments are ${formatRinggit(over)} a month more than your take-home.`,
+	/** In a month a payment that isn't monthly is due (#639): its amount, and the share counted. */
+	due: (name: string, amount: Sen, monthly: Sen) =>
+		`Due this month: ${name}, ${formatRinggit(amount)}. Counted above as ${formatRinggit(monthly)} a month.`,
+	/** Several due in the month, added up. */
+	dueMany: (count: number, amount: Sen, monthly: Sen) =>
+		`Due this month: ${count} payments, ${formatRinggit(amount)} in all. Counted above as ${formatRinggit(monthly)} a month.`,
 	/** The legend's rows, in the bar's order. */
 	parts: {
 		loans: "Loans and credit",
