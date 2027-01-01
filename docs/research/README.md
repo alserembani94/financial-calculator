@@ -48,6 +48,7 @@ For the zakat rework for employees. **Research only.** Rates, nisab and formulas
 
 - [zakat-several-kinds.md](zakat-several-kinds.md): which zakat can go through payroll or Form TP1, which year a payment counts in, and zakat taken by ASNB, EPF and Tabung Haji.
 - [zakat-types.md](zakat-types.md): every type PPZ and Selangor list, what each is on, its nisab and rate, when it's paid, and which ones fit an employee.
+- [zakat-copy.md](zakat-copy.md): every new or changed zakat string in English and Malay, approved 2027-01-01 (#634).
 
 ## Retirement projection (researched 2026-12-07)
 
