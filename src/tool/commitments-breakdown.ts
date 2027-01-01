@@ -72,6 +72,8 @@ const KINDS = Object.keys(KIND_OF) as [SentKind, ...SentKind[]];
 const OFTEN = {
 	month: "monthly",
 	"two-weeks": "fortnightly",
+	"three-months": "quarterly",
+	"six-months": "halfYearly",
 	year: "yearly",
 } as const satisfies Record<string, Often>;
 type SentOften = keyof typeof OFTEN;
@@ -83,7 +85,7 @@ const PAYMENT = "an object with a kind and an amount";
 const KIND = `one of ${KINDS.join(", ")}. A credit card's balance goes in cardsOwed`;
 const AMOUNT = `ringgit, from 0.01 to ${ringgit(AMOUNT_MAX)}, both each time and as a month, with at most two decimal places (850 or 850.50)`;
 const EVERY =
-	"month (the default) for any kind, two-weeks for bnpl only, and year for insurance and other-payment only. For any other, send what's paid a month";
+	"month (the default) for any kind, two-weeks for bnpl only, and three-months, six-months or year for insurance and other-payment only. For any other, send what's paid a month";
 const LEFT = `a whole number from ${PAYMENTS_LEFT_MIN} to ${PAYMENTS_LEFT_MAX}, for bnpl only`;
 const CARDS = `a list of what's owed on each credit card. payments and cardsOwed hold at least 1 and at most ${LINES_MAX} between them`;
 const OWED = `what's owed on the card's latest statement in ringgit, above 0 and up to ${ringgit(AMOUNT_MAX)}, with at most two decimal places (3200 or 3200.50)`;
@@ -120,7 +122,7 @@ const payment = z
 				.enum(EVERY_NAMES, { error: EVERY })
 				.optional()
 				.describe(
-					"How often it's paid. Defaults to month. two-weeks is for bnpl only, and year for insurance and other-payment only. The tool turns it into a monthly amount.",
+					"How often it's paid. Defaults to month. two-weeks is for bnpl only, and three-months, six-months and year for insurance and other-payment only. The tool turns it into a monthly amount.",
 				),
 			paymentsLeft: z
 				.number({ error: LEFT })

@@ -470,6 +470,10 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		smallCard: [{ kind: "card", amount: 4_005 }, 4_005],
 		card: [{ kind: "card", amount: 320_000 }, 16_000],
 		yearly: [{ kind: "insurance", amount: 120_000, often: "yearly" }, 10_000],
+		quarterly: [
+			{ kind: "insurance", amount: 45_000, often: "quarterly" },
+			15_000,
+		],
 		fortnightly: [
 			{ kind: "bnpl", amount: 15_000, often: "fortnightly" },
 			32_500,
