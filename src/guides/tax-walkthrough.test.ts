@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { annualTax, epf, pcbMonths } from "#/breakdown/rules";
 import { YEARS } from "#/breakdown/years";
-import { fromSalary, workOut } from "#/tax/calculate";
+import { fromSalary, workOut, zakatFor } from "#/tax/calculate";
 import { residentBrackets as brackets2025 } from "../../docs/research/data/tax-ya2025.json";
 import { residentBrackets as brackets2026 } from "../../docs/research/data/tax-ya2026.json";
 import {
@@ -122,12 +122,18 @@ describe("the walkthrough's figures (#371)", () => {
 				{ skbbk: false },
 				year,
 			);
-			const zakat = {
-				from: "commitments" as const,
-				monthly: example.zakat / 12,
-				byMonth: Array.from({ length: 12 }, () => example.zakat / 12),
-				year: example.zakat,
-			};
+			const zakat = zakatFor(2026, null, [
+				{
+					id: 1,
+					kind: "otherPayment",
+					purpose: "zakat",
+					often: "yearly",
+					amount: example.zakat,
+					zakatPaid: "self",
+					name: "",
+					enteredIn: "2026-01",
+				},
+			]);
 			const worked = workOut(
 				salary,
 				[
@@ -145,7 +151,7 @@ describe("the walkthrough's figures (#371)", () => {
 						donation: "approvedBody",
 					},
 				],
-				{ zakat, zakatPaid: "self" },
+				{ zakat },
 			);
 			expect(f.chargeable).toBe(worked.working.chargeable);
 			expect(f.taxAtRates).toBe(worked.working.taxAtRates);

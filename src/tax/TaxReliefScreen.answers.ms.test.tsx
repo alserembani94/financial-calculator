@@ -66,19 +66,34 @@ answersCases({
 		`${pcb} sebulan dengan pelepasan dalam Borang TP1 anda; jumlah setahun ialah 12 potongan bulanan mengikut kaedah LHDN, setiap satu dibundarkan ke atas kepada 5 sen`,
 	pcbZakat: (pcb, zakat) =>
 		`${pcb} sebulan, tolak zakat ${zakat} yang dipotong oleh majikan; jumlah setahun ialah 12 potongan bulanan mengikut kaedah LHDN, setiap satu dibundarkan ke atas kepada 5 sen`,
-	zakatAmount: (zakat) => `Zakat, sebagai rebat: ${zakat}`,
-	zakatQuestion: "Bagaimana zakat anda dibayar?",
-	zakatPayroll:
-		"Majikan menolaknya daripada PCB saya (melalui potongan gaji atau Borang TP1)",
+	zakat: "Zakat",
+	zakatIntro: "Zakat ditolak terus daripada cukai, sebagai rebat.",
+	zakatQuestion: "Bagaimana zakat ini dibayar?",
+	zakatPayroll: "Melalui majikan (potongan gaji atau Borang TP1)",
 	zakatSelf: "Saya bayar sendiri",
-	zakatOnce: "Zakat ditolak terus daripada cukai, sebagai rebat.",
-	zakatAmountUnanswered: (zakat) =>
-		`Zakat: ${zakat}, tidak dikira sehingga anda memilih cara ia dibayar`,
-	zakatWorking: (monthly, months) => `${monthly} sebulan × ${months}`,
-	zakatPayrollNote:
-		"Majikan anda memotongnya bersama PCB, jadi PCB anda sudah berkurang sebanyak itu, dan ia tidak menambah bayaran balik.",
-	zakatSelfNote:
-		"Ia ditolak terus daripada cukai semasa anda mengisi borang cukai, tetapi tidak melebihi cukai anda bagi tahun itu.",
+	zakatSalaryRow:
+		"Zakat pendapatan Daripada pecahan gaji anda RM 108.50 sebulan × 12",
+	zakatSalaryName: "Zakat pendapatan",
+	zakatTotals: {
+		payroll:
+			"Zakat pada tahun 2026 RM 1,302.00 Melalui majikan RM 1,302.00 PCB anda sudah berkurang sebanyak itu, jadi ia tidak menambah bayaran balik.",
+		self: "Zakat pada tahun 2026 RM 1,302.00 Dibayar sendiri RM 1,302.00 Ditolak daripada cukai semasa anda mengisi borang cukai, tetapi tidak melebihi cukai setahun.",
+		unanswered:
+			"Zakat pada tahun 2026 RM 1,302.00 RM 1,302.00, tidak dikira sehingga anda memilih cara ia dibayar",
+	},
+	zakatMany: [
+		"Zakat",
+		"Zakat ditolak terus daripada cukai, sebagai rebat.",
+		"Tabung Zakat wang simpanan RM 3,000.00 setahun",
+		"Tabung: Bagaimana zakat ini dibayar? Saya bayar sendiri RM 3,000.00",
+		"Zakat perniagaan RM 150.00 setiap 3 bulan × 4",
+		"Zakat perniagaan: Bagaimana zakat ini dibayar? Melalui majikan (potongan gaji atau Borang TP1) RM 600.00",
+		"Zakat fitrah RM 120.00 setahun RM 120.00",
+		"Zakat pada tahun 2026 RM 3,720.00",
+		"Melalui majikan RM 600.00 PCB anda sudah berkurang sebanyak itu, jadi ia tidak menambah bayaran balik. Jika anda memaklumkannya kepada majikan pada akhir tahun, bayaran balik anda mungkin lebih tinggi.",
+		"Dibayar sendiri RM 3,120.00 Ditolak daripada cukai semasa anda mengisi borang cukai, tetapi tidak melebihi cukai setahun.",
+		"Zakat anda melebihi cukai setahun. Lebihannya tidak dipulangkan.",
+	],
 	taxAfterNote: "Selepas pelepasan, derma dan rebat anda",
 	taxAfterNoteZakat: "Selepas pelepasan, derma dan rebat anda, termasuk zakat",
 	sourcesChecked: "Disemak 12 Disember 2026.",

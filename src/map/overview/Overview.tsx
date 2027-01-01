@@ -17,7 +17,7 @@ import {
 import { type ReactNode, useState } from "react";
 import { countedPay, type Details, type Year } from "#/breakdown";
 import { EPF_STOPS_AT_AGE } from "#/breakdown/details";
-import type { Line } from "#/commitments/index";
+import type { Line, ZakatPaid } from "#/commitments/index";
 import { KIND_ICONS } from "#/commitments/kind-icons";
 import { DSR_TONE } from "#/commitments/MeasureCards";
 import { BENCHMARKS } from "#/commitments/sources";
@@ -132,6 +132,8 @@ export interface OverviewProps {
  */
 export interface TaxInput {
 	salary: SalaryShown | null;
+	/** How Salary's zakat is paid (#653). */
+	salaryPaid: ZakatPaid | null;
 	/** The salary is a prefilled link's, unsaved (#332): the refund's line says so (PM422-3). */
 	salaryFromLink: boolean;
 	/** The page's own record: each year's entries and answers. */
@@ -995,7 +997,15 @@ function useRetireTile(
  * - A link's year that Tax relief offers: that year, as the page opens on it (#423).
  */
 function useTaxTile(
-	{ salary, salaryFromLink, record, lineRecord, linkYear, ownChild }: TaxInput,
+	{
+		salary,
+		salaryPaid,
+		salaryFromLink,
+		record,
+		lineRecord,
+		linkYear,
+		ownChild,
+	}: TaxInput,
 	lines: readonly Line[],
 	ownItems: readonly Item[],
 	month: string,
@@ -1025,6 +1035,7 @@ function useTaxTile(
 		lineRecord,
 		lines,
 		salary,
+		salaryPaid,
 		// As the page: an earlier year's line figures are the whole year's.
 		earlier: year < calendar,
 		// What you own's figures for the year count there too (#439).

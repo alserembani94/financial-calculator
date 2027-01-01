@@ -447,6 +447,13 @@ test("no sideways scroll at 320px with 200% text, and axe finds nothing: Salary'
 		await dialog.locator("#zakat-1-edit").click();
 		await dialog.getByRole("link").waitFor();
 		await check("estimate");
+		// How it's paid isn't answered yet, and Save says so (#653).
+		await dialog.locator('button[type="submit"]').click();
+		await expect(dialog.getByRole("radiogroup").last()).toHaveAttribute(
+			"aria-describedby",
+			/./,
+		);
+		await check("how it's paid, not answered");
 		await page.setViewportSize({ width: 314, height: 900 });
 		await check("estimate at 314px");
 		await context.close();

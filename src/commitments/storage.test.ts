@@ -2,14 +2,17 @@
 // back with every value checked, as Salary's storage tests do.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { taxStorageKey } from "#/tax/storage";
 import { type Line, monthlyAmount } from "./index";
 import {
 	clearCommitments,
+	commitmentsSaved,
 	commitmentsStorageKey,
 	lastIdKept,
 	loadCommitments,
 	nextId,
 	saveCommitments,
+	saveSalaryPaid,
 	thisMonth,
 } from "./storage";
 
@@ -706,5 +709,95 @@ describe("the guarantor answer (#226)", () => {
 		});
 		clearCommitments();
 		expect(loadCommitments()).toEqual({ lines: [], blocked: true });
+	});
+});
+
+describe("how each zakat is paid (#653)", () => {
+	const zakat = (id: number, more: Partial<Line> = {}) =>
+		line({ id, kind: "otherPayment", purpose: "zakat", name: "", ...more });
+	const paid = () => loadCommitments().lines.map((each) => each.zakatPaid);
+	/** Tax relief's one answer a year, as kept before each zakat had its own. */
+	const earlier = (y2025?: string, y2026?: string) =>
+		localStorage.setItem(
+			taxStorageKey,
+			JSON.stringify({
+				version: 1,
+				years: {
+					2025: { entries: [], ...(y2025 && { zakat: y2025 }) },
+					2026: { entries: [], ...(y2026 && { zakat: y2026 }) },
+				},
+			}),
+		);
+
+	it("drops an answer that isn't one, or is on fitrah or another purpose, never the line", () => {
+		put({
+			lines: [
+				zakat(1, { zakatPaid: "payroll" }),
+				{ ...zakat(2), zakatPaid: "employer" },
+				zakat(3, { zakatKind: "fitrah", zakatPaid: "payroll" }),
+				zakat(4, { purpose: "family", zakatPaid: "self" }),
+			],
+			salaryZakat: { paid: "both" },
+		});
+		expect(paid()).toEqual(["payroll", undefined, undefined, undefined]);
+		expect(loadCommitments()).not.toHaveProperty("salaryPaid");
+	});
+
+	it("keeps Salary's beside the lines, through saves of either", () => {
+		saveCommitments([line()], "yes");
+		saveSalaryPaid("self");
+		saveCommitments([line({ amount: 50_000 })]);
+		expect(loadCommitments()).toMatchObject({
+			lines: [{ amount: 50_000 }],
+			guarantor: "yes",
+			salaryPaid: "self",
+		});
+	});
+
+	it("keeps Salary's with no list, which isn't a saved Commitments (#419)", () => {
+		saveSalaryPaid("self");
+		expect(loadCommitments().salaryPaid).toBe("self");
+		expect(commitmentsSaved()).toBe(false);
+		saveCommitments([]);
+		expect(commitmentsSaved()).toBe(true);
+		expect(loadCommitments().salaryPaid).toBe("self");
+	});
+
+	it.each([
+		["both years the same", ["self", "self"], "self"],
+		["one year answered", [undefined, "payroll"], "payroll"],
+		["the years differ", ["self", "payroll"], undefined],
+		["never answered", [], undefined],
+	] as const)("takes Tax relief's earlier answers: %s", (_, given, want) => {
+		earlier(...given);
+		// With no line, they were about Salary's.
+		expect(loadCommitments().salaryPaid).toBe(want);
+		// A line with no kind replaced Salary's, so they were about it; fitrah isn't asked.
+		put({
+			lines: [zakat(1), zakat(2, { zakatKind: "fitrah" }), line({ id: 3 })],
+		});
+		expect(paid()).toEqual([want, undefined, undefined]);
+		expect(loadCommitments().salaryPaid).toBeUndefined();
+	});
+
+	it("reads them once: after a save, a new line or a removed one doesn't take them", () => {
+		earlier("payroll", "payroll");
+		put({ lines: [zakat(1)] });
+		const [first] = loadCommitments().lines;
+		saveCommitments([first, zakat(2, { zakatKind: "savings" })]);
+		expect(paid()).toEqual(["payroll", undefined]);
+		saveCommitments([]);
+		expect(loadCommitments()).not.toHaveProperty("salaryPaid");
+		// Left where they were, for a tab open on an older build.
+		expect(
+			JSON.parse(localStorage.getItem(taxStorageKey) ?? "").years[2026].zakat,
+		).toBe("payroll");
+	});
+
+	it("answers that differ aren't read again once a save has set them aside", () => {
+		earlier("self", "payroll");
+		saveCommitments([zakat(1)]);
+		earlier(undefined, "payroll");
+		expect(paid()).toEqual([undefined]);
 	});
 });

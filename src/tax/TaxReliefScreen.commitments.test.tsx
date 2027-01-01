@@ -29,8 +29,7 @@ commitmentsCases({
 		`These are your commitments today. If ${year} was different, change the figure for ${year}.`,
 	noRelief:
 		"Car, personal and study loans, cards, buy now pay later, other loans, rent, road tax and property charges have no tax relief.",
-	zakat:
-		'Zakat lines are counted once, as a rebate, under "How is your zakat paid?".',
+	zakat: "Zakat is counted once, as a rebate, in the Zakat card.",
 	empty: "Nothing saved in Commitments yet.",
 	emptyLink: "Add your commitments",
 	save: "Save",

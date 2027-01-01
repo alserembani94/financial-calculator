@@ -23,6 +23,7 @@ import {
 	type Line,
 	type Measures,
 	measures,
+	type ZakatPaid,
 } from "./index";
 
 /** A take-home a month, and the year whose rules gave it: the rules line names the year. */
@@ -172,22 +173,26 @@ export function commitmentsAgainst(
 	lines: readonly Line[],
 	takeHome: TakeHome,
 	month: string,
+	salaryPaid?: ZakatPaid | null,
 ): Commitments & { leftAfter: LeftAfter };
 export function commitmentsAgainst(
 	lines: readonly Line[],
 	takeHome: TakeHome | null,
 	month: string,
+	salaryPaid?: ZakatPaid | null,
 ): Commitments;
 export function commitmentsAgainst(
 	lines: readonly Line[],
 	takeHome: TakeHome | null,
 	month: string,
+	salaryPaid: ZakatPaid | null = null,
 ): Commitments {
 	return commitments(
 		lines,
 		takeHome?.amount ?? null,
 		takeHome?.zakat ?? null,
 		month,
+		salaryPaid,
 	);
 }
 

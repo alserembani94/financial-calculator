@@ -427,6 +427,15 @@ export const ZAKAT = {
 	backToSalaryConfirm: (count: number) =>
 		`Remove ${count === 2 ? "both" : `all ${count}`} amounts you typed and use Salary's figure?`,
 	keepOwn: "Keep mine",
+	/** How each is paid (#653), here and on Tax relief. Fitrah isn't asked. */
+	paid: {
+		question: "How is it paid?",
+		payroll: "Through my employer (from my salary or Form TP1)",
+		self: "I pay it myself",
+		error: "Please choose how it's paid",
+		/** Under the row, and under each one not answered. */
+		missing: "Choose how it's paid. Until then, all of it is counted here.",
+	},
 	/** A line saved before kinds. */
 	chooseKind: "Choose which kind this is",
 	which: "Which kind of zakat?",

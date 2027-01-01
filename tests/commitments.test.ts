@@ -461,7 +461,7 @@ describe("what an other payment is for, and Salary's zakat (#190, #221)", () => 
 			purpose: "zakat" as const,
 		};
 		expect(eachZakat([direct], 7_500)).toEqual([
-			{ line: direct, monthly: 10_000 },
+			{ line: direct, paid: null, monthly: 10_000 },
 		]);
 		const result = commitments([direct], 426_820, 7_500);
 		expect(result.zakat?.counted).toBe(10_000);

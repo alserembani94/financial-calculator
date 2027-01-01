@@ -109,6 +109,7 @@ function Settlement({
 		...reliefs,
 		year,
 		salary: null,
+		salaryPaid: null,
 		earlier: year < new Date().getFullYear(),
 	});
 	const { pcb, tax, back, reliefsInPcb } = settle(

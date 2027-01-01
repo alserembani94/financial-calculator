@@ -5,7 +5,7 @@
 // close a module cycle (CR320-6). Nothing here imports a page's store.
 
 import type { OtherPay } from "#/breakdown";
-import type { Line } from "#/commitments";
+import { isZakatPaid, type Line, type ZakatPaid } from "#/commitments";
 import { linesFrom } from "#/commitments/storage";
 import { type HeldChanges, heldChangesFrom } from "#/pay-changes/storage";
 import { otherPayFrom } from "#/salary/other-pay";
@@ -40,6 +40,8 @@ export interface Unsaved {
 	 * beside the link's text, because a link carries the salary only. Saved with the details.
 	 */
 	otherPay?: readonly OtherPay[];
+	/** How the link's Salary zakat is paid (#653): answers about a link stay with it until Save. */
+	salaryPaid?: ZakatPaid;
 	/**
 	 * Pay changes' list as edited while the link's details show (#585). Saved with them;
 	 * absent while nothing was edited, and the saved list shows and stays as it is.
@@ -158,6 +160,7 @@ export function readUnsaved(): Unsaved | null {
 		divorced,
 		details,
 		otherPay,
+		salaryPaid,
 		payChanges,
 		commitments,
 		tax,
@@ -183,6 +186,7 @@ export function readUnsaved(): Unsaved | null {
 	return {
 		...(details === false && { details: false }),
 		...(added.length > 0 && { otherPay: added }),
+		...(isZakatPaid(salaryPaid) && { salaryPaid }),
 		...(changes && { payChanges: changes }),
 		...(carried !== null && { commitments: carried }),
 		...(owned !== null && { own: owned }),
@@ -216,6 +220,7 @@ export function keepUnsaved(unsaved: Unsaved) {
 		...unsaved.notes,
 		...(unsaved.details === false && { details: false }),
 		...(unsaved.otherPay?.length && { otherPay: unsaved.otherPay }),
+		...(unsaved.salaryPaid && { salaryPaid: unsaved.salaryPaid }),
 		...(unsaved.payChanges && { payChanges: unsaved.payChanges }),
 		...(unsaved.commitments && { commitments: unsaved.commitments }),
 		...(unsaved.commitments && unsaved.tax && { tax: unsaved.tax }),

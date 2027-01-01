@@ -2,7 +2,7 @@
 // forms do (./commitment-form.ts): only its kind is zakat's own.
 
 import { type FormEvent, useState } from "react";
-import { Button, Link, type Sen } from "#/design-system";
+import { Button, Link, Radio, RadioGroup, type Sen } from "#/design-system";
 import { usePageHref, useWords } from "#/site/page-language";
 import { InlineConfirm } from "#/site/sheet/InlineConfirm";
 import { useFocusOnOpen } from "#/site/sheet/sheet";
@@ -25,11 +25,47 @@ import {
 	commitmentProblems,
 	openingTyped,
 } from "./commitment-form";
-import { type Line, OFTEN_CHOICES, type ZakatKind } from "./index";
+import {
+	type Line,
+	OFTEN_CHOICES,
+	ZAKAT_PAID,
+	type ZakatKind,
+	type ZakatPaid,
+} from "./index";
 import { COMMITMENTS_WORDS } from "./words";
 import { useZakatName } from "./zakat-name";
 
 const KIND = "otherPayment";
+const PAID_ID = "zakat-paid";
+
+/** "How is it paid?" (#626), for one zakat: a line's in its form, or Salary's. */
+export function PaidChoice({
+	paid,
+	onPaid,
+	isInvalid,
+}: {
+	paid: ZakatPaid | null;
+	onPaid: (paid: ZakatPaid) => void;
+	isInvalid?: boolean;
+}) {
+	const { ZAKAT } = useWords(COMMITMENTS_WORDS);
+	return (
+		<RadioGroup
+			id={PAID_ID}
+			label={ZAKAT.paid.question}
+			value={paid}
+			onChange={(value) => onPaid(value as ZakatPaid)}
+			isInvalid={isInvalid}
+			errorMessage={ZAKAT.paid.error}
+		>
+			{ZAKAT_PAID.map((each) => (
+				<Radio key={each} value={each}>
+					{ZAKAT.paid[each]}
+				</Radio>
+			))}
+		</RadioGroup>
+	);
+}
 
 export function ZakatForm({
 	kind,
@@ -75,6 +111,12 @@ export function ZakatForm({
 	}));
 	const change = (part: Partial<CommitmentTyped>) =>
 		setTyped((before) => ({ ...before, ...part, purpose: "zakat" }));
+	const asksPaid = kind !== "fitrah";
+	// Most is paid by the person; zakat pendapatan is as likely to come from salary, so it's asked.
+	const [paid, setPaid] = useState<ZakatPaid | null>(
+		line?.zakatPaid ?? (kind === "pendapatan" ? null : "self"),
+	);
+	const unpaid = asksPaid && paid === null;
 	const [tried, setTried] = useState(false);
 	const problems = commitmentProblems(KIND, typed);
 	const fields = { kind: KIND, typed, change, problems, tried } as const;
@@ -83,12 +125,18 @@ export function ZakatForm({
 	const submit = (event: FormEvent) => {
 		event.preventDefault();
 		const entry = commitmentEntry(KIND, typed, month);
-		if (entry && problems.amount === null) {
-			onSave({ ...entry, zakatKind: kind });
+		if (entry && problems.amount === null && !unpaid) {
+			onSave({
+				...entry,
+				zakatKind: kind,
+				...(asksPaid && paid && { zakatPaid: paid }),
+			});
 			return;
 		}
 		setTried(true);
-		document.getElementById(FIELD_IDS.amount)?.focus();
+		if (problems.amount === null)
+			document.getElementById(PAID_ID)?.querySelector("input")?.focus();
+		else document.getElementById(FIELD_IDS.amount)?.focus();
 	};
 
 	return (
@@ -107,6 +155,9 @@ export function ZakatForm({
 			/>
 			<OftenChoice {...fields} choices={OFTEN_CHOICES[KIND] ?? []} />
 			<DueField {...fields} month={month} />
+			{asksPaid ? (
+				<PaidChoice paid={paid} onPaid={setPaid} isInvalid={tried && unpaid} />
+			) : null}
 			<NameField
 				hint={ZAKAT.nameHint}
 				value={typed.name}

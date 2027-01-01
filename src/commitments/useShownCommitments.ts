@@ -3,8 +3,14 @@
 // the same lines.
 
 import { useState } from "react";
-import { readUnsaved } from "#/prefill/unsaved";
-import { loadCommitments } from "./storage";
+import {
+	carriesDetails,
+	editUnsavedCommitments,
+	editUnsavedSalaryPaid,
+	readUnsaved,
+} from "#/prefill/unsaved";
+import type { Line, ZakatPaid } from "./index";
+import { loadCommitments, saveCommitments, saveSalaryPaid } from "./storage";
 
 export function useShownCommitments() {
 	/** Everything the link brought: details, commitments or both. Null once saved or discarded. */
@@ -14,6 +20,18 @@ export function useShownCommitments() {
 	const [lines, setLines] = useState(() => link?.commitments ?? saved.lines);
 	/** The lines shown are a link's, unsaved. */
 	const fromLink = link?.commitments != null;
+	/** Salary's zakat is a link's, unsaved. */
+	const linkSalary = link !== null && carriesDetails(link);
+	/**
+	 * What's saved now, read again after a save here, or a change in another tab (#351). A link's
+	 * lines keep showing while they do. Returns it.
+	 */
+	const refresh = () => {
+		const now = loadCommitments();
+		setSaved(now);
+		if (!fromLink) setLines(now.lines);
+		return now;
+	};
 	return {
 		link,
 		saved,
@@ -25,15 +43,32 @@ export function useShownCommitments() {
 		replacingCommitments: saved.lines.length > 0,
 		/** After an edit to the link's other parts (What you own's, #320): read again. */
 		refreshLink: () => setLink(readUnsaved()),
+		refresh,
+		/** How Salary's zakat is paid (#653): a link's own answer while its details show. */
+		salaryPaid: (linkSalary ? link.salaryPaid : saved.salaryPaid) ?? null,
 		/**
-		 * After a save here, or a change in another tab (#351): what's saved now, read again. A link's
-		 * lines keep showing while they do. Returns it.
+		 * Keeps how a zakat is paid, Salary's for a null line (#653): with the link while the zakat is
+		 * the link's, else saved, from what's kept now.
 		 */
-		refresh: () => {
-			const now = loadCommitments();
-			setSaved(now);
-			if (!fromLink) setLines(now.lines);
-			return now;
+		payZakat: (zakat: Line | null, paid: ZakatPaid) => {
+			const answered = (from: readonly Line[]) =>
+				from.map((line) =>
+					line.id === zakat?.id ? { ...line, zakatPaid: paid } : line,
+				);
+			if (zakat === null && linkSalary) {
+				editUnsavedSalaryPaid(paid);
+				setLink(readUnsaved());
+			} else if (zakat === null) {
+				saveSalaryPaid(paid);
+				refresh();
+			} else if (fromLink) {
+				const next = answered(lines);
+				setLines(next);
+				editUnsavedCommitments(next);
+			} else {
+				saveCommitments(answered(loadCommitments().lines));
+				refresh();
+			}
 		},
 		/** After Save or Discard: the link is gone, and what's saved now shows. Returns it. */
 		reload: () => {

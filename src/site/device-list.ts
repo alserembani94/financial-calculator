@@ -259,6 +259,16 @@ export function listRecord<T extends { id: number }>({
 		return store.write(record, record);
 	}
 
+	/** Saves what a page keeps beside its list while there's no list, without starting one (#653). */
+	function saveBeside(beside: Record<string, unknown>): boolean {
+		const record = { ...current(), ...beside };
+		if (isNewer(store.parsed())) {
+			store.hold(record);
+			return false;
+		}
+		return store.write(record, record);
+	}
+
 	/**
 	 * The record as it stands, unchecked: this tab's copy while that holds, else what's kept. Null
 	 * for nothing kept, or something that isn't a record.
@@ -293,6 +303,7 @@ export function listRecord<T extends { id: number }>({
 		key,
 		load,
 		save,
+		saveBeside,
 		clear: store.remove,
 		current,
 		/** What's kept, parsed and unchecked: null for nothing, undefined for something not JSON. */

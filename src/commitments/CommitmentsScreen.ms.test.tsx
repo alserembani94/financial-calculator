@@ -487,7 +487,7 @@ describe("Commitments in Malay: card, BNPL, insurance, other payments and zakat 
 		savedLines([{ kind: "rent", amount: 90_000 }]);
 		const { container } = await visit();
 		expect(read(list(PAYMENTS))).toBe(
-			"Bayaran bulanan lain Sewa RM 900.00 Zakat Zakat pendapatan RM 86.25 Jumlah sebulan RM 986.25",
+			"Bayaran bulanan lain Sewa RM 900.00 Zakat Zakat pendapatan Pilih cara ia dibayar. Sementara itu, semuanya dikira di sini. RM 86.25 Jumlah sebulan RM 986.25",
 		);
 		expect(englishIn(read(container))).toEqual([]);
 		const user = userEvent.setup();
@@ -515,7 +515,7 @@ describe("Commitments in Malay: card, BNPL, insurance, other payments and zakat 
 		await user.type(within(dialog).getAllByRole("textbox")[0], "1200");
 		await save(user, dialog);
 		expect(read(dialog)).toContain(
-			"Zakat yang anda bayar Tambah setiap jenis yang anda bayar secara berkala. Zakat yang dibayar sekali sahaja dimasukkan di halaman Pelepasan cukai. Zakat pendapatan Daripada pecahan gaji anda RM 86.25 Zakat wang simpanan RM 1,200.00 setahun, dikira sebagai RM 100.00 sebulan RM 100.00 Tambah zakat Dikira sebulan RM 186.25 Zakat setahun RM 2,235.00",
+			"Zakat yang anda bayar Tambah setiap jenis yang anda bayar secara berkala. Zakat yang dibayar sekali sahaja dimasukkan di halaman Pelepasan cukai. Zakat pendapatan Daripada pecahan gaji anda Pilih cara ia dibayar. Sementara itu, semuanya dikira di sini. RM 86.25 Zakat wang simpanan RM 1,200.00 setahun, dikira sebagai RM 100.00 sebulan RM 100.00 Tambah zakat Dikira sebulan RM 186.25 Zakat setahun RM 2,235.00",
 		);
 		expect(await axe(dialog)).toHaveNoViolations();
 	});
@@ -539,12 +539,29 @@ describe("Commitments in Malay: card, BNPL, insurance, other payments and zakat 
 		);
 		await user.type(within(dialog).getAllByRole("textbox")[0], "100");
 		await save(user, dialog);
+		// Not saved until how it's paid is answered (#653).
+		const paid = within(dialog).getByRole("radiogroup", {
+			name: "Bagaimana zakat ini dibayar?",
+		});
+		expect(paid).toHaveAccessibleDescription(
+			"Sila pilih cara zakat ini dibayar",
+		);
+		within(paid).getByRole("radio", {
+			name: "Melalui majikan (potongan gaji atau Borang TP1)",
+		});
+		await user.click(
+			within(paid).getByRole("radio", { name: "Saya bayar sendiri" }),
+		);
+		await save(user, dialog);
 		expect(read(dialog)).toContain(
 			"Menggantikan RM 86.25 daripada halaman Gaji",
 		);
 		await press("Tambah zakat");
 		await press("Zakat pendapatan");
 		await user.type(within(dialog).getAllByRole("textbox")[0], "50");
+		await user.click(
+			within(dialog).getByRole("radio", { name: "Saya bayar sendiri" }),
+		);
 		await save(user, dialog);
 		await user.click(
 			within(dialog).getAllByRole("button", {

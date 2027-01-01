@@ -137,6 +137,7 @@ const SAME_IN_MALAY: Record<string, string> = {
 	"commitments.lineName(named)":
 		"the person's own name for the line, as they typed it",
 	"commitments.ZAKAT.name": "Zakat is the same word in Malay (#651)",
+	"tax.ZAKAT.heading": "Zakat is the same word in Malay (#653)",
 	"commitments.ZAKAT.inSentence.fitrah":
 		"Zakat fitrah is its name in both languages (#651)",
 	"commitments.LISTS.edit(named)":

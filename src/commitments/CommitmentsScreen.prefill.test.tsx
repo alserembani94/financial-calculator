@@ -201,7 +201,7 @@ describe("Commitments from a prefilled link (#229): nothing saved", () => {
 		const payments = rows("Other monthly payments");
 		expect(payments).toHaveLength(2);
 		expect(payments[0]).toBe("Other regular payment RM 300.00");
-		expect(payments[1]).toBe("Zakat Income (pendapatan) RM 153.00");
+		expect(payments[1]).toMatch(/^Zakat Income \(pendapatan\) .*RM 153\.00$/);
 	});
 
 	it("over 20 lines: the first 20, with the usual note, and the list is full", async () => {

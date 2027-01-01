@@ -15,6 +15,7 @@ import {
 	clearCommitments,
 	commitmentsStorageKey,
 	loadCommitments,
+	saveSalaryPaid,
 } from "#/commitments/storage";
 import { norm, read } from "#/design-system/test/text";
 import { NO_VALUES } from "#/prefill/link";
@@ -46,7 +47,6 @@ export interface PrefillWords {
 	medicalAnswer: string;
 	toCheck: (n: number) => string;
 	tp1Yes: string;
-	zakatQuestion: string;
 	/** The result card's rules line, from the saved salary and from a link's (PM332-1). */
 	rules: (year: number) => string;
 	rulesFromLink: (year: number) => string;
@@ -366,28 +366,72 @@ export function prefillCases(W: PrefillWords) {
 			},
 		);
 
-		behaviour("zakat from the link's lines counts, once", async () => {
-			// A link's lines as edited on Commitments in this tab: a zakat payment of RM100 a month.
-			keepUnsaved({
-				values: { ...NO_VALUES, salary: 600_000, age: 30, status: "single" },
-				notes: { unusable: false, askedYear: null },
-				commitments: [
-					{
-						id: 1,
-						kind: "otherPayment",
-						purpose: "zakat",
-						amount: 10_000,
-						name: "",
-						enteredIn: "2026-01",
+		behaviour(
+			"zakat from the link's lines counts, once, and its answer stays with the link until Save (#653)",
+			async () => {
+				// A link's lines as edited on Commitments in this tab: a zakat payment of RM100 a month.
+				keepUnsaved({
+					values: { ...NO_VALUES, salary: 600_000, age: 30, status: "single" },
+					notes: { unusable: false, askedYear: null },
+					commitments: [
+						{
+							id: 1,
+							kind: "otherPayment",
+							purpose: "zakat",
+							amount: 10_000,
+							name: "",
+							enteredIn: "2026-01",
+						},
+					],
+				});
+				await visit(W.path);
+				expect(sen("zakat")).toBe("120000");
+				const user = userEvent.setup();
+				await user.click(
+					screen.getByRole("button", { name: /How is it paid/ }),
+				);
+				await user.click(
+					screen.getByRole("option", { name: "I pay it myself" }),
+				);
+				expect(sen("zakat-self")).toBe("120000");
+				expect(loadCommitments().lines).toEqual([]);
+				await user.click(within(band()).getByRole("button", { name: W.save }));
+				expect(loadCommitments().lines).toMatchObject([{ zakatPaid: "self" }]);
+			},
+		);
+
+		behaviour(
+			"how the link's Salary zakat is paid is asked, and doesn't touch the saved answer until Save (#653)",
+			async () => {
+				saveSalaryPaid("payroll");
+				keepUnsaved({
+					values: {
+						...NO_VALUES,
+						salary: 600_000,
+						age: 30,
+						status: "single",
+						zakat: true,
 					},
-				],
-			});
-			await visit(W.path);
-			expect(
-				screen.getByRole("heading", { level: 3, name: W.zakatQuestion }),
-			).toBeTruthy();
-			expect(sen("zakat")).toBe("120000");
-			expect(band()).toBeTruthy();
-		});
+					notes: { unusable: false, askedYear: null },
+				});
+				await visit(W.path);
+				// RM108.50 a month; the saved answer was about the saved salary's.
+				expect(sen("zakat")).toBe("130200");
+				expect(
+					document.querySelector('[data-note="zakat-unanswered"]'),
+				).toBeTruthy();
+				const user = userEvent.setup();
+				await user.click(
+					screen.getByRole("button", { name: /How is it paid/ }),
+				);
+				await user.click(
+					screen.getByRole("option", { name: "I pay it myself" }),
+				);
+				expect(sen("zakat-self")).toBe("130200");
+				expect(loadCommitments().salaryPaid).toBe("payroll");
+				await user.click(within(band()).getByRole("button", { name: W.save }));
+				expect(loadCommitments().salaryPaid).toBe("self");
+			},
+		);
 	});
 }

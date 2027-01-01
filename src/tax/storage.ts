@@ -17,9 +17,11 @@ import {
 	AMOUNT_MIN,
 	isKind,
 	isPurpose,
+	isZakatPaid,
 	type Kind,
 	type Line,
 	type Purpose,
+	type ZakatPaid,
 } from "#/commitments";
 import { cleanName } from "#/site/device-list";
 import { deviceStorage, isRecord } from "#/site/device-storage";
@@ -62,13 +64,6 @@ export interface PaidEntry {
 export const TP1_ANSWERS = ["yes", "no", "notSure"] as const;
 export type Tp1Answer = (typeof TP1_ANSWERS)[number];
 
-/**
- * The answer to "How is your zakat paid?" (#329): taken from the salary by the employer, through
- * payroll, so PCB is already lower by it; or paid by the person, so it can add to a refund.
- */
-export const ZAKAT_PAID = ["payroll", "self"] as const;
-export type ZakatPaid = (typeof ZAKAT_PAID)[number];
-
 /** A yes or no answer: What you own's SSPN, "For your own child?" (#439). */
 export const YES_NO = ["yes", "no"] as const;
 export type YesNo = (typeof YES_NO)[number];
@@ -77,8 +72,6 @@ export const isYesNo = (value: unknown): value is YesNo =>
 
 const isTp1Answer = (value: unknown): value is Tp1Answer =>
 	(TP1_ANSWERS as readonly unknown[]).includes(value);
-const isZakatPaid = (value: unknown): value is ZakatPaid =>
-	(ZAKAT_PAID as readonly unknown[]).includes(value);
 
 /**
  * Which Commitments line something is about (#291.2): its id and kind, and for an other payment
@@ -130,7 +123,7 @@ export interface YearRecord {
 	unread?: number[];
 	/** The TP1 answer (#329); none until it's answered, which counts as No. */
 	tp1?: Tp1Answer;
-	/** How zakat is paid (#329); none until it's answered, when zakat counts nothing to a refund. */
+	/** One answer for all the year's zakat, from before each had its own (#653). Read, never set. */
 	zakat?: ZakatPaid;
 	/** The year's own figures for answered Commitments lines (#330), one per line at most. */
 	overrides?: LineOverride[];
@@ -383,6 +376,18 @@ export function loadTax(): LoadedTax {
 	if (mine) return { record: mine, blocked: true };
 	if (!store.works()) return { record: emptyRecord(), blocked: true };
 	return { record: recordFrom(store.parsed()), blocked: false };
+}
+
+/**
+ * How zakat is paid, as answered on this page before each zakat had its own answer (#632): `paid`
+ * when the years agree or only one was answered. When they differ, it's asked again: either one
+ * could make the other year's refund wrong. `given`: there was an answer at all.
+ */
+export function earlierZakatPaid(): { paid?: ZakatPaid; given: boolean } {
+	const { years } = loadTax().record;
+	const answers = new Set(YEARS.flatMap((year) => years[year]?.zakat ?? []));
+	const [paid] = answers;
+	return { given: answers.size > 0, ...(answers.size === 1 && { paid }) };
 }
 
 /** What's kept now, as stored, for the fields this build doesn't read; {} for nothing usable. */

@@ -44,7 +44,7 @@ import {
 	ReliefSheet,
 	type Sheet,
 } from "./PaidInYear";
-import { Tp1Choice, YearChoice, ZakatChoice } from "./Questions";
+import { Tp1Choice, YearChoice } from "./Questions";
 import { NoSalary, Result } from "./Result";
 import type { ReliefEntry } from "./relief-form";
 import {
@@ -70,6 +70,7 @@ import {
 } from "./storage";
 import { TAX_WORDS } from "./words";
 import { chosenYear, isOffered, keepChosenYear, openingYear } from "./year";
+import { ZakatCard } from "./ZakatCard";
 
 /** Where focus goes after the sheet when its element is gone: Add, or the message in its place. */
 const FOCUS_FALLBACKS = [ADD_ID, FULL_ID] as const;
@@ -82,13 +83,12 @@ const GUIDE_LINK_ID = "tax-relief-to-guide";
  * salary for the financial year chosen. It counts what Salary already knows (yourself, your
  * spouse, your children, EPF, and SOCSO and EIS) and what the person paid in the year, added from
  * the sheet's tiles and kept per year in the page's own record (`petawang-tax`), each relief up to
- * its limit. #329 adds donations, the TP1 question, zakat counted once as a rebate (Salary's zakat
- * option or a Commitments zakat line, by Commitments' rule) with how it's paid, and the folded
- * "How this is worked out". Salary's figures never change.
+ * its limit. #329 adds donations, the TP1 question, zakat as a rebate (every kind once, by
+ * Commitments' rule, #650) with how each is paid, and the folded "How this is worked out". Salary's figures never change.
  *
  * In rows (#528, spec #521): from `lg` the title beside the financial year; then what counts for the
- * year (Paid in the year, From Commitments, From What you own, From Salary) and how the tax was paid
- * (Form TP1, zakat) beside the result, which stays in view, and Limits used, which doesn't; then Good
+ * year (Paid in the year, From Commitments, Zakat, From What you own, From Salary) and how the tax was
+ * paid (Form TP1) beside the result, which stays in view, and Limits used, which doesn't; then Good
  * to know beside the sources. Below it one column in the same order, but the result comes right after
  * the top, so it isn't under a long list. Without a saved salary, the result card asks for it, no row
  * from Salary shows (#295), and the entries and Limits used still work.
@@ -96,7 +96,7 @@ const GUIDE_LINK_ID = "tax-relief-to-guide";
  * From a prefilled link (#332): the band under the header, as on Salary, Commitments and Your map,
  * and the link's unsaved salary and commitments in place of the saved ones. Answers about the
  * link's lines stay in this tab until Save, which keeps them under the ids the lines are saved
- * with, or Discard, which drops them. The entries and the year's TP1 and zakat answers are the
+ * with, or Discard, which drops them. The entries and the year's TP1 answer are the
  * page's own, not the link's: saved as on any visit.
  */
 export function TaxReliefScreen() {
@@ -106,7 +106,7 @@ export function TaxReliefScreen() {
 }
 
 function TaxReliefPage({ arrival }: { arrival: Arrival }) {
-	const { PAGE, ZAKAT } = useWords(TAX_WORDS);
+	const { PAGE } = useWords(TAX_WORDS);
 	const href = usePageHref();
 	/** The Details shown, a link's unsaved ones or the saved salary's (#332). */
 	const [shown, setShown] = useState(shownDetails);
@@ -121,6 +121,8 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 		replacingCommitments,
 		refresh,
 		reload,
+		salaryPaid,
+		payZakat,
 	} = useShownCommitments();
 	// Read once as the page arrives: on a prefilled link's year while its details show and the page
 	// offers it, as Salary and Your map use it (CR332-2), else on the year chosen earlier in this tab
@@ -193,6 +195,7 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 		lineRecord,
 		lines,
 		salary,
+		salaryPaid,
 		earlier,
 		ownItems,
 		ownChild,
@@ -262,7 +265,7 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 		editUnsavedOwnChild(answer);
 	};
 	/** An answer for the year (#329), saved with the rest as it was. */
-	const answer = (change: Pick<YearRecord, "tp1" | "zakat">) =>
+	const answer = (change: Pick<YearRecord, "tp1">) =>
 		store((now) => withYear(now, year, change));
 
 	/** A change to the year's entries, saved with the other years as they were. */
@@ -351,7 +354,7 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 				thisYear={today.getFullYear()}
 				lines={lines}
 				asked={asked}
-				zakatQuestion={figures?.zakat ? ZAKAT.question : null}
+				zakatCard={figures?.zakat != null}
 				fromLink={fromLink}
 				setAside={setAside}
 				onAnswer={(line, choice, price) =>
@@ -372,6 +375,14 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 					storeLines((now) => withStatement(now, year, line, amount))
 				}
 			/>
+			{figures?.zakat ? (
+				<ZakatCard
+					year={year}
+					zakat={figures.zakat}
+					overTax={figures.zakatOverTax}
+					onPaid={payZakat}
+				/>
+			) : null}
 			<FromWhatYouOwn
 				year={year}
 				rows={own}
@@ -385,12 +396,6 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 	const howPaid = figures ? (
 		<Section heading={PAGE.howPaid}>
 			<Tp1Choice tp1={answers.tp1 ?? null} onTp1={(tp1) => answer({ tp1 })} />
-			{figures.zakat ? (
-				<ZakatChoice
-					figures={figures}
-					onPaid={(paid) => answer({ zakat: paid })}
-				/>
-			) : null}
 		</Section>
 	) : null;
 	return (

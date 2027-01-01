@@ -53,6 +53,12 @@ export const ZAKAT_SOURCE = {
 	checkedOn: PPZ_SOURCE.checkedOn,
 } as const;
 
+/** LHDN's Form BE notes (#653), for every kind of zakat as a rebate: in Malay only, so one link. */
+export const FORM_BE_SOURCE = {
+	href: "https://www.hasil.gov.my/wp-content/uploads/notapenerangan_be2025_1.pdf",
+	checkedOn: "2027-01-01",
+} as const;
+
 /**
  * "How tax relief works"' sources (#334, copy §15 "Sources"), as the guide frame lists them: LHDN's
  * copy of the Act, Public Ruling No. 7/2025 and LHDN's tax reliefs page, each at the address this
