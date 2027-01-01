@@ -22,9 +22,11 @@ import {
 	type Commitments,
 	type Counted,
 	type Line,
+	paidOf,
 	replacesSalary,
 	ZAKAT_KINDS,
 	type ZakatKind,
+	type ZakatPaid,
 	zakatInYear,
 } from "./index";
 import { KindTile } from "./KindTile";
@@ -38,7 +40,7 @@ import {
 } from "./list-row";
 import type { ZAKAT } from "./wording";
 import { COMMITMENTS_WORDS } from "./words";
-import { ZakatForm } from "./ZakatForm";
+import { PaidChoice, ZakatForm } from "./ZakatForm";
 import { useZakatName } from "./zakat-name";
 
 /** What takes focus in the list: a zakat's button, Salary's, or Add zakat after one is removed. */
@@ -75,6 +77,9 @@ interface ListProps {
 	zakat: Commitments["zakat"];
 	/** Salary's zakat a month: 0 under the nisab, null with its option off or no salary. */
 	salaryZakat: Sen | null;
+	/** How Salary's zakat is paid; null until it's answered. */
+	salaryPaid: ZakatPaid | null;
+	onSalaryPaid: (paid: ZakatPaid) => void;
 	/** This month, as the lines are counted to it. */
 	month: string;
 	/** The list of commitments holds the most it can: each zakat counts towards it. */
@@ -212,7 +217,13 @@ export function ZakatSteps({
 }
 
 /** Salary's zakat on its own: changed only in Salary, or the person's own typed in its place. */
-function SalaryZakat({ salaryZakat, full, onStep }: ListProps) {
+function SalaryZakat({
+	salaryZakat,
+	salaryPaid,
+	onSalaryPaid,
+	full,
+	onStep,
+}: ListProps) {
 	const { ZAKAT, PAGE } = useWords(COMMITMENTS_WORDS);
 	const href = usePageHref();
 	// The message when the list is full, else the way to type another.
@@ -232,6 +243,9 @@ function SalaryZakat({ salaryZakat, full, onStep }: ListProps) {
 				) : null}
 			</p>
 			<Link href={href("/salary")}>{ZAKAT.change}</Link>
+			{salaryZakat ? (
+				<PaidChoice paid={salaryPaid} onPaid={onSalaryPaid} />
+			) : null}
 			{full ? (
 				<p
 					id={ADD_ID}
@@ -261,6 +275,7 @@ function ZakatList({
 	counted,
 	zakat,
 	salaryZakat,
+	salaryPaid,
 	month,
 	full,
 	onStep,
@@ -296,6 +311,11 @@ function ZakatList({
 							<span className="text-small text-content-secondary">
 								{salaryZakat > 0 ? ZAKAT.fromSalary : ZAKAT.noneDue}
 							</span>
+							{salaryZakat > 0 && salaryPaid === null ? (
+								<span className="text-small" data-note="choose-paid">
+									{ZAKAT.paid.missing}
+								</span>
+							) : null}
 						</div>
 						{salaryZakat > 0 ? (
 							<span className={FIGURE}>{formatRinggit(salaryZakat)}</span>
@@ -336,11 +356,16 @@ function ZakatList({
 										{ZAKAT.insteadOf(salaryZakat)}
 									</span>
 								) : null}
-								{kind ? null : (
+								{/* Its kind first: the form it opens then asks how it's paid. */}
+								{kind === undefined ? (
 									<span className="text-small" data-note="choose-kind">
 										{ZAKAT.chooseKind}
 									</span>
-								)}
+								) : paidOf(line) === null ? (
+									<span className="text-small" data-note="choose-paid">
+										{ZAKAT.paid.missing}
+									</span>
+								) : null}
 								<LineReminder reminder={reminder} />
 							</div>
 							<span className={FIGURE}>{formatRinggit(monthly)}</span>

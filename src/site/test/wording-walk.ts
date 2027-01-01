@@ -743,10 +743,8 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		withoutTp1Zakat: [19_100, { from: "withoutTp1", payrollZakat: 10_850 }],
 		link: [20_750, { from: "salary", payrollZakat: null, link: true }],
 	},
-	"tax.ZAKAT.amount": { year: [130_200] },
-	"tax.ZAKAT.amountUnanswered": { year: [130_200] },
-	"tax.ZAKAT.working": { year: [10_088, 12], ended: [5_000, 6] },
-	"tax.ZAKAT.workingYearly": { yearly: [100_000] },
+	"tax.ZAKAT.total": { y2026: [2026] },
+	"tax.ZAKAT.unanswered": { year: [130_200] },
 	"tax.WORKING.rebates": {
 		none: [{ personal: null, zakat: false }],
 		zakat: [{ personal: null, zakat: true }],
@@ -1188,7 +1186,6 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		yearly: [120_000, 12],
 	},
 	"tax.FROM_COMMITMENTS.today": { y2025: [2025] },
-	"tax.FROM_COMMITMENTS.zakat": { question: ["Zakat?"] },
 	"tax.FROM_COMMITMENTS.notThisYear": { y2025: [2025] },
 	"tax.FROM_COMMITMENTS.donation": {
 		named: ["Derma", "LHDN"],

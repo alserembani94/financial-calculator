@@ -36,8 +36,7 @@ commitmentsCases({
 		`Ini komitmen anda hari ini. Jika tahun ${year} berbeza, tukar angka bagi tahun ${year}.`,
 	noRelief:
 		"Pinjaman kereta, peribadi dan pendidikan, kad kredit, beli sekarang bayar kemudian, pinjaman lain, sewa, cukai jalan dan caj hartanah tidak mempunyai pelepasan cukai.",
-	zakat:
-		'Baris zakat dikira sekali, sebagai rebat, di bawah "Bagaimana zakat anda dibayar?".',
+	zakat: "Zakat dikira sekali, sebagai rebat, dalam kad Zakat.",
 	empty: "Belum ada apa-apa disimpan dalam Komitmen.",
 	emptyLink: "Masukkan komitmen",
 	save: "Simpan",

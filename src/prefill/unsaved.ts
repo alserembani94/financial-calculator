@@ -19,11 +19,12 @@
 // How they're held, and read back, is ./held.ts's (CR320-6); this module reads links and saves.
 
 import { DEFAULT_OPTIONS, type OtherPay, type Sen } from "#/breakdown";
-import type { Line } from "#/commitments";
+import type { Line, ZakatPaid } from "#/commitments";
 import {
 	lastIdKept,
 	loadCommitments,
 	saveCommitments,
+	saveSalaryPaid,
 	thisMonth,
 } from "#/commitments/storage";
 import { saveHeldChanges } from "#/pay-changes/storage";
@@ -126,6 +127,13 @@ export function editUnsaved(change: Partial<LinkValues>, age?: number | null) {
 export function editUnsavedOtherPay(otherPay: readonly OtherPay[]) {
 	const unsaved = readUnsaved();
 	if (unsaved && carriesDetails(unsaved)) keepUnsaved({ ...unsaved, otherPay });
+}
+
+/** How a link's Salary zakat is paid (#653). Nothing if the tab has no details from a link. */
+export function editUnsavedSalaryPaid(salaryPaid: ZakatPaid) {
+	const unsaved = readUnsaved();
+	if (unsaved && carriesDetails(unsaved))
+		keepUnsaved({ ...unsaved, salaryPaid });
 }
 
 /**
@@ -485,5 +493,9 @@ export function saveUnsaved() {
 			kept ? lines : undefined,
 		);
 	}
+	// The link's salary replaced the saved one, and its zakat's answer with it: with none given yet,
+	// it's asked again (#653). After the lines, so an answer isn't read from the list before.
+	if (unsaved && carriesDetails(unsaved))
+		saveSalaryPaid(unsaved.salaryPaid ?? null);
 	dropUnsaved();
 }

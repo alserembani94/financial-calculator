@@ -150,29 +150,23 @@ export const TP1 = {
 } as const;
 
 /**
- * Zakat, a rebate counted once (copy §5), and how it's paid (#329, PM326-1): shown only with
- * zakat. Unanswered, it counts nothing to a refund, and its first line says so (PM329-2). Draft
- * but `amount` and `once`.
+ * The Zakat card (#631, docs/research/zakat-copy.md): each zakat in the year, and the total by how
+ * it's paid. "How is it paid?" and its answers are Commitments' `ZAKAT.paid`.
  */
 export const ZAKAT = {
-	question: "How is your zakat paid?",
-	/** Taken off PCB by the employer: through payroll, or declared on Form TP1 (CR329-1). */
-	payroll: "My employer takes it off my PCB (through payroll or Form TP1)",
-	/** Paid straight to the zakat body, not declared to the employer. */
-	self: "I pay it myself",
-	amount: (zakat: Sen) => `Zakat, as a rebate: ${formatRinggit(zakat)}`,
-	amountUnanswered: (zakat: Sen) =>
-		`Zakat: ${formatRinggit(zakat)}, not counted until you choose how it's paid`,
-	/** Draft (#452): how the year's figure is made up, so a few sen from Salary's explain themselves. */
-	working: (monthly: Sen, months: number) =>
-		`${formatRinggit(monthly)} a month × ${months}`,
-	/** Draft (Atif, 2026-12-21): lines paid all year but not monthly show the year's amount, no × 12. */
-	workingYearly: (yearly: Sen) => `${formatRinggit(yearly)} a year`,
-	once: "Zakat comes off the tax itself, as a rebate.",
-	payrollNote:
-		"Your employer takes it with PCB, so your PCB is already lower by it, and it doesn't add to a refund.",
-	selfNote:
-		"It comes off the tax itself when you file, up to your tax for the year.",
+	heading: "Zakat",
+	intro: "Zakat comes off the tax itself, as a rebate.",
+	total: (year: number) => `Zakat in ${year}`,
+	payroll: "Through your employer",
+	payrollNote: "Already in your lower PCB, so it doesn't add to a refund.",
+	self: "Paid yourself",
+	selfNote: "Comes off your tax when you file, up to your tax for the year.",
+	unanswered: (zakat: Sen) =>
+		`${formatRinggit(zakat)}, not counted until you choose how it's paid`,
+	overTax:
+		"Your zakat is more than your tax for the year. The extra isn't refunded.",
+	/** With zakat through the employer that isn't monthly: it's spread over the year here. */
+	late: "If you declared this late in the year, your refund may be higher.",
 } as const;
 
 /** "How this is worked out", folded (copy §10): every figure from the working-out. */
@@ -353,15 +347,11 @@ export const FROM_COMMITMENTS = {
 		`These are your commitments today. If ${year} was different, change the figure for ${year}.`,
 	noRelief:
 		"Car, personal and study loans, cards, buy now pay later, other loans, rent, road tax and property charges have no tax relief.",
-	/**
-	 * Zakat lines (#291.3). Draft: the copy points to "Already counted", but zakat shows in its own
-	 * card (#329), so this names that card's question.
-	 */
-	zakat: (question: string) =>
-		`Zakat lines are counted once, as a rebate, under "${question}".`,
+	/** With zakat and a salary, when the Zakat card shows (#631). */
+	zakat: "Zakat is counted once, as a rebate, in the Zakat card.",
 	/**
 	 * While a prefilled link's lines show (PM332-2, draft): answers here stay with the link, unlike
-	 * the entries and the TP1 and zakat answers, which are saved as they are made.
+	 * the entries and the TP1 answer, which are saved as they are made.
 	 */
 	fromLink:
 		"Answers here are kept with the link's details until you save them.",
@@ -562,6 +552,8 @@ export const SOURCES = {
 	} satisfies Record<TaxSourceId, string>,
 	/** Salary's zakat source, listed only with zakat, under its own checked day (PM329-3). */
 	ppz: "PPZ, Zakat on income, and the nisab for each year",
+	/** With zakat (#653): one box for every kind, fitrah named (B21). */
+	formBe: "LHDN, Form BE 2025 explanatory notes: zakat and fitrah",
 	checked: (iso: string) => `Checked ${formatDate(iso, "en")}.`,
 } as const;
 

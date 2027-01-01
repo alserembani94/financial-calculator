@@ -209,6 +209,16 @@ export const isZakatKind = (value: unknown): value is ZakatKind =>
 	typeof value === "string" &&
 	(ZAKAT_KINDS as readonly string[]).includes(value);
 
+/**
+ * How a zakat is paid (#626): through the employer, from salary or on Form TP1, so PCB is already
+ * lower by it; or by the person, so it can come back when they file.
+ */
+export const ZAKAT_PAID = ["payroll", "self"] as const;
+export type ZakatPaid = (typeof ZAKAT_PAID)[number];
+
+export const isZakatPaid = (value: unknown): value is ZakatPaid =>
+	(ZAKAT_PAID as readonly unknown[]).includes(value);
+
 /** Whether a line is zakat: one part of the list's Zakat row, never a row of its own (#625). */
 export const isZakat = ({ purpose }: Pick<Line, "purpose">) =>
 	purpose === "zakat";
@@ -430,6 +440,8 @@ export interface Line {
 	purpose?: Purpose;
 	/** Which zakat it is (#651); none on a line saved before, until the person chooses. */
 	zakatKind?: ZakatKind;
+	/** How a zakat is paid (#653); none until it's answered, and never on fitrah. Read by `paidOf`. */
+	zakatPaid?: ZakatPaid;
 	/**
 	 * How a car or personal loan's interest is charged (#222), as the person chose; none on one
 	 * saved before #222 or from a link, which the form shows as on the balance.
@@ -672,10 +684,19 @@ export const replacesSalary = (lines: readonly Line[]) =>
 			isZakat(line) && (line.zakatKind ?? "pendapatan") === "pendapatan",
 	);
 
+/**
+ * How a zakat is paid, if that's known (#626). Fitrah isn't asked: the person always pays it
+ * themselves.
+ */
+export const paidOf = (line: Line): ZakatPaid | null =>
+	line.zakatKind === "fitrah" ? "self" : (line.zakatPaid ?? null);
+
 /** One zakat a person pays: a line's, or Salary's zakat pendapatan, which isn't a line. */
 export interface Zakat {
 	/** Its line; null for Salary's. */
 	line: Line | null;
+	/** How it's paid; null until it's answered. */
+	paid: ZakatPaid | null;
 	/** What it comes to a month while it's paid. */
 	monthly: Sen;
 }
@@ -689,12 +710,15 @@ export interface Zakat {
 export function eachZakat(
 	lines: readonly Line[],
 	salaryZakat: Sen | null,
+	salaryPaid: ZakatPaid | null = null,
 ): Zakat[] {
-	const own = lines
-		.filter(isZakat)
-		.map((line) => ({ line, monthly: monthlyAmount(line) }));
+	const own = lines.filter(isZakat).map((line) => ({
+		line,
+		paid: paidOf(line),
+		monthly: monthlyAmount(line),
+	}));
 	return salaryZakat && !replacesSalary(lines)
-		? [{ line: null, monthly: salaryZakat }, ...own]
+		? [{ line: null, paid: salaryPaid, monthly: salaryZakat }, ...own]
 		: own;
 }
 
@@ -822,6 +846,7 @@ export function commitments(
 	takeHome: Sen | null = null,
 	salaryZakat: Sen | null = null,
 	month: string | null = null,
+	salaryPaid: ZakatPaid | null = null,
 ): Commitments {
 	const groups: Record<Group, Counted[]> = { loans: [], payments: [] };
 	for (const line of lines) {
@@ -845,7 +870,7 @@ export function commitments(
 			(total, { monthly, ended }) => (ended ? total : total + monthly),
 			0,
 		);
-	const each = eachZakat(lines, salaryZakat);
+	const each = eachZakat(lines, salaryZakat, salaryPaid);
 	const counted = each.reduce((total, { monthly }) => total + monthly, 0);
 	const totals = {
 		loans: sum(groups.loans),

@@ -6,6 +6,7 @@ import {
 	clearCommitments,
 	commitmentsStorageKey,
 	loadCommitments,
+	saveSalaryPaid,
 } from "#/commitments/storage";
 import { shownDetails } from "#/salary/shown";
 import { clear, load, salaryStorageKey } from "#/salary/storage";
@@ -14,6 +15,7 @@ import {
 	dropUnsaved,
 	editUnsaved,
 	editUnsavedCommitments,
+	editUnsavedSalaryPaid,
 	readUnsaved,
 	saveUnsaved,
 	unsavedStorageKey,
@@ -179,6 +181,27 @@ describe("holding and saving them (#229)", () => {
 		arrive("#gross=8000&age=40", load());
 		editUnsavedCommitments([{ id: 1, ...car } as never]);
 		expect(readUnsaved()?.commitments).toBeUndefined();
+	});
+
+	it("how the link's Salary zakat is paid stays with the link until Save (#653)", () => {
+		saveSalaryPaid("self");
+		arrive("#gross=8000&age=40", load());
+		// The saved answer was about the saved salary's.
+		expect(readUnsaved()).not.toHaveProperty("salaryPaid");
+		editUnsavedSalaryPaid("payroll");
+		expect(readUnsaved()?.salaryPaid).toBe("payroll");
+		expect(loadCommitments().salaryPaid).toBe("self");
+		saveUnsaved();
+		expect(loadCommitments().salaryPaid).toBe("payroll");
+	});
+
+	it("a link saved without that answer is asked it, not given the replaced salary's (#653)", () => {
+		savedLines([{ id: 3, ...car }]);
+		saveSalaryPaid("self");
+		arrive("#gross=8000&age=40", load());
+		saveUnsaved();
+		expect(loadCommitments()).not.toHaveProperty("salaryPaid");
+		expect(loadCommitments().lines).toHaveLength(1);
 	});
 
 	it("Save writes only the parts the link carried; the guarantor's answer stays", () => {

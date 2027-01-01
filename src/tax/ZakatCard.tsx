@@ -1,0 +1,184 @@
+// The Zakat card (#631, #653): each zakat in the year with how it's paid, and what they come to.
+
+import { useId } from "react";
+import type { Year } from "#/breakdown";
+import {
+	hasDueMonth,
+	type Line,
+	monthsApart,
+	ZAKAT_PAID,
+	type ZakatPaid,
+} from "#/commitments";
+import { FIGURE, ROW, ROW_TEXT } from "#/commitments/list-row";
+import { COMMITMENTS_WORDS } from "#/commitments/words";
+import { useZakatName } from "#/commitments/zakat-name";
+import {
+	Card,
+	Select,
+	SelectItem,
+	type Sen,
+	VisuallyHidden,
+} from "#/design-system";
+import { useWords } from "#/site/page-language";
+import { SITE_WORDS } from "#/site/words";
+import { AmountText } from "./AmountText";
+import type { ZakatYear } from "./calculate";
+import { WRAP } from "./HouseLoan";
+import { TAX_WORDS } from "./words";
+
+export function ZakatCard({
+	year,
+	zakat,
+	overTax,
+	onPaid,
+}: {
+	year: Year;
+	zakat: ZakatYear;
+	/** It's more than the year's tax. */
+	overTax: boolean;
+	/** How one is paid, Salary's for a null line: the same answer shows in Commitments. */
+	onPaid: (line: Line | null, paid: ZakatPaid) => void;
+}) {
+	const { ZAKAT: W, FROM_COMMITMENTS } = useWords(TAX_WORDS);
+	const { ZAKAT } = useWords(COMMITMENTS_WORDS);
+	const { CONTROLS } = useWords(SITE_WORDS);
+	const nameOf = useZakatName();
+	const headingId = useId();
+	const late = zakat.each.some(
+		({ line, paid }) => paid === "payroll" && hasDueMonth(line?.often),
+	);
+	return (
+		<section aria-labelledby={headingId}>
+			<Card>
+				<h3 id={headingId} className="text-title-sm">
+					{W.heading}
+				</h3>
+				<p className="text-small text-content-secondary">{W.intro}</p>
+				<ul className="flex flex-col">
+					{zakat.each.map(({ line, paid, monthly, year: sen }) => {
+						const name = nameOf({ line });
+						const kind = line?.zakatKind;
+						return (
+							<li
+								key={line?.id ?? "salary"}
+								className={ROW}
+								data-zakat={line?.id ?? "salary"}
+							>
+								<div className={`${ROW_TEXT} gap-1`}>
+									<span className="max-w-full font-semibold wrap-break-word">
+										{name}
+									</span>
+									{line === null || (line.name && kind) ? (
+										<span className="text-small text-content-secondary">
+											{kind ? ZAKAT.kinds[kind] : ZAKAT.fromSalary}
+										</span>
+									) : null}
+									<span
+										className="text-small text-content-secondary"
+										data-note="zakat-worked"
+									>
+										{FROM_COMMITMENTS.worked(
+											line?.amount ?? monthly,
+											monthsApart(line?.often) ?? 1,
+										)}
+									</span>
+									{kind === "fitrah" ? null : (
+										<Select
+											// The zakat first, as a list of them needs (QA330-4).
+											label={
+												<>
+													<VisuallyHidden>{`${name}: `}</VisuallyHidden>
+													{ZAKAT.paid.question}
+												</>
+											}
+											placeholder={CONTROLS.choose}
+											selectedKey={paid}
+											onSelectionChange={(key) => {
+												const picked = ZAKAT_PAID.find((each) => each === key);
+												if (picked && picked !== paid) onPaid(line, picked);
+											}}
+											className={`w-full max-w-md ${WRAP}`}
+										>
+											{ZAKAT_PAID.map((each) => (
+												<SelectItem key={each} id={each} className={WRAP}>
+													{ZAKAT.paid[each]}
+												</SelectItem>
+											))}
+										</Select>
+									)}
+								</div>
+								<span
+									className={FIGURE}
+									data-figure="zakat-year"
+									data-sen={sen}
+								>
+									<AmountText sen={sen} />
+								</span>
+							</li>
+						);
+					})}
+				</ul>
+				<div className="flex flex-col gap-2 border-t border-line-neutral pt-(--gap-stack)">
+					<Total
+						label={W.total(year)}
+						sen={zakat.year}
+						figure="zakat"
+						className="font-semibold"
+					/>
+					{zakat.payroll > 0 ? (
+						<Total
+							label={W.payroll}
+							sen={zakat.payroll}
+							figure="zakat-payroll"
+							note={late ? `${W.payrollNote} ${W.late}` : W.payrollNote}
+						/>
+					) : null}
+					{zakat.self > 0 ? (
+						<Total
+							label={W.self}
+							sen={zakat.self}
+							figure="zakat-self"
+							note={W.selfNote}
+						/>
+					) : null}
+					{zakat.unanswered > 0 ? (
+						<p data-note="zakat-unanswered">{W.unanswered(zakat.unanswered)}</p>
+					) : null}
+					{overTax ? <p data-note="zakat-over-tax">{W.overTax}</p> : null}
+				</div>
+			</Card>
+		</section>
+	);
+}
+
+function Total({
+	label,
+	sen,
+	figure,
+	note,
+	className = "",
+}: {
+	label: string;
+	sen: Sen;
+	figure: string;
+	note?: string;
+	className?: string;
+}) {
+	return (
+		<div>
+			<p className={`flex flex-wrap justify-between gap-x-3 ${className}`}>
+				<span>{label}</span>
+				<span
+					className="ms-auto min-w-0 tabular-nums wrap-anywhere"
+					data-figure={figure}
+					data-sen={sen}
+				>
+					<AmountText sen={sen} />
+				</span>
+			</p>
+			{note ? (
+				<p className="text-small text-content-secondary">{note}</p>
+			) : null}
+		</div>
+	);
+}

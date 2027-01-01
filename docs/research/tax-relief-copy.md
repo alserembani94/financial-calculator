@@ -93,16 +93,7 @@ One question for the page (#297). As built (#329, QA329-3), the question is its 
 
 ### 4.1 How zakat is paid (#329)
 
-Asked only when there's zakat (Salary's zakat option, or a Commitments zakat line, counted once), in its own card after the TP1 question. The question is the card's heading (h3, QA329-3), then `counted.zakat` (or `zakat.amountUnanswered` while unanswered, PM329-2), then the choices with `counted.zakat.note` as their description (#326 QA, PM326-1). Unanswered, zakat counts nothing to the refund, so it's never overstated. Taken off PCB by the employer, through payroll or declared on Form TP1 (D1(a), CR329-1), PCB for the year is already lower by it (each month's PCB less that month's zakat, never below 0), and the tax after reliefs is lower by the year's zakat, so it adds nothing; paid by the person and not declared to the employer, the tax after reliefs is lower by the year's zakat, never below 0. The year's zakat is one figure both ways (QA329-2): what Commitments counts a month, in each month of the year a line hasn't ended in (a yearly RM1,000 is RM83.33 a month, RM999.96).
-
-| id | English | Malay |
-|---|---|---|
-| zakat.question (draft) | How is your zakat paid? | Bagaimana zakat anda dibayar? |
-| zakat.payroll (draft, CR329-1: covers zakat declared on Form TP1) | My employer takes it off my PCB (through payroll or Form TP1) | Majikan menolaknya daripada PCB saya (melalui potongan gaji atau Borang TP1) |
-| zakat.self (draft: zakat not declared to the employer) | I pay it myself | Saya bayar sendiri |
-| zakat.amountUnanswered (draft, PM329-2: the card's first line while unanswered, in place of `counted.zakat` and the old `zakat.unanswered` line) | Zakat: {zakat}, not counted until you choose how it's paid | Zakat: {zakat}, tidak dikira sehingga anda memilih cara ia dibayar |
-| zakat.payrollNote (draft) | Your employer takes it with PCB, so your PCB is already lower by it, and it doesn't add to a refund. | Majikan anda memotongnya bersama PCB, jadi PCB anda sudah berkurang sebanyak itu, dan ia tidak menambah bayaran balik. |
-| zakat.selfNote (draft) | It comes off the tax itself when you file, up to your tax for the year. | Ia ditolak terus daripada cukai semasa anda mengisi borang cukai, tetapi tidak melebihi cukai anda bagi tahun itu. |
+Replaced by the Zakat card (#631, #653): each zakat has its own answer, given here or in Commitments. Its copy is in [zakat-copy.md](zakat-copy.md), "Tax relief: the zakat card".
 
 ## 5. Already counted from Salary
 
@@ -118,8 +109,6 @@ Folded into one line (#288). Every row is hidden without a salary (#295), never 
 | counted.epf | EPF: {used} of {cap} | KWSP: {used} daripada {cap} |
 | counted.socsoEis (#294) | SOCSO and EIS: {used} of {cap} | PERKESO dan SIP: {used} daripada {cap} |
 | counted.socsoEis.note | Your SOCSO and EIS for the year, without LINDUNG 24 Jam. Most employers leave this relief out of PCB, so it's counted here unless you gave Form TP1. | Caruman PERKESO dan SIP anda bagi setahun, tanpa LINDUNG 24 Jam. Kebanyakan majikan tidak memasukkan pelepasan ini dalam PCB, jadi ia dikira di sini kecuali anda menyerahkan Borang TP1. |
-| counted.zakat (#329: heads the zakat card, §4.1, not a row of the folded list) | Zakat, as a rebate: {zakat} | Zakat, sebagai rebat: {zakat} |
-| counted.zakat.note | Zakat comes off the tax itself, once: from Salary or from Commitments, not both. | Zakat ditolak terus daripada cukai, sekali sahaja: daripada Gaji atau Komitmen, bukan kedua-duanya. |
 | counted.inPcb (draft) | Yourself, your spouse, your children and EPF are already in Salary's PCB. | Diri sendiri, pasangan, anak dan KWSP sudah diambil kira dalam PCB di halaman Gaji. |
 | counted.edit | Change these on Salary | Ubah di halaman Gaji |
 
@@ -149,13 +138,11 @@ Superseded in part by #529: the lines are a table, with columns Line / Baris, In
 | commitments.change.reset | Use the Commitments figure | Guna angka Komitmen |
 | commitments.today (earlier year, #290; shown whenever lines are listed, house loans included, CR331-1) | These are your commitments today. If {year} was different, change the figure for {year}. | Ini komitmen anda hari ini. Jika tahun {year} berbeza, tukar angka bagi tahun {year}. |
 | commitments.noRelief | Car, personal and study loans, cards, buy now pay later, other loans, rent, road tax and property charges have no tax relief. | Pinjaman kereta, peribadi dan pendidikan, kad kredit, beli sekarang bayar kemudian, pinjaman lain, sewa, cukai jalan dan caj hartanah tidak mempunyai pelepasan cukai. |
-| commitments.zakat (draft: names the zakat card's question, #329; not shown without a saved salary, when that card isn't, PM330-2) | Zakat lines are counted once, as a rebate, under "{zakat.question}". | Baris zakat dikira sekali, sebagai rebat, di bawah "{zakat.question}". |
+| commitments.zakat (#631; not shown without a saved salary, when the Zakat card isn't, PM330-2) | Zakat is counted once, as a rebate, in the Zakat card. | Zakat dikira sekali, sebagai rebat, dalam kad Zakat. |
 | commitments.fromLink (draft, PM332-2: under the heading while a prefilled link's lines are asked about; the entries and the TP1 and zakat answers are saved as made, so the line names only these answers) | Answers here are kept with the link's details until you save them. | Jawapan di sini kekal bersama butiran pautan sehingga anda menyimpannya. |
 | commitments.empty (#295) | Nothing saved in Commitments yet. | Belum ada apa-apa disimpan dalam Komitmen. |
 | commitments.empty.link | Add your commitments | Masukkan komitmen |
 | commitments.dropped (not used: an answer whose line is gone is dropped silently, owner Q4) | This line changed on Commitments, so it's back to check. | Baris ini berubah di halaman Komitmen, jadi ia perlu disemak semula. |
-
-`commitments.zakat` names the zakat card's question ("How is your zakat paid?" / "Bagaimana zakat anda dibayar?"), where zakat is counted (#329). Without a saved salary that card isn't shown, so neither is this line.
 
 ### 6.2 "Counts as" choices, by line
 
@@ -437,7 +424,7 @@ The shared guide frame (as `/ccris` and `/interest`): headed sections, sources, 
 | **Three ways** | | |
 | guide.ways.heading | Three ways tax comes down | Tiga cara cukai berkurang |
 | guide.ways.relief | A tax relief is taken off your income for the year before the tax is worked out, so your chargeable income is lower. Each kind has its own limit, such as RM3,000 for life insurance. | Pelepasan cukai ditolak sebelum cukai dikira, jadi pendapatan bercukai anda lebih rendah. Setiap jenis mempunyai hadnya sendiri, contohnya RM3,000 untuk insurans hayat. |
-| guide.ways.rebate (draft, PM334-3: "tetapi tidak kurang daripada itu", for "tetapi tidak lebih") | A rebate is taken off the tax itself, ringgit for ringgit. The common ones are RM400 when chargeable income is RM35,000 or less, and zakat. Rebates can bring the tax down to zero, but not below: the rest isn't refunded. | Rebat ditolak terus daripada cukai, ringgit demi ringgit. Yang biasa ialah RM400 jika pendapatan bercukai RM35,000 atau kurang, dan zakat. Rebat boleh mengurangkan cukai hingga sifar, tetapi tidak kurang daripada itu: bakinya tidak dipulangkan. |
+| guide.ways.rebate (draft, PM334-3: "tetapi tidak kurang daripada itu", for "tetapi tidak lebih") | A rebate is taken off the tax itself, ringgit for ringgit. The common ones are RM400 when chargeable income is RM35,000 or less, and zakat. Rebates can bring the tax down to zero, but not below: the rest isn't refunded. Every kind of zakat you pay in the year counts together, fitrah included, when you have the receipt. | Rebat ditolak terus daripada cukai, ringgit demi ringgit. Yang biasa ialah RM400 jika pendapatan bercukai RM35,000 atau kurang, dan zakat. Rebat boleh mengurangkan cukai hingga sifar, tetapi tidak kurang daripada itu: bakinya tidak dipulangkan. Semua jenis zakat yang anda bayar dalam tahun itu dikira bersama, termasuk fitrah, jika anda mempunyai resitnya. |
 | guide.ways.donation | A donation to a body LHDN has approved is taken off even earlier, before reliefs, up to 10% of your income for the year. A donation to the government has no limit. Donations only count when you file. | Derma kepada badan yang diluluskan LHDN ditolak lebih awal lagi, sebelum pelepasan, sehingga 10% daripada pendapatan agregat anda. Derma kepada kerajaan tiada had. Derma hanya dikira semasa anda mengisi borang cukai. |
 | **Example** | | |
 | guide.example.heading | The same RM1,000, three ways | RM1,000 yang sama, tiga cara |

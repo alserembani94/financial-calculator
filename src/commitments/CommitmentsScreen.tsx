@@ -197,6 +197,8 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 		replacingCommitments,
 		refresh,
 		reload,
+		salaryPaid,
+		payZakat,
 	} = useShownCommitments();
 	// "Have you guaranteed a loan for someone else?": yes or no, kept with the lines (#226).
 	const { guarantor, blocked } = stored;
@@ -439,7 +441,7 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 		setOffer(null);
 		setFocusTo(ADD_ID);
 	};
-	const result = commitmentsAgainst(lines, takeHome, month);
+	const result = commitmentsAgainst(lines, takeHome, month, salaryPaid);
 	const full = isFull(fromLink ? { lines } : stored);
 	const listed = lines.length > 0 || result.zakat !== null;
 	const kinds = ccrisKinds([...result.groups.loans, ...result.groups.payments]);
@@ -665,6 +667,8 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 						counted={result.groups.payments.filter(({ line }) => isZakat(line))}
 						zakat={result.zakat}
 						salaryZakat={takeHome?.zakat ?? null}
+						salaryPaid={salaryPaid}
+						onSalaryPaid={(paid) => payZakat(null, paid)}
 						month={month}
 						full={full}
 						onStep={zakatStep}
@@ -1061,6 +1065,14 @@ function GroupList({
 									{zakat.each.some(({ line }) => line && !line.zakatKind) ? (
 										<span className="text-small" data-note="choose-kind">
 											{ZAKAT.chooseKind}
+										</span>
+									) : null}
+									{zakat.each.some(
+										({ line, paid }) =>
+											paid === null && (line === null || line.zakatKind),
+									) ? (
+										<span className="text-small" data-note="choose-paid">
+											{ZAKAT.paid.missing}
 										</span>
 									) : null}
 								</div>

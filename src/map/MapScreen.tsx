@@ -171,6 +171,8 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 		setLines,
 		fromLink,
 		replacingCommitments,
+		salaryPaid,
+		refresh,
 		reload,
 	} = useShownCommitments();
 	// Tax relief's own record, read as that page reads it (#422), for the Tax relief this year tile:
@@ -228,11 +230,7 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 			// shown (`askedLines`), so a Commitments change needs no new read.
 			if (event.key === null || event.key === taxStorageKey)
 				setTaxRecord(openRecord(loadCommitments()).record);
-			if (
-				!fromLink &&
-				(event.key === null || event.key === commitmentsStorageKey)
-			)
-				setLines(loadCommitments().lines);
+			if (event.key === null || event.key === commitmentsStorageKey) refresh();
 			if (
 				event.key !== null &&
 				event.key !== whatYouOwnStorageKey &&
@@ -253,7 +251,7 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 		};
 		window.addEventListener("storage", onStorage);
 		return () => window.removeEventListener("storage", onStorage);
-	}, [unsaved, fromLink, setLines]);
+	}, [unsaved, refresh]);
 	// Saved Details exist, whole or not: a link's details would replace them.
 	const hasSaved = saved.kind !== "empty" && saved.saved !== null;
 	const [cleared, setCleared] = useState(false);
@@ -371,6 +369,7 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 						}}
 						tax={{
 							salary: salaryFrom(shown),
+							salaryPaid,
 							salaryFromLink: shown.unsaved !== null,
 							record: taxRecord,
 							// A link's answers about its lines while they show, as Tax relief reads them (#332).

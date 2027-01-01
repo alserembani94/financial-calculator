@@ -39,7 +39,6 @@ prefillCases({
 	medicalAnswer: "Insurans perubatan atau pendidikan",
 	toCheck: (n) => `${n} baris untuk disemak`,
 	tp1Yes: "Ya",
-	zakatQuestion: "Bagaimana zakat anda dibayar?",
 	rules: (year) =>
 		`Menggunakan peraturan tahun ${year}, daripada gaji yang anda simpan.`,
 	rulesFromLink: (year) =>

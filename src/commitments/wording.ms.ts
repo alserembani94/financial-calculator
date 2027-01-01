@@ -353,6 +353,13 @@ export const ZAKAT: Words<typeof en.ZAKAT> = {
 	backToSalaryConfirm: (count) =>
 		`Buang ${count === 2 ? "kedua-\u2060dua" : `kesemua ${count}`} jumlah yang anda taip dan guna angka Gaji?`,
 	keepOwn: "Kekalkan jumlah saya",
+	paid: {
+		question: "Bagaimana zakat ini dibayar?",
+		payroll: "Melalui majikan (potongan gaji atau Borang TP1)",
+		self: "Saya bayar sendiri",
+		error: "Sila pilih cara zakat ini dibayar",
+		missing: "Pilih cara ia dibayar. Sementara itu, semuanya dikira di sini.",
+	},
 	chooseKind: "Pilih jenis zakat ini",
 	which: "Zakat jenis apa?",
 	kinds: ZAKAT_KINDS,

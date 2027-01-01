@@ -24,6 +24,7 @@ import {
 	TAX_KEY,
 	WORDS,
 	YEAR_CHANGE,
+	ZAKATS,
 } from "./tax-relief";
 
 for (const path of PATHS)
@@ -112,8 +113,9 @@ for (const path of PATHS)
 			);
 			await seedSalary(page, 600_000, { zakat: true });
 			await seedAnswers(page);
+			await seedCommitments(page, ZAKATS);
 			await page.goto(path);
-			await page.getByRole("radiogroup", { name: A.zakat }).waitFor();
+			await page.locator('[data-note="zakat-over-tax"]').waitFor();
 			await page.getByRole("button", { name: A.working }).click();
 			await atRest(page);
 			expect(await axeViolations(page), `${theme} page`).toEqual([]);

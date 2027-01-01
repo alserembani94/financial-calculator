@@ -35,6 +35,7 @@ import {
 	TAX_KEY,
 	WORDS,
 	YEAR_CHANGE,
+	ZAKATS,
 } from "./tax-relief";
 
 const resultCard = (page: Page, path: Path) =>
@@ -123,12 +124,13 @@ for (const width of [320, 375] as const)
 		await setTextSize(page, 200);
 		await seedSalary(page, 10_000_000, { zakat: true });
 		await seedAnswers(page);
+		await seedCommitments(page, ZAKATS);
 		const wide: string[] = [];
 		for (const path of PATHS) {
 			const P = PAID[path];
 			const A = ANSWERS[path];
 			await page.goto(path);
-			await page.getByRole("radiogroup", { name: A.zakat }).waitFor();
+			await page.locator('[data-note="zakat-over-tax"]').waitFor();
 			await page.getByRole("button", { name: A.working }).click();
 			await atRest(page);
 			await page.evaluate(() => document.fonts.ready);
@@ -145,6 +147,13 @@ for (const width of [320, 375] as const)
 			await check("page");
 			for (const amount of await brokenAmounts(page))
 				wide.push(`${path}: ${amount} breaks inside`);
+			// How a zakat is paid, its list open (#653).
+			await page.locator('[data-zakat="31"]').getByRole("button").click();
+			await page.getByRole("listbox").waitFor();
+			await atRest(page);
+			await check("how a zakat is paid");
+			await page.keyboard.press("Escape");
+			await expect(page.getByRole("listbox")).toHaveCount(0);
 			await page.getByRole("button", { name: P.add }).click();
 			await page
 				.getByRole("dialog")

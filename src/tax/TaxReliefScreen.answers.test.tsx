@@ -58,18 +58,34 @@ answersCases({
 		`${pcb} a month with the reliefs on your Form TP1; the year is the 12 deductions LHDN's method makes, each rounded up to 5 sen`,
 	pcbZakat: (pcb, zakat) =>
 		`${pcb} a month, less ${zakat} of zakat your employer takes; the year is the 12 deductions LHDN's method makes, each rounded up to 5 sen`,
-	zakatAmount: (zakat) => `Zakat, as a rebate: ${zakat}`,
-	zakatQuestion: "How is your zakat paid?",
-	zakatPayroll: "My employer takes it off my PCB (through payroll or Form TP1)",
+	zakat: "Zakat",
+	zakatIntro: "Zakat comes off the tax itself, as a rebate.",
+	zakatQuestion: "How is it paid?",
+	zakatPayroll: "Through my employer (from my salary or Form TP1)",
 	zakatSelf: "I pay it myself",
-	zakatOnce: "Zakat comes off the tax itself, as a rebate.",
-	zakatAmountUnanswered: (zakat) =>
-		`Zakat: ${zakat}, not counted until you choose how it's paid`,
-	zakatWorking: (monthly, months) => `${monthly} a month × ${months}`,
-	zakatPayrollNote:
-		"Your employer takes it with PCB, so your PCB is already lower by it, and it doesn't add to a refund.",
-	zakatSelfNote:
-		"It comes off the tax itself when you file, up to your tax for the year.",
+	zakatSalaryRow:
+		"Income (pendapatan) From your salary breakdown RM 108.50 a month × 12",
+	zakatSalaryName: "Income \\(pendapatan\\)",
+	zakatTotals: {
+		payroll:
+			"Zakat in 2026 RM 1,302.00 Through your employer RM 1,302.00 Already in your lower PCB, so it doesn't add to a refund.",
+		self: "Zakat in 2026 RM 1,302.00 Paid yourself RM 1,302.00 Comes off your tax when you file, up to your tax for the year.",
+		unanswered:
+			"Zakat in 2026 RM 1,302.00 RM 1,302.00, not counted until you choose how it's paid",
+	},
+	zakatMany: [
+		"Zakat",
+		"Zakat comes off the tax itself, as a rebate.",
+		"Tabung Savings (wang simpanan) RM 3,000.00 a year",
+		"Tabung: How is it paid? I pay it myself RM 3,000.00",
+		"Business (perniagaan) RM 150.00 every 3 months × 4",
+		"Business (perniagaan): How is it paid? Through my employer (from my salary or Form TP1) RM 600.00",
+		"Fitrah RM 120.00 a year RM 120.00",
+		"Zakat in 2026 RM 3,720.00",
+		"Through your employer RM 600.00 Already in your lower PCB, so it doesn't add to a refund. If you declared this late in the year, your refund may be higher.",
+		"Paid yourself RM 3,120.00 Comes off your tax when you file, up to your tax for the year.",
+		"Your zakat is more than your tax for the year. The extra isn't refunded.",
+	],
 	taxAfterNote: "After your reliefs, donations and rebates",
 	taxAfterNoteZakat:
 		"After your reliefs, donations and rebates, including zakat",
@@ -77,6 +93,8 @@ answersCases({
 	ppzSource:
 		"PPZ, Zakat on income, and the nisab for each year (opens in a new tab)",
 	ppzChecked: "Checked 5 November 2026.",
+	formBe:
+		"LHDN, Form BE 2025 explanatory notes: zakat and fitrah (opens in a new tab) Checked 1 January 2027.",
 	working: "How this is worked out",
 	rebates: {
 		none: "Less rebates",

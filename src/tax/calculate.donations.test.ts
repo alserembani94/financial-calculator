@@ -11,7 +11,6 @@ import {
 	taxAtRates,
 	workOut,
 	zakatFor,
-	zakatWorking,
 } from "./calculate";
 import { donation, OPTIONS, paid, single } from "./test/calculate-setup";
 
@@ -210,14 +209,15 @@ describe("tax at the year's rates and the RM400 rebate, in How this is worked ou
 			{ ...OPTIONS, zakat: true },
 			2026,
 		);
-		const zakat = zakatFor(2026, withZakat.zakat, []);
-		expect(
-			workOut(withZakat, [], { zakat, zakatPaid: "self" }).working.rebateParts,
-		).toEqual({ personal: null, zakat: true });
-		expect(workOut(withZakat, [], { zakat }).working.rebateParts).toEqual({
-			personal: null,
-			zakat: false,
-		});
+		for (const [paid, counts] of [
+			["self", true],
+			[null, false],
+		] as const)
+			expect(
+				workOut(withZakat, [], {
+					zakat: zakatFor(2026, withZakat.zakat, [], paid),
+				}).working.rebateParts,
+			).toEqual({ personal: null, zakat: counts });
 	});
 
 	it("reads the year file's brackets: RM5,000 is free, RM20,000 is RM150, RM50,000 is RM1,500", () => {
@@ -292,12 +292,19 @@ describe("Form TP1 (#329, #297.4)", () => {
 	});
 });
 
-describe("zakat, a rebate counted once (#329, #297.3)", () => {
+describe("zakat, a rebate counted once (#329, #653)", () => {
+	// RM6,000 single: PCB RM207.50 a month on RM2,490 of tax; RM2,451.50 once SOCSO and EIS count,
+	// so RM38.50 comes back with no zakat. Salary's zakat is RM108.50 a month, RM1,302 a year.
 	const withZakat = fromSalary(
 		single(600_000),
 		{ ...OPTIONS, zakat: true },
 		2026,
 	);
+	const zakatLine = (
+		amount: number,
+		more: Partial<Line> = {},
+		id = 1,
+	): Line => ({ ...line(amount, "zakat", undefined, id), ...more });
 
 	it("Salary's zakat a month comes from its zakat option, as Commitments counts it", () => {
 		expect(withZakat.zakat).toBe(10_850);
@@ -308,291 +315,144 @@ describe("zakat, a rebate counted once (#329, #297.3)", () => {
 		).toBeNull();
 	});
 
-	it("counted once: a Commitments zakat line replaces Salary's, never both", () => {
-		expect(zakatFor(2026, 10_850, [])).toEqual({
-			from: "salary",
-			monthly: 10_850,
-			byMonth: Array(12).fill(10_850),
-			year: 130_200,
+	it("splits the year by how each is paid, with each one's own year", () => {
+		const split = zakatFor(
+			2026,
+			10_850,
+			[
+				zakatLine(150_000, {
+					zakatKind: "savings",
+					often: "yearly",
+					zakatPaid: "self",
+				}),
+				zakatLine(12_000, { zakatKind: "fitrah", often: "yearly" }, 2),
+				zakatLine(5_000, { zakatKind: "gold" }, 3),
+				// Not zakat.
+				line(99_900, "family", undefined, 4),
+			],
+			"payroll",
+		);
+		expect(split?.each.map(({ line, year }) => [line?.id, year])).toEqual([
+			[undefined, 130_200],
+			[1, 150_000],
+			[2, 12_000],
+			[3, 60_000],
+		]);
+		expect(split).toMatchObject({
+			payroll: 130_200,
+			payrollByMonth: Array(12).fill(10_850),
+			self: 162_000,
+			unanswered: 60_000,
+			year: 352_200,
 		});
-		const own = [line(12_000, "zakat")];
-		expect(zakatFor(2026, 10_850, own)).toEqual({
-			from: "commitments",
-			monthly: 12_000,
-			byMonth: Array(12).fill(12_000),
-			year: 144_000,
-		});
-		expect(zakatFor(2026, null, own)).toEqual(zakatFor(2026, 10_850, own));
-		// Other lines aren't zakat.
 		expect(zakatFor(2026, null, [line(12_000, "family")])).toBeNull();
-		expect(zakatFor(2026, null, [])).toBeNull();
-		// A yearly line counts what Commitments counts a month, × 12; two lines add up.
-		expect(
-			zakatFor(2026, null, [
-				line(150_000, "zakat", "yearly", 1),
-				line(5_000, "zakat", undefined, 2),
-			]),
-		).toEqual({
-			from: "commitments",
-			monthly: 12_500 + 5_000,
-			byMonth: Array(12).fill(17_500),
-			year: 210_000,
-		});
-		// Another kind counts beside Salary's (#651): RM1,302.00 + RM120.00 a year.
-		const fitrah = {
-			...line(12_000, "zakat", "yearly"),
-			zakatKind: "fitrah" as const,
-		};
-		expect(zakatFor(2026, 10_850, [fitrah])).toMatchObject({
-			monthly: 11_850,
-			year: 142_200,
-		});
-		// And with both, the tax counts the line's, never Salary's too.
-		const year = workOut(withZakat, [], {
-			zakat: zakatFor(2026, withZakat.zakat, own),
-			zakatPaid: "self",
-		});
-		expect(year.zakatRebate).toBe(144_000);
-		expect(year.taxAfter).toBe(245_150 - 144_000);
 	});
 
-	it("shows its working as a month's figure × the months paid, only when each month paid is the same (#452)", () => {
-		// Salary's RM1,210.50 a year is RM100.88 a month here, × 12 = RM1,210.56.
-		const salary = zakatFor(2026, 10_088, []);
-		expect(salary && zakatWorking(salary)).toEqual({
-			monthly: 10_088,
-			months: 12,
-		});
-		const of = (byMonth: number[]) =>
-			zakatWorking({
-				from: "commitments",
-				monthly: Math.max(...byMonth),
-				byMonth,
-				year: byMonth.reduce((a, b) => a + b, 0),
-			});
-		// A line that ended in June: six months.
-		expect(of([...Array(6).fill(5_000), ...Array(6).fill(0)])).toEqual({
-			monthly: 5_000,
-			months: 6,
-		});
-		// Two lines, one ended: the months differ, so no single figure × months.
-		expect(of([...Array(6).fill(15_000), ...Array(6).fill(5_000)])).toBeNull();
-		expect(of([5_000, ...Array(11).fill(15_000)])).toBeNull();
-		expect(of(Array(12).fill(0))).toBeNull();
-	});
-
-	it("a yearly line paid all year counts its yearly amount, shown as a year with no × 12 (Atif, 2026-12-21)", () => {
-		const yearly = zakatFor(2026, null, [
-			{
-				id: 1,
-				kind: "otherPayment",
-				purpose: "zakat",
-				amount: 100_000,
-				often: "yearly",
-				name: "Zakat",
-				enteredIn: "2026-01",
-			},
-		]);
-		expect(yearly && zakatWorking(yearly)).toEqual({ yearly: 100_000 });
-	});
-
-	it("a line every 3 or 6 months counts the payments in the year, to the sen (#637)", () => {
+	it("counts a payment that isn't monthly to the sen, December taking what the months leave (#637)", () => {
 		// RM100 every 3 months: RM33.33 a month, RM400 a year, so December takes RM33.37.
-		const quarterly = line(10_000, "zakat", "quarterly", 1);
-		const zakat = zakatFor(2026, null, [quarterly]);
-		expect(zakat).toMatchObject({ monthly: 3_333, year: 40_000, yearly: true });
-		expect(zakat?.byMonth.at(-1)).toBe(3_337);
-		// With RM200 every 6 months: RM400 more, still with no × 12 to show.
-		const both = zakatFor(2026, null, [
-			quarterly,
-			line(20_000, "zakat", "halfYearly", 2),
+		const zakat = zakatFor(2026, null, [
+			zakatLine(10_000, { often: "quarterly", zakatPaid: "payroll" }),
 		]);
-		expect(both && zakatWorking(both)).toEqual({ yearly: 80_000 });
-		// Beside a monthly line, it isn't all from amounts for the year.
-		const mixed = zakatFor(2026, null, [
-			quarterly,
-			line(5_000, "zakat", undefined, 2),
-		]);
-		expect(mixed?.year).toBe(100_000);
-		expect(mixed).not.toHaveProperty("yearly");
+		expect(zakat?.payroll).toBe(40_000);
+		expect(zakat?.payrollByMonth).toEqual([...Array(11).fill(3_333), 3_337]);
 	});
 
-	it("not answered: it counts nothing, so the refund isn't overstated", () => {
-		const year = workOut(withZakat, [], {
-			zakat: zakatFor(2026, withZakat.zakat, []),
+	// RM7,000 single: RM84,000 less RM9,000 and RM4,000 of EPF is RM71,000, and RM350 of SOCSO and
+	// EIS makes RM70,650: RM3,700 + 19% of RM650 = RM3,823.50, which Form TP1 puts in PCB too.
+	// Salary's zakat is RM130.75 a month, RM1,569 a year; savings zakat RM1,200 a year.
+	describe("the worked examples (#633): only what the person pays comes back", () => {
+		const from = fromSalary(single(700_000), { ...OPTIONS, zakat: true }, 2026);
+		it.each([
+			["Salary's through the employer", "payroll", "self", 276_900, 120_000],
+			["both through the employer", "payroll", "payroll", 276_900, 0],
+			["both themselves", "self", "self", 276_900, 276_900],
+			["Salary's not answered", null, "self", 120_000, 120_000],
+		] as const)("%s", (_, salaryPaid, zakatPaid, rebate, refund) => {
+			const savings = zakatLine(120_000, {
+				zakatKind: "savings",
+				often: "yearly",
+				zakatPaid,
+			});
+			const zakat = zakatFor(2026, from.zakat, [savings], salaryPaid);
+			const tp1 = workOut(from, [], { tp1: "yes", zakat });
+			expect(tp1.taxAfter).toBe(382_350 - rebate);
+			expect(tp1.refund).toBe(refund);
+			// Without Form TP1, PCB is on RM71,000 (RM3,890), so RM66.50 more comes back.
+			expect(workOut(from, [], { zakat }).refund).toBe(refund + 6_650);
 		});
-		expect(year.zakat).toEqual({
-			from: "salary",
-			monthly: 10_850,
-			byMonth: Array(12).fill(10_850),
-			year: 130_200,
-			paid: null,
-		});
-		expect(year.zakatRebate).toBe(0);
-		expect(year.pcbYear).toBe(249_000);
-		expect(year.taxAfter).toBe(245_150);
-		expect(year.refund).toBe(3_850);
 	});
 
-	it("through payroll: PCB is already lower by it, so the refund is SOCSO and EIS's RM38.50 alone (PM326-1)", () => {
-		const year = workOut(withZakat, [], {
-			zakat: zakatFor(2026, withZakat.zakat, []),
-			zakatPaid: "payroll",
-		});
-		// (RM207.50 − RM108.50) × 12 = RM1,188; RM2,451.50 − RM1,302 = RM1,149.50.
-		expect(year.pcbYear).toBe(118_800);
-		expect(year.zakatInPcb).toBe(130_200);
-		expect(year.taxAfter).toBe(114_950);
-		expect(year.refund).toBe(3_850);
-		expect(year.working.rebates).toBe(130_200);
+	it("a refund of under 10 sen is rounding, so none; 10 sen is one (#653)", () => {
+		const refund = (amount: number, more: Partial<Line>) =>
+			workOut(fromSalary(single(700_000), OPTIONS, 2026), [], {
+				tp1: "yes",
+				zakat: zakatFor(2026, null, [zakatLine(amount, more)]),
+			});
+		// RM100.01 a month: RM3,823.50 less RM1,200.12 is RM2,623.38 of tax, and PCB, in steps of
+		// 5 sen, comes to RM2,623.40.
+		const rounded = refund(10_001, { zakatPaid: "payroll" });
+		expect(rounded.pcbYear - rounded.taxAfter).toBe(2);
+		expect(rounded.refund).toBe(0);
+		expect(refund(9, { zakatPaid: "self", often: "yearly" }).refund).toBe(0);
+		expect(refund(10, { zakatPaid: "self", often: "yearly" }).refund).toBe(10);
 	});
 
-	it("paid myself: the tax after reliefs is lower by it, so it comes back: RM1,340.50", () => {
-		const year = workOut(withZakat, [], {
-			zakat: zakatFor(2026, withZakat.zakat, []),
-			zakatPaid: "self",
+	it("says when zakat alone brings the tax to RM 0 (#439), and when it's more than the tax (#631)", () => {
+		const of = (amount: number, zakatPaid?: Line["zakatPaid"]) => {
+			const zakat = zakatFor(2026, null, [
+				zakatLine(amount, { often: "yearly", zakatPaid }),
+			]);
+			const year = workOut(withZakat, [], { zakat });
+			return [year.zakatCoversTax, year.zakatOverTax];
+		};
+		expect(of(245_149, "self")).toEqual([false, false]);
+		expect(of(245_150, "self")).toEqual([true, false]);
+		expect(of(245_151, "payroll")).toEqual([true, true]);
+		// Unanswered, it counts nothing.
+		expect(of(245_151)).toEqual([false, false]);
+		// No tax before zakat: zakat isn't why it's RM 0, and all of it is extra.
+		const none = workOut(fromSalary(single(150_000), OPTIONS, 2026), [], {
+			zakat: zakatFor(2026, null, [zakatLine(1_000, { zakatPaid: "self" })]),
 		});
-		expect(year.pcbYear).toBe(249_000);
-		expect(year.zakatInPcb).toBe(0);
-		expect(year.taxAfter).toBe(114_950);
-		expect(year.refund).toBe(134_050);
+		expect([none.zakatCoversTax, none.zakatOverTax]).toEqual([false, true]);
 	});
 
-	it("with TP1 Yes: payroll zakat still adds nothing; zakat paid myself still comes back", () => {
-		const zakat = zakatFor(2026, withZakat.zakat, []);
-		const tp1 = workOut(withZakat, [], { tp1: "yes" });
-		const payroll = workOut(withZakat, [], {
-			tp1: "yes",
-			zakat,
-			zakatPaid: "payroll",
-		});
-		// The month's zakat comes off before the round-up: RM204.29 − RM108.50, up to RM95.80; the
-		// months even out to RM2,451.50 less the year's RM1,302 (CR443-2).
-		expect(payroll.pcbYear).toBe(245_150 - 130_200);
-		expect(payroll.refund).toBe(tp1.refund);
-		const self = workOut(withZakat, [], {
-			tp1: "yes",
-			zakat,
-			zakatPaid: "self",
-		});
-		// TP1's PCB comes to the tax exactly, so nothing back without zakat (CR443-2); with it, the
-		// year's zakat.
-		expect(tp1.refund).toBe(0);
-		expect(self.refund).toBe(tp1.pcbYear - (tp1.taxAfter - 130_200));
-	});
-
-	it("says when zakat alone brings the tax to RM 0 (#439): at the tax before it or above, never below, unanswered or with no tax", () => {
-		// The single RM6,000 example's tax before zakat is RM2,451.50 (above).
-		const ofYear = (year: number) => ({
-			from: "commitments" as const,
-			monthly: 0,
-			byMonth: Array(12).fill(0),
-			year,
-		});
-		const covers = (year: number, zakatPaid?: "self" | "payroll") =>
-			workOut(withZakat, [], { zakat: ofYear(year), zakatPaid }).zakatCoversTax;
-		expect(covers(245_150, "self")).toBe(true);
-		expect(covers(245_151, "payroll")).toBe(true);
-		expect(covers(245_149, "self")).toBe(false);
-		expect(covers(245_150)).toBe(false);
-		expect(workOut(withZakat, []).zakatCoversTax).toBe(false);
-		// No tax before zakat: zakat isn't why it's RM 0.
-		const none = fromSalary(single(150_000), OPTIONS, 2026);
-		expect(
-			workOut(none, [], { zakat: ofYear(10_000), zakatPaid: "self" })
-				.zakatCoversTax,
-		).toBe(false);
-	});
-
-	it("floors: zakat above the tax brings it to 0, not below; zakat above PCB brings PCB to 0; the refund is never negative", () => {
+	it("floors: zakat above the tax brings it to 0, not below; zakat above PCB brings PCB to 0", () => {
 		// RM3,000 single: PCB RM13.33 a month. A RM500 zakat line a month is far above both.
 		const low = fromSalary(single(300_000), OPTIONS, 2026);
-		const zakat = zakatFor(2026, null, [line(50_000, "zakat")]);
-		for (const zakatPaid of ["payroll", "self"] as const) {
-			const year = workOut(low, [], { zakat, zakatPaid });
-			expect(year.taxAfter, zakatPaid).toBe(0);
-			expect(year.refund, zakatPaid).toBeGreaterThanOrEqual(0);
-			expect(year.working.rebates, zakatPaid).toBe(year.working.taxAtRates);
-		}
-		const payroll = workOut(low, [], { zakat, zakatPaid: "payroll" });
-		expect(payroll.pcbYear).toBe(0);
-		expect(payroll.refund).toBe(0);
-		// Paid myself, the refund is at most the PCB taken: never the zakat above the tax.
-		const self = workOut(low, [], { zakat, zakatPaid: "self" });
+		const of = (zakatPaid: Line["zakatPaid"]) =>
+			workOut(low, [], {
+				zakat: zakatFor(2026, null, [zakatLine(50_000, { zakatPaid })]),
+			});
+		const payroll = of("payroll");
+		expect([payroll.pcbYear, payroll.taxAfter, payroll.refund]).toEqual([
+			0, 0, 0,
+		]);
+		// Paid by the person, the refund is at most the PCB taken: never the zakat above the tax.
+		const self = of("self");
+		expect(self.taxAfter).toBe(0);
 		expect(self.refund).toBe(self.pcbYear);
+		expect(self.working.rebates).toBe(self.working.taxAtRates);
 	});
 
-	it("one figure for the year however it's paid: a yearly RM1,000 line is RM1,000 both ways, RM83.33 a month and the rest in December (QA329-2; Atif, 2026-12-21)", () => {
-		const zakat = zakatFor(2026, null, [line(100_000, "zakat", "yearly")]);
-		expect(zakat?.year).toBe(100_000);
-		const payroll = workOut(withZakat, [], { zakat, zakatPaid: "payroll" });
-		const self = workOut(withZakat, [], { zakat, zakatPaid: "self" });
-		expect(payroll.zakatRebate).toBe(100_000);
-		expect(self.zakatRebate).toBe(100_000);
-		expect(payroll.zakatInPcb).toBe(100_000);
-		expect(payroll.taxAfter).toBe(self.taxAfter);
-		// Payroll takes RM83.33 a month off PCB and RM83.37 in December, each month rounded up to
-		// 5 sen (#443), and the months even out (CR443-2): RM2,490 less RM1,000.
-		expect(payroll.pcbYear).toBe(149_000);
-	});
-
-	it("zakat declared on Form TP1 is the employer's answer: PCB already takes it, so it isn't refunded (CR329-1)", () => {
-		// Paid straight to the zakat body, RM108.50 a month, and put on Form TP1 (D1(a)).
-		const zakat = zakatFor(2026, null, [line(10_850, "zakat")]);
-		const declared = workOut(fromSalary(single(600_000), OPTIONS, 2026), [], {
-			tp1: "yes",
-			zakat,
-			zakatPaid: "payroll",
-		});
-		const tp1Only = workOut(fromSalary(single(600_000), OPTIONS, 2026), [], {
-			tp1: "yes",
-		});
-		expect(declared.refund).toBe(tp1Only.refund);
-		expect(declared.refund).toBeLessThan(130_200);
-	});
-
-	it("a Commitments zakat line counts only the months of the year it hasn't ended in, by Commitments' rule (CR329-7)", () => {
+	it("counts only the months of the year it hasn't ended in, by Commitments' rule (CR329-7)", () => {
 		// Zakat lines are other regular payments, which have no end today; a line with an end
 		// (#223's countdown) stops counting once it has ended, as in Commitments' totals.
 		const ending: Line = {
-			id: 1,
+			...zakatLine(10_000, { zakatPaid: "payroll" }),
 			kind: "personal",
-			amount: 10_000,
-			name: "",
 			enteredIn: "2026-10",
-			monthsLeft: 2,
-			purpose: "zakat",
+			monthsLeft: 1,
 		};
-		const in2026 = zakatFor(2026, null, [ending]);
-		expect(in2026?.byMonth).toEqual([
-			...Array(9).fill(10_000),
-			10_000,
-			10_000,
-			0,
-		]);
-		expect(in2026?.year).toBe(110_000);
-		// RM1,200 a year, ended in June: six months' share, with no whole year in December.
-		const half = zakatFor(2026, null, [
-			{
-				...ending,
-				amount: 120_000,
-				often: "yearly",
-				enteredIn: "2026-01",
-				monthsLeft: 6,
-			},
-		]);
-		expect(half?.year).toBe(60_000);
-		expect(half).not.toHaveProperty("yearly");
-		// Entered October 2025 with 2 months left, it ended after November 2025: none in 2026.
-		const ended = { ...ending, enteredIn: "2025-10" };
-		expect(zakatFor(2026, null, [ended])).toBeNull();
-		// Through payroll, only the months it's paid lower PCB.
-		const year = workOut(withZakat, [], {
-			zakat: zakatFor(2026, null, [{ ...ending, monthsLeft: 1 }]),
-			zakatPaid: "payroll",
-		});
-		expect(year.pcbYear).toBe(20_750 * 12 - 10_000 * 10);
-		expect(year.zakatInPcb).toBe(100_000);
+		const zakat = zakatFor(2026, null, [ending]);
+		expect(zakat?.payrollByMonth).toEqual([...Array(10).fill(10_000), 0, 0]);
+		// Only the months it's paid lower PCB.
+		expect(workOut(withZakat, [], { zakat }).pcbYear).toBe(
+			20_750 * 12 - 10_000 * 10,
+		);
+		expect(
+			zakatFor(2026, null, [{ ...ending, enteredIn: "2025-10" }]),
+		).toBeNull();
 	});
 
 	it("the refund is never below 0, whatever is answered", () => {
@@ -602,13 +462,11 @@ describe("zakat, a rebate counted once (#329, #297.3)", () => {
 				{ ...OPTIONS, zakat: true },
 				2026,
 			);
-			const zakat = zakatFor(2026, from.zakat, []);
 			for (const tp1 of ["yes", "no"] as const)
-				for (const zakatPaid of ["payroll", "self", undefined] as const) {
+				for (const paidBy of ["payroll", "self", null] as const) {
 					const year = workOut(from, [paid("lifeInsurance", 300_000)], {
 						tp1,
-						zakat,
-						zakatPaid,
+						zakat: zakatFor(2026, from.zakat, [], paidBy),
 					});
 					expect(year.refund).toBeGreaterThanOrEqual(0);
 					expect(year.taxAfter).toBeGreaterThanOrEqual(0);
