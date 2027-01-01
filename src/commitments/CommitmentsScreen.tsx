@@ -845,11 +845,9 @@ function GroupList({
 				? LISTS.facts.card(line.amount, line.statement)
 				: null,
 			line.kind === "bnpl" && counting ? LISTS.facts.bnpl(counting.left) : null,
-			apart === 12
-				? LISTS.facts.yearly(line.amount, share)
-				: apart !== null && apart > 1
-					? LISTS.facts.everyMonths(line.amount, apart, share)
-					: null,
+			apart !== null && apart > 1
+				? LISTS.facts.everyMonths(line.amount, apart, share)
+				: null,
 			due === null
 				? null
 				: due === month

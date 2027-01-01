@@ -39,7 +39,7 @@ const NAME_ID = "commitment-name";
 /**
  * A kind's form: its one required number first, then the details its kind asks for (#221: a
  * card's statement month, a BNPL plan's payments left and how often, how often insurance and other
- * regular payments are paid, and what an other payment is for), then an optional name. Editing,
+ * regular payments are paid, the next month they're due (#638), and what an other payment is for), then an optional name. Editing,
  * the kind is fixed, Save reads "Save changes", and Remove asks inline before it removes (spec
  * #205, story 45: no pop-up, no timed undo).
  */
@@ -89,7 +89,7 @@ export function CommitmentForm({
 	const submit = (event: FormEvent) => {
 		event.preventDefault();
 		const wrong = firstWrong(problems);
-		const entry = commitmentEntry(kind, typed);
+		const entry = commitmentEntry(kind, typed, month);
 		if (wrong === undefined) {
 			if (entry) onSave(entry);
 			return;
@@ -133,11 +133,7 @@ export function CommitmentForm({
 			{kind === "bnpl" ? <PaymentsLeftField {...fields} /> : null}
 			{OFTEN_CHOICES[kind] ? (
 				<>
-					<OftenChoice
-						{...fields}
-						choices={OFTEN_CHOICES[kind]}
-						month={month}
-					/>
+					<OftenChoice {...fields} choices={OFTEN_CHOICES[kind]} />
 					<DueField {...fields} month={month} />
 				</>
 			) : null}

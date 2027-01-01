@@ -23,7 +23,7 @@ function opened(kind: Kind, part: Partial<CommitmentTyped> = {}, line?: Line) {
 		typed,
 		problems,
 		wrong: firstWrong(problems),
-		entry: commitmentEntry(kind, typed),
+		entry: commitmentEntry(kind, typed, "2026-12"),
 	};
 }
 

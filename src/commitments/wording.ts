@@ -359,12 +359,9 @@ export const LISTS = {
 		/** A BNPL plan's payments left. "1 payment left" isn't in the copy: its plural is. */
 		bnpl: (left: number) =>
 			left === 1 ? "1 payment left" : `${left} payments left`,
-		/** Every 3 or 6 months (#637). No share a month when its due month shows instead (#638). */
+		/** Every 3, 6 or 12 months (#637). No share a month when its due month shows instead (#638). */
 		everyMonths: (amount: Sen, months: number, monthly: Sen | null) =>
-			`${formatRinggit(amount)} every ${months} months${countedShare(monthly)}`,
-		/** A payment made once a year. */
-		yearly: (yearly: Sen, monthly: Sen | null) =>
-			`${formatRinggit(yearly)} a year${countedShare(monthly)}`,
+			`${formatRinggit(amount)} ${months === 12 ? "a year" : `every ${months} months`}${countedShare(monthly)}`,
 		/** The next month it's due, and in that month (#638). */
 		nextDue: (month: string) => `Next in ${formatMonth(month, "en")}`,
 		dueNow: "Due this month",

@@ -267,6 +267,7 @@ for (const width of [314, 320, 375])
 	}) => {
 		await page.setViewportSize({ width, height: 900 });
 		await setTextSize(page, 200);
+		await fixClock(page);
 		await seedSalary(page, 500_000, true);
 		await seedLines(page, [
 			{
@@ -289,7 +290,7 @@ for (const width of [314, 320, 375])
 			{
 				...line(6, "insurance", 99_999_999),
 				often: "quarterly",
-				nextDue: new Date().toISOString().slice(0, 7),
+				nextDue: "2026-12",
 			},
 			{
 				...line(4, "otherPayment", 99_999_999),

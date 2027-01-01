@@ -46,7 +46,8 @@ export const COMMITMENTS: Words<typeof en.COMMITMENTS> = {
 		if (kind === "card" && amount < CARD_MINIMUM_FLOOR)
 			return `Kesemua ${formatRinggit(amount)} yang terhutang, kerana jumlahnya kurang daripada bayaran minimum ${formatRinggit(CARD_MINIMUM_FLOOR)}. ${FORM.cardSource}`;
 		if (kind === "card") return `${FORM.hint.card} ${FORM.cardSource}`;
-		if (often === "yearly") return `${LISTS.facts.yearly(amount, monthly)}.`;
+		if (often === "yearly")
+			return `${LISTS.facts.everyMonths(amount, 12, monthly)}.`;
 		if (often !== "fortnightly") return undefined;
 		return paymentsLeft === undefined
 			? `${formatRinggit(amount)} setiap dua minggu, dikira sebagai ${formatRinggit(monthly)} sebulan: 26 bayaran setahun, dibahagikan kepada 12 bulan.`
