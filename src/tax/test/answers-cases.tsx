@@ -19,7 +19,8 @@ import {
 } from "#/commitments/storage";
 import { norm, read } from "#/design-system/test/text";
 import { recordState, TELLS_THE_PERSON } from "#/guides/test/names";
-import { clear, salaryStorageKey } from "#/salary/storage";
+import { shownDetails } from "#/salary/shown";
+import { clear, type Saved, salaryStorageKey, save } from "#/salary/storage";
 import { inEnglish } from "#/site/test/in-english";
 import { visit as openPage } from "#/site/test/visit";
 import {
@@ -637,41 +638,39 @@ export function answersCases(W: AnswersWords) {
 		});
 
 		behaviour(
-			"a zakat's own figure for the year goes when the zakat does, Salary's too (#655)",
+			"a zakat's own figure for the year goes as soon as the zakat does, so it isn't there when it comes back (#655)",
 			async () => {
 				const gold = zakatLine({ zakatKind: "gold", zakatPaid: "self" });
 				savedSalary({ zakat: true });
 				saveSalaryPaid("self");
 				saveCommitments([gold]);
-				const changed = () =>
+				const change = () =>
 					saveTax(
 						withYear(withOverride(loadTax().record, 2026, gold, 0), 2026, {
 							salaryZakat: 50_000,
 						}),
 					);
-				changed();
-				const { unmount } = await visit();
+				change();
+				const changed = await visit();
 				expect(sen("zakat")).toBe("50000");
-				unmount();
-				// Its option off in Salary, and the gold removed in Commitments.
-				savedSalary();
-				saveCommitments([]);
-				const next = await visit();
-				expect(zakatCard()).toBeNull();
-				next.unmount();
-				savedSalary({ zakat: true });
-				saveCommitments([gold]);
+				changed.unmount();
+				// Its option off and on again in Salary, with Tax relief not opened between.
+				const { saved } = shownDetails().saved as { saved: Saved };
+				save({ ...saved, zakat: false });
+				save(saved);
 				const back = await visit();
-				expect(sen("zakat")).toBe(String(130_200 + 144_000));
+				expect(sen("zakat")).toBe("130200");
 				back.unmount();
-				// A zakat pendapatan typed in Commitments takes Salary's place, and its figure with it.
-				changed();
-				const own = zakatLine({ id: 2, zakatKind: "pendapatan" });
-				saveCommitments([gold, own]);
-				(await visit()).unmount();
+				// A zakat pendapatan typed in Commitments and removed again.
+				change();
+				saveCommitments([gold, zakatLine({ id: 2, zakatKind: "pendapatan" })]);
+				saveCommitments([]);
+				const without = await visit();
+				expect(sen("zakat")).toBe("130200");
+				without.unmount();
 				saveCommitments([gold]);
 				await visit();
-				expect(sen("zakat")).toBe("130200");
+				expect(sen("zakat")).toBe(String(130_200 + 144_000));
 			},
 		);
 

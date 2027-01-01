@@ -256,8 +256,8 @@ export const FROM_COMMITMENTS: Words<typeof en.FROM_COMMITMENTS> = {
 	changeField: (year) => `Dibayar pada tahun ${year}`,
 	changeDone: (amount, apart) =>
 		`Ditukar di sini. Komitmen masih menunjukkan ${formatRinggit(amount)} ${often(apart)}.`,
-	changeDoneSalary: (amount) =>
-		`Ditukar di sini. Halaman Gaji masih menunjukkan ${formatRinggit(amount)} ${often(1)}.`,
+	changeDoneSalary: (amount, year) =>
+		`Ditukar di sini. Berdasarkan gaji anda, jumlahnya ${formatRinggit(amount)} ${often(1)} pada tahun ${year}.`,
 	zero: (year) =>
 		`Masukkan ${formatRinggit(0, { whole: true })} jika anda tidak membayarnya pada tahun ${year}.`,
 	reset: "Guna angka Komitmen",

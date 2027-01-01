@@ -42,8 +42,8 @@ import {
 	NO_LINE_PARTS,
 	type SalaryZakatYears,
 	saveLineParts,
+	saveSalaryZakatYears,
 	saveTax,
-	withSalaryZakatYears,
 	withSspnOwnChild,
 	type YesNo,
 } from "#/tax/storage";
@@ -508,9 +508,7 @@ export function saveUnsaved() {
 	// salary keeps what was said about its zakat too.
 	if (unsaved && carriesDetails(unsaved) && !keepsSavedSalary(unsaved)) {
 		saveSalaryPaid(unsaved.salaryPaid ?? null);
-		const { record } = loadTax();
-		const next = withSalaryZakatYears(record, unsaved.salaryZakat ?? {});
-		if (next !== record) saveTax(next);
+		saveSalaryZakatYears(unsaved.salaryZakat ?? {});
 	}
 	dropUnsaved();
 }

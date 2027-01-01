@@ -86,7 +86,7 @@ answersCases({
 		field: "Dibayar pada tahun 2026",
 		zero: "Masukkan RM 0 jika anda tidak membayarnya pada tahun 2026.",
 		doneSalary:
-			"Ditukar di sini. Halaman Gaji masih menunjukkan RM 108.50 sebulan.",
+			"Ditukar di sini. Berdasarkan gaji anda, jumlahnya RM 108.50 sebulan pada tahun 2026.",
 		doneLine: "Ditukar di sini. Komitmen masih menunjukkan RM 120.00 sebulan.",
 		toSalary: "Guna angka Gaji",
 		toCommitments: "Guna angka Komitmen",

@@ -712,6 +712,17 @@ export function withSalaryZakatYears(
 	return next;
 }
 
+/**
+ * Saves these as the years' own figures for Salary's zakat (#655). With none, once Salary's zakat is
+ * gone: its option is saved off, or a zakat pendapatan saved in Commitments takes its place. At that
+ * save, not when Tax relief next opens: on again by then, the old figure would come back unseen.
+ */
+export function saveSalaryZakatYears(figures: SalaryZakatYears): void {
+	const { record } = loadTax();
+	const next = withSalaryZakatYears(record, figures);
+	if (next !== record) saveTax(next);
+}
+
 /** A house loan's interest for a year from the bank's statement (#331), if typed and still its line's. */
 export const statementFor = (record: TaxRecord, year: Year, line: Line) =>
 	record.years[year]?.statementInterest?.find((s) => keyMatches(s, line));

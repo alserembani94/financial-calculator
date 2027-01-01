@@ -88,7 +88,7 @@ export function ZakatCard({
 											? FROM_COMMITMENTS.worked(line?.amount ?? monthly, apart)
 											: line
 												? FROM_COMMITMENTS.changeDone(line.amount, apart)
-												: FROM_COMMITMENTS.changeDoneSalary(monthly)}
+												: FROM_COMMITMENTS.changeDoneSalary(monthly, year)}
 									</span>
 									{kind === "fitrah" ? null : (
 										<Select
@@ -115,7 +115,7 @@ export function ZakatCard({
 										</Select>
 									)}
 									<ChangeFigure
-										// A year's own form: it closes when the year changes (CR330-4).
+										// A year's own form: it closes when the year changes.
 										key={year}
 										year={year}
 										figure={sen}

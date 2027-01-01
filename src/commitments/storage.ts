@@ -15,7 +15,7 @@ import {
 	thisMonth,
 } from "#/site/device-list";
 import { isRecord } from "#/site/device-storage";
-import { earlierZakatPaid } from "#/tax/storage";
+import { earlierZakatPaid, saveSalaryZakatYears } from "#/tax/storage";
 import {
 	AMOUNT_MAX,
 	AMOUNT_MIN,
@@ -266,10 +266,13 @@ export function saveCommitments(
 	guarantor: Guarantor | undefined = guarantorKept(),
 	salaryPaid: ZakatPaid | null = loadCommitments().salaryPaid ?? null,
 ): boolean {
-	return record.save(lines, {
+	const kept = record.save(lines, {
 		...(isGuarantor(guarantor) && { guarantor }),
 		...salaryZakatBeside(salaryPaid),
 	});
+	// Tax relief's figures for Salary's zakat go when the person's own takes its place (#655).
+	if (kept && replacesSalary(lines)) saveSalaryZakatYears({});
+	return kept;
 }
 
 /**

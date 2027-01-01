@@ -77,7 +77,8 @@ answersCases({
 		button: "Change the figure for 2026",
 		field: "Paid in 2026",
 		zero: "Enter RM 0 if you didn't pay it in 2026.",
-		doneSalary: "Changed here. Salary still shows RM 108.50 a month.",
+		doneSalary:
+			"Changed here. From your salary, it's RM 108.50 a month in 2026.",
 		doneLine: "Changed here. Commitments still shows RM 120.00 a month.",
 		toSalary: "Use Salary's figure",
 		toCommitments: "Use the Commitments figure",

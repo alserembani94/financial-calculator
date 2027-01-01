@@ -5,7 +5,12 @@
 // close a module cycle (CR320-6). Nothing here imports a page's store.
 
 import type { OtherPay } from "#/breakdown";
-import { isZakatPaid, type Line, type ZakatPaid } from "#/commitments";
+import {
+	isZakatPaid,
+	type Line,
+	replacesSalary,
+	type ZakatPaid,
+} from "#/commitments";
 import { linesFrom } from "#/commitments/storage";
 import { type HeldChanges, heldChangesFrom } from "#/pay-changes/storage";
 import { otherPayFrom } from "#/salary/other-pay";
@@ -228,7 +233,12 @@ export function keepUnsaved(unsaved: Unsaved) {
 		...(unsaved.details === false && { details: false }),
 		...(unsaved.otherPay?.length && { otherPay: unsaved.otherPay }),
 		...(unsaved.salaryPaid && { salaryPaid: unsaved.salaryPaid }),
-		...(unsaved.salaryZakat && { salaryZakat: unsaved.salaryZakat }),
+		// Gone with the zakat they're about, as the saved ones are (#655, `saveSalaryZakatYears`).
+		...(unsaved.salaryZakat &&
+			unsaved.values.zakat &&
+			!replacesSalary(unsaved.commitments ?? []) && {
+				salaryZakat: unsaved.salaryZakat,
+			}),
 		...(unsaved.payChanges && { payChanges: unsaved.payChanges }),
 		...(unsaved.commitments && { commitments: unsaved.commitments }),
 		...(unsaved.commitments && unsaved.tax && { tax: unsaved.tax }),

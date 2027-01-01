@@ -22,7 +22,10 @@ import { norm, read } from "#/design-system/test/text";
 import { NO_VALUES } from "#/prefill/link";
 import {
 	dropUnsaved,
+	editUnsaved,
+	editUnsavedSalaryZakat,
 	keepUnsaved,
+	readUnsaved,
 	saveUnsaved,
 	unsavedStorageKey,
 } from "#/prefill/unsaved";
@@ -491,6 +494,27 @@ export function prefillCases(W: PrefillWords) {
 				expect(figures().filter((figure) => figure !== undefined)).toEqual([
 					50_000,
 				]);
+			},
+		);
+
+		behaviour(
+			"a year's own figure for the link's Salary zakat goes when its option is turned off (#655)",
+			async () => {
+				keepUnsaved({
+					values: {
+						...NO_VALUES,
+						salary: 600_000,
+						age: 30,
+						status: "single",
+						zakat: true,
+					},
+					notes: { unusable: false, askedYear: null },
+				});
+				editUnsavedSalaryZakat({ 2026: 50_000 });
+				expect(readUnsaved()?.salaryZakat?.[2026]).toBe(50_000);
+				editUnsaved({ zakat: false });
+				editUnsaved({ zakat: true });
+				expect(readUnsaved()?.salaryZakat).toBeUndefined();
 			},
 		);
 
