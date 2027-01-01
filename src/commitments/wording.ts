@@ -167,13 +167,20 @@ export const FORM = {
 	often: {
 		label: "How often",
 		bnpl: { monthly: "Monthly", fortnightly: "Every two weeks" },
-		yearly: { monthly: "Every month", yearly: "Every year" },
+		byMonths: {
+			monthly: "Every month",
+			quarterly: "Every 3 months",
+			halfYearly: "Every 6 months",
+			yearly: "Every year",
+		},
 	},
 	/** Under how often, when it isn't monthly: what the line counts a month (copy §5.2). */
 	countedAs: (monthly: Sen) => `Counted as ${formatRinggit(monthly)} a month.`,
 	/** What an other regular payment is for (#190, copy §5.2), in the module's order. */
 	purpose: {
 		label: "What it's for",
+		/** Cukai pintu is known by its Malay name, and nobody looks for it under "charges" (#637). */
+		hint: 'Cukai pintu, cukai tanah and maintenance fees go under "Property charges".',
 		names: {
 			zakat: "Zakat paid directly",
 			childcare: "Childcare or school fees",
@@ -339,6 +346,9 @@ export const LISTS = {
 		bnpl: (left: number) =>
 			left === 1 ? "1 payment left" : `${left} payments left`,
 		/** A payment made once a year. */
+		/** Every 3 or 6 months (#637). */
+		everyMonths: (amount: Sen, months: number, monthly: Sen) =>
+			`${formatRinggit(amount)} every ${months} months, counted as ${formatRinggit(monthly)} a month`,
 		yearly: (yearly: Sen, monthly: Sen) =>
 			`${formatRinggit(yearly)} a year, counted as ${formatRinggit(monthly)} a month`,
 		/** A flat-rate loan's rate (#222). */

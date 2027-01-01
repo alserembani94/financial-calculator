@@ -71,6 +71,7 @@ import {
 	type LeftAfter,
 	type Line,
 	lineAsOf,
+	monthsApart,
 	PARTS,
 	type Part,
 } from "./index";
@@ -831,13 +832,18 @@ function GroupList({
 	const headingId = useId();
 	// A line's short facts.
 	const factsOf = ({ line, monthly, countdown, ended }: Counted) => {
+		const apart = monthsApart(line.often);
 		const counting = countdown !== null && !ended ? countdown : null;
 		return [
 			line.kind === "card"
 				? LISTS.facts.card(line.amount, line.statement)
 				: null,
 			line.kind === "bnpl" && counting ? LISTS.facts.bnpl(counting.left) : null,
-			line.often === "yearly" ? LISTS.facts.yearly(line.amount, monthly) : null,
+			apart === 12
+				? LISTS.facts.yearly(line.amount, monthly)
+				: apart !== null && apart > 1
+					? LISTS.facts.everyMonths(line.amount, apart, monthly)
+					: null,
 			line.interest === "flat" && line.flatRate !== undefined
 				? LISTS.facts.flatRate(line.flatRate)
 				: null,

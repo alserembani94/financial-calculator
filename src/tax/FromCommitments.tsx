@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { Sen, Year } from "#/breakdown";
-import type { Line } from "#/commitments";
+import { type Line, monthsApart } from "#/commitments";
 import {
 	Card,
 	DataTable,
@@ -389,7 +389,7 @@ function Details({
 }) {
 	const { FROM_COMMITMENTS: W, ENTRIES } = useWords(TAX_WORDS);
 	const { line, answer, house, notThisYear } = each;
-	const monthly = line.often !== "yearly";
+	const apart = monthsApart(line.often) ?? 1;
 	const counts = lineCounts(each);
 	const changed = counts && each.override !== null;
 	return (
@@ -397,12 +397,8 @@ function Details({
 			{house ? null : (
 				<p className="text-content-secondary">
 					{changed
-						? monthly
-							? W.changeDone(line.amount)
-							: W.changeDoneYearly(line.amount)
-						: monthly
-							? W.monthly(line.amount)
-							: W.yearly(line.amount)}
+						? W.changeDone(line.amount, apart)
+						: W.worked(line.amount, apart)}
 				</p>
 			)}
 			{notThisYear ? (

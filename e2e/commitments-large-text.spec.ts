@@ -278,7 +278,8 @@ for (const width of [314, 320, 375])
 				paymentsLeft: 60,
 				often: "fortnightly",
 			},
-			{ ...line(3, "insurance", 99_999_999), often: "yearly" },
+			// The longest how often there is (#637).
+			{ ...line(3, "insurance", 99_999_999), often: "halfYearly" },
 			{
 				...line(4, "otherPayment", 99_999_999),
 				often: "yearly",

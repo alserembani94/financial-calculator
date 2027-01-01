@@ -38,6 +38,9 @@ export interface CommitmentsWords {
 	change: (year: number) => string;
 	changeField: (year: number) => string;
 	changeDone: (monthly: string) => string;
+	/** A payment every 6 months (#637): its working, and the line once it's changed here. */
+	halfYearly: string;
+	halfYearlyChanged: string;
 	reset: string;
 	today: (year: number) => string;
 	noRelief: string;
@@ -555,6 +558,34 @@ export function commitmentsCases(W: CommitmentsWords) {
 				expect(nbsp(read(row(3)))).toContain(W.changeDone("RM 250.00"));
 			},
 		);
+
+		it("a payment every 6 months counts twice in the year, and says so (#637)", async () => {
+			savedSalary();
+			const policy = {
+				...LINES[2],
+				amount: 60_000,
+				often: "halfYearly" as const,
+			};
+			saveCommitments([policy]);
+			savedTax({ lines: [ANSWERS[1]] });
+			const user = userEvent.setup();
+			await visit();
+			expect(figure(3)).toBe("RM 1,200.00");
+			expect(nbsp(read(row(3)))).toContain(W.halfYearly);
+			const change = within(row(3) as HTMLElement).getByRole("button", {
+				name: W.change(2026),
+			});
+			await user.click(change);
+			const field = within(row(3) as HTMLElement).getByRole("textbox", {
+				name: W.changeField(2026),
+			});
+			await user.clear(field);
+			await user.type(field, "900");
+			await user.click(
+				within(row(3) as HTMLElement).getByRole("button", { name: W.save }),
+			);
+			expect(nbsp(read(row(3)))).toContain(W.halfYearlyChanged);
+		});
 
 		it("the medical rider's note shows once, under the life policy (owner Q3, #529)", async () => {
 			savedSalary();

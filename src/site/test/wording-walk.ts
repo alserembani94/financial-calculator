@@ -644,6 +644,10 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		saved218: [300_000, undefined],
 	},
 	"commitments.LISTS.facts.bnpl": { one: [1], four: [4] },
+	"commitments.LISTS.facts.everyMonths": {
+		three: [45_000, 3, 15_000],
+		six: [30_000, 6, 5_000],
+	},
 	"commitments.LISTS.facts.yearly": { example: [120_000, 10_000] },
 	"commitments.LISTS.facts.flatRate": { example: [300], low: [1] },
 	// #223: months on each side of a year's end, and Ogos.
@@ -1144,14 +1148,22 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	},
 	"tax.FROM_COMMITMENTS.toCheck": { one: [1], three: [3] },
 	"tax.FROM_COMMITMENTS.columns.year": { y2026: [2026] },
-	"tax.FROM_COMMITMENTS.monthly": { monthly: [45_000] },
-	"tax.FROM_COMMITMENTS.yearly": { yearly: [120_000] },
+	"tax.FROM_COMMITMENTS.worked": {
+		monthly: [45_000, 1],
+		quarterly: [45_000, 3],
+		halfYearly: [60_000, 6],
+		yearly: [120_000, 12],
+	},
 	"tax.FROM_COMMITMENTS.change": Object.fromEntries(YEARS.map((y) => [y, [y]])),
 	"tax.FROM_COMMITMENTS.changeField": Object.fromEntries(
 		YEARS.map((y) => [y, [y]]),
 	),
-	"tax.FROM_COMMITMENTS.changeDone": { monthly: [45_000] },
-	"tax.FROM_COMMITMENTS.changeDoneYearly": { yearly: [120_000] },
+	"tax.FROM_COMMITMENTS.changeDone": {
+		monthly: [45_000, 1],
+		quarterly: [45_000, 3],
+		halfYearly: [60_000, 6],
+		yearly: [120_000, 12],
+	},
 	"tax.FROM_COMMITMENTS.today": { y2025: [2025] },
 	"tax.FROM_COMMITMENTS.zakat": { question: ["Zakat?"] },
 	"tax.FROM_COMMITMENTS.notThisYear": { y2025: [2025] },

@@ -237,7 +237,7 @@ export function OftenChoice({
 					<Radio key={choice} value={choice}>
 						{kind === "bnpl"
 							? FORM.often.bnpl[choice as "monthly" | "fortnightly"]
-							: FORM.often.yearly[choice as "monthly" | "yearly"]}
+							: FORM.often.byMonths[choice as Exclude<Often, "fortnightly">]}
 					</Radio>
 				))}
 			</RadioGroup>
@@ -263,6 +263,7 @@ export function PurposeField({
 		<Select
 			id={PURPOSE_ID}
 			label={FORM.purpose.label}
+			description={FORM.purpose.hint}
 			placeholder={CONTROLS.choose}
 			selectedKey={typed.purpose}
 			onSelectionChange={(key) => {

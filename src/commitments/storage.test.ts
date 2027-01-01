@@ -309,6 +309,14 @@ describe("saved details (#221)", () => {
 		expect(loadCommitments().lines).toEqual(lines);
 	});
 
+	it.each(["quarterly", "halfYearly"] as const)(
+		"keep a payment made %s (#637)",
+		(often) => {
+			expect(read({ kind: "insurance", often })[0].often).toBe(often);
+			expect(read({ kind: "rent", often })).toEqual([]);
+		},
+	);
+
 	it("read a line saved before them as it was: monthly, no statement, no payments left, no purpose", () => {
 		// #218's shape exactly.
 		for (const kind of ["card", "bnpl", "insurance", "otherPayment"])

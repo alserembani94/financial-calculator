@@ -11,7 +11,7 @@
 // `zakatFor`).
 
 import type { Sen, Year } from "#/breakdown";
-import type { Line } from "#/commitments";
+import { type Line, yearAmount } from "#/commitments";
 import { estimateFor } from "./first-home";
 import type { HousePrice, ReliefId } from "./ids";
 import type { OwnScheme } from "./own";
@@ -166,12 +166,11 @@ export function choicesFor(asked: Asked, year: Year): Choice[] {
 }
 
 /**
- * A line's figure for a year from Commitments (#291.5): a yearly line's amount, else a month's × 12.
+ * A line's figure for a year from Commitments (#291.5): its amount times the payments in a year.
  * The lines asked have no end on Commitments (only loans and BNPL plans count down), so every month
  * of the year counts.
  */
-export const commitmentsYear = (line: Pick<Line, "amount" | "often">): Sen =>
-	line.often === "yearly" ? line.amount : line.amount * 12;
+export const commitmentsYear = yearAmount;
 
 /**
  * A house loan's first-home figures for a year (#331): the price band and its limit, the interest

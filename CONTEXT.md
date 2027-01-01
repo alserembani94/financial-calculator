@@ -271,7 +271,7 @@ _Malay_: pinjaman dan kredit
 _Avoid in Malay_: hutang-piutang
 
 **Other monthly payment**:
-A commitment that isn't a loan or credit, such as rent, insurance or takaful, or family support. Counted a month (a yearly payment ÷ 12), and never in the debt service ratio.
+A commitment that isn't a loan or credit, such as rent, insurance or takaful, or family support. Counted a month (a payment every 3 months ÷ 3, every 6 months ÷ 6, a yearly one ÷ 12), and never in the debt service ratio.
 _Avoid_: expense, bill, regular payment
 _Malay_: bayaran bulanan lain
 _Avoid in Malay_: perbelanjaan, bil
