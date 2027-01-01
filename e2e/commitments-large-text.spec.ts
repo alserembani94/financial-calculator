@@ -340,6 +340,8 @@ for (const width of [314, 320, 375])
 				page.locator("[data-fact]").filter({ hasText: "·" }),
 			).not.toHaveCount(0);
 			orphans.push(...(await factsWithLooseDots(page)));
+			// What's due this month shows over the bar, so the check above saw it (#639).
+			await expect(page.locator('[data-note="due-now"]')).toBeVisible();
 			// A form with its due month, and the one after it (#638).
 			await page.locator("#commitment-5-edit").click();
 			await expect(
