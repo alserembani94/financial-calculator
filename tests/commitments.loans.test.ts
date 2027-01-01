@@ -384,6 +384,7 @@ describe("counting down and ending (#223)", () => {
 				countdown: { lastMonth: "2026-11", left: 0, ended: true },
 				ended: true,
 				reminder: null,
+				due: null,
 			},
 		]);
 		expect(result.totals).toEqual({ loans: 0, payments: 90_000 });
@@ -404,6 +405,7 @@ describe("counting down and ending (#223)", () => {
 			countdown: null,
 			ended: false,
 			reminder: null,
+			due: null,
 		});
 	});
 
