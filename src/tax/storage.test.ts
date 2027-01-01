@@ -523,6 +523,9 @@ describe("the Commitments lines' answers and figures (#330)", () => {
 							{ line: 3, kind: "insurance", amount: 280_000 },
 							{ line: 3, kind: "insurance", amount: 1 },
 							{ line: 4, kind: "insurance", amount: 0 },
+							// Only a zakat can be RM 0: it wasn't paid that year (#655).
+							{ line: 7, kind: "otherPayment", purpose: "zakat", amount: 0 },
+							{ line: 9, kind: "otherPayment", purpose: "family", amount: 0 },
 							{ line: 5, kind: "insurance", amount: 1.5 },
 							{ line: 6, kind: "insurance", amount: 100_000_001 },
 						],
@@ -537,7 +540,25 @@ describe("the Commitments lines' answers and figures (#330)", () => {
 		]);
 		expect(read.years[2026]?.overrides).toEqual([
 			{ line: 3, kind: "insurance", amount: 280_000 },
+			{ line: 7, kind: "otherPayment", purpose: "zakat", amount: 0 },
 		]);
+	});
+
+	it("Salary's zakat has its own figure for a year, RM 0 too, gone once it's put back (#655)", () => {
+		saveTax(withYear(emptyRecord(), 2025, { salaryZakat: 0 }));
+		expect(loadTax().record.years[2025]).toEqual({
+			entries: [],
+			salaryZakat: 0,
+		});
+		saveTax(withYear(loadTax().record, 2025, { salaryZakat: null }));
+		expect(loadTax().record.years[2025]).toEqual({ entries: [] });
+		for (const salaryZakat of [-1, 1.5, 100_000_001, "500"]) {
+			localStorage.setItem(
+				taxStorageKey,
+				JSON.stringify({ years: { 2025: { entries: [], salaryZakat } } }),
+			);
+			expect(loadTax().record.years[2025]).toEqual({ entries: [] });
+		}
 	});
 
 	it("an older tab, which never read the answers, keeps them on its save", () => {

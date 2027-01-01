@@ -30,7 +30,12 @@ import { usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
 import { SiteHeader } from "#/site/SiteHeader";
 import { openRecord, salaryFrom } from "#/tax/figures";
-import { NO_LINE_PARTS, taxStorageKey, withLineParts } from "#/tax/storage";
+import {
+	NO_LINE_PARTS,
+	taxStorageKey,
+	withLineParts,
+	withSalaryZakatYears,
+} from "#/tax/storage";
 import { isOffered } from "#/tax/year";
 import {
 	type SharedSavings,
@@ -371,7 +376,11 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 						tax={{
 							salary: salaryFrom(shown),
 							salaryFromLink: shown.unsaved !== null,
-							record: taxRecord,
+							// Salary's zakat is the link's while its details show, and so are its figures (#655).
+							record:
+								shown.unsaved !== null
+									? withSalaryZakatYears(taxRecord, link?.salaryZakat ?? {})
+									: taxRecord,
 							// A link's answers about its lines while they show, as Tax relief reads them (#332).
 							lineRecord: fromLink
 								? withLineParts(taxRecord, link?.tax ?? NO_LINE_PARTS)

@@ -81,14 +81,24 @@ answersCases({
 		unanswered:
 			"Zakat pada tahun 2026 RM 1,302.00 RM 1,302.00, tidak dikira sehingga anda memilih cara ia dibayar",
 	},
+	zakatChange: {
+		button: "Tukar angka bagi tahun 2026",
+		field: "Dibayar pada tahun 2026",
+		zero: "Masukkan RM 0 jika anda tidak membayarnya pada tahun 2026.",
+		doneSalary:
+			"Ditukar di sini. Halaman Gaji masih menunjukkan RM 108.50 sebulan.",
+		doneLine: "Ditukar di sini. Komitmen masih menunjukkan RM 120.00 sebulan.",
+		toSalary: "Guna angka Gaji",
+		toCommitments: "Guna angka Komitmen",
+	},
 	zakatMany: [
 		"Zakat",
 		"Zakat ditolak terus daripada cukai, sebagai rebat.",
 		"Tabung Zakat wang simpanan RM 3,000.00 setahun",
-		"Tabung: Bagaimana zakat ini dibayar? Saya bayar sendiri RM 3,000.00",
+		"Tabung: Bagaimana zakat ini dibayar? Saya bayar sendiri Tabung: Tukar angka bagi tahun 2026 RM 3,000.00",
 		"Zakat perniagaan RM 150.00 setiap 3 bulan × 4",
-		"Zakat perniagaan: Bagaimana zakat ini dibayar? Melalui majikan (potongan gaji atau Borang TP1) RM 600.00",
-		"Zakat fitrah RM 120.00 setahun RM 120.00",
+		"Zakat perniagaan: Bagaimana zakat ini dibayar? Melalui majikan (potongan gaji atau Borang TP1) Zakat perniagaan: Tukar angka bagi tahun 2026 RM 600.00",
+		"Zakat fitrah RM 120.00 setahun Zakat fitrah: Tukar angka bagi tahun 2026 RM 120.00",
 		"Zakat pada tahun 2026 RM 3,720.00",
 		"Melalui majikan RM 600.00 PCB anda sudah berkurang sebanyak itu, jadi ia tidak menambah bayaran balik. Jika anda memaklumkannya kepada majikan pada akhir tahun, bayaran balik anda mungkin lebih tinggi.",
 		"Dibayar sendiri RM 3,120.00 Ditolak daripada cukai semasa anda mengisi borang cukai, tetapi tidak melebihi cukai setahun.",

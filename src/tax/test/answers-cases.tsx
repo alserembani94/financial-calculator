@@ -11,13 +11,25 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import type { Line } from "#/commitments";
-import { loadCommitments, saveCommitments } from "#/commitments/storage";
+import {
+	commitmentsStorageKey,
+	loadCommitments,
+	saveCommitments,
+	saveSalaryPaid,
+} from "#/commitments/storage";
 import { norm, read } from "#/design-system/test/text";
 import { recordState, TELLS_THE_PERSON } from "#/guides/test/names";
 import { clear, salaryStorageKey } from "#/salary/storage";
 import { inEnglish } from "#/site/test/in-english";
 import { visit as openPage } from "#/site/test/visit";
-import { clearTax, taxStorageKey } from "../storage";
+import {
+	clearTax,
+	loadTax,
+	saveTax,
+	taxStorageKey,
+	withOverride,
+	withYear,
+} from "../storage";
 
 /** The words a language's run expects, typed from the copy. */
 export interface AnswersWords {
@@ -72,6 +84,16 @@ export interface AnswersWords {
 	zakatTotals: { payroll: string; self: string; unanswered: string };
 	/** The whole card with every kind of row, more than the tax, one through the employer yearly. */
 	zakatMany: string[];
+	/** A zakat's figure changed for one year (#655): Salary's, unless a name is given. */
+	zakatChange: {
+		button: string;
+		field: string;
+		zero: string;
+		doneSalary: string;
+		doneLine: string;
+		toSalary: string;
+		toCommitments: string;
+	};
 	taxAfterNote: string;
 	taxAfterNoteZakat: string;
 	sourcesChecked: string;
@@ -553,12 +575,105 @@ export function answersCases(W: AnswersWords) {
 			expect(read(zakatCard())).toBe(norm(W.zakatMany.join(" ")));
 			// Fitrah is always the person's own, so it isn't asked.
 			expect(
-				within(zakatCard() as HTMLElement).getAllByRole("button"),
+				within(zakatCard() as HTMLElement).getAllByRole("button", {
+					name: new RegExp(W.zakatQuestion.replace("?", "\\?")),
+				}),
 			).toHaveLength(2);
 			expect(sen("tax-after")).toBe("0");
 			expect(await axe(container)).toHaveNoViolations();
 			if (W.englishIn) expect(W.englishIn(read(container))).toEqual([]);
 		});
+
+		it("a zakat's figure is changed for one year, RM 0 when it wasn't paid, and put back; the other year and what's saved elsewhere don't change (#655)", async () => {
+			const gold = zakatLine({
+				zakatKind: "gold",
+				name: "Tabung",
+				zakatPaid: "self",
+			});
+			savedSalary({ zakat: true });
+			saveSalaryPaid("payroll");
+			saveCommitments([gold]);
+			const kept = localStorage.getItem(commitmentsStorageKey);
+			const { container } = await visit();
+			const user = userEvent.setup();
+			const C = W.zakatChange;
+			const change = (name: string, button: string) =>
+				within(zakatCard() as HTMLElement).getByRole("button", {
+					name: new RegExp(`^${name}: ${button}$`),
+				});
+			const set = async (name: string, ringgit: string) => {
+				await user.click(change(name, C.button));
+				const field = screen.getByRole("textbox", { name: C.field });
+				expect(description(field)).toContain(C.zero);
+				await user.clear(field);
+				await user.type(field, ringgit);
+				expect(await axe(container)).toHaveNoViolations();
+				await user.click(screen.getByRole("button", { name: W.save }));
+			};
+			// RM600 through the employer is RM50 a month: PCB is (RM207.50 − RM50) × 12 = RM1,890. Tax
+			// is RM2,451.50 − RM600 − RM1,440 = RM411.50, so RM1,478.50 comes back.
+			await set(W.zakatSalaryName, "600");
+			expect(sen("zakat-payroll")).toBe("60000");
+			expect(sen("pcb-year")).toBe("189000");
+			expect(sen("refund")).toBe("147850");
+			expect(read(zakatCard())).toContain(C.doneSalary);
+			// The gold wasn't paid: RM1,890 − (RM2,451.50 − RM600) = RM38.50. It stays listed.
+			await set("Tabung", "0");
+			expect(sen("zakat")).toBe("60000");
+			expect(sen("refund")).toBe("3850");
+			expect(read(zakatCard())).toContain(C.doneLine);
+			expect(await axe(container)).toHaveNoViolations();
+			if (W.englishIn) expect(W.englishIn(read(container))).toEqual([]);
+			// The other year is as it was, and so is what Commitments and Salary keep.
+			await user.click(screen.getByRole("radio", { name: "2025" }));
+			expect(sen("zakat")).toBe(String(130_200 + 144_000));
+			expect(localStorage.getItem(commitmentsStorageKey)).toBe(kept);
+			await user.click(screen.getByRole("radio", { name: "2026" }));
+			await user.click(change("Tabung", C.toCommitments));
+			await user.click(change(W.zakatSalaryName, C.toSalary));
+			expect(sen("zakat")).toBe(String(130_200 + 144_000));
+			// PCB RM99 a month; zakat is above the tax, so all of it comes back.
+			expect(sen("refund")).toBe("118800");
+		});
+
+		behaviour(
+			"a zakat's own figure for the year goes when the zakat does, Salary's too (#655)",
+			async () => {
+				const gold = zakatLine({ zakatKind: "gold", zakatPaid: "self" });
+				savedSalary({ zakat: true });
+				saveSalaryPaid("self");
+				saveCommitments([gold]);
+				const changed = () =>
+					saveTax(
+						withYear(withOverride(loadTax().record, 2026, gold, 0), 2026, {
+							salaryZakat: 50_000,
+						}),
+					);
+				changed();
+				const { unmount } = await visit();
+				expect(sen("zakat")).toBe("50000");
+				unmount();
+				// Its option off in Salary, and the gold removed in Commitments.
+				savedSalary();
+				saveCommitments([]);
+				const next = await visit();
+				expect(zakatCard()).toBeNull();
+				next.unmount();
+				savedSalary({ zakat: true });
+				saveCommitments([gold]);
+				const back = await visit();
+				expect(sen("zakat")).toBe(String(130_200 + 144_000));
+				back.unmount();
+				// A zakat pendapatan typed in Commitments takes Salary's place, and its figure with it.
+				changed();
+				const own = zakatLine({ id: 2, zakatKind: "pendapatan" });
+				saveCommitments([gold, own]);
+				(await visit()).unmount();
+				saveCommitments([gold]);
+				await visit();
+				expect(sen("zakat")).toBe("130200");
+			},
+		);
 
 		behaviour(
 			"a zakat pendapatan line is counted, not Salary's as well, and its answer is kept with it in Commitments (#653)",
@@ -594,6 +709,28 @@ export function answersCases(W: AnswersWords) {
 				await visit();
 				expect(sen("zakat-self")).toBe("12000");
 				expect(sen("zakat-payroll")).toBe("144000");
+				expect(read(zakatCard())).not.toContain("declared this late");
+			},
+		);
+
+		behaviour(
+			"yearly zakat through the employer that wasn't paid that year says nothing about declaring it late (#655)",
+			async () => {
+				savedSalary();
+				const yearly = zakatLine({
+					zakatKind: "gold",
+					often: "yearly",
+					zakatPaid: "payroll",
+				});
+				saveCommitments([
+					yearly,
+					zakatLine({ id: 2, zakatKind: "other", zakatPaid: "payroll" }),
+				]);
+				const { unmount } = await visit();
+				expect(read(zakatCard())).toContain("declared this late");
+				unmount();
+				saveTax(withOverride(loadTax().record, 2026, yearly, 0));
+				await visit();
 				expect(read(zakatCard())).not.toContain("declared this late");
 			},
 		);

@@ -148,12 +148,25 @@ for (const width of [320, 375] as const)
 			for (const amount of await brokenAmounts(page))
 				wide.push(`${path}: ${amount} breaks inside`);
 			// How a zakat is paid, its list open (#653).
-			await page.locator('[data-zakat="31"]').getByRole("button").click();
+			await page.locator('[data-zakat="31"] [aria-haspopup="listbox"]').click();
 			await page.getByRole("listbox").waitFor();
 			await atRest(page);
 			await check("how a zakat is paid");
 			await page.keyboard.press("Escape");
 			await expect(page.getByRole("listbox")).toHaveCount(0);
+			// A figure changed for the year, then being changed again (#655).
+			const row = page.locator('[data-zakat="31"]');
+			const change = row.locator("button[id]:not([aria-haspopup])").first();
+			await change.click();
+			await row.getByRole("textbox").fill("999999.99");
+			await page.keyboard.press("Enter");
+			await expect(row.locator("form")).toHaveCount(0);
+			await atRest(page);
+			await check("a zakat's figure changed");
+			await change.click();
+			await row.locator("form").waitFor();
+			await atRest(page);
+			await check("a zakat's figure being changed");
 			await page.getByRole("button", { name: P.add }).click();
 			await page
 				.getByRole("dialog")

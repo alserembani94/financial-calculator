@@ -118,6 +118,12 @@ for (const path of PATHS)
 			await page.locator('[data-note="zakat-over-tax"]').waitFor();
 			await page.getByRole("button", { name: A.working }).click();
 			await atRest(page);
+			// A zakat's figure for the year being changed (#655).
+			await page
+				.locator('[data-zakat="31"] button[id]:not([aria-haspopup])')
+				.click();
+			await page.locator('[data-zakat="31"] form').waitFor();
+			await atRest(page);
 			expect(await axeViolations(page), `${theme} page`).toEqual([]);
 			await page.getByRole("button", { name: P.add }).click();
 			await page

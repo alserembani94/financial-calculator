@@ -8,9 +8,9 @@ import {
 	isComplete,
 	type Year,
 } from "#/breakdown";
-import type { Line, ZakatPaid } from "#/commitments";
+import { type Line, replacesSalary, type ZakatPaid } from "#/commitments";
 import type { Loaded as LoadedCommitments } from "#/commitments/storage";
-import { type Shown, shownStatus } from "#/salary/shown";
+import { type Shown, shownDetails, shownStatus } from "#/salary/shown";
 import type { Item } from "#/what-you-own";
 import {
 	type Donations,
@@ -44,8 +44,10 @@ import {
 	entriesIn,
 	keepMatching,
 	loadTax,
+	overrideFor,
 	type PaidEntry,
 	type TaxRecord,
+	withSalaryZakatYears,
 	type YearRecord,
 	type YesNo,
 } from "./storage";
@@ -106,19 +108,27 @@ export function salaryFrom({ saved, unsaved }: Shown): SalaryShown | null {
  * place (#332). Only when Commitments was read whole from what's kept: blocked, its list is this
  * tab's copy, and unreadable, a line can be missing that isn't gone, so nothing is dropped
  * (CR330-2). The rows still show only the answers that name a line (`askedLines`). `dropped` says
- * the page should keep the matched record; Your map only reads it.
+ * the page should keep the matched record; Your map only reads it. The years' own figures for
+ * Salary's zakat go with it too (#655): once its option is off in the saved salary, or a zakat
+ * pendapatan typed in Commitments takes its place.
  */
 export function openRecord(saved: LoadedCommitments) {
 	const read = loadTax();
 	if (saved.blocked || saved.unreadable) return { ...read, dropped: false };
-	const record = keepMatching(read.record, saved.lines);
+	const matched = keepMatching(read.record, saved.lines);
+	const { saved: salary } = shownDetails();
+	const salaryZakatGone =
+		replacesSalary(saved.lines) ||
+		salary.kind === "empty" ||
+		(salary.kind === "saved" && !salary.saved.zakat);
+	const record = salaryZakatGone ? withSalaryZakatYears(matched, {}) : matched;
 	return { ...read, record, dropped: record !== read.record };
 }
 
 /** What `yearFigures` reads: the page's record, the lines shown and the salary shown, for a year. */
 export interface YearInput {
 	year: Year;
-	/** The page's own record: the year's entries and its TP1 answer. */
+	/** The page's own record: the year's entries, its TP1 answer and its figure for Salary's zakat. */
 	record: TaxRecord;
 	/** The record the answers about lines come from: with a link's lines, their own (#332). */
 	lineRecord: TaxRecord;
@@ -188,7 +198,13 @@ export function yearFigures({
 		...ownSources(own),
 	];
 	const from = salary ? fromSalary(salary.details, salary.options, year) : null;
-	const zakat = from ? zakatFor(year, from.zakat, lines, salaryPaid) : null;
+	const zakat = from
+		? zakatFor(year, from.zakat, lines, salaryPaid, (line) =>
+				line
+					? overrideFor(lineRecord, year, line)?.amount
+					: record.years[year]?.salaryZakat,
+			)
+		: null;
 	const figures = from
 		? workOut(from, counting, { tp1: answers.tp1, zakat })
 		: null;

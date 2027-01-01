@@ -341,6 +341,12 @@ export const FROM_COMMITMENTS = {
 	changeField: (year: number) => `Paid in ${year}`,
 	changeDone: (amount: Sen, apart: number) =>
 		`Changed here. Commitments still shows ${formatRinggit(amount)} ${often(apart)}.`,
+	/** The same for Salary's zakat (#655), which Salary shows by the month. Draft. */
+	changeDoneSalary: (amount: Sen) =>
+		`Changed here. Salary still shows ${formatRinggit(amount)} ${often(1)}.`,
+	/** Under a zakat's "Paid in {year}" (#655). */
+	zero: (year: number) =>
+		`Enter ${formatRinggit(0, { whole: true })} if you didn't pay it in ${year}.`,
 	reset: "Use the Commitments figure",
 	/** For an earlier year than this one (#290.5). */
 	today: (year: number) =>
