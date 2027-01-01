@@ -267,6 +267,7 @@ for (const width of [314, 320, 375])
 	}) => {
 		await page.setViewportSize({ width, height: 900 });
 		await setTextSize(page, 200);
+		await fixClock(page);
 		await seedSalary(page, 500_000, true);
 		await seedLines(page, [
 			{
@@ -278,7 +279,19 @@ for (const width of [314, 320, 375])
 				paymentsLeft: 60,
 				often: "fortnightly",
 			},
-			{ ...line(3, "insurance", 99_999_999), often: "yearly" },
+			// The longest how often there is (#637).
+			{ ...line(3, "insurance", 99_999_999), often: "halfYearly" },
+			// Its due month too (#638): next year's, or this month's.
+			{
+				...line(5, "insurance", 99_999_999, "Insurans perubatan keluarga"),
+				often: "halfYearly",
+				nextDue: "2026-09",
+			},
+			{
+				...line(6, "insurance", 99_999_999),
+				often: "quarterly",
+				nextDue: "2026-12",
+			},
 			{
 				...line(4, "otherPayment", 99_999_999),
 				often: "yearly",
@@ -327,6 +340,17 @@ for (const width of [314, 320, 375])
 				page.locator("[data-fact]").filter({ hasText: "·" }),
 			).not.toHaveCount(0);
 			orphans.push(...(await factsWithLooseDots(page)));
+			// What's due this month shows over the bar, so the check above saw it (#639).
+			await expect(page.locator('[data-note="due-now"]')).toBeVisible();
+			// A form with its due month, and the one after it (#638).
+			await page.locator("#commitment-5-edit").click();
+			await expect(
+				page.locator('[role=dialog] [data-note="due-after"]'),
+			).not.toBeEmpty();
+			await settle(page);
+			await check("due month");
+			await page.keyboard.press("Escape");
+			await expect(page.getByRole("dialog")).toHaveCount(0);
 			for (const kind of [W.card, W.bnpl, W.insurance, W.other]) {
 				await page.locator("#commitment-add").click();
 				const dialog = page.getByRole("dialog");

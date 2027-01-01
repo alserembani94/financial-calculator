@@ -11,6 +11,7 @@ import {
 	add,
 	addButton,
 	figureOf,
+	freshCommitments,
 	LOANS,
 	list,
 	PAYMENTS,
@@ -22,6 +23,8 @@ import {
 	total,
 	visit,
 } from "./test/commitments-screen";
+
+freshCommitments();
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 

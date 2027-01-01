@@ -10,8 +10,10 @@ import { renderInApp } from "#/design-system/test/render";
 import { text } from "#/design-system/test/text";
 import { SalaryScreen } from "./SalaryScreen";
 import { clearSaved } from "./shared/test/clear-saved";
-import { ageBox, salaryBox, saved } from "./test/salary-screen";
+import { ageBox, freshSalary, salaryBox, saved } from "./test/salary-screen";
 import { EMPTY } from "./wording";
+
+freshSalary();
 
 describe("Salary screen: the commitments card (#228, copy §12)", () => {
 	beforeEach(() => {

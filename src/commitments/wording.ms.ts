@@ -136,11 +136,27 @@ export const FORM: Words<typeof en.FORM> = {
 		// Not in the copy's columns (its "Field" column names it): written from the meaning.
 		label: "Kekerapan",
 		bnpl: { monthly: "Bulanan", fortnightly: "Setiap dua minggu" },
-		yearly: { monthly: "Setiap bulan", yearly: "Setiap tahun" },
+		byMonths: {
+			monthly: "Setiap bulan",
+			quarterly: "Setiap 3 bulan",
+			halfYearly: "Setiap 6 bulan",
+			yearly: "Setiap tahun",
+		},
+	},
+	// Draft (#638).
+	due: {
+		label: "Bulan bayaran seterusnya (pilihan)",
+		none: "Belum ditetapkan",
+		after: (month, apart) =>
+			apart === 12
+				? "Selepas itu, pada bulan yang sama setiap tahun."
+				: `Selepas itu, ${formatMonth(month, "ms")} dan setiap ${apart} bulan seterusnya.`,
 	},
 	countedAs: (monthly) => `Dikira sebagai ${formatRinggit(monthly)} sebulan.`,
 	purpose: {
 		label: "Untuk apa",
+		// Draft (#637).
+		hint: 'Cukai pintu, cukai tanah dan yuran penyelenggaraan termasuk dalam "Caj hartanah".',
 		names: {
 			zakat: "Zakat yang dibayar sendiri",
 			childcare: "Asuhan anak atau yuran sekolah",
@@ -262,6 +278,10 @@ export const FORM: Words<typeof en.FORM> = {
 	},
 };
 
+/** What a payment that isn't monthly counts a month, after its amount; "" for no share shown (#638). */
+const countedShare = (monthly: number | null) =>
+	monthly === null ? "" : `, dikira sebagai ${formatRinggit(monthly)} sebulan`;
+
 export const LISTS: Words<typeof en.LISTS> = {
 	titles: {
 		loans: "Pinjaman dan kredit",
@@ -273,8 +293,12 @@ export const LISTS: Words<typeof en.LISTS> = {
 		card: (owed, statement) =>
 			`Minimum: 5% daripada ${formatRinggit(owed)}${statement ? `\u00a0· Penyata ${formatMonth(statement, "ms")}` : ""}`,
 		bnpl: (left) => `Tinggal ${left} bayaran`,
-		yearly: (yearly, monthly) =>
-			`${formatRinggit(yearly)} setahun, dikira sebagai ${formatRinggit(monthly)} sebulan`,
+		// Draft (#637).
+		everyMonths: (amount, months, monthly) =>
+			`${formatRinggit(amount)} ${months === 12 ? "setahun" : `setiap ${months} bulan`}${countedShare(monthly)}`,
+		// Draft (#638).
+		nextDue: (month) => `Seterusnya ${formatMonth(month, "ms")}`,
+		dueNow: "Perlu dibayar bulan ini",
 		flatRate: (bp) => `Kadar rata ${percent(bp)}`,
 		ends: (month) => `Tamat ${formatMonth(month, "ms")}`,
 	},
@@ -302,6 +326,11 @@ export const HERO: Words<typeof en.HERO> = {
 		`Daripada gaji bersih ${formatRinggit(takeHome)}, selepas komitmen ${formatRinggit(total)}`,
 	over: (over) =>
 		`Komitmen anda ${formatRinggit(over)} sebulan lebih daripada gaji bersih.`,
+	// Draft (#639).
+	due: (name, amount, monthly) =>
+		`Perlu dibayar bulan ini: ${name}, ${formatRinggit(amount)}. Dalam kiraan di atas, ${formatRinggit(monthly)} sebulan.`,
+	dueMany: (count, amount, monthly) =>
+		`Perlu dibayar bulan ini: ${count} bayaran, berjumlah ${formatRinggit(amount)}. Dalam kiraan di atas, ${formatRinggit(monthly)} sebulan.`,
 	parts: {
 		loans: "Pinjaman dan kredit",
 		payments: "Bayaran bulanan lain",

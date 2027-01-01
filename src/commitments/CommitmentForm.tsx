@@ -10,6 +10,7 @@ import { InlineConfirm } from "#/site/sheet/InlineConfirm";
 import { useFocusOnOpen } from "#/site/sheet/sheet";
 import {
 	AmountField,
+	DueField,
 	FIELD_IDS,
 	InterestChoice,
 	LoanDetails,
@@ -38,7 +39,7 @@ const NAME_ID = "commitment-name";
 /**
  * A kind's form: its one required number first, then the details its kind asks for (#221: a
  * card's statement month, a BNPL plan's payments left and how often, how often insurance and other
- * regular payments are paid, and what an other payment is for), then an optional name. Editing,
+ * regular payments are paid, the next month they're due (#638), and what an other payment is for), then an optional name. Editing,
  * the kind is fixed, Save reads "Save changes", and Remove asks inline before it removes (spec
  * #205, story 45: no pop-up, no timed undo).
  */
@@ -68,10 +69,8 @@ export function CommitmentForm({
 	onRemove: (line: Line) => void;
 }) {
 	const { FORM } = useWords(COMMITMENTS_WORDS);
-	const [months] = useState(() =>
-		statementMonths(thisMonth(), line?.statement),
-	);
-	const [typed, setTyped] = useState(() => openingTyped(line, months[0]));
+	const [month] = useState(() => thisMonth());
+	const [typed, setTyped] = useState(() => openingTyped(line, month));
 	const change = (part: Partial<CommitmentTyped>) =>
 		setTyped((before) => ({ ...before, ...part }));
 	const [detailsOpen, setDetailsOpen] = useState(
@@ -90,7 +89,7 @@ export function CommitmentForm({
 	const submit = (event: FormEvent) => {
 		event.preventDefault();
 		const wrong = firstWrong(problems);
-		const entry = commitmentEntry(kind, typed);
+		const entry = commitmentEntry(kind, typed, month);
 		if (wrong === undefined) {
 			if (entry) onSave(entry);
 			return;
@@ -125,10 +124,18 @@ export function CommitmentForm({
 				</Button>
 			)}
 			<AmountField {...fields} />
-			{kind === "card" ? <StatementField {...fields} months={months} /> : null}
+			{kind === "card" ? (
+				<StatementField
+					{...fields}
+					months={statementMonths(month, line?.statement)}
+				/>
+			) : null}
 			{kind === "bnpl" ? <PaymentsLeftField {...fields} /> : null}
 			{OFTEN_CHOICES[kind] ? (
-				<OftenChoice {...fields} choices={OFTEN_CHOICES[kind]} />
+				<>
+					<OftenChoice {...fields} choices={OFTEN_CHOICES[kind]} />
+					<DueField {...fields} month={month} />
+				</>
 			) : null}
 			{kind === "otherPayment" ? (
 				<PurposeField

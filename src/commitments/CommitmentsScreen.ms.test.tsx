@@ -13,6 +13,7 @@ import { salaryStorageKey } from "#/salary/storage";
 import { englishIn } from "#/site/test/english-in";
 import { commitmentsStorageKey } from "./storage";
 import {
+	freshCommitments,
 	LOANS,
 	PAYMENTS,
 	pick,
@@ -20,6 +21,8 @@ import {
 	sheet,
 	visit,
 } from "./test/commitments-screen.ms";
+
+freshCommitments();
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
@@ -378,7 +381,12 @@ describe("Commitments in Malay: card, BNPL, insurance, other payments and zakat 
 			within(often)
 				.getAllByRole("radio")
 				.map((r) => r.closest("label")?.textContent),
-		).toEqual(["Setiap bulan", "Setiap tahun"]);
+		).toEqual([
+			"Setiap bulan",
+			"Setiap 3 bulan",
+			"Setiap 6 bulan",
+			"Setiap tahun",
+		]);
 		await user.type(within(form).getAllByRole("textbox")[0], "1200");
 		await user.click(
 			within(often).getByRole("radio", { name: "Setiap tahun" }),
@@ -403,13 +411,56 @@ describe("Commitments in Malay: card, BNPL, insurance, other payments and zakat 
 		]);
 		await user.click(screen.getByRole("option", { name: "Cukai jalan" }));
 		expect(englishIn(read(form))).toEqual([]);
+		expect(read(form)).toContain(
+			'Cukai pintu, cukai tanah dan yuran penyelenggaraan termasuk dalam "Caj hartanah".',
+		);
+		await user.click(
+			within(form).getByRole("radio", { name: "Setiap 6 bulan" }),
+		);
 		await user.type(within(form).getAllByRole("textbox")[0], "90");
 		await save(user, form);
 		await closed();
 		expect(read(list(PAYMENTS))).toBe(
-			"Bayaran bulanan lain Insurans atau takaful RM 1,200.00 setahun, dikira sebagai RM 100.00 sebulan RM 100.00 Bayaran tetap lain RM 90.00 Jumlah sebulan RM 190.00",
+			"Bayaran bulanan lain Insurans atau takaful RM 1,200.00 setahun, dikira sebagai RM 100.00 sebulan RM 100.00 Bayaran tetap lain RM 90.00 setiap 6 bulan, dikira sebagai RM 15.00 sebulan RM 15.00 Jumlah sebulan RM 115.00",
 		);
 		expect(englishIn(read(container))).toEqual([]);
+	});
+
+	// #638. "Now" is 10 December 2026.
+	it("the next month a payment is due: its field, the one after it, and both rows", async () => {
+		savedLines([
+			{
+				kind: "insurance",
+				amount: 30_000,
+				often: "halfYearly",
+				nextDue: "2027-02",
+			},
+			{
+				kind: "insurance",
+				amount: 120_000,
+				often: "yearly",
+				nextDue: "2026-12",
+			},
+		]);
+		await visit();
+		expect(read(list(PAYMENTS))).toContain(
+			"RM 300.00 setiap 6 bulan · Seterusnya Februari 2027",
+		);
+		expect(read(list(PAYMENTS))).toContain(
+			"RM 1,200.00 setahun · Perlu dibayar bulan ini",
+		);
+		const user = userEvent.setup();
+		await user.click(screen.getAllByRole("button", { name: /^Edit / })[0]);
+		const form = screen.getByRole("dialog");
+		expect(
+			within(form).getByRole("button", {
+				name: /Bulan bayaran seterusnya \(pilihan\)$/,
+			}),
+		).toHaveTextContent("Februari 2027");
+		expect(read(form)).toContain(
+			"Selepas itu, Ogos 2027 dan setiap 6 bulan seterusnya.",
+		);
+		expect(englishIn(read(form))).toEqual([]);
 	});
 
 	it("Salary's zakat: one line linking to Gaji, and Zakat yang dibayar sendiri hidden", async () => {

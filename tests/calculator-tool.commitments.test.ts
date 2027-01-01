@@ -161,6 +161,22 @@ describe("commitments_breakdown", () => {
 		]);
 	});
 
+	it("counts a payment every 3 or 6 months by its share a month, and says so in both languages (#640)", async () => {
+		const payments = [
+			{ kind: "insurance", amount: 100, every: "three-months" },
+			{ kind: "other-payment", amount: 300, every: "six-months" },
+		];
+		const out = await callCommitments({ payments });
+		expect(out.lines.map((l) => [l.monthly.sen, plain(l.basis)])).toEqual([
+			[3_333, "RM 100.00 every 3 months, counted as RM 33.33 a month."],
+			[5_000, "RM 300.00 every 6 months, counted as RM 50.00 a month."],
+		]);
+		const ms = await callCommitments({ payments, language: "ms" });
+		expect(plain(ms.lines[1].basis)).toBe(
+			"RM 300.00 setiap 6 bulan, dikira sebagai RM 50.00 sebulan.",
+		);
+	});
+
 	it("without a salary gives the totals alone, and says so", async () => {
 		const out = await callCommitments({ payments: PAYMENTS });
 		expect(out.total.sen).toBe(247_500);
@@ -298,6 +314,7 @@ describe("commitments_breakdown", () => {
 			{
 				payments: [
 					{ kind: "insurance", amount: 99.99, every: "year" },
+					{ kind: "insurance", amount: 100.01, every: "three-months" },
 					{ kind: "bnpl", amount: 33.33, every: "two-weeks" },
 				],
 			},
@@ -431,6 +448,30 @@ describe("what commitments_breakdown refuses (ADR-0010)", () => {
 			"a loan paid yearly",
 			{ payments: [{ ...car, every: "year" }] },
 			"payments.0.every",
+		],
+		[
+			"a loan paid every 3 months",
+			{ payments: [{ ...car, every: "three-months" }] },
+			"payments.0.every",
+		],
+		[
+			"rent every 6 months",
+			{ payments: [{ ...car, kind: "rent", every: "six-months" }] },
+			"payments.0.every",
+		],
+		[
+			"a due month, which it doesn't take",
+			{
+				payments: [
+					{
+						kind: "insurance",
+						amount: 4321.09,
+						every: "six-months",
+						nextDue: "2027-02",
+					},
+				],
+			},
+			"nextDue",
 		],
 		[
 			"rent every two weeks",

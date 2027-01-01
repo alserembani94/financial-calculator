@@ -12,6 +12,10 @@ import { NAME_MAX } from "#/site/device-list";
 import { formatDate } from "#/site/language";
 import type { TaxSourceId } from "./sources";
 
+/** How often a commitment is paid, after its amount, by the months between payments (#637). */
+const often = (apart: number) =>
+	apart === 1 ? "a month" : apart === 12 ? "a year" : `every ${apart} months`;
+
 /** The page's top (copy §2). */
 export const PAGE = {
 	heading: "Tax relief",
@@ -162,7 +166,7 @@ export const ZAKAT = {
 	/** Draft (#452): how the year's figure is made up, so a few sen from Salary's explain themselves. */
 	working: (monthly: Sen, months: number) =>
 		`${formatRinggit(monthly)} a month × ${months}`,
-	/** Draft (Atif, 2026-12-21): yearly lines paid all year show the yearly amount, no × 12. */
+	/** Draft (Atif, 2026-12-21): lines paid all year but not monthly show the year's amount, no × 12. */
 	workingYearly: (yearly: Sen) => `${formatRinggit(yearly)} a year`,
 	once: "Zakat comes off the tax itself, once: from Salary or from Commitments, not both.",
 	payrollNote:
@@ -334,17 +338,15 @@ export const FROM_COMMITMENTS = {
 	/** The table's columns (#529); the last also names each row's menu, after its line. */
 	columns: { line: "Line", year: (year: number) => `In ${year}` },
 	countsAs: "Counts as",
-	/** Under a monthly line's name: how its figure is worked out. */
-	monthly: (monthly: Sen) => `${formatRinggit(monthly)} a month × 12`,
-	/** Under a yearly line's name (draft: the copy has only the monthly line). */
-	yearly: (amount: Sen) => `${formatRinggit(amount)} a year`,
+	/** Under a line's name: how its figure is worked out, by the months between payments (#637). */
+	worked: (amount: Sen, apart: number) =>
+		apart === 12
+			? `${formatRinggit(amount)} a year`
+			: `${formatRinggit(amount)} ${often(apart)} × ${12 / apart}`,
 	change: (year: number) => `Change the figure for ${year}`,
 	changeField: (year: number) => `Paid in ${year}`,
-	changeDone: (monthly: Sen) =>
-		`Changed here. Commitments still shows ${formatRinggit(monthly)} a month.`,
-	/** For a yearly line (draft: the copy has only the monthly line). */
-	changeDoneYearly: (amount: Sen) =>
-		`Changed here. Commitments still shows ${formatRinggit(amount)} a year.`,
+	changeDone: (amount: Sen, apart: number) =>
+		`Changed here. Commitments still shows ${formatRinggit(amount)} ${often(apart)}.`,
 	reset: "Use the Commitments figure",
 	/** For an earlier year than this one (#290.5). */
 	today: (year: number) =>

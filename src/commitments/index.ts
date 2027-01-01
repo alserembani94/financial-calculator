@@ -113,23 +113,65 @@ export const CARD_MINIMUM_PERCENT = 5;
 export const CARD_MINIMUM_FLOOR: Sen = 5_000;
 
 /** How often a payment is made, for the kinds that ask (copy §5.2). */
-export type Often = "monthly" | "fortnightly" | "yearly";
+export type Often =
+	"monthly" | "fortnightly" | "quarterly" | "halfYearly" | "yearly";
+
+/**
+ * The months from one payment to the next (#637): what a month counts, and what a year comes to,
+ * both follow it, so they can't disagree. Every two weeks isn't a whole number of months.
+ */
+const MONTHS_APART = {
+	monthly: 1,
+	quarterly: 3,
+	halfYearly: 6,
+	yearly: 12,
+} as const satisfies Record<Exclude<Often, "fortnightly">, number>;
+
+/** The months between payments; null for every two weeks. A line that doesn't say is monthly. */
+export const monthsApart = (often: Often = "monthly"): number | null =>
+	often === "fortnightly" ? null : MONTHS_APART[often];
 
 /**
  * The kinds that ask how often, and their choices, the first being the default: BNPL monthly or
- * every two weeks; insurance and other regular payments every month or every year (spec #205
- * "Monthly amounts"). Every other kind is paid monthly.
+ * every two weeks; insurance and other regular payments every month, 3 months, 6 months or year
+ * (spec #636). Every other kind is paid monthly.
  */
 export const OFTEN_CHOICES: Partial<Record<Kind, readonly Often[]>> = {
 	bnpl: ["monthly", "fortnightly"],
-	insurance: ["monthly", "yearly"],
-	otherPayment: ["monthly", "yearly"],
+	insurance: ["monthly", "quarterly", "halfYearly", "yearly"],
+	otherPayment: ["monthly", "quarterly", "halfYearly", "yearly"],
 };
 
 /** Whether `kind` can be paid `often`: monthly for every kind, the rest only where it's offered. */
 export const oftenFits = (kind: Kind, often: unknown): often is Often =>
 	often === "monthly" ||
 	((OFTEN_CHOICES[kind] ?? []) as readonly unknown[]).includes(often);
+
+/** Whether a payment made `often` can have a due month (#638): one not made every month. */
+export const hasDueMonth = (often: Often | undefined) =>
+	(monthsApart(often) ?? 1) > 1;
+
+/** The months a payment made `often` can next be due in, from `month` on: one round of it (#638). */
+export function dueMonths(often: Often, month: string): string[] {
+	const apart = monthsApart(often) ?? 1;
+	return apart === 1
+		? []
+		: Array.from({ length: apart }, (_, ahead) => addMonths(month, ahead));
+}
+
+/**
+ * The next month a payment is due, `month` included, or null for none said (#638). It follows from
+ * the one saved, whole rounds on once that's gone by, so nothing is saved again as months pass.
+ */
+export function nextDue(
+	{ often, nextDue: saved }: Pick<Line, "often" | "nextDue">,
+	month: string,
+): string | null {
+	if (!saved || !hasDueMonth(often)) return null;
+	const apart = monthsApart(often) ?? 1;
+	const gone = Math.max(0, monthsBetween(saved, month));
+	return addMonths(saved, Math.ceil(gone / apart) * apart);
+}
 
 /** What an other regular payment is for (#190, copy §5.2), in the form's order. */
 export const PURPOSES = [
@@ -351,6 +393,11 @@ export interface Line {
 	 * line saved before #221 is.
 	 */
 	often?: Often;
+	/**
+	 * A month it's due, "2027-02", for a payment made every 3, 6 or 12 months (#638): the next one when
+	 * it was saved. Kept as picked; `nextDue` works out the next one from it. None when it wasn't said.
+	 */
+	nextDue?: string;
 	/** A credit card's statement month, "2026-11" (copy §5.2); none on a card saved before #221. */
 	statement?: string;
 	/** A BNPL plan's payments left, from 1 to 60; none on a plan saved before #221 or from a link. */
@@ -448,9 +495,19 @@ export function fortnightlyMonthly(amount: Sen, paymentsLeft?: number): Sen {
 	return Math.floor((2 * amount * paymentsLeft + months) / (2 * months));
 }
 
-/** A payment made once a year, a month: a twelfth, to the sen, halves up. */
-export const yearlyToMonthly = (amount: Sen): Sen =>
-	Math.floor((amount + 6) / 12);
+/** A payment made every `months` months, a month: its share, to the sen, halves up. */
+export const spreadOver = (amount: Sen, months: number): Sen =>
+	Math.floor((2 * amount + months) / (2 * months));
+
+/**
+ * What a line comes to in a year (#637): its amount times the payments in it, never the month's
+ * rounded share × 12. Every two weeks is 26 payments, as in
+ * `fortnightlyToMonthly`; a BNPL plan's end isn't counted here.
+ */
+export const yearAmount = (line: Pick<Line, "amount" | "often">): Sen =>
+	line.often === "fortnightly"
+		? line.amount * 26
+		: line.amount * (12 / MONTHS_APART[line.often ?? "monthly"]);
 
 /**
  * What a line counts a month, in sen. A BNPL plan paid every two weeks counts its payments left
@@ -465,8 +522,7 @@ export function monthlyAmount(
 			line.amount,
 			line.kind === "bnpl" ? line.paymentsLeft : undefined,
 		);
-	if (line.often === "yearly") return yearlyToMonthly(line.amount);
-	return line.amount;
+	return spreadOver(line.amount, MONTHS_APART[line.often ?? "monthly"]);
 }
 
 /**
@@ -611,6 +667,8 @@ export interface Counted {
 	ended: boolean;
 	/** Its reminder, or null for none, or with no month given. */
 	reminder: Reminder | null;
+	/** The next month it's due (`nextDue`, #638), or null for none said, or with no month given. */
+	due: string | null;
 }
 
 /**
@@ -702,6 +760,7 @@ export function commitments(
 			countdown: now,
 			ended: now?.ended ?? false,
 			reminder: month === null ? null : reminder(line, month),
+			due: month === null ? null : nextDue(line, month),
 		});
 	}
 	const sum = (counted: Counted[]) =>

@@ -9,7 +9,16 @@ import { stubResizableWidth } from "#/design-system/test/width";
 import { SalaryScreen } from "./SalaryScreen";
 import { clearSaved } from "./shared/test/clear-saved";
 import { salaryStorageKey } from "./storage";
-import { ageBox, salaryBox, saved, takeHome, wait } from "./test/salary-screen";
+import {
+	ageBox,
+	freshSalary,
+	salaryBox,
+	saved,
+	takeHome,
+	wait,
+} from "./test/salary-screen";
+
+freshSalary();
 
 describe("Salary screen: on the device", () => {
 	it("a return visit opens collapsed on the summary, with the breakdown", () => {

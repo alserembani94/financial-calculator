@@ -167,13 +167,30 @@ export const FORM = {
 	often: {
 		label: "How often",
 		bnpl: { monthly: "Monthly", fortnightly: "Every two weeks" },
-		yearly: { monthly: "Every month", yearly: "Every year" },
+		byMonths: {
+			monthly: "Every month",
+			quarterly: "Every 3 months",
+			halfYearly: "Every 6 months",
+			yearly: "Every year",
+		},
+	},
+	/** The next month it's due, for a payment that isn't monthly (#638). */
+	due: {
+		label: "Next month it's due (optional)",
+		none: "Not set",
+		/** Under it: the one after the month picked, and how it goes on. */
+		after: (month: string, apart: number) =>
+			apart === 12
+				? "Then the same month every year."
+				: `Then ${formatMonth(month, "en")}, and every ${apart} months after that.`,
 	},
 	/** Under how often, when it isn't monthly: what the line counts a month (copy §5.2). */
 	countedAs: (monthly: Sen) => `Counted as ${formatRinggit(monthly)} a month.`,
 	/** What an other regular payment is for (#190, copy §5.2), in the module's order. */
 	purpose: {
 		label: "What it's for",
+		/** Cukai pintu is known by its Malay name, and nobody looks for it under "charges" (#637). */
+		hint: 'Cukai pintu, cukai tanah and maintenance fees go under "Property charges".',
 		names: {
 			zakat: "Zakat paid directly",
 			childcare: "Childcare or school fees",
@@ -318,6 +335,10 @@ export const FORM = {
 	},
 } as const;
 
+/** What a payment that isn't monthly counts a month, after its amount; "" for no share shown (#638). */
+const countedShare = (monthly: Sen | null) =>
+	monthly === null ? "" : `, counted as ${formatRinggit(monthly)} a month`;
+
 /** The two lists (copy §6). */
 export const LISTS = {
 	titles: {
@@ -338,9 +359,12 @@ export const LISTS = {
 		/** A BNPL plan's payments left. "1 payment left" isn't in the copy: its plural is. */
 		bnpl: (left: number) =>
 			left === 1 ? "1 payment left" : `${left} payments left`,
-		/** A payment made once a year. */
-		yearly: (yearly: Sen, monthly: Sen) =>
-			`${formatRinggit(yearly)} a year, counted as ${formatRinggit(monthly)} a month`,
+		/** Every 3, 6 or 12 months (#637). No share a month when its due month shows instead (#638). */
+		everyMonths: (amount: Sen, months: number, monthly: Sen | null) =>
+			`${formatRinggit(amount)} ${months === 12 ? "a year" : `every ${months} months`}${countedShare(monthly)}`,
+		/** The next month it's due, and in that month (#638). */
+		nextDue: (month: string) => `Next in ${formatMonth(month, "en")}`,
+		dueNow: "Due this month",
 		/** A flat-rate loan's rate (#222). */
 		flatRate: (bp: number) => `Flat rate ${percent(bp)}`,
 		/** A loan with months left: its last month, as counted down (#223). */
@@ -384,6 +408,12 @@ export const HERO = {
 	/** When the commitments are more than take-home, by how much. */
 	over: (over: Sen) =>
 		`Your commitments are ${formatRinggit(over)} a month more than your take-home.`,
+	/** In a month a payment that isn't monthly is due (#639): its amount, and the share counted. */
+	due: (name: string, amount: Sen, monthly: Sen) =>
+		`Due this month: ${name}, ${formatRinggit(amount)}. Counted above as ${formatRinggit(monthly)} a month.`,
+	/** Several due in the month, added up. */
+	dueMany: (count: number, amount: Sen, monthly: Sen) =>
+		`Due this month: ${count} payments, ${formatRinggit(amount)} in all. Counted above as ${formatRinggit(monthly)} a month.`,
 	/** The legend's rows, in the bar's order. */
 	parts: {
 		loans: "Loans and credit",

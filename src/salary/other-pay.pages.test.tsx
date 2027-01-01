@@ -22,7 +22,9 @@ import { salaryFrom } from "#/tax/figures";
 import { whatYouOwnStorageKey } from "#/what-you-own/storage";
 import { shownDetails, shownInput } from "./shown";
 import { load, type Saved, salaryStorageKey } from "./storage";
-import { saved } from "./test/salary-screen";
+import { freshSalary, saved } from "./test/salary-screen";
+
+freshSalary();
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 

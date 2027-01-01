@@ -5,9 +5,11 @@
 
 import { describe, expect, it } from "vitest";
 import {
+	addMonths,
 	amountProblem,
 	cardMinimum,
 	commitments,
+	dueMonths,
 	fortnightlyMonthly,
 	fortnightlyToMonthly,
 	GROUP_OF,
@@ -17,6 +19,7 @@ import {
 	LINK_KEY,
 	type Line,
 	monthlyAmount,
+	nextDue,
 	OFTEN_CHOICES,
 	oftenFits,
 	PAYMENTS_LEFT_MAX,
@@ -25,7 +28,7 @@ import {
 	paymentsLeftProblem,
 	previousMonths,
 	salaryZakatCounted,
-	yearlyToMonthly,
+	yearAmount,
 } from "../src/commitments";
 import { line } from "./commitments-setup";
 
@@ -145,11 +148,11 @@ describe("how often a payment is made (#221)", () => {
 		every: Line["often"],
 	): Line => ({ ...line(kind, amount), often: every });
 
-	it("is asked for BNPL, monthly or every two weeks, and insurance and other payments, monthly or yearly", () => {
+	it("is asked for BNPL, monthly or every two weeks, and insurance and other payments, every month, 3 months, 6 months or year (#637)", () => {
 		expect(OFTEN_CHOICES).toEqual({
 			bnpl: ["monthly", "fortnightly"],
-			insurance: ["monthly", "yearly"],
-			otherPayment: ["monthly", "yearly"],
+			insurance: ["monthly", "quarterly", "halfYearly", "yearly"],
+			otherPayment: ["monthly", "quarterly", "halfYearly", "yearly"],
 		});
 		// Monthly fits every kind; the rest only where they're offered.
 		expect(KINDS.every((kind) => oftenFits(kind, "monthly"))).toBe(true);
@@ -157,6 +160,8 @@ describe("how often a payment is made (#221)", () => {
 		expect(oftenFits("bnpl", "yearly")).toBe(false);
 		expect(oftenFits("insurance", "fortnightly")).toBe(false);
 		expect(oftenFits("rent", "yearly")).toBe(false);
+		expect(oftenFits("rent", "halfYearly")).toBe(false);
+		expect(oftenFits("bnpl", "quarterly")).toBe(false);
 		expect(oftenFits("card", "fortnightly")).toBe(false);
 		expect(oftenFits("otherPayment", "weekly")).toBe(false);
 	});
@@ -182,22 +187,50 @@ describe("how often a payment is made (#221)", () => {
 
 	it("divides a yearly payment by 12, to the sen, halves up", () => {
 		// RM 1,200.00 a year is RM 100.00 a month.
-		expect(yearlyToMonthly(120_000)).toBe(10_000);
 		expect(monthlyAmount(often("insurance", 120_000, "yearly"))).toBe(10_000);
 		expect(monthlyAmount(often("otherPayment", 120_000, "yearly"))).toBe(
 			10_000,
 		);
+		const month = (amount: number) =>
+			monthlyAmount(often("insurance", amount, "yearly"));
 		// RM 1,000.00 a year is RM 83.333…; RM 1,000.06 is RM 83.338…, so RM 83.34.
-		expect(yearlyToMonthly(100_000)).toBe(8_333);
-		expect(yearlyToMonthly(100_006)).toBe(8_334);
-		expect(yearlyToMonthly(100_005)).toBe(8_334);
-		expect(yearlyToMonthly(100_004)).toBe(8_334);
-		expect(yearlyToMonthly(100_002)).toBe(8_334);
-		expect(yearlyToMonthly(100_001)).toBe(8_333);
+		expect(month(100_000)).toBe(8_333);
+		expect(month(100_006)).toBe(8_334);
+		expect(month(100_002)).toBe(8_334);
+		expect(month(100_001)).toBe(8_333);
 		// 6 sen a year is half a sen a month: up to 1. 5 sen is under half: 0.
-		expect(yearlyToMonthly(6)).toBe(1);
-		expect(yearlyToMonthly(5)).toBe(0);
+		expect(month(6)).toBe(1);
+		expect(month(5)).toBe(0);
 		expect(monthlyAmount(often("insurance", 120_000, "monthly"))).toBe(120_000);
+	});
+
+	it.each([
+		// RM 450.00 every 3 months is RM 150.00 a month; 100 sen is 33.33…; 101 is 33.67, up.
+		["quarterly", 45_000, 15_000],
+		["quarterly", 100, 33],
+		["quarterly", 101, 34],
+		// RM 300.00 every 6 months is RM 50.00 a month; 3 sen is half a sen, up; 2 sen is under.
+		["halfYearly", 30_000, 5_000],
+		["halfYearly", 3, 1],
+		["halfYearly", 2, 0],
+		["halfYearly", 100_000_000, 16_666_667],
+	] as const)(
+		"counts a %s payment of %i sen as %i sen a month (#637)",
+		(every, amount, month) => {
+			expect(monthlyAmount(often("insurance", amount, every))).toBe(month);
+		},
+	);
+
+	it("comes to its amount times the payments in a year, never the month's share × 12 (#637)", () => {
+		const year = (every: Line["often"]) =>
+			yearAmount({ amount: 10_000, often: every });
+		expect(year(undefined)).toBe(120_000);
+		expect(year("monthly")).toBe(120_000);
+		// The share is RM 33.33, which × 12 would be RM 399.96.
+		expect(year("quarterly")).toBe(40_000);
+		expect(year("halfYearly")).toBe(20_000);
+		expect(year("yearly")).toBe(10_000);
+		expect(year("fortnightly")).toBe(260_000);
 	});
 
 	it("counts the converted amounts in the totals and what's left", () => {
@@ -265,6 +298,73 @@ describe("how often a payment is made (#221)", () => {
 		expect(december.measures?.dsr?.basisPoints).toBe(562);
 		// Ended after April: out of the totals.
 		expect(commitments([plan], 426_820, null, "2027-05").totals.loans).toBe(0);
+	});
+});
+
+describe("the next month a payment is due (#638)", () => {
+	const due = (every: Line["often"], month: string) =>
+		nextDue({ often: every, nextDue: "2027-02" }, month);
+
+	it.each([
+		// Before the month picked, in it, and the month after it.
+		["quarterly", "2026-12", "2027-02"],
+		["quarterly", "2027-02", "2027-02"],
+		["quarterly", "2027-03", "2027-05"],
+		["halfYearly", "2026-09", "2027-02"],
+		["halfYearly", "2027-03", "2027-08"],
+		["halfYearly", "2027-08", "2027-08"],
+		["yearly", "2027-02", "2027-02"],
+		["yearly", "2027-03", "2028-02"],
+		// Across a year's end, and several rounds on.
+		["quarterly", "2027-12", "2028-02"],
+		["halfYearly", "2029-09", "2030-02"],
+		["yearly", "2031-01", "2031-02"],
+	] as const)(
+		"%s, picked as February 2027, seen in %s: %s",
+		(every, month, next) => {
+			expect(due(every, month)).toBe(next);
+		},
+	);
+
+	it("is the same round for round whichever of its months was saved", () => {
+		for (const every of ["quarterly", "halfYearly", "yearly"] as const) {
+			const months = dueMonths(every, "2026-11");
+			for (const saved of months)
+				expect(nextDue({ often: every, nextDue: saved }, "2026-11")).toBe(
+					saved,
+				);
+			// Further on than one round, as when the clock goes back a month: still the one picked.
+			const later = addMonths("2026-11", months.length);
+			expect(nextDue({ often: every, nextDue: later }, "2026-11")).toBe(later);
+		}
+	});
+
+	it("is none without one, or on a payment made every month or two weeks", () => {
+		expect(nextDue({ often: "yearly" }, "2027-02")).toBeNull();
+		expect(due("monthly", "2027-02")).toBeNull();
+		expect(due("fortnightly", "2027-02")).toBeNull();
+		expect(due(undefined, "2027-02")).toBeNull();
+	});
+
+	it("offers this month and the rest of one round", () => {
+		expect(dueMonths("quarterly", "2026-12")).toEqual([
+			"2026-12",
+			"2027-01",
+			"2027-02",
+		]);
+		expect(dueMonths("halfYearly", "2026-12")).toHaveLength(6);
+		expect(dueMonths("yearly", "2026-12").at(-1)).toBe("2027-11");
+		expect(dueMonths("monthly", "2026-12")).toEqual([]);
+	});
+
+	it("changes no total", () => {
+		const insurance: Line = {
+			...line("insurance", 120_000),
+			often: "yearly",
+			nextDue: "2026-12",
+		};
+		const { totals } = commitments([insurance], null, null, "2026-12");
+		expect(totals.payments).toBe(10_000);
 	});
 });
 

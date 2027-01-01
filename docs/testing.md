@@ -49,6 +49,7 @@ The model is `src/commitments/CommitmentsScreen.prefill.ms.test.tsx`: 5 Malay te
 - Check the thing itself. "Not shown" also passes when the name is misspelt, so first show it can appear.
 - Start from a clean page. `src/design-system/test/setup.ts` clears storage and settings after every unit test.
 - **Screen test files share a loaded app**, English with English and Malay with Malay, because loading it again for each file doubled the run. So a file must leave the app's modules as it found them. One that mocks or resets them (other than the devtools), or gives React Aria other words, goes in the `ownApp` list in `vitest.config.ts`.
+- **A shared helper never sets up or clears by being imported.** Files share its module, so its `beforeEach` runs for the first file only. Put it in a function that each test file calls, as `freshCommitments` is. On 1 January 2027, 6 to 8 Commitments tests failed on the real date because of this.
 - Name a Malay screen's test file `….ms.test.tsx`: the name gives it React Aria's Malay words. If a test passes alone and fails in the full run, look for something an earlier file left behind.
 - Find things by role and name, as a person would, not by class. Use a `data-` attribute when there is no role.
 

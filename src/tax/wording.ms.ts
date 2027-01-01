@@ -8,6 +8,10 @@ import { NAME_MAX } from "#/site/device-list";
 import { formatDate, type Words } from "#/site/language";
 import type * as en from "./wording";
 
+/** Kekerapan bayaran komitmen, selepas jumlahnya. Draf bagi setiap 3 dan 6 bulan (#637). */
+const often = (apart: number) =>
+	apart === 1 ? "sebulan" : apart === 12 ? "setahun" : `setiap ${apart} bulan`;
+
 export const PAGE: Words<typeof en.PAGE> = {
 	heading: "Pelepasan cukai",
 	intro:
@@ -246,14 +250,14 @@ export const FROM_COMMITMENTS: Words<typeof en.FROM_COMMITMENTS> = {
 	// Draf (#529).
 	columns: { line: "Baris", year: (year) => `Pada tahun ${year}` },
 	countsAs: "Dikira sebagai",
-	monthly: (monthly) => `${formatRinggit(monthly)} sebulan × 12`,
-	yearly: (amount) => `${formatRinggit(amount)} setahun`,
+	worked: (amount, apart) =>
+		apart === 12
+			? `${formatRinggit(amount)} setahun`
+			: `${formatRinggit(amount)} ${often(apart)} × ${12 / apart}`,
 	change: (year) => `Tukar angka bagi tahun ${year}`,
 	changeField: (year) => `Dibayar pada tahun ${year}`,
-	changeDone: (monthly) =>
-		`Ditukar di sini. Komitmen masih menunjukkan ${formatRinggit(monthly)} sebulan.`,
-	changeDoneYearly: (amount) =>
-		`Ditukar di sini. Komitmen masih menunjukkan ${formatRinggit(amount)} setahun.`,
+	changeDone: (amount, apart) =>
+		`Ditukar di sini. Komitmen masih menunjukkan ${formatRinggit(amount)} ${often(apart)}.`,
 	reset: "Guna angka Komitmen",
 	today: (year) =>
 		`Ini komitmen anda hari ini. Jika tahun ${year} berbeza, tukar angka bagi tahun ${year}.`,

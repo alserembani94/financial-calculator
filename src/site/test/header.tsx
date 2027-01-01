@@ -1,5 +1,4 @@
-// Tests only: the site's header on any page, by the words of the page last visited. Importing this
-// also clears saved details after each test.
+// Tests only: the site's header on any page, by the words of the page last visited.
 
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { act, render, screen, within } from "@testing-library/react";
@@ -19,11 +18,14 @@ export let W: Words<typeof en> = en;
 
 export let WS: Words<typeof salaryEn> = salaryEn;
 
-afterEach(() => {
-	vi.unstubAllGlobals();
-	clear();
-	localStorage.clear();
-});
+/** Called at the top of each test file: nothing a test saved stays after it (#641). */
+export function freshHeader() {
+	afterEach(() => {
+		vi.unstubAllGlobals();
+		clear();
+		localStorage.clear();
+	});
+}
 
 /** The whole app at an address, as a visit to it would load it. */
 export async function visit(path: string) {

@@ -8,11 +8,13 @@ import { axe } from "vitest-axe";
 import { norm, read, text } from "#/design-system/test/text";
 import { arrive, readUnsaved } from "#/prefill/unsaved";
 import { load } from "#/salary/storage";
+import type { Line } from ".";
 import {
 	add,
 	addButton,
 	EXAMPLE,
 	figureOf,
+	freshCommitments,
 	HERO,
 	hero,
 	LOANS,
@@ -28,6 +30,8 @@ import {
 	visit,
 } from "./test/commitments-screen";
 
+freshCommitments();
+
 vi.mock("#/devtools", () => ({ default: () => null }));
 
 /** The bar, found by its whole text alternative, read with plain spaces. */
@@ -35,6 +39,79 @@ const bar = (alternative: string) =>
 	within(hero()).getByRole("img", {
 		name: (name) => norm(name) === alternative,
 	});
+
+// #639. "Now" is 10 December 2026.
+describe("Commitments: what's due this month", () => {
+	const DOOR: Partial<Line> = {
+		kind: "otherPayment",
+		purpose: "property",
+		name: "Cukai pintu",
+		amount: 30_000,
+		often: "halfYearly",
+		nextDue: "2026-12",
+	};
+	const dueNow = () => {
+		const line = document.querySelector('[data-note="due-now"]');
+		return line && norm(line.textContent ?? "");
+	};
+
+	it.each([
+		["by its name", DOOR, "Cukai pintu"],
+		["by what it's for", { ...DOOR, name: "" }, "Property charges"],
+		[
+			"by its kind, when that says nothing",
+			{ ...DOOR, name: "", purpose: "other" },
+			"Other regular payment",
+		],
+	] as const)("names the one payment %s", async (_, line, name) => {
+		savedSalary();
+		savedLines([line, { kind: "rent", amount: 90_000 }]);
+		await visit();
+		expect(dueNow()).toBe(
+			`Due this month: ${name}, RM 300.00. Counted above as RM 50.00 a month.`,
+		);
+		// The figure is the same as in any other month: RM 4,268.20 less RM 950.00.
+		expect(figureOf("left-after")).toHaveAttribute("data-sen", "331820");
+	});
+
+	it("adds up several, each share as it's counted, and leaves out one due another month", async () => {
+		savedSalary();
+		savedLines([
+			DOOR,
+			{
+				kind: "insurance",
+				amount: 10_000,
+				often: "quarterly",
+				nextDue: "2026-09",
+			},
+			{
+				kind: "insurance",
+				amount: 120_000,
+				often: "yearly",
+				nextDue: "2027-01",
+			},
+		]);
+		await visit();
+		expect(dueNow()).toBe(
+			"Due this month: 2 payments, RM 400.00 in all. Counted above as RM 83.33 a month.",
+		);
+	});
+
+	it("says nothing when none is due this month", async () => {
+		savedSalary();
+		savedLines([{ ...DOOR, nextDue: "2027-02" }]);
+		await visit();
+		expect(hero()).toBeInTheDocument();
+		expect(dueNow()).toBeNull();
+	});
+
+	it("with no salary there's no line, and the row still says so", async () => {
+		savedLines([DOOR]);
+		await visit();
+		expect(dueNow()).toBeNull();
+		expect(rows(PAYMENTS)[0]).toContain("Due this month");
+	});
+});
 
 describe("Commitments: what's left after them (#219)", () => {
 	it("leads with what's left of take-home, the line under it, the bar, the legend and the rules line", async () => {

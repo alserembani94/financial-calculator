@@ -9,6 +9,7 @@ import {
 	amountProblem,
 	type Contract,
 	DETAIL_KINDS,
+	dueMonths,
 	flatRateProblem,
 	flatToBalanceRate,
 	type Interest,
@@ -18,6 +19,7 @@ import {
 	type Line,
 	monthlyAmount,
 	monthsProblem,
+	nextDue,
 	OFTEN_CHOICES,
 	type Often,
 	owedProblem,
@@ -34,6 +36,8 @@ export interface CommitmentTyped {
 	amount: Sen | null;
 	name: string;
 	often: Often;
+	/** The next month it's due, as last picked (#638): `duePicked` says whether it counts. */
+	nextDue: string | null;
 	/** A credit card's statement month. */
 	statement: string;
 	/** A BNPL plan's payments left. */
@@ -53,12 +57,14 @@ export interface CommitmentTyped {
 /** What the fields hold as the form opens: the line's, or the defaults while adding. */
 export const openingTyped = (
 	line: Line | undefined,
-	latestStatement: string,
+	/** This month: a new card's statement, and where a due month is counted from. */
+	month: string,
 ): CommitmentTyped => ({
 	amount: line?.amount ?? null,
 	name: line?.name ?? "",
 	often: line?.often ?? "monthly",
-	statement: line?.statement ?? latestStatement,
+	nextDue: line ? nextDue(line, month) : null,
+	statement: line?.statement ?? month,
 	paymentsLeft: line?.paymentsLeft ?? null,
 	purpose: line?.purpose ?? null,
 	interest: line?.interest ?? "balance",
@@ -149,17 +155,33 @@ export const firstWrong = (
 ): CommitmentField | undefined =>
 	FIELD_ORDER.find((field) => problems[field] !== null);
 
+/**
+ * The due month picked, while how often it's paid still offers it (#638); null for none. Trying
+ * another how often and coming back brings it back, as an arrow key on the choices does both.
+ */
+export const duePicked = (
+	{ often, nextDue }: CommitmentTyped,
+	month: string,
+): string | null =>
+	nextDue !== null && dueMonths(often, month).includes(nextDue)
+		? nextDue
+		: null;
+
 /** The line the form saves: its kind's own details, those that were given, and no other kind's. */
 export function commitmentEntry(
 	kind: Kind,
 	typed: CommitmentTyped,
+	/** This month, the one the form opened in. */
+	month: string,
 ): CommitmentEntry | null {
 	const { amount, often, statement, paymentsLeft, purpose, interest } = typed;
 	if (amount === null) return null;
+	const due = duePicked(typed, month);
 	return {
 		amount,
 		name: cleanName(typed.name),
 		...(OFTEN_CHOICES[kind] && { often }),
+		...(due && { nextDue: due }),
 		...(kind === "card" && { statement }),
 		...(kind === "bnpl" && paymentsLeft !== null && { paymentsLeft }),
 		...(kind === "otherPayment" && purpose && { purpose }),

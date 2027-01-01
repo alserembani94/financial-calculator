@@ -11,9 +11,11 @@ import { axe } from "vitest-axe";
 import * as salaryEn from "#/salary/wording";
 import * as salaryMs from "#/salary/wording.ms";
 import { TOOL_PAGES } from "./site-pages";
-import { FOOTER, more, NAV, nav, visit, W } from "./test/header";
+import { FOOTER, freshHeader, more, NAV, nav, visit, W } from "./test/header";
 import * as en from "./wording";
 import * as ms from "./wording.ms";
+
+freshHeader();
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 

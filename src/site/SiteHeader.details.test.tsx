@@ -6,7 +6,18 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { stubResizableWidth } from "#/design-system/test/width";
 import { salaryStorageKey } from "#/salary/storage";
-import { DISPLAY, header, NAV, nav, visit, W, WS } from "./test/header";
+import {
+	DISPLAY,
+	freshHeader,
+	header,
+	NAV,
+	nav,
+	visit,
+	W,
+	WS,
+} from "./test/header";
+
+freshHeader();
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 

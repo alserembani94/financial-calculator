@@ -19,6 +19,7 @@ import { commitmentsStorageKey } from "./storage";
 import {
 	add,
 	addButton,
+	freshCommitments,
 	LOANS,
 	list,
 	PAYMENTS,
@@ -32,6 +33,8 @@ import {
 	total,
 	visit,
 } from "./test/commitments-screen";
+
+freshCommitments();
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 

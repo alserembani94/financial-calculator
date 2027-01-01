@@ -28,6 +28,9 @@ commitmentsCases({
 	changeField: (year) => `Dibayar pada tahun ${year}`,
 	changeDone: (monthly) =>
 		`Ditukar di sini. Komitmen masih menunjukkan ${monthly} sebulan.`,
+	halfYearly: "RM 600.00 setiap 6 bulan × 2",
+	halfYearlyChanged:
+		"Ditukar di sini. Komitmen masih menunjukkan RM 600.00 setiap 6 bulan.",
 	reset: "Guna angka Komitmen",
 	today: (year) =>
 		`Ini komitmen anda hari ini. Jika tahun ${year} berbeza, tukar angka bagi tahun ${year}.`,
