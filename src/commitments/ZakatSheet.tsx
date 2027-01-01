@@ -221,6 +221,7 @@ export function ZakatSteps({
 
 /** Salary's zakat on its own: changed only in Salary, or the person's own typed in its place. */
 function SalaryZakat({
+	zakat,
 	salaryZakat,
 	salaryPaid,
 	onSalaryPaid,
@@ -230,6 +231,8 @@ function SalaryZakat({
 }: ListProps) {
 	const { ZAKAT, PAGE } = useWords(COMMITMENTS_WORDS);
 	const href = usePageHref();
+	const oftenFacts = useOftenFacts(month);
+	const yearly = zakat?.each.find(({ line }) => line === null)?.yearly;
 	// The message when the list is full, else the way to type another.
 	useFocusOnOpen(ADD_ID);
 	return (
@@ -239,7 +242,17 @@ function SalaryZakat({
 				onPress={() => onStep({ at: "list", focus: "salary" })}
 			/>
 			<p className="flex w-full flex-wrap justify-between gap-x-3">
-				<span>{salaryZakat ? ZAKAT.fromSalary : ZAKAT.noneDue}</span>
+				<span className="flex min-w-0 flex-[1_1_12rem] flex-col">
+					{salaryZakat ? ZAKAT.fromSalary : ZAKAT.noneDue}
+					{/* The figure beside it is a month's, so once a year says what each is (#657). */}
+					{salaryZakat && yearly ? (
+						<span className="text-small text-content-secondary">
+							<Parts
+								parts={oftenFacts("yearly", yearly.amount, salaryZakat, null)}
+							/>
+						</span>
+					) : null}
+				</span>
 				{salaryZakat ? (
 					<span className="ms-auto tabular-nums">
 						{formatRinggit(salaryZakat)}

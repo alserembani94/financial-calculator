@@ -9,7 +9,11 @@ import { axe } from "vitest-axe";
 import { norm, read, text } from "#/design-system/test/text";
 import { salaryStorageKey } from "#/salary/storage";
 import type { Line } from ".";
-import { commitmentsStorageKey, saveSalaryPaid } from "./storage";
+import {
+	commitmentsStorageKey,
+	loadCommitments,
+	saveSalaryPaid,
+} from "./storage";
 import {
 	addButton,
 	figureOf,
@@ -687,12 +691,14 @@ describe("Commitments: when zakat is due", () => {
 		savedSalary();
 		savedLines([
 			savings({ nextDue: "2027-02" }),
+			// The same kind and month reads once.
+			savings({ nextDue: "2027-02" }),
 			savings({ zakatKind: "gold", nextDue: "2027-05" }),
 		]);
 		const { unmount } = await visit();
 		expect(rowDue()).toEqual(["Next: Savings, February 2027"]);
 		expect(dueNow()).toBeNull();
-		expect(total(PAYMENTS)).toBe("RM 200.00");
+		expect(total(PAYMENTS)).toBe("RM 300.00");
 		unmount();
 		savedLines([savings({ nextDue: "2026-12", name: "For my parents" })]);
 		await visit();
@@ -741,6 +747,35 @@ describe("Commitments: when zakat is due", () => {
 		await user.click(radio("Through my employer (from my salary or Form TP1)"));
 		expect(stored()).toEqual({ salaryZakat: { paid: "payroll" } });
 		expect(rowDue()).toEqual([]);
+	});
+
+	it("Salary's due month is kept through a change and back, by how often and by who pays; Not set takes it out", async () => {
+		savedSalary({ zakat: true });
+		const yearly = { paid: "self", often: "yearly" } as const;
+		saveSalaryPaid({ ...yearly, nextDue: "2027-02" });
+		await visit();
+		const user = userEvent.setup();
+		await openRow(user);
+		await press(user, "Income (pendapatan)");
+		// RM 86.25 is a month's, so the year's is beside it.
+		expect(text(sheet())).toContain(
+			"RM 1,035.00 a year, counted as RM 86.25 a month",
+		);
+		const kept = () => loadCommitments().salaryPaid;
+		await user.click(radio("Every month"));
+		expect(kept()).toBe("self");
+		await user.click(radio("Every year"));
+		expect(kept()).toEqual({ ...yearly, nextDue: "2027-02" });
+		await user.click(radio("Through my employer (from my salary or Form TP1)"));
+		expect(kept()).toBe("payroll");
+		await user.click(radio("I pay it myself"));
+		expect(kept()).toEqual({ ...yearly, nextDue: "2027-02" });
+		await user.click(due() as HTMLElement);
+		await user.click(await screen.findByRole("option", { name: "Not set" }));
+		expect(kept()).toEqual(yearly);
+		await user.click(radio("Every month"));
+		await user.click(radio("Every year"));
+		expect(kept()).toEqual(yearly);
 	});
 
 	it("the hint shows by a yearly zakat's due month only", async () => {

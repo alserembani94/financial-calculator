@@ -995,6 +995,23 @@ function GroupList({
 	const zakatName = useZakatName();
 	const headingId = useId();
 	const factsOf = useLineFacts(month);
+	const zakatDueLines = (zakat?.due ?? [])
+		.map(({ line, amount, due }) => {
+			const name = zakatName({ line }, "short");
+			return {
+				key: line?.id ?? "salary",
+				due,
+				text:
+					due === month
+						? ZAKAT.due.now(name, amount)
+						: ZAKAT.due.next(name, due),
+			};
+		})
+		// Two of a kind next due in the same month read as one; each due now is a payment of its own.
+		.filter(
+			({ due, text }, i, all) =>
+				due === month || all.findIndex((each) => each.text === text) === i,
+		);
 	return (
 		<section aria-labelledby={headingId}>
 			<Card>
@@ -1086,7 +1103,7 @@ function GroupList({
 									>
 										{ZAKAT.name}
 									</Button>
-									<span className="text-small text-content-secondary">
+									<span className="max-w-full text-small wrap-break-word text-content-secondary">
 										<Parts
 											parts={[
 												...new Set(zakat.each.map((each) => zakatName(each))),
@@ -1094,15 +1111,13 @@ function GroupList({
 										/>
 									</span>
 									{/* Only the next, or each due this month (#657): the sheet has the rest. */}
-									{zakat.due.map(({ line, amount, due }) => (
+									{zakatDueLines.map(({ key, text }) => (
 										<span
-											key={line?.id ?? "salary"}
-											className="text-small"
+											key={key}
+											className="max-w-full text-small wrap-break-word"
 											data-note="zakat-due"
 										>
-											{due === month
-												? ZAKAT.due.now(zakatName({ line }, "short"), amount)
-												: ZAKAT.due.next(zakatName({ line }, "short"), due)}
+											{text}
 										</span>
 									))}
 									{/* Saved before kinds (#632): the sheet asks which, so the row says so too. */}

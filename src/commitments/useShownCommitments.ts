@@ -22,6 +22,28 @@ export function useShownCommitments() {
 	const fromLink = link?.commitments != null;
 	/** Salary's zakat is a link's, unsaved. */
 	const linkSalary = link !== null && carriesDetails(link);
+	const salaryPaid = (linkSalary ? link.salaryPaid : saved.salaryPaid) ?? null;
+	/**
+	 * What was last said about Salary's zakat while the person pays it, and its due month. Each answer
+	 * is kept as it's given, so one changed and changed back, as an arrow key does, would lose them
+	 * (#657).
+	 */
+	const [before, setBefore] = useState<{ self: SalaryPaid; due?: string }>({
+		self: "self",
+	});
+	/** The answer to keep: as given, with what it had before when it's the same answer again. */
+	const again = (paid: SalaryPaid): SalaryPaid => {
+		const now = salaryPaid;
+		if (whoPays(now) === "self" && now !== null)
+			setBefore({
+				self: now,
+				due: typeof now === "object" ? now.nextDue : before.due,
+			});
+		if (paid === "self" && now === "payroll") return before.self;
+		return typeof paid === "object" && typeof now !== "object" && before.due
+			? { ...paid, nextDue: before.due }
+			: paid;
+	};
 	/**
 	 * What's saved now, read again after a save here, or a change in another tab (#351). A link's
 	 * lines keep showing while they do. Returns it.
@@ -45,7 +67,7 @@ export function useShownCommitments() {
 		refreshLink: () => setLink(readUnsaved()),
 		refresh,
 		/** How Salary's zakat is paid (#653): a link's own answer while its details show. */
-		salaryPaid: (linkSalary ? link.salaryPaid : saved.salaryPaid) ?? null,
+		salaryPaid,
 		/**
 		 * Keeps how a zakat is paid, Salary's for a null line (#653): with the link while the zakat is
 		 * the link's, else saved, from what's kept now. False when the browser refused to keep it.
@@ -58,7 +80,7 @@ export function useShownCommitments() {
 						: line,
 				);
 			if (zakat === null && linkSalary) {
-				editUnsavedSalaryPaid(paid);
+				editUnsavedSalaryPaid(again(paid));
 				setLink(readUnsaved());
 			} else if (zakat !== null && fromLink) {
 				const next = answered(lines);
@@ -67,7 +89,7 @@ export function useShownCommitments() {
 			} else {
 				const kept =
 					zakat === null
-						? saveSalaryPaid(paid)
+						? saveSalaryPaid(again(paid))
 						: saveCommitments(answered(loadCommitments().lines));
 				refresh();
 				return kept;
