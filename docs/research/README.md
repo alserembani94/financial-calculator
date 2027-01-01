@@ -42,6 +42,14 @@ Last updated: 2026-11-06. **Research only: the owner has asked not to start buil
 
 [tax-relief-copy.md](tax-relief-copy.md): every string for the Tax relief page, the Tools menu, the link lines on Salary, Commitments and the PCB guide, and the "How tax relief works" guide, in English and Malay (2026-12-12, #298): ids, drafts marked, notes for the builder and owner questions. **Draft for review.**
 
+## Several kinds of zakat (researched 2027-01-01)
+
+For the zakat rework for employees. **Research only.** Rates, nisab and formulas are in [zakat.md](zakat.md).
+
+- [zakat-several-kinds.md](zakat-several-kinds.md): which zakat can go through payroll or Form TP1, which year a payment counts in, and zakat taken by ASNB, EPF and Tabung Haji.
+- [zakat-types.md](zakat-types.md): every type PPZ and Selangor list, what each is on, its nisab and rate, when it's paid, and which ones fit an employee.
+- [zakat-copy.md](zakat-copy.md): every new or changed zakat string in English and Malay, approved 2027-01-01 (#634).
+
 ## Retirement projection (researched 2026-12-07)
 
 For Your map's EPF retirement savings at 60 (spec #85, ADR-0007). None of it is law, so none of it is in `/rules.json`. Each data file carries `source`, `coversYears`, `checkedOn` and `nextExpected` for the yearly upkeep (#70); [src/projection/data.ts](../../src/projection/data.ts) works the scenarios and the inflation rate out from the yearly figures.
