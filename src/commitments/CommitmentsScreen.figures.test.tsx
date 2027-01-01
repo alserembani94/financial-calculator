@@ -13,6 +13,7 @@ import {
 	addButton,
 	EXAMPLE,
 	figureOf,
+	freshCommitments,
 	HERO,
 	hero,
 	LOANS,
@@ -27,6 +28,8 @@ import {
 	total,
 	visit,
 } from "./test/commitments-screen";
+
+freshCommitments();
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 

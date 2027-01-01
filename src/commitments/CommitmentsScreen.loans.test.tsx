@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { norm, read } from "#/design-system/test/text";
 import {
+	freshCommitments,
 	LOANS,
 	pick,
 	rows,
@@ -15,6 +16,8 @@ import {
 	total,
 	visit,
 } from "./test/commitments-screen";
+
+freshCommitments();
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 

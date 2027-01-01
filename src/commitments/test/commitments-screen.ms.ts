@@ -1,5 +1,4 @@
-// Tests only: Commitments on its Malay address, with what's saved in storage. Importing this also
-// fakes the date (10 December 2026) and clears what a test saved, after each test. React Aria keeps
+// Tests only: Commitments on its Malay address, with what's saved in storage. React Aria keeps
 // the table it first reads for the page's life, so this gives it the Malay one first, as
 // src/main.tsx does on a Malay page.
 
@@ -14,16 +13,21 @@ import { clearCommitments, commitmentsStorageKey } from "../storage";
 
 supplyReactAriaStrings("ms", siteMs.REACT_ARIA);
 
-beforeEach(() => {
-	vi.useFakeTimers({ toFake: ["Date"] });
-	vi.setSystemTime(new Date("2026-12-10T09:00:00"));
-});
-
-afterEach(() => {
-	vi.useRealTimers();
-	clearCommitments();
-	localStorage.clear();
-});
+/**
+ * Called at the top of each test file: 10 December 2026 before each test, and nothing a test saved
+ * after it. A function, as files share a loaded app: importing this only ran it for the first (#641).
+ */
+export function freshCommitments() {
+	beforeEach(() => {
+		vi.useFakeTimers({ toFake: ["Date"] });
+		vi.setSystemTime(new Date("2026-12-10T09:00:00"));
+	});
+	afterEach(() => {
+		vi.useRealTimers();
+		clearCommitments();
+		localStorage.clear();
+	});
+}
 
 export const visit = (path = "/ms/commitments") => openPage(path);
 

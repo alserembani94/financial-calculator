@@ -13,6 +13,7 @@ import {
 	add,
 	addButton,
 	EXAMPLE,
+	freshCommitments,
 	LOANS,
 	list,
 	PAYMENTS,
@@ -21,6 +22,8 @@ import {
 	stored,
 	visit,
 } from "./test/commitments-screen";
+
+freshCommitments();
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 

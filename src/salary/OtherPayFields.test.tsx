@@ -10,7 +10,9 @@ import { text } from "#/design-system/test/text";
 import { dropUnsaved, readUnsaved } from "#/prefill/unsaved";
 import { visit } from "#/site/test/visit";
 import { salaryStorageKey } from "./storage";
-import { saved } from "./test/salary-screen";
+import { freshSalary, saved } from "./test/salary-screen";
+
+freshSalary();
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 

@@ -13,12 +13,15 @@ import {
 } from "#/guides/test/names";
 import { englishIn } from "#/site/test/english-in";
 import {
+	freshCommitments,
 	LOANS,
 	PAYMENTS,
 	savedLines,
 	savedSalary,
 	visit,
 } from "./test/commitments-screen.ms";
+
+freshCommitments();
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
