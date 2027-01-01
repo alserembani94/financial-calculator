@@ -11,7 +11,7 @@ import { axe } from "vitest-axe";
 import { norm, read } from "#/design-system/test/text";
 import { salaryStorageKey } from "#/salary/storage";
 import { englishIn } from "#/site/test/english-in";
-import { commitmentsStorageKey } from "./storage";
+import { commitmentsStorageKey, saveSalaryPaid } from "./storage";
 import {
 	freshCommitments,
 	LOANS,
@@ -586,6 +586,46 @@ describe("Commitments in Malay: card, BNPL, insurance, other payments and zakat 
 				name: "Halaman Gaji boleh menganggarkannya untuk anda",
 			}),
 		).toHaveAttribute("href", "/ms/salary");
+	});
+
+	// #654: all covered, part of it, the sheet's line, and no salary.
+	it("zakat lower PCB covers", async () => {
+		const savings = (zakatPaid: "payroll" | "self") =>
+			savedLines([
+				{
+					kind: "otherPayment",
+					purpose: "zakat",
+					zakatKind: "savings",
+					often: "yearly",
+					amount: 120_000,
+					zakatPaid,
+				},
+			]);
+		const row = () => read(list(PAYMENTS).querySelector('[data-kind="zakat"]'));
+		salary(700_000);
+		savings("self");
+		saveSalaryPaid("payroll");
+		const { unmount } = await visit();
+		expect(row()).toBe(
+			"Zakat Zakat pendapatan · Zakat wang simpanan RM 130.75 lagi sudah ditampung oleh PCB yang lebih rendah RM 100.00",
+		);
+		expect(read(await openZakat(userEvent.setup()))).toContain(
+			"Dikira sebulan RM 100.00 Ditampung oleh PCB yang lebih rendah RM 130.75 Zakat setahun RM 2,769.00",
+		);
+		unmount();
+		savings("payroll");
+		saveSalaryPaid("payroll");
+		const second = await visit();
+		expect(row()).toBe(
+			"Zakat Zakat pendapatan · Zakat wang simpanan RM 230.75 sudah ditampung oleh PCB yang lebih rendah RM 0.00",
+		);
+		second.unmount();
+		localStorage.clear();
+		savings("payroll");
+		await visit();
+		expect(row()).toBe(
+			"Zakat Zakat wang simpanan Tambah gaji anda untuk melihat jumlah yang ditampung oleh PCB yang lebih rendah. RM 100.00",
+		);
 	});
 
 	it("zakat with no kind yet, and none due below the nisab", async () => {

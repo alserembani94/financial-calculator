@@ -398,6 +398,14 @@ function ZakatList({
 					sen={zakat?.counted ?? 0}
 					className="font-semibold"
 				/>
+				{zakat && zakat.covered > 0 ? (
+					<Total
+						label={ZAKAT.covered.total}
+						figure="zakat-covered"
+						sen={zakat.covered}
+						className="text-small"
+					/>
+				) : null}
 				<Total
 					label={ZAKAT.year}
 					figure="zakat-year"

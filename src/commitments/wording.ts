@@ -436,6 +436,15 @@ export const ZAKAT = {
 		/** Under the row, and under each one not answered. */
 		missing: "Choose how it's paid. Until then, all of it is counted here.",
 	},
+	/** What lower PCB covers (#654): under the row, all of it or the part left out, and in the sheet. */
+	covered: {
+		all: (covered: Sen) => `${formatRinggit(covered)} is covered by lower PCB`,
+		more: (covered: Sen) =>
+			`${formatRinggit(covered)} more is covered by lower PCB`,
+		total: "Covered by lower PCB",
+		/** With zakat through the employer and no salary, so it all counts. */
+		noSalary: "Add your salary to see how much lower PCB covers.",
+	},
 	/** A line saved before kinds. */
 	chooseKind: "Choose which kind this is",
 	which: "Which kind of zakat?",

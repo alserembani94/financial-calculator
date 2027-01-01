@@ -9,7 +9,7 @@ import { axe } from "vitest-axe";
 import { norm, read, text } from "#/design-system/test/text";
 import { salaryStorageKey } from "#/salary/storage";
 import type { Line } from ".";
-import { commitmentsStorageKey } from "./storage";
+import { commitmentsStorageKey, saveSalaryPaid } from "./storage";
 import {
 	addButton,
 	figureOf,
@@ -600,5 +600,61 @@ describe("Commitments: how each zakat is paid (#653)", () => {
 		await openRow(user);
 		await press(user, "Income (pendapatan)");
 		expect(chosen()).toEqual(["I pay it myself"]);
+	});
+});
+
+describe("Commitments: zakat lower PCB covers (#654)", () => {
+	// RM7,000 a month: PCB RM324.20, Salary's zakat RM130.75, and savings' RM1,200 a year.
+	const savings = (zakatPaid: Line["zakatPaid"]): Partial<Line> => ({
+		...ZAKAT,
+		zakatKind: "savings",
+		often: "yearly",
+		amount: 120_000,
+		zakatPaid,
+	});
+	const KINDS = "Zakat Income (pendapatan) · Savings (wang simpanan)";
+
+	it("the row shows only what counts and says what's covered, and stays at RM 0.00 when all of it is", async () => {
+		savedSalary({ salary: 700_000, zakat: true });
+		savedLines([savings("self")]);
+		saveSalaryPaid("payroll");
+		const { unmount } = await visit();
+		expect(rows(PAYMENTS)).toEqual([
+			`${KINDS} RM 130.75 more is covered by lower PCB RM 100.00`,
+		]);
+		const user = userEvent.setup();
+		await openRow(user);
+		// Each kind in full, then what counts, what's covered, and the year: RM1,569 + RM1,200.
+		expect(inSheet()).toEqual([
+			"Income (pendapatan) From your salary breakdown RM 130.75",
+			"Savings (wang simpanan) RM 1,200.00 a year, counted as RM 100.00 a month RM 100.00",
+		]);
+		expect(text(sheet())).toContain(
+			"Counted a month RM 100.00 Covered by lower PCB RM 130.75 Zakat for the year RM 2,769.00",
+		);
+		expect(await axe(sheet())).toHaveNoViolations();
+		unmount();
+
+		savedLines([savings("payroll")]);
+		saveSalaryPaid("payroll");
+		await visit();
+		expect(rows(PAYMENTS)).toEqual([
+			`${KINDS} RM 230.75 is covered by lower PCB RM 0.00`,
+		]);
+	});
+
+	it("with no saved salary, all of it counts, and the row says what to add", async () => {
+		savedLines([savings("payroll")]);
+		const { unmount } = await visit();
+		expect(rows(PAYMENTS)).toEqual([
+			"Zakat Savings (wang simpanan) Add your salary to see how much lower PCB covers. RM 100.00",
+		]);
+		unmount();
+		// Paid by the person, no PCB covers it, so there's nothing a salary would show.
+		savedLines([savings("self")]);
+		await visit();
+		expect(rows(PAYMENTS)).toEqual(["Zakat Savings (wang simpanan) RM 100.00"]);
+		await openRow(userEvent.setup());
+		expect(text(sheet())).not.toContain("Covered by lower PCB");
 	});
 });

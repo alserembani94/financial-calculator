@@ -164,28 +164,29 @@ export function shownPay(shown: Shown = shownDetails()): Pay | null {
 
 /**
  * The lines against a take-home (#228, CR221-9): `commitments` with the take-home's amount and
- * Salary's zakat from the same `TakeHome`, and the month the page counts in. Commitments, Salary's
- * card and Your map's DSR and NDI all call this one, so no page can leave Salary's zakat or the
- * month out and show other figures than the rest (PM223-7: without the month, ended lines count).
+ * Salary's zakat and PCB from the same `TakeHome`, the month the page counts in, and how Salary's
+ * zakat is paid. Commitments, Salary's card, Your map and What you own all call this one, so no page
+ * can leave one of them out and show other figures than the rest (PM223-7: without the month, ended
+ * lines count; #654: without how it's paid, zakat PCB covers counts).
  * With a take-home, there's always what's left after the lines.
  */
 export function commitmentsAgainst(
 	lines: readonly Line[],
 	takeHome: TakeHome,
 	month: string,
-	salaryPaid?: ZakatPaid | null,
+	salaryPaid: ZakatPaid | null,
 ): Commitments & { leftAfter: LeftAfter };
 export function commitmentsAgainst(
 	lines: readonly Line[],
 	takeHome: TakeHome | null,
 	month: string,
-	salaryPaid?: ZakatPaid | null,
+	salaryPaid: ZakatPaid | null,
 ): Commitments;
 export function commitmentsAgainst(
 	lines: readonly Line[],
 	takeHome: TakeHome | null,
 	month: string,
-	salaryPaid: ZakatPaid | null = null,
+	salaryPaid: ZakatPaid | null,
 ): Commitments {
 	return commitments(
 		lines,
@@ -193,6 +194,7 @@ export function commitmentsAgainst(
 		takeHome?.zakat ?? null,
 		month,
 		salaryPaid,
+		takeHome?.pcb ?? null,
 	);
 }
 

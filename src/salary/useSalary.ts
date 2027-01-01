@@ -170,8 +170,15 @@ export function useSalary() {
 	 * Everything the link brought (#229), and the commitments the card shows: the link's while they
 	 * show, else what's saved. Read again after Save, Discard and Clear.
 	 */
-	const { link, lines, setLines, replacingCommitments, refresh, reload } =
-		useShownCommitments();
+	const {
+		link,
+		lines,
+		salaryPaid,
+		setLines,
+		replacingCommitments,
+		refresh,
+		reload,
+	} = useShownCommitments();
 	const [start] = useState(() =>
 		arrived ? fromUnsaved(arrived) : fromSaved(saved),
 	);
@@ -454,6 +461,7 @@ export function useSalary() {
 		savedCommitments: replacingCommitments,
 		/** The commitments the card shows: the link's while they show, else what's saved (#229). */
 		lines,
+		salaryPaid,
 		/** Saves the unsaved details, with every edit, as the person's details on this device. */
 		saveLinkDetails: () => {
 			// What the fields hold now, where valid: an edit may not have settled yet (RE184-1).

@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { arrive, dropUnsaved } from "#/prefill/unsaved";
 import { clear, load, salaryStorageKey } from "#/salary/storage";
 import { visit } from "#/site/test/visit";
-import type { Line } from "./index";
+import type { Line, ZakatPaid } from "./index";
 import { clearCommitments, commitmentsStorageKey } from "./storage";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
@@ -27,7 +27,11 @@ afterEach(() => {
 	sessionStorage.clear();
 });
 
-function save(salary: Record<string, unknown>, lines: Partial<Line>[]) {
+function save(
+	salary: Record<string, unknown>,
+	lines: Partial<Line>[],
+	salaryPaid?: ZakatPaid,
+) {
 	localStorage.setItem(
 		salaryStorageKey,
 		JSON.stringify({
@@ -53,6 +57,7 @@ function save(salary: Record<string, unknown>, lines: Partial<Line>[]) {
 				enteredIn: "2026-12",
 				...line,
 			})),
+			...(salaryPaid && { salaryZakat: { paid: salaryPaid } }),
 		}),
 	);
 }
@@ -117,7 +122,11 @@ const SIGNALS = {
 
 const CASES: Record<
 	string,
-	{ salary: Record<string, unknown>; lines: Partial<Line>[] }
+	{
+		salary: Record<string, unknown>;
+		lines: Partial<Line>[];
+		salaryPaid?: ZakatPaid;
+	}
 > = {
 	"under take-home, with Salary's zakat, an ended loan, a card and yearly insurance":
 		{
@@ -143,6 +152,21 @@ const CASES: Record<
 			{ kind: "rent", amount: 120_000 },
 		],
 	},
+	"zakat through the employer, covered by lower PCB (#654)": {
+		salary: { salary: 700_000, zakat: true },
+		lines: [
+			{ kind: "car", amount: 100_000 },
+			{
+				kind: "otherPayment",
+				purpose: "zakat",
+				zakatKind: "savings",
+				zakatPaid: "self",
+				often: "yearly",
+				amount: 120_000,
+			},
+		],
+		salaryPaid: "payroll",
+	},
 	"payments only: no DSR or NDI": {
 		salary: {},
 		lines: [{ kind: "rent", amount: 100_000 }],
@@ -152,8 +176,8 @@ const CASES: Record<
 describe.each(["en", "ms"] as const)("in %s", (lang) => {
 	it.each(Object.entries(CASES))(
 		"%s: the same figures and signals on Commitments, Salary and Your map",
-		async (_, { salary, lines }) => {
-			save(salary, lines);
+		async (_, { salary, lines, salaryPaid }) => {
+			save(salary, lines, salaryPaid);
 			const { shown, onSalary, onMap } = await pages(lang);
 
 			// Salary's card: each group's total and what's left, or by how much it's over, as Commitments'.
@@ -223,7 +247,19 @@ describe("the figures compared", () => {
 		expect(over.onMap.figures.over).toBeGreaterThan(0);
 
 		cleanup();
-		save(Object.values(CASES)[2].salary, Object.values(CASES)[2].lines);
+		const { salary: own, lines: zakat, salaryPaid } = Object.values(CASES)[2];
+		save(own, zakat, salaryPaid);
+		// Salary's RM130.75 is covered by PCB of RM324.20, so only the savings' RM100.00 counts.
+		const covered = await pages("en");
+		expect(covered.onSalary).toEqual({
+			"loans-total": 100_000,
+			"payments-total": 10_000,
+			"left-after": 581_950 - 110_000,
+		});
+		expect(covered.onMap.figures["left-after"]).toBe(581_950 - 110_000);
+
+		cleanup();
+		save(Object.values(CASES)[3].salary, Object.values(CASES)[3].lines);
 		const payments = await pages("en");
 		expect(payments.shown.figures.dsr).toBeUndefined();
 		expect(payments.onMap.figures.dsr).toBe(0);

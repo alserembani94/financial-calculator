@@ -493,6 +493,47 @@ describe("what an other payment is for, and Salary's zakat (#190, #221)", () => 
 		expect(counted("fitrah", undefined)).toBe(20_000);
 	});
 
+	// The examples on #633: single, RM7,000 a month in 2026, so PCB is RM324.20 a month and Salary's
+	// zakat RM130.75, with savings zakat of RM1,200 a year, RM100 a month.
+	it.each([
+		["employer, and the person", "payroll", "self", 10_000, 13_075],
+		["employer, both", "payroll", "payroll", 0, 23_075],
+		["the person, both", "self", "self", 23_075, 0],
+		["not answered, and the person", null, "self", 23_075, 0],
+	] as const)(
+		"counts only the zakat PCB doesn't cover (#654): %s",
+		(_, salary, savings, counted, covered) => {
+			const lines: Line[] = [
+				{
+					...line("otherPayment", 120_000),
+					purpose: "zakat",
+					zakatKind: "savings",
+					often: "yearly",
+					zakatPaid: savings,
+				},
+			];
+			const result = commitments(lines, 581_950, 13_075, null, salary, 32_420);
+			expect(result.zakat).toMatchObject({ counted, covered });
+			expect(result.totals.payments).toBe(counted);
+			expect(result.leftAfter?.amounts.left).toBe(581_950 - counted);
+		},
+	);
+
+	it("adds up every kind through the employer before PCB covers them, once; without a salary it all counts (#654)", () => {
+		const gold: Line = {
+			...line("otherPayment", 15_000),
+			purpose: "zakat",
+			zakatKind: "gold",
+			zakatPaid: "payroll",
+		};
+		const of = (pcb: number | null) =>
+			commitments([gold], null, 10_850, null, "payroll", pcb).zakat;
+		// RM108.50 + RM150.00 is RM258.50; PCB covers RM207.50 of it.
+		expect(of(20_750)).toMatchObject({ counted: 5_100, covered: 20_750 });
+		expect(of(0)).toMatchObject({ counted: 25_850, covered: 0 });
+		expect(of(null)).toMatchObject({ counted: 25_850, covered: 0 });
+	});
+
 	it("gives each zakat its months of a year, which add up to what's paid (#650)", () => {
 		const zakat = (amount: number, often?: Line["often"]): Line => ({
 			...line("otherPayment", amount),

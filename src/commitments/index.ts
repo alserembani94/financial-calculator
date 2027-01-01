@@ -722,6 +722,34 @@ export function eachZakat(
 		: own;
 }
 
+/** What a month's zakat comes to in Commitments (#630), and why it can be less than is paid. */
+export interface ZakatMonth {
+	/** What counts a month. */
+	counted: Sen;
+	/** The rest: lower PCB already covers it. */
+	covered: Sen;
+}
+
+/**
+ * What a month counts (#630): zakat the person pays, zakat not answered yet, and zakat through the
+ * employer above PCB. Take-home has all of PCB taken off, and PCB is lower by that zakat, so up to
+ * PCB it's already paid for. Every kind through the employer is added up first, as they share one
+ * PCB. `pcb` is the one in the take-home, never the lower one Form TP1's reliefs give; null without
+ * a salary, when what it covers isn't known and all of it counts.
+ */
+export function zakatMonth(
+	zakat: readonly Zakat[],
+	pcb: Sen | null,
+): ZakatMonth {
+	const sum = (some: readonly Zakat[]) =>
+		some.reduce((total, { monthly }) => total + monthly, 0);
+	const covered = Math.min(
+		sum(zakat.filter(({ paid }) => paid === "payroll")),
+		pcb ?? 0,
+	);
+	return { counted: sum(zakat) - covered, covered };
+}
+
 /** A zakat with its year. */
 export interface ZakatInYear extends Zakat {
 	/** What's paid in each month of the year, January first: 0 once a line has ended. */
@@ -807,11 +835,11 @@ export interface Commitments {
 	groups: Record<Group, Counted[]>;
 	/**
 	 * The list's one Zakat row (#625), under other monthly payments: each zakat that counts
-	 * (`eachZakat`), and what they count a month. Null with none. The lines among them are in
-	 * `groups.payments` too.
+	 * (`eachZakat`), what they count a month and what lower PCB covers (`zakatMonth`). Null with
+	 * none. The lines among them are in `groups.payments` too.
 	 */
-	zakat: { each: Zakat[]; counted: Sen } | null;
-	/** Each group's total a month; other monthly payments' includes every zakat. */
+	zakat: ({ each: Zakat[] } & ZakatMonth) | null;
+	/** Each group's total a month; other monthly payments' includes the zakat that counts. */
 	totals: Record<Group, Sen>;
 	/** Both groups together, a month. */
 	total: Sen;
@@ -835,7 +863,8 @@ export function basisPoints(part: Sen, whole: Sen): number {
 /**
  * Each line's monthly amount, the lines in their groups, each group's total, and, given a
  * take-home a month, what's left after them with each part's share (#219). Given Salary's zakat a
- * month (#221), it's counted with other monthly payments as `eachZakat` says.
+ * month (#221), it's counted with other monthly payments as `eachZakat` says, and with PCB a month,
+ * only the zakat that PCB doesn't cover (`zakatMonth`).
  * Given this month, "2026-12" (#223), each line with an end counts down to it (a BNPL plan paid
  * every two weeks counts the payments left this month, #446), a line past its
  * last month is left out of every total, and each line gets its reminder; with none, every line
@@ -847,6 +876,7 @@ export function commitments(
 	salaryZakat: Sen | null = null,
 	month: string | null = null,
 	salaryPaid: ZakatPaid | null = null,
+	pcb: Sen | null = null,
 ): Commitments {
 	const groups: Record<Group, Counted[]> = { loans: [], payments: [] };
 	for (const line of lines) {
@@ -871,16 +901,16 @@ export function commitments(
 			0,
 		);
 	const each = eachZakat(lines, salaryZakat, salaryPaid);
-	const counted = each.reduce((total, { monthly }) => total + monthly, 0);
+	const zakat = zakatMonth(each, pcb);
 	const totals = {
 		loans: sum(groups.loans),
 		payments:
-			sum(groups.payments.filter(({ line }) => !isZakat(line))) + counted,
+			sum(groups.payments.filter(({ line }) => !isZakat(line))) + zakat.counted,
 	};
 	const total = totals.loans + totals.payments;
 	return {
 		groups,
-		zakat: each.length > 0 ? { each, counted } : null,
+		zakat: each.length > 0 ? { each, ...zakat } : null,
 		totals,
 		total,
 		leftAfter: takeHome === null ? null : leftAfter(totals, takeHome),

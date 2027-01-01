@@ -8,7 +8,7 @@
 import { useState } from "react";
 import { Card, formatRinggit, Link } from "#/design-system";
 import { usePageHref, useWords } from "#/site/page-language";
-import type { Line } from "./index";
+import type { Line, ZakatPaid } from "./index";
 import { thisMonth } from "./storage";
 import { commitmentsAgainst, type TakeHome } from "./take-home";
 import { COMMITMENTS_WORDS } from "./words";
@@ -42,15 +42,18 @@ function Amount({ figure, sen }: { figure: string; sen: number }) {
 export function CommitmentsOnSalary({
 	takeHome,
 	lines,
+	salaryPaid,
 }: {
 	takeHome: TakeHome;
 	/** The lines the page shows: the saved ones, or a link's while they show (#229). */
 	lines: readonly Line[];
+	/** How Salary's zakat is paid (#653): through the employer, PCB covers it. */
+	salaryPaid: ZakatPaid | null;
 }) {
 	const { HERO, ON_SALARY } = useWords(COMMITMENTS_WORDS);
 	const href = usePageHref();
 	const month = useMonth();
-	const result = commitmentsAgainst(lines, takeHome, month);
+	const result = commitmentsAgainst(lines, takeHome, month, salaryPaid);
 	const { over, amounts } = result.leftAfter;
 	const loans = (
 		<Amount key="loans" figure="loans-total" sen={result.totals.loans} />

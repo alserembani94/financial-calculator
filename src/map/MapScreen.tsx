@@ -357,6 +357,7 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 					<Overview
 						pay={pay}
 						lines={lines}
+						salaryPaid={salaryPaid}
 						hasCommitments={fromLink || othersKept.commitments}
 						ownItems={ownItems}
 						age={own.age}
@@ -369,7 +370,6 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 						}}
 						tax={{
 							salary: salaryFrom(shown),
-							salaryPaid,
 							salaryFromLink: shown.unsaved !== null,
 							record: taxRecord,
 							// A link's answers about its lines while they show, as Tax relief reads them (#332).

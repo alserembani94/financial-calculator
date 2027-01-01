@@ -357,7 +357,11 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 							// against the take-home of the Details shown, a link's unsaved ones too (#229).
 							commitments={
 								s.takeHome ? (
-									<CommitmentsOnSalary takeHome={s.takeHome} lines={s.lines} />
+									<CommitmentsOnSalary
+										takeHome={s.takeHome}
+										lines={s.lines}
+										salaryPaid={s.salaryPaid}
+									/>
 								) : null
 							}
 						/>
