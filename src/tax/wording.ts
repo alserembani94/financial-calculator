@@ -166,7 +166,7 @@ export const ZAKAT = {
 	/** Draft (#452): how the year's figure is made up, so a few sen from Salary's explain themselves. */
 	working: (monthly: Sen, months: number) =>
 		`${formatRinggit(monthly)} a month × ${months}`,
-	/** Draft (Atif, 2026-12-21): yearly lines paid all year show the yearly amount, no × 12. */
+	/** Draft (Atif, 2026-12-21): lines paid all year but not monthly show the year's amount, no × 12. */
 	workingYearly: (yearly: Sen) => `${formatRinggit(yearly)} a year`,
 	once: "Zakat comes off the tax itself, once: from Salary or from Commitments, not both.",
 	payrollNote:

@@ -12,7 +12,6 @@ import {
 	askedLines,
 	choicesFor,
 	commitmentSources,
-	commitmentsYear,
 	groupOf,
 } from "./lines";
 import { reliefsFor } from "./reliefs";
@@ -109,19 +108,6 @@ describe("what Counts as offers (copy §6.2)", () => {
 });
 
 describe("the year's figure (#291.5)", () => {
-	it("is the amount times the payments in a year", () => {
-		expect(commitmentsYear({ amount: 45_000 })).toBe(540_000);
-		expect(commitmentsYear({ amount: 45_000, often: "monthly" })).toBe(540_000);
-		expect(commitmentsYear({ amount: 120_000, often: "yearly" })).toBe(120_000);
-		// RM600 every 6 months is RM1,200, not RM7,200 (#637).
-		expect(commitmentsYear({ amount: 60_000, often: "halfYearly" })).toBe(
-			120_000,
-		);
-		expect(commitmentsYear({ amount: 10_000, often: "quarterly" })).toBe(
-			40_000,
-		);
-	});
-
 	it("follows a changed amount on Commitments, and keeps the answer", () => {
 		const before = line({ id: 1, kind: "insurance", amount: 25_000 });
 		const record = withAnswer(emptyRecord(), before, "lifeInsurance");

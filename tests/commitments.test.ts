@@ -227,6 +227,7 @@ describe("how often a payment is made (#221)", () => {
 		expect(year("quarterly")).toBe(40_000);
 		expect(year("halfYearly")).toBe(20_000);
 		expect(year("yearly")).toBe(10_000);
+		expect(year("fortnightly")).toBe(260_000);
 	});
 
 	it("counts the converted amounts in the totals and what's left", () => {

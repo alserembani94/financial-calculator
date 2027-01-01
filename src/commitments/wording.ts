@@ -345,10 +345,10 @@ export const LISTS = {
 		/** A BNPL plan's payments left. "1 payment left" isn't in the copy: its plural is. */
 		bnpl: (left: number) =>
 			left === 1 ? "1 payment left" : `${left} payments left`,
-		/** A payment made once a year. */
 		/** Every 3 or 6 months (#637). */
 		everyMonths: (amount: Sen, months: number, monthly: Sen) =>
 			`${formatRinggit(amount)} every ${months} months, counted as ${formatRinggit(monthly)} a month`,
+		/** A payment made once a year. */
 		yearly: (yearly: Sen, monthly: Sen) =>
 			`${formatRinggit(yearly)} a year, counted as ${formatRinggit(monthly)} a month`,
 		/** A flat-rate loan's rate (#222). */

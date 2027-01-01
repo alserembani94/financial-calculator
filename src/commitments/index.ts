@@ -470,10 +470,13 @@ export const spreadOver = (amount: Sen, months: number): Sen =>
 
 /**
  * What a line comes to in a year (#637): its amount times the payments in it, never the month's
- * rounded share × 12. For the kinds paid by the month, not BNPL, which ends.
+ * rounded share × 12. Every two weeks is 26 payments, as in
+ * `fortnightlyToMonthly`; a BNPL plan's end isn't counted here.
  */
 export const yearAmount = (line: Pick<Line, "amount" | "often">): Sen =>
-	line.amount * (12 / (monthsApart(line.often) ?? 1));
+	line.often === "fortnightly"
+		? line.amount * 26
+		: line.amount * (12 / MONTHS_APART[line.often ?? "monthly"]);
 
 /**
  * What a line counts a month, in sen. A BNPL plan paid every two weeks counts its payments left
@@ -488,7 +491,7 @@ export function monthlyAmount(
 			line.amount,
 			line.kind === "bnpl" ? line.paymentsLeft : undefined,
 		);
-	return spreadOver(line.amount, monthsApart(line.often) ?? 1);
+	return spreadOver(line.amount, MONTHS_APART[line.often ?? "monthly"]);
 }
 
 /**

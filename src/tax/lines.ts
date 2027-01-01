@@ -166,13 +166,6 @@ export function choicesFor(asked: Asked, year: Year): Choice[] {
 }
 
 /**
- * A line's figure for a year from Commitments (#291.5): its amount times the payments in a year.
- * The lines asked have no end on Commitments (only loans and BNPL plans count down), so every month
- * of the year counts.
- */
-export const commitmentsYear = yearAmount;
-
-/**
  * A house loan's first-home figures for a year (#331): the price band and its limit, the interest
  * from the bank's statement as typed, and the estimate from Commitments' details.
  */
@@ -269,7 +262,9 @@ export function askedLines(
 				},
 			];
 		}
-		const fromCommitments = commitmentsYear(line);
+		// The lines asked have no end on Commitments (only loans and BNPL plans count down), so every
+		// month of the year counts (#291.5).
+		const fromCommitments = yearAmount(line);
 		const override = overrideFor(record, year, line)?.amount ?? null;
 		const counted =
 			answer && answer.countsAs !== "none" ? answer.countsAs : null;
