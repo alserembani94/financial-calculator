@@ -44,7 +44,7 @@ import {
 	type ZakatPaid,
 	zakatInYear,
 } from "#/commitments";
-import type { ReliefId } from "./ids";
+import { asksPaid, type ReliefId } from "./ids";
 import type { Source } from "./lines";
 import {
 	fileRelief,
@@ -55,7 +55,7 @@ import {
 	taxBrackets,
 	type YearReliefs,
 } from "./reliefs";
-import type { Tp1Answer } from "./storage";
+import type { Tp1Answer, ZakatEntry } from "./storage";
 import type { KindId } from "./wording";
 
 /** The SOCSO and EIS relief's limit for the year (ITA s.46(1)(n)), from the year file (#325). */
@@ -474,6 +474,8 @@ export interface YearsZakat extends ZakatInYear {
 export interface ZakatYear {
 	/** Each zakat with its months of the year, Salary's first. */
 	each: readonly YearsZakat[];
+	/** Zakat paid once in the year (#656), whole. */
+	once: readonly ZakatEntry[];
 	/** All of it: the three parts below together. */
 	year: Sen;
 	/** Through the employer, so PCB is already lower by it. */
@@ -486,11 +488,19 @@ export interface ZakatYear {
 	unanswered: Sen;
 }
 
+/** How zakat paid once is paid (#656): by the person where it isn't asked; null until answered. */
+export const oncePaid = ({
+	zakatKind,
+	zakatPaid,
+}: ZakatEntry): ZakatPaid | null =>
+	asksPaid(zakatKind) ? (zakatPaid ?? null) : "self";
+
 /**
  * The year's zakat for the page, from the one calculation every page reads (`eachZakat`, #650),
  * split by how each is paid (#653); null without any. A zakat comes to the same for the year
  * however it's paid. `changedTo` gives a zakat's own figure for the year (#655), Salary's for a null
- * line: spread over the 12 months, as zakat that isn't monthly is.
+ * line: spread over the 12 months, as zakat that isn't monthly is. So is zakat paid once (`once`,
+ * #656) through the employer.
  */
 export function zakatFor(
 	year: Year,
@@ -498,6 +508,7 @@ export function zakatFor(
 	lines: readonly Line[],
 	salaryPaid: ZakatPaid | null = null,
 	changedTo: (line: Line | null) => Sen | null | undefined = () => null,
+	once: readonly ZakatEntry[] = [],
 ): ZakatYear | null {
 	const each = zakatInYear(eachZakat(lines, salaryZakat, salaryPaid), year)
 		.map((zakat): YearsZakat => {
@@ -513,14 +524,23 @@ export function zakatFor(
 			};
 		})
 		.filter((zakat) => zakat.year > 0 || zakat.changed);
-	if (each.length === 0) return null;
+	if (each.length + once.length === 0) return null;
+	const all = [
+		...each,
+		...once.map((entry) => ({
+			paid: oncePaid(entry),
+			byMonth: acrossYear(entry.amount),
+			year: entry.amount,
+		})),
+	];
 	const paid = (how: ZakatPaid | null) =>
-		each.filter((zakat) => zakat.paid === how);
-	const total = (some: readonly ZakatInYear[]) =>
+		all.filter((zakat) => zakat.paid === how);
+	const total = (some: readonly Pick<ZakatInYear, "year">[]) =>
 		some.reduce((sum, zakat) => sum + zakat.year, 0);
 	return {
 		each,
-		year: total(each),
+		once,
+		year: total(all),
 		payroll: total(paid("payroll")),
 		payrollByMonth: Array.from({ length: 12 }, (_, month) =>
 			paid("payroll").reduce((sum, { byMonth }) => sum + byMonth[month], 0),

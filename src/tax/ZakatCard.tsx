@@ -23,8 +23,10 @@ import { useWords } from "#/site/page-language";
 import { SITE_WORDS } from "#/site/words";
 import { AmountText } from "./AmountText";
 import { ChangeFigure } from "./ChangeFigure";
-import type { ZakatYear } from "./calculate";
+import { oncePaid, type ZakatYear } from "./calculate";
+import { useOnceKindName } from "./entry-names";
 import { WRAP } from "./HouseLoan";
+import { asksPaid } from "./ids";
 import { TAX_WORDS } from "./words";
 
 export function ZakatCard({
@@ -43,15 +45,17 @@ export function ZakatCard({
 	/** One's figure for this year, Salary's for a null line; null to put it back (#655). */
 	onOverride: (line: Line | null, amount: Sen | null) => void;
 }) {
-	const { ZAKAT: W, FROM_COMMITMENTS } = useWords(TAX_WORDS);
+	const { ZAKAT: W, ZAKAT_ONCE: ONCE, FROM_COMMITMENTS } = useWords(TAX_WORDS);
 	const { ZAKAT } = useWords(COMMITMENTS_WORDS);
 	const { CONTROLS } = useWords(SITE_WORDS);
 	const nameOf = useZakatName();
 	const headingId = useId();
-	const late = zakat.each.some(
-		({ line, paid, year: sen }) =>
-			sen > 0 && paid === "payroll" && hasDueMonth(line?.often),
-	);
+	const onceKindName = useOnceKindName();
+	const late =
+		zakat.each.some(
+			({ line, paid, year: sen }) =>
+				sen > 0 && paid === "payroll" && hasDueMonth(line?.often),
+		) || zakat.once.some((entry) => oncePaid(entry) === "payroll");
 	return (
 		<section aria-labelledby={headingId}>
 			<Card>
@@ -133,6 +137,44 @@ export function ZakatCard({
 									data-sen={sen}
 								>
 									<AmountText sen={sen} />
+								</span>
+							</li>
+						);
+					})}
+					{zakat.once.map((entry) => {
+						const kind = onceKindName(entry.zakatKind);
+						const paid = oncePaid(entry);
+						return (
+							<li
+								key={`once-${entry.id}`}
+								className={ROW}
+								data-zakat={`once-${entry.id}`}
+							>
+								<div className={`${ROW_TEXT} gap-1`}>
+									<span className="max-w-full font-semibold wrap-break-word">
+										{entry.name || kind}
+									</span>
+									{[
+										entry.name ? kind : null,
+										asksPaid(entry.zakatKind) && paid ? ZAKAT.paid[paid] : null,
+										ONCE.addedUnder(year),
+									].map((line) =>
+										line ? (
+											<span
+												key={line}
+												className="text-small text-content-secondary"
+											>
+												{line}
+											</span>
+										) : null,
+									)}
+								</div>
+								<span
+									className={FIGURE}
+									data-figure="zakat-year"
+									data-sen={entry.amount}
+								>
+									<AmountText sen={entry.amount} />
 								</span>
 							</li>
 						);

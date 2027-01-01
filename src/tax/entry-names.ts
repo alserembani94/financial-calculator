@@ -2,10 +2,11 @@
 // tiles and its forms.
 
 import { YEARS, type Year } from "#/breakdown";
+import { COMMITMENTS_WORDS } from "#/commitments/words";
 import { useLang, useWords } from "#/site/page-language";
-import type { ReliefId } from "./ids";
+import type { OnceKind, ReliefId } from "./ids";
 import { type Relief, reliefFor } from "./reliefs";
-import type { PaidEntry } from "./storage";
+import { isZakatEntry, type PaidEntry, type YearEntry } from "./storage";
 import { TAX_WORDS } from "./words";
 
 /** A relief's name in the page's language: from the year's list, or another year's if it's gone. */
@@ -42,11 +43,23 @@ export function useKindName() {
 	};
 }
 
-/** An entry as the list shows it: its own name, or its relief's with none given. */
+/** A kind of zakat paid once (#656): Commitments' name for the kinds both have. */
+export function useOnceKindName() {
+	const { ZAKAT_ONCE } = useWords(TAX_WORDS);
+	const { ZAKAT } = useWords(COMMITMENTS_WORDS);
+	const names = { ...ZAKAT.kinds, ...ZAKAT_ONCE.kinds };
+	return (kind: OnceKind) => names[kind];
+}
+
+/** An entry as the list shows it: its own name, or with none given, its relief's or zakat's kind. */
 export function useEntryName() {
 	const reliefName = useReliefName();
-	return (year: Year, entry: PaidEntry) =>
-		entry.name || reliefName(year, entry.relief);
+	const onceKindName = useOnceKindName();
+	return (year: Year, entry: YearEntry) =>
+		entry.name ||
+		(isZakatEntry(entry)
+			? onceKindName(entry.zakatKind)
+			: reliefName(year, entry.relief));
 }
 
 /**

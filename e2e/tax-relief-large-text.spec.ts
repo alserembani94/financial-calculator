@@ -181,6 +181,21 @@ for (const width of [320, 375] as const)
 			await check("form");
 			await page.keyboard.press("Escape");
 			await expect(page.getByRole("dialog")).toHaveCount(0);
+			// Zakat paid once: its form while adding, with ASNB's hint, then with how it's paid (#656).
+			await page.getByRole("button", { name: P.add }).click();
+			await page.locator('[data-tile="zakat"]').click();
+			const kinds = page.locator("#zakat-once-kind");
+			await kinds.locator("label").nth(8).click();
+			await atRest(page);
+			await check("ASNB's zakat");
+			await kinds.locator("label").nth(6).click();
+			await page.locator("#zakat-once-amount").fill("999999.99");
+			await atRest(page);
+			await check("zakat paid once");
+			await page.keyboard.press("Enter");
+			await expect(page.getByRole("dialog")).toHaveCount(0);
+			await atRest(page);
+			await check("zakat paid once, listed");
 		}
 		expect(wide).toEqual([]);
 	});

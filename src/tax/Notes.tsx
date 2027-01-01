@@ -5,6 +5,7 @@ import { Card, Link } from "#/design-system";
 import { useLang, useWords } from "#/site/page-language";
 import { SITE_WORDS } from "#/site/words";
 import {
+	ASNB_ZAKAT_SOURCE,
 	FORM_BE_SOURCE,
 	TAX_SOURCE_IDS,
 	TAX_SOURCE_LINKS,
@@ -41,7 +42,7 @@ export function GoodToKnow({ hasResult }: { hasResult: boolean }) {
 
 /**
  * The sources (copy §12): each linked in the page's language, then the day they were checked. With
- * zakat, PPZ's (PM329-3) and LHDN's Form BE notes too, apart, each with the day it was checked.
+ * zakat, PPZ's (PM329-3), LHDN's Form BE notes and ASNB's page too, apart, each with the day it was checked.
  */
 export function Sources({ zakat }: { zakat: boolean }) {
 	const { SOURCES } = useWords(TAX_WORDS);
@@ -85,6 +86,10 @@ export function Sources({ zakat }: { zakat: boolean }) {
 					<ul className="flex flex-col gap-2 text-small">
 						<li data-source="form-be">
 							{link(FORM_BE_SOURCE.href, SOURCES.formBe)}
+						</li>
+						{/* Checked the same day, so under the same line. */}
+						<li data-source="asnb">
+							{link(ASNB_ZAKAT_SOURCE.href, SOURCES.asnb)}
 						</li>
 					</ul>
 					<p className="text-small text-content-secondary">

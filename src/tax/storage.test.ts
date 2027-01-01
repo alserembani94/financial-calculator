@@ -138,6 +138,34 @@ describe("the saved record", () => {
 		expect(Object.keys(loadTax().record.years)).toEqual(["2026"]);
 	});
 
+	it("keeps zakat paid once with its kind, and how it's paid where that's asked (#656)", () => {
+		const zakat = { relief: "zakat", amount: 1_400, name: "" } as const;
+		localStorage.setItem(
+			taxStorageKey,
+			JSON.stringify({
+				years: {
+					2026: {
+						entries: [
+							{ ...zakat, id: 1, zakatKind: "fitrah", zakatPaid: "payroll" },
+							{ ...zakat, id: 2, zakatKind: "arrears", zakatPaid: "payroll" },
+							{ ...zakat, id: 3, zakatKind: "asnb", zakatPaid: "payroll" },
+							{ ...zakat, id: 4, zakatKind: "gold", zakatPaid: "cash" },
+							{ ...zakat, id: 5, zakatKind: "pendapatan", zakatPaid: "self" },
+							{ ...zakat, id: 6 },
+							{ ...zakat, id: 7, zakatKind: "gold", amount: 0 },
+						],
+					},
+				},
+			}),
+		);
+		expect(entriesIn(loadTax().record, 2026)).toEqual([
+			{ ...zakat, id: 1, zakatKind: "fitrah" },
+			{ ...zakat, id: 2, zakatKind: "arrears", zakatPaid: "payroll" },
+			{ ...zakat, id: 3, zakatKind: "asnb" },
+			{ ...zakat, id: 4, zakatKind: "gold" },
+		]);
+	});
+
 	it("reads anything else as empty", () => {
 		for (const raw of [
 			"{not json",

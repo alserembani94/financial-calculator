@@ -254,6 +254,12 @@ describe("Check the details (#584)", () => {
 		expect(main()).toContain("With the reliefs on your Form TP1");
 	});
 
+	it("says zakat isn't counted here when the only zakat was paid once (#656)", async () => {
+		onTaxRelief({ relief: "zakat", amount: 1_400, zakatKind: "fitrah" });
+		await details([raise]);
+		expect(main()).toContain("Your zakat isn't counted on this page");
+	});
+
 	it.each([
 		["Salary takes it from pay", { zakat: true }, true],
 		["there's none", {}, false],

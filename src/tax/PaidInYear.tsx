@@ -10,26 +10,35 @@ import {
 	useChoiceName,
 	useKindName,
 	useLimitLine,
+	useOnceKindName,
 	useReliefName,
 } from "./entry-names";
 import type { ReliefId } from "./ids";
 import type { Source } from "./lines";
+import { OnceForm, type OnceTyped } from "./OnceForm";
 import { NotThisYearForm, ReliefForm } from "./ReliefForm";
 import type { ReliefEntry } from "./relief-form";
-import { OTHER_RELIEFS_ICON, RELIEF_ICONS } from "./relief-icons";
+import { OTHER_RELIEFS_ICON, RELIEF_ICONS, ZAKAT_ICON } from "./relief-icons";
 import { type Relief, reliefFor, reliefsFor } from "./reliefs";
-import { ENTRIES_MAX, type PaidEntry } from "./storage";
+import {
+	ENTRIES_MAX,
+	isZakatEntry,
+	type PaidEntry,
+	type YearEntry,
+	type ZakatEntry,
+} from "./storage";
 import { TAX_WORDS } from "./words";
 
 /**
  * What the sheet shows: nothing, the tiles (back from `from`'s form, or from "Other reliefs"), the
- * "Other reliefs" tiles (#328), or a relief's form.
+ * "Other reliefs" tiles (#328), a relief's form, or the form for zakat paid once (#656).
  */
 export type Sheet =
 	| { at: "closed" }
-	| { at: "pick"; from?: ReliefId | "other" }
+	| { at: "pick"; from?: ReliefId | "other" | "zakat" }
 	| { at: "other"; from?: ReliefId }
-	| { at: "form"; relief: ReliefId; entry?: PaidEntry };
+	| { at: "form"; relief: ReliefId; entry?: PaidEntry }
+	| { at: "zakat"; entry?: ZakatEntry };
 
 /** "Add a relief", where focus goes once a removed entry's row is gone. */
 export const ADD_ID = "relief-add";
@@ -37,9 +46,9 @@ export const ADD_ID = "relief-add";
 export const FULL_ID = "relief-full";
 /** The "Other reliefs" button on the tiles (#328): focus goes back to it from that list. */
 const OTHER_ID = "relief-other";
-const rowId = (entry: PaidEntry) => `relief-entry-${entry.id}`;
+const rowId = (entry: YearEntry) => `relief-entry-${entry.id}`;
 /** An entry's edit button, which names it: focus goes back to it after its form is saved. */
-export const editId = (entry: PaidEntry) => `relief-entry-${entry.id}-edit`;
+export const editId = (entry: YearEntry) => `relief-entry-${entry.id}-edit`;
 
 /**
  * The tiles the sheet offers (#327): the year's twelve main tiles, entered as an amount, donations
@@ -77,7 +86,7 @@ export function PaidInYear({
 	onEdit,
 }: {
 	year: Year;
-	entries: readonly PaidEntry[];
+	entries: readonly YearEntry[];
 	/** The year's list holds the most it keeps: a message shows in place of Add. */
 	full: boolean;
 	blocked: boolean;
@@ -86,7 +95,7 @@ export function PaidInYear({
 	/** Reliefs What you own's figure counts for (#439): their entries are listed, not counted. */
 	setAside: readonly ReliefId[];
 	onAdd: () => void;
-	onEdit: (entry: PaidEntry) => void;
+	onEdit: (entry: YearEntry) => void;
 }) {
 	const { ENTRIES, LIMITS } = useWords(TAX_WORDS);
 	const headingId = useId();
@@ -105,6 +114,8 @@ export function PaidInYear({
 				) : (
 					<ul className="flex flex-col">
 						{entries.map((entry) => {
+							if (isZakatEntry(entry))
+								return <OnceRow key={entry.id} entry={entry} onEdit={onEdit} />;
 							const relief = reliefName(year, entry.relief);
 							const name = entry.name || relief;
 							// A donation says which kind under its name (#329), as does a relief's kind (#328).
@@ -208,6 +219,44 @@ export function PaidInYear({
 	);
 }
 
+/** Zakat paid once in the list (#656): its name or kind, and that it's zakat. */
+function OnceRow({
+	entry,
+	onEdit,
+}: {
+	entry: ZakatEntry;
+	onEdit: (entry: YearEntry) => void;
+}) {
+	const { ENTRIES, ZAKAT_ONCE } = useWords(TAX_WORDS);
+	const kind = useOnceKindName()(entry.zakatKind);
+	const name = entry.name || kind;
+	return (
+		<li id={rowId(entry)} data-relief="zakat" className={ROW}>
+			<div className="flex min-w-0 flex-[1_1_12rem] flex-col items-start">
+				<Button
+					id={editId(entry)}
+					variant="tertiary"
+					aria-label={ENTRIES.edit(name)}
+					className="min-w-0 px-0 text-start wrap-break-word"
+					onPress={() => onEdit(entry)}
+				>
+					{name}
+				</Button>
+				{[entry.name ? kind : null, ZAKAT_ONCE.name].map((line) =>
+					line ? (
+						<span key={line} className="text-small text-content-secondary">
+							{line}
+						</span>
+					) : null,
+				)}
+			</div>
+			<span className={FIGURE} data-figure="paid" data-sen={entry.amount}>
+				{formatRinggit(entry.amount)}
+			</span>
+		</li>
+	);
+}
+
 /**
  * The sheet (copy §7), Commitments' pattern (#288.6): the tiles, then the relief's form; or, from
  * an entry, its form to edit.
@@ -223,12 +272,13 @@ export function ReliefSheet({
 	entries,
 	onSheet,
 	onSave,
+	onSaveZakat,
 	onRemove,
 }: {
 	sheet: Sheet;
 	year: Year;
 	/** The year's entries: a yes already given opens as itself, not as a second one (#328). */
-	entries: readonly PaidEntry[];
+	entries: readonly YearEntry[];
 	/** The EPF relief Salary already counts for the year, or null without a salary. */
 	epfFromSalary: Sen | null;
 	/**
@@ -248,9 +298,10 @@ export function ReliefSheet({
 		entry: PaidEntry | undefined,
 		typed: ReliefEntry,
 	) => void;
-	onRemove: (entry: PaidEntry) => void;
+	onSaveZakat: (entry: ZakatEntry | undefined, typed: OnceTyped) => void;
+	onRemove: (entry: YearEntry) => void;
 }) {
-	const { SHEET } = useWords(TAX_WORDS);
+	const { SHEET, ZAKAT_ONCE } = useWords(TAX_WORDS);
 	const reliefName = useReliefName();
 	const relief =
 		sheet.at === "form" ? reliefFor(year, sheet.relief) : undefined;
@@ -259,12 +310,14 @@ export function ReliefSheet({
 			? reliefName(year, sheet.relief)
 			: sheet.at === "other"
 				? SHEET.other
-				: SHEET.title;
+				: sheet.at === "zakat"
+					? ZAKAT_ONCE.name
+					: SHEET.title;
 	// Picking a yes already given opens it, to see or remove, rather than adding it twice.
 	const onPick = (id: ReliefId) => {
 		const given =
 			reliefFor(year, id)?.input === "yesNo"
-				? entries.find((e) => e.relief === id)
+				? entries.find((e): e is PaidEntry => e.relief === id)
 				: undefined;
 		onSheet({ at: "form", relief: id, ...(given && { entry: given }) });
 	};
@@ -283,9 +336,20 @@ export function ReliefSheet({
 					tier={sheet.at === "other" ? "other" : "main"}
 					from={sheet.from}
 					onPick={onPick}
+					onZakat={() => onSheet({ at: "zakat" })}
 					onOther={() => onSheet({ at: "other" })}
 					onBack={() => onSheet({ at: "pick", from: "other" })}
 					onCancel={() => onSheet({ at: "closed" })}
+				/>
+			) : sheet.at === "zakat" ? (
+				<OnceForm
+					key={sheet.entry?.id ?? "new"}
+					year={year}
+					entry={sheet.entry}
+					onBack={() => onSheet({ at: "pick", from: "zakat" })}
+					onCancel={() => onSheet({ at: "closed" })}
+					onSave={(typed) => onSaveZakat(sheet.entry, typed)}
+					onRemove={onRemove}
 				/>
 			) : sheet.at === "form" && !relief && sheet.entry ? (
 				<NotThisYearForm
@@ -335,6 +399,7 @@ function Picker({
 	tier,
 	from,
 	onPick,
+	onZakat,
 	onOther,
 	onBack,
 	onCancel,
@@ -342,13 +407,15 @@ function Picker({
 	year: Year;
 	tier: "main" | "other";
 	/** The relief whose form "Back" came from, or "Other reliefs": it takes focus again. */
-	from?: ReliefId | "other";
+	from?: ReliefId | "other" | "zakat";
 	onPick: (id: ReliefId) => void;
+	onZakat: () => void;
 	onOther: () => void;
 	onBack: () => void;
 	onCancel: () => void;
 }) {
-	const { SHEET } = useWords(TAX_WORDS);
+	const { SHEET, ZAKAT_ONCE } = useWords(TAX_WORDS);
+	const zakatId = useId();
 	const other = tilesFor(year, "other");
 	const ref = useRef<HTMLDivElement>(null);
 	// Entering Other reliefs, the button pressed is gone: the sheet takes focus, as it does when it
@@ -382,6 +449,31 @@ function Picker({
 						/>
 					</li>
 				))}
+				{/* Not a relief, so not one of the year's: a rebate, listed with what was paid (#656). */}
+				{tier === "main" ? (
+					<li>
+						<RACButton
+							className={pickTile()}
+							autoFocus={from === "zakat"}
+							aria-labelledby={zakatId}
+							aria-describedby={`${zakatId}-hint`}
+							data-tile="zakat"
+							onPress={onZakat}
+						>
+							<PickTileBody icon={ZAKAT_ICON}>
+								<span id={zakatId} className="text-body font-semibold">
+									{ZAKAT_ONCE.name}
+								</span>
+								<span
+									id={`${zakatId}-hint`}
+									className="text-small text-content-secondary"
+								>
+									{ZAKAT_ONCE.hint}
+								</span>
+							</PickTileBody>
+						</RACButton>
+					</li>
+				) : null}
 				{tier === "main" && other.length > 0 ? (
 					<li>
 						<RACButton

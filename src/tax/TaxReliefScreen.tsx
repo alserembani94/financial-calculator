@@ -38,6 +38,7 @@ import { openRecord, salaryFrom, yearFigures } from "./figures";
 import type { ReliefId } from "./ids";
 import { LimitsUsed } from "./LimitsUsed";
 import { GoodToKnow, Sources } from "./Notes";
+import type { OnceTyped } from "./OnceForm";
 import {
 	ADD_ID,
 	editId,
@@ -52,6 +53,7 @@ import type { ReliefEntry } from "./relief-form";
 import {
 	entriesIn,
 	isYearFull,
+	isZakatEntry,
 	linePartsOf,
 	loadTax,
 	NO_LINE_PARTS,
@@ -69,8 +71,10 @@ import {
 	withSspnOwnChild,
 	withStatement,
 	withYear,
+	type YearEntry,
 	type YearRecord,
 	type YesNo,
+	type ZakatEntry,
 } from "./storage";
 import { TAX_WORDS } from "./words";
 import { chosenYear, isOffered, keepChosenYear, openingYear } from "./year";
@@ -224,7 +228,7 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 			const now = openRecord(refresh());
 			setRecord(now.record);
 			setBlocked(now.blocked);
-			if (sheet.at !== "form" || !sheet.entry) return;
+			if ((sheet.at !== "form" && sheet.at !== "zakat") || !sheet.entry) return;
 			const { id } = sheet.entry;
 			if (entriesIn(now.record, year).some((entry) => entry.id === id)) return;
 			setSheet({ at: "closed" });
@@ -289,28 +293,35 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 		store((now) => withYear(now, year, change));
 
 	/** A change to the year's entries, saved with the other years as they were. */
-	const keep = (edit: (entries: PaidEntry[], now: TaxRecord) => PaidEntry[]) =>
+	const keep = (edit: (entries: YearEntry[], now: TaxRecord) => YearEntry[]) =>
 		store((now) => withEntries(now, year, edit(entriesIn(now, year), now)));
-	const onSave = (
-		relief: ReliefId,
-		entry: PaidEntry | undefined,
-		typed: ReliefEntry,
+	/** An entry added, or one changed: `made` gives it with its id. */
+	const saveEntry = (
+		entry: YearEntry | undefined,
+		made: (id: number) => YearEntry,
 	) => {
 		keep((kept, now) => {
 			if (entry)
 				return kept.map((each) =>
-					each.id === entry.id ? { ...each, ...typed } : each,
+					each.id === entry.id ? made(each.id) : each,
 				);
 			// Filled in another tab meanwhile: the message in Add's place says so.
 			if (isYearFull(now, year)) return kept;
 			const id = nextEntryId(kept, now.years[year]?.unread);
-			return [...kept, { id, relief, ...typed }];
+			return [...kept, made(id)];
 		});
 		setSheet({ at: "closed" });
 		if (entry) setFocusTo(editId(entry));
 		else if (isYearFull(loadTax().record, year)) setFocusTo(FULL_ID);
 	};
-	const onRemove = (entry: PaidEntry) => {
+	const onSave = (
+		relief: ReliefId,
+		entry: PaidEntry | undefined,
+		typed: ReliefEntry,
+	) => saveEntry(entry, (id) => ({ ...entry, id, relief, ...typed }));
+	const onSaveZakat = (entry: ZakatEntry | undefined, typed: OnceTyped) =>
+		saveEntry(entry, (id) => ({ id, relief: "zakat", ...typed }));
+	const onRemove = (entry: YearEntry) => {
 		keep((kept) => kept.filter(({ id }) => id !== entry.id));
 		setSheet({ at: "closed" });
 		setFocusTo(ADD_ID);
@@ -365,7 +376,11 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 				notApplied={limits.flatMap((l) => (l.notApplied ? [l.relief] : []))}
 				onAdd={() => setSheet({ at: "pick" })}
 				onEdit={(entry) =>
-					setSheet({ at: "form", relief: entry.relief, entry })
+					setSheet(
+						isZakatEntry(entry)
+							? { at: "zakat", entry }
+							: { at: "form", relief: entry.relief, entry },
+					)
 				}
 			/>
 			<FromCommitments
@@ -498,6 +513,7 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 				entries={entries}
 				onSheet={setSheet}
 				onSave={onSave}
+				onSaveZakat={onSaveZakat}
 				onRemove={onRemove}
 			/>
 		</div>

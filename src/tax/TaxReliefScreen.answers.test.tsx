@@ -83,6 +83,32 @@ answersCases({
 		toSalary: "Use Salary's figure",
 		toCommitments: "Use the Commitments figure",
 	},
+	zakatOnce: {
+		tile: "Zakat paid once",
+		hint: "Such as fitrah, savings or EPF withdrawal zakat",
+		regular:
+			"Do you pay this every month or year? Add it in Commitments instead.",
+		which: "Which kind of zakat?",
+		kinds: [
+			"Fitrah",
+			"Savings (wang simpanan)",
+			"Gold (emas)",
+			"Shares and investments (saham)",
+			"Digital assets (aset digital)",
+			"Business (perniagaan)",
+			"EPF withdrawal (KWSP)",
+			"Arrears (qadha)",
+			"ASNB Class B zakat",
+			"Other zakat",
+		],
+		asnbHint:
+			"Use the year on the receipt. ASB's zakat for 2026 was taken on 1 January 2027, so it counts in 2027.",
+		kwsp: "KWSP gives a receipt for zakat it takes from your Simpanan Shariah dividend, but we found no official statement that it lowers your tax, so it isn't counted here.",
+		tabungHaji:
+			"Tabung Haji pays zakat before sharing its profit. We found no official statement that you can claim it, so it isn't counted here.",
+		cardRow:
+			'EPF withdrawal (KWSP) Through my employer (from my salary or Form TP1) Added under "Paid in 2026" RM 600.00',
+	},
 	zakatMany: [
 		"Zakat",
 		"Zakat comes off the tax itself, as a rebate.",
@@ -104,7 +130,7 @@ answersCases({
 		"PPZ, Zakat on income, and the nisab for each year (opens in a new tab)",
 	ppzChecked: "Checked 5 November 2026.",
 	formBe:
-		"LHDN, Form BE 2025 explanatory notes: zakat and fitrah (opens in a new tab) Checked 1 January 2027.",
+		"LHDN, Form BE 2025 explanatory notes: zakat and fitrah (opens in a new tab) ASNB, Zakat Khultah (Class B) (opens in a new tab) Checked 1 January 2027.",
 	working: "How this is worked out",
 	rebates: {
 		none: "Less rebates",
