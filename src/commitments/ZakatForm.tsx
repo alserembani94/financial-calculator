@@ -16,6 +16,7 @@ import {
 	AmountField,
 	DueField,
 	FIELD_IDS,
+	OFTEN_ID,
 	OftenChoice,
 } from "./CommitmentFormFields";
 import {
@@ -27,7 +28,9 @@ import {
 } from "./commitment-form";
 import {
 	type Line,
+	nextDue,
 	OFTEN_CHOICES,
+	type SalaryPaid,
 	ZAKAT_PAID,
 	type ZakatKind,
 	type ZakatPaid,
@@ -64,6 +67,57 @@ export function PaidChoice({
 				</Radio>
 			))}
 		</RadioGroup>
+	);
+}
+
+/**
+ * How often Salary's zakat is paid, when the person pays it (#657): every month or once a year, with
+ * the month it's due. Each answer is kept as it's given, as how it's paid is.
+ */
+export function SalaryOften({
+	paid,
+	onPaid,
+	month,
+}: {
+	paid: SalaryPaid;
+	onPaid: (paid: SalaryPaid) => void;
+	month: string;
+}) {
+	const { FORM, ZAKAT } = useWords(COMMITMENTS_WORDS);
+	const yearly = typeof paid === "object";
+	return (
+		<>
+			<RadioGroup
+				id={OFTEN_ID}
+				label={FORM.often.label}
+				value={yearly ? "yearly" : "monthly"}
+				onChange={(value) =>
+					onPaid(
+						value === "yearly" ? { paid: "self", often: "yearly" } : "self",
+					)
+				}
+			>
+				{(["monthly", "yearly"] as const).map((each) => (
+					<Radio key={each} value={each}>
+						{FORM.often.byMonths[each]}
+					</Radio>
+				))}
+			</RadioGroup>
+			{yearly ? (
+				<DueField
+					typed={{ often: "yearly", nextDue: nextDue(paid, month) }}
+					change={({ nextDue: due }) =>
+						onPaid({
+							paid: "self",
+							often: "yearly",
+							...(due && { nextDue: due }),
+						})
+					}
+					month={month}
+					hint={ZAKAT.islamic}
+				/>
+			) : null}
+		</>
 	);
 }
 
@@ -154,7 +208,12 @@ export function ZakatForm({
 				hint={kind === "other" ? ZAKAT.otherHint : undefined}
 			/>
 			<OftenChoice {...fields} choices={OFTEN_CHOICES[KIND] ?? []} />
-			<DueField {...fields} month={month} />
+			<DueField
+				typed={typed}
+				change={change}
+				month={month}
+				hint={typed.often === "yearly" ? ZAKAT.islamic : undefined}
+			/>
 			{asksPaid ? (
 				<PaidChoice paid={paid} onPaid={setPaid} isInvalid={tried && unpaid} />
 			) : null}

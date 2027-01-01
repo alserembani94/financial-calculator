@@ -3,7 +3,7 @@
 
 import { Fragment } from "react";
 import { useWords } from "#/site/page-language";
-import { type Counted, monthsApart } from "./index";
+import { type Counted, monthsApart, type Often, type Sen } from "./index";
 import { COMMITMENTS_WORDS } from "./words";
 
 /** A list's row: the name and its facts, then the figure. */
@@ -14,27 +14,42 @@ export const FIGURE = "ms-auto min-w-0 py-2.5 tabular-nums wrap-anywhere";
 /** A row's name and what's under it. */
 export const ROW_TEXT = "flex min-w-0 flex-[1_1_12rem] flex-col items-start";
 
-/** A line's short facts, in `month`. */
-export function useLineFacts(month: string) {
+/** What's paid each time, and when it's next due, for one that isn't monthly; else nothing. */
+export function useOftenFacts(month: string) {
 	const { LISTS } = useWords(COMMITMENTS_WORDS);
-	return ({ line, monthly, countdown, ended, due }: Counted) => {
+	return (
+		often: Often | undefined,
+		amount: Sen,
+		monthly: Sen,
+		due: string | null,
+	) => {
+		const apart = monthsApart(often);
+		if (apart === null || apart === 1) return [];
 		// With its due month, what it counts a month is left to the row's own figure (#638).
 		const share = due === null ? monthly : null;
-		const apart = monthsApart(line.often);
+		return [
+			LISTS.facts.everyMonths(amount, apart, share),
+			due === null
+				? null
+				: due === month
+					? LISTS.facts.dueNow
+					: LISTS.facts.nextDue(due),
+		].filter((fact) => fact !== null);
+	};
+}
+
+/** A line's short facts, in `month`. */
+export function useLineFacts(month: string) {
+	const oftenFacts = useOftenFacts(month);
+	const { LISTS } = useWords(COMMITMENTS_WORDS);
+	return ({ line, monthly, countdown, ended, due }: Counted) => {
 		const counting = countdown !== null && !ended ? countdown : null;
 		return [
 			line.kind === "card"
 				? LISTS.facts.card(line.amount, line.statement)
 				: null,
 			line.kind === "bnpl" && counting ? LISTS.facts.bnpl(counting.left) : null,
-			apart !== null && apart > 1
-				? LISTS.facts.everyMonths(line.amount, apart, share)
-				: null,
-			due === null
-				? null
-				: due === month
-					? LISTS.facts.dueNow
-					: LISTS.facts.nextDue(due),
+			...oftenFacts(line.often, line.amount, monthly, due),
 			line.interest === "flat" && line.flatRate !== undefined
 				? LISTS.facts.flatRate(line.flatRate)
 				: null,

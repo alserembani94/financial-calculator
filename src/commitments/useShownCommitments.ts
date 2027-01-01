@@ -9,7 +9,7 @@ import {
 	editUnsavedSalaryPaid,
 	readUnsaved,
 } from "#/prefill/unsaved";
-import type { Line, ZakatPaid } from "./index";
+import { type Line, type SalaryPaid, whoPays } from "./index";
 import { loadCommitments, saveCommitments, saveSalaryPaid } from "./storage";
 
 export function useShownCommitments() {
@@ -50,10 +50,12 @@ export function useShownCommitments() {
 		 * Keeps how a zakat is paid, Salary's for a null line (#653): with the link while the zakat is
 		 * the link's, else saved, from what's kept now. False when the browser refused to keep it.
 		 */
-		payZakat: (zakat: Line | null, paid: ZakatPaid): boolean => {
+		payZakat: (zakat: Line | null, paid: SalaryPaid): boolean => {
 			const answered = (from: readonly Line[]) =>
 				from.map((line) =>
-					line.id === zakat?.id ? { ...line, zakatPaid: paid } : line,
+					line.id === zakat?.id
+						? { ...line, zakatPaid: whoPays(paid) ?? undefined }
+						: line,
 				);
 			if (zakat === null && linkSalary) {
 				editUnsavedSalaryPaid(paid);

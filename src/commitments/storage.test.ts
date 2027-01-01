@@ -767,6 +767,30 @@ describe("how each zakat is paid (#653)", () => {
 		});
 	});
 
+	it("keeps Salary's paid once a year, its due month with it, and checks what it reads (#657)", () => {
+		const yearly = {
+			paid: "self",
+			often: "yearly",
+			nextDue: "2027-02",
+		} as const;
+		saveSalaryPaid(yearly);
+		saveCommitments([line()]);
+		expect(loadCommitments().salaryPaid).toEqual(yearly);
+		saveSalaryPaid("payroll");
+		expect(loadCommitments().salaryPaid).toBe("payroll");
+		const read = (salaryZakat: unknown) => {
+			put({ lines: [], salaryZakat });
+			return loadCommitments().salaryPaid;
+		};
+		expect(read({ ...yearly, nextDue: "soon" })).toEqual({
+			paid: "self",
+			often: "yearly",
+		});
+		// Every month, as an employer takes it from each pay.
+		expect(read({ ...yearly, paid: "payroll" })).toBe("payroll");
+		expect(read({ ...yearly, often: "quarterly" })).toBe("self");
+	});
+
 	it("keeps Salary's with no list, which isn't a saved Commitments (#419)", () => {
 		saveSalaryPaid("self");
 		expect(loadCommitments().salaryPaid).toBe("self");

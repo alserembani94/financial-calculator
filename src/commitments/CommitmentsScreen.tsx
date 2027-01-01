@@ -71,6 +71,7 @@ import {
 	PARTS,
 	type Part,
 	replacesSalary,
+	type Zakat,
 } from "./index";
 import { KindTile } from "./KindTile";
 import { KIND_ICONS } from "./kind-icons";
@@ -472,7 +473,13 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 			<Hero
 				leftAfter={result.leftAfter}
 				takeHome={takeHome}
-				due={result.groups.payments.filter((each) => each.due === month)}
+				due={[
+					...result.groups.payments
+						.filter((each) => each.due === month && !isZakat(each.line))
+						.map((each) => ({ ...each, amount: each.line.amount })),
+					...(result.zakat?.due.filter(({ due }) => due === month) ?? []),
+				]}
+				covered={(result.zakat?.covered ?? 0) > 0}
 			/>
 		) : (
 			<NoSalary />
@@ -777,23 +784,36 @@ function Hero({
 	leftAfter,
 	takeHome: { year, fromLink },
 	due,
+	covered,
 }: {
 	leftAfter: LeftAfter;
 	/** Its year names the rules; from a link, the line says so (#229). */
 	takeHome: TakeHome;
-	/** The payments that aren't monthly and are due this month (#639). */
-	due: readonly Counted[];
+	/** The payments that aren't monthly and are due this month (#639): each zakat is one (#657). */
+	due: readonly (Pick<Zakat, "line" | "monthly"> & {
+		amount: Sen;
+		paid?: Zakat["paid"];
+	})[];
+	/** Lower PCB covers some of the zakat through the employer, or all of it (#654). */
+	covered: boolean;
 }) {
 	const { HERO, FORM, ZAKAT, lineName } = useWords(COMMITMENTS_WORDS);
 	/** A payment with no name of its own is called by what it's for, else by its kind. */
-	const dueName = ({ kind, name, purpose, zakatKind }: Line) =>
-		name ||
-		(zakatKind
-			? ZAKAT.inSentence[zakatKind]
-			: purpose && purpose !== "other"
-				? FORM.purpose.names[purpose]
-				: lineName(kind, ""));
-	const dueAmount = due.reduce((sum, { line }) => sum + line.amount, 0);
+	const dueName = (line: Line | null) => {
+		if (line === null) return ZAKAT.inSentence.pendapatan;
+		const { kind, name, purpose, zakatKind } = line;
+		return (
+			name ||
+			(zakatKind
+				? ZAKAT.inSentence[zakatKind]
+				: purpose && purpose !== "other"
+					? FORM.purpose.names[purpose]
+					: lineName(kind, ""))
+		);
+	};
+	/** Its share isn't all counted above then, so the line says what covers it instead (#657). */
+	const byPcb = covered && due.some(({ paid }) => paid === "payroll");
+	const dueAmount = due.reduce((sum, { amount }) => sum + amount, 0);
 	const dueShare = due.reduce((sum, { monthly }) => sum + monthly, 0);
 	const { takeHome, amounts, shares, over } = leftAfter;
 	const total = amounts.loans + amounts.payments;
@@ -823,8 +843,12 @@ function Hero({
 						{due.length > 0 ? (
 							<p className="text-body text-content-primary" data-note="due-now">
 								{due.length === 1
-									? HERO.due(dueName(due[0].line), dueAmount, dueShare)
-									: HERO.dueMany(due.length, dueAmount, dueShare)}
+									? byPcb
+										? HERO.dueCovered(dueName(due[0].line), dueAmount)
+										: HERO.due(dueName(due[0].line), dueAmount, dueShare)
+									: byPcb
+										? HERO.dueManyCovered(due.length, dueAmount)
+										: HERO.dueMany(due.length, dueAmount, dueShare)}
 							</p>
 						) : null}
 					</div>
@@ -1063,8 +1087,24 @@ function GroupList({
 										{ZAKAT.name}
 									</Button>
 									<span className="text-small text-content-secondary">
-										<Parts parts={[...new Set(zakat.each.map(zakatName))]} />
+										<Parts
+											parts={[
+												...new Set(zakat.each.map((each) => zakatName(each))),
+											]}
+										/>
 									</span>
+									{/* Only the next, or each due this month (#657): the sheet has the rest. */}
+									{zakat.due.map(({ line, amount, due }) => (
+										<span
+											key={line?.id ?? "salary"}
+											className="text-small"
+											data-note="zakat-due"
+										>
+											{due === month
+												? ZAKAT.due.now(zakatName({ line }, "short"), amount)
+												: ZAKAT.due.next(zakatName({ line }, "short"), due)}
+										</span>
+									))}
 									{/* Saved before kinds (#632): the sheet asks which, so the row says so too. */}
 									{zakat.each.some(({ line }) => line && !line.zakatKind) ? (
 										<span className="text-small" data-note="choose-kind">

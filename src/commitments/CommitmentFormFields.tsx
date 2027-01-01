@@ -59,7 +59,7 @@ export const FIELD_IDS: Record<CommitmentField, string> = {
 	owed: "commitment-owed",
 };
 const STATEMENT_ID = "commitment-statement";
-const OFTEN_ID = "commitment-often";
+export const OFTEN_ID = "commitment-often";
 const DUE_ID = "commitment-next-due";
 const PURPOSE_ID = "commitment-purpose";
 const INTEREST_ID = "commitment-interest";
@@ -265,9 +265,13 @@ export function DueField({
 	typed,
 	change,
 	month,
-}: FieldsProps & {
+	hint,
+}: {
+	typed: Pick<CommitmentTyped, "often" | "nextDue">;
+	change: (part: Pick<CommitmentTyped, "nextDue">) => void;
 	/** This month: the first it can be due in. */
 	month: string;
+	hint?: string;
 }) {
 	const { FORM } = useWords(COMMITMENTS_WORDS);
 	const months = dueMonths(typed.often, month);
@@ -279,6 +283,7 @@ export function DueField({
 			<Select
 				id={DUE_ID}
 				label={FORM.due.label}
+				description={hint}
 				placeholder={FORM.due.none}
 				selectedKey={picked ?? NOT_SET}
 				onSelectionChange={(key) =>

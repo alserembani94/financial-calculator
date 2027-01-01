@@ -43,6 +43,8 @@ import {
 	paidOf,
 	paymentsLeftProblem,
 	replacesSalary,
+	type SalaryPaid,
+	type YearlyPaid,
 	type ZakatPaid,
 } from "./index";
 
@@ -69,7 +71,7 @@ export interface Loaded {
 	 */
 	guarantor?: Guarantor;
 	/** How Salary's zakat is paid (#653): it isn't a line, so it's kept beside them. */
-	salaryPaid?: ZakatPaid;
+	salaryPaid?: SalaryPaid;
 	/**
 	 * The record was there but couldn't be read whole: it isn't JSON, isn't a record, or holds a
 	 * line this build can't read (a hand edit, or a kind a newer build added). What shows is what
@@ -195,6 +197,18 @@ function salaryZakatKept(): Record<string, unknown> | null {
 }
 
 /**
+ * How Salary's zakat is paid, as kept here or in the tab with a link (#657), checked: the answer
+ * alone, or with once a year and its due month. Anything else reads as not answered.
+ */
+export function salaryPaidFrom(raw: unknown): SalaryPaid | undefined {
+	if (!isRecord(raw)) return isZakatPaid(raw) ? raw : undefined;
+	const { paid, often, nextDue } = raw;
+	if (paid !== "self" || often !== "yearly")
+		return isZakatPaid(paid) ? paid : undefined;
+	return { paid, often, ...(isMonth(nextDue) && { nextDue }) };
+}
+
+/**
  * Reads the saved lines, each checked on its own. At most `LINES_MAX`, the first ones.
  *
  * Until a build that has an answer for each zakat (#653) first saves, the ones given on Tax relief
@@ -206,7 +220,11 @@ export function loadCommitments(): Loaded {
 	const guarantor = guarantorKept();
 	const kept = salaryZakatKept();
 	const earlier = kept ? undefined : earlierZakatPaid().paid;
-	const paid = kept ? kept.paid : replacesSalary(items) ? undefined : earlier;
+	const paid = kept
+		? salaryPaidFrom(kept)
+		: replacesSalary(items)
+			? undefined
+			: earlier;
 	return {
 		lines: earlier
 			? items.map((line) =>
@@ -217,7 +235,7 @@ export function loadCommitments(): Loaded {
 			: items,
 		...rest,
 		...(guarantor && { guarantor }),
-		...(isZakatPaid(paid) && { salaryPaid: paid }),
+		...(paid && { salaryPaid: paid }),
 	};
 }
 
@@ -264,7 +282,7 @@ export const linesFrom = record.itemsFrom;
 export function saveCommitments(
 	lines: readonly Line[],
 	guarantor: Guarantor | undefined = guarantorKept(),
-	salaryPaid: ZakatPaid | null = loadCommitments().salaryPaid ?? null,
+	salaryPaid: SalaryPaid | null = loadCommitments().salaryPaid ?? null,
 ): boolean {
 	const kept = record.save(lines, {
 		...(isGuarantor(guarantor) && { guarantor }),
@@ -279,10 +297,13 @@ export function saveCommitments(
  * What's written about Salary's zakat. Left out while there's nothing to say; kept empty once an
  * answer from Tax relief was read or set aside, so that one isn't read again (`loadCommitments`).
  */
-function salaryZakatBeside(paid: ZakatPaid | null) {
+function salaryZakatBeside(paid: SalaryPaid | null): {
+	salaryZakat?: { paid?: ZakatPaid } | YearlyPaid;
+} {
 	const kept = salaryZakatKept();
 	if (!kept && !paid && !earlierZakatPaid().given) return {};
-	return { salaryZakat: paid ? { paid } : {} };
+	if (!paid) return { salaryZakat: {} };
+	return { salaryZakat: typeof paid === "object" ? paid : { paid } };
 }
 
 /**
@@ -290,7 +311,7 @@ function salaryZakatBeside(paid: ZakatPaid | null) {
  * without one, so Your map doesn't take the answer for a saved Commitments with nothing in it
  * (`commitmentsSaved`).
  */
-export function saveSalaryPaid(paid: ZakatPaid | null): boolean {
+export function saveSalaryPaid(paid: SalaryPaid | null): boolean {
 	if (paid === null && loadCommitments().salaryPaid === undefined) return true;
 	return commitmentsSaved()
 		? saveCommitments(loadCommitments().lines, undefined, paid)

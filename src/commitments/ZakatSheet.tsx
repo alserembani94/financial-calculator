@@ -22,11 +22,13 @@ import {
 	type Commitments,
 	type Counted,
 	type Line,
+	nextDue,
 	paidOf,
 	replacesSalary,
+	type SalaryPaid,
+	whoPays,
 	ZAKAT_KINDS,
 	type ZakatKind,
-	type ZakatPaid,
 	zakatInYear,
 } from "./index";
 import { KindTile } from "./KindTile";
@@ -37,10 +39,11 @@ import {
 	ROW,
 	ROW_TEXT,
 	useLineFacts,
+	useOftenFacts,
 } from "./list-row";
 import type { ZAKAT } from "./wording";
 import { COMMITMENTS_WORDS } from "./words";
-import { PaidChoice, ZakatForm } from "./ZakatForm";
+import { PaidChoice, SalaryOften, ZakatForm } from "./ZakatForm";
 import { useZakatName } from "./zakat-name";
 
 /** What takes focus in the list: a zakat's button, Salary's, or Add zakat after one is removed. */
@@ -78,8 +81,8 @@ interface ListProps {
 	/** Salary's zakat a month: 0 under the nisab, null with its option off or no salary. */
 	salaryZakat: Sen | null;
 	/** How Salary's zakat is paid; null until it's answered. */
-	salaryPaid: ZakatPaid | null;
-	onSalaryPaid: (paid: ZakatPaid) => void;
+	salaryPaid: SalaryPaid | null;
+	onSalaryPaid: (paid: SalaryPaid) => void;
 	/** This month, as the lines are counted to it. */
 	month: string;
 	/** The list of commitments holds the most it can: each zakat counts towards it. */
@@ -221,6 +224,7 @@ function SalaryZakat({
 	salaryZakat,
 	salaryPaid,
 	onSalaryPaid,
+	month,
 	full,
 	onStep,
 }: ListProps) {
@@ -244,7 +248,11 @@ function SalaryZakat({
 			</p>
 			<Link href={href("/salary")}>{ZAKAT.change}</Link>
 			{salaryZakat ? (
-				<PaidChoice paid={salaryPaid} onPaid={onSalaryPaid} />
+				<PaidChoice paid={whoPays(salaryPaid)} onPaid={onSalaryPaid} />
+			) : null}
+			{/* An employer takes it from each pay, so only the person's own can be yearly (#657). */}
+			{salaryZakat && salaryPaid && whoPays(salaryPaid) === "self" ? (
+				<SalaryOften paid={salaryPaid} onPaid={onSalaryPaid} month={month} />
 			) : null}
 			{full ? (
 				<p
@@ -283,6 +291,8 @@ function ZakatList({
 	const { ZAKAT, LISTS, PAGE } = useWords(COMMITMENTS_WORDS);
 	const nameOf = useZakatName();
 	const factsOf = useLineFacts(month);
+	const oftenFacts = useOftenFacts(month);
+	const yearly = zakat?.each.find(({ line }) => line === null)?.yearly;
 	// None given, as it opens from the page: the sheet's own focus stays.
 	useFocusOnOpen(
 		focus === undefined ? "" : focus === "add" ? ADD_ID : editId(focus),
@@ -309,7 +319,23 @@ function ZakatList({
 								{ZAKAT.kinds.pendapatan}
 							</Button>
 							<span className="text-small text-content-secondary">
-								{salaryZakat > 0 ? ZAKAT.fromSalary : ZAKAT.noneDue}
+								<Parts
+									parts={
+										salaryZakat > 0
+											? [
+													ZAKAT.fromSalary,
+													...(yearly
+														? oftenFacts(
+																"yearly",
+																yearly.amount,
+																salaryZakat,
+																nextDue({ often: "yearly", ...yearly }, month),
+															)
+														: []),
+												]
+											: [ZAKAT.noneDue]
+									}
+								/>
 							</span>
 							{salaryZakat > 0 && salaryPaid === null ? (
 								<span className="text-small" data-note="choose-paid">

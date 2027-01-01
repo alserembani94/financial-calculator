@@ -294,3 +294,29 @@ describe("zakat paid once (#656)", () => {
 		expect(figures(ZAKATS, null).zakat).toBeNull();
 	});
 });
+
+describe("Salary's zakat paid once a year (#657)", () => {
+	it("counts Salary's own yearly figure, not 12 of its month's share", () => {
+		// RM5,100 a month: RM61,200 less EPF RM6,732 and PPZ's RM12,000 is RM42,468, and 2.5% of it
+		// RM1,061.70; a month RM88.48, which 12 times over is RM1,061.76.
+		const year = (
+			salaryPaid: Parameters<typeof yearFigures>[0]["salaryPaid"],
+		) =>
+			yearFigures({
+				year: 2026,
+				record: emptyRecord(),
+				lineRecord: emptyRecord(),
+				lines: [],
+				salary: {
+					details: { ...SALARY.details, salary: 510_000 },
+					options: { ...SALARY.options, zakat: true },
+				},
+				salaryPaid,
+				earlier: false,
+				ownItems: [],
+				ownChild: undefined,
+			}).zakat?.self;
+		expect(year("self")).toBe(106_176);
+		expect(year({ paid: "self", often: "yearly" })).toBe(106_170);
+	});
+});

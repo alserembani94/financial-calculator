@@ -30,6 +30,7 @@ import {
 	previousMonths,
 	yearAmount,
 	ZAKAT_KINDS,
+	zakatDue,
 	zakatInYear,
 } from "../src/commitments";
 import { line } from "./commitments-setup";
@@ -540,6 +541,16 @@ describe("what an other payment is for, and Salary's zakat (#190, #221)", () => 
 			purpose: "zakat",
 			...(often && { often }),
 		});
+		const [salaries] = zakatInYear(
+			eachZakat([], 8_848, { paid: "self", often: "yearly" }, 106_170),
+			2026,
+		);
+		// Salary's, once a year (#657): its own yearly figure, not 12 of the month's RM88.48.
+		expect(salaries).toMatchObject({
+			paid: "self",
+			monthly: 8_848,
+			year: 106_170,
+		});
 		const [monthly, yearly, tiny] = zakatInYear(
 			eachZakat(
 				[zakat(12_000), zakat(100_000, "yearly"), zakat(5, "yearly")],
@@ -573,5 +584,57 @@ describe("an amount's check (copy §5.3)", () => {
 		[100_000_001, "too-large"],
 	] as const)("%s gives %s", (amount, problem) => {
 		expect(amountProblem(amount)).toBe(problem);
+	});
+});
+
+describe("the zakat due next (#657)", () => {
+	const zakat = (id: number, often: Line["often"], nextDue?: string): Line => ({
+		...line("otherPayment", 120_000),
+		id,
+		purpose: "zakat",
+		zakatKind: "savings",
+		often,
+		nextDue,
+	});
+	const due = (
+		lines: Line[],
+		salaryPaid: Parameters<typeof eachZakat>[2] = null,
+	) =>
+		zakatDue(eachZakat(lines, 8_848, salaryPaid, 106_170), "2026-12").map(
+			(each) => [each.line?.id ?? "salary", each.amount, each.due],
+		);
+
+	it("is the earliest, in full, past a year's end, and each one due in that month", () => {
+		expect(
+			due([
+				zakat(1, "yearly", "2027-02"),
+				zakat(2, "yearly", "2027-10"),
+				// Gone by in September, so its next is three months on.
+				zakat(3, "quarterly", "2026-10"),
+			]),
+		).toEqual([[3, 120_000, "2027-01"]]);
+		expect(
+			due([zakat(1, "yearly", "2026-12"), zakat(2, "halfYearly", "2026-06")]),
+		).toEqual([
+			[1, 120_000, "2026-12"],
+			[2, 120_000, "2026-12"],
+		]);
+	});
+
+	it("is none for one paid every month, or with no month said", () => {
+		expect(due([zakat(1, "monthly", "2026-12"), zakat(2, "yearly")])).toEqual(
+			[],
+		);
+		expect(due([], { paid: "self", often: "yearly" })).toEqual([]);
+	});
+
+	it("includes Salary's, once a year: what's paid is its yearly figure", () => {
+		expect(
+			due([zakat(1, "yearly", "2027-06")], {
+				paid: "self",
+				often: "yearly",
+				nextDue: "2025-03",
+			}),
+		).toEqual([["salary", 106_170, "2027-03"]]);
 	});
 });

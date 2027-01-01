@@ -191,8 +191,16 @@ describe("holding and saving them (#229)", () => {
 		editUnsavedSalaryPaid("payroll");
 		expect(readUnsaved()?.salaryPaid).toBe("payroll");
 		expect(loadCommitments().salaryPaid).toBe("self");
+		// Once a year too, with its due month (#657).
+		const yearly = {
+			paid: "self",
+			often: "yearly",
+			nextDue: "2027-02",
+		} as const;
+		editUnsavedSalaryPaid(yearly);
+		expect(readUnsaved()?.salaryPaid).toEqual(yearly);
 		saveUnsaved();
-		expect(loadCommitments().salaryPaid).toBe("payroll");
+		expect(loadCommitments().salaryPaid).toEqual(yearly);
 	});
 
 	it("a link saved without that answer is asked it, not given the replaced salary's (#653)", () => {

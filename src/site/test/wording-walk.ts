@@ -655,6 +655,11 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		due: [30_000, 6, null],
 		yearDue: [120_000, 12, null],
 	},
+	// #657.
+	"commitments.ZAKAT.due.next": { february: ["Zakat", "2027-02"] },
+	"commitments.ZAKAT.due.now": { savings: ["Zakat", 120_000] },
+	"commitments.HERO.dueCovered": { one: ["Zakat", 120_000] },
+	"commitments.HERO.dueManyCovered": { three: [3, 159_000] },
 	"commitments.ZAKAT.salaryCounts": { monthly: [8_625] },
 	"commitments.ZAKAT.insteadOf": { monthly: [8_625] },
 	"commitments.ZAKAT.covered.all": { covered: [10_850] },

@@ -31,6 +31,7 @@ describe("savedTakeHome with storage blocked (CR219-3)", () => {
 			// RM 47,000 chargeable: RM 600 + 6% of RM 12,000 = RM 1,320 a year.
 			pcb: 11000,
 			zakat: null,
+			zakatYear: null,
 		});
 	});
 
