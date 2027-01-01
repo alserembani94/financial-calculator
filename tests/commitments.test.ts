@@ -10,6 +10,7 @@ import {
 	cardMinimum,
 	commitments,
 	dueMonths,
+	eachZakat,
 	fortnightlyMonthly,
 	fortnightlyToMonthly,
 	GROUP_OF,
@@ -27,8 +28,8 @@ import {
 	PURPOSES,
 	paymentsLeftProblem,
 	previousMonths,
-	salaryZakatCounted,
 	yearAmount,
+	zakatInYear,
 } from "../src/commitments";
 import { line } from "./commitments-setup";
 
@@ -447,7 +448,7 @@ describe("what an other payment is for, and Salary's zakat (#190, #221)", () => 
 	it("counts Salary's zakat with no lines, and none when it's under the nisab (PM221-1)", () => {
 		expect(commitments([], 426_820, 7_500).totals.payments).toBe(7_500);
 		// RM 0.00: nothing is due, so no line, and zakat paid directly can be chosen.
-		expect(salaryZakatCounted([], 0)).toBeNull();
+		expect(eachZakat([], 0)).toEqual([]);
 		const under = commitments([line("rent", 90_000)], 426_820, 0);
 		expect(under.zakat).toBeNull();
 		expect(under.totals.payments).toBe(90_000);
@@ -458,7 +459,9 @@ describe("what an other payment is for, and Salary's zakat (#190, #221)", () => 
 			...line("otherPayment", 10_000),
 			purpose: "zakat" as const,
 		};
-		expect(salaryZakatCounted([direct], 7_500)).toBeNull();
+		expect(eachZakat([direct], 7_500)).toEqual([
+			{ line: direct, monthly: 10_000 },
+		]);
 		const result = commitments([direct], 426_820, 7_500);
 		expect(result.zakat).toBeNull();
 		expect(result.totals.payments).toBe(10_000);
@@ -470,8 +473,32 @@ describe("what an other payment is for, and Salary's zakat (#190, #221)", () => 
 		expect(commitments([family], 426_820, 7_500).totals.payments).toBe(17_500);
 	});
 
+	it("gives each zakat its months of a year, which add up to what's paid (#650)", () => {
+		const zakat = (amount: number, often?: Line["often"]): Line => ({
+			...line("otherPayment", amount),
+			purpose: "zakat",
+			...(often && { often }),
+		});
+		const [monthly, yearly, tiny] = zakatInYear(
+			eachZakat(
+				[zakat(12_000), zakat(100_000, "yearly"), zakat(5, "yearly")],
+				7_500,
+			),
+			2026,
+		);
+		expect(monthly).toMatchObject({ monthly: 12_000, year: 144_000 });
+		// RM1,000 a year: RM83.33 a month, and RM83.37 in December.
+		expect(yearly.byMonth).toEqual([...Array(11).fill(8_333), 8_337]);
+		expect(yearly.year).toBe(100_000);
+		// Five sen a year is nothing a month, and still five sen for the year.
+		expect(tiny).toMatchObject({ monthly: 0, year: 5 });
+		// Salary's, with no line: the same every month.
+		const [salary] = zakatInYear(eachZakat([], 10_088), 2026);
+		expect(salary).toMatchObject({ line: null, year: 121_056 });
+	});
+
 	it("has none with the option off", () => {
-		expect(salaryZakatCounted([], null)).toBeNull();
+		expect(eachZakat([], null)).toEqual([]);
 		expect(commitments([line("rent", 90_000)], 426_820).zakat).toBeNull();
 	});
 });

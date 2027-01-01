@@ -350,7 +350,6 @@ describe("zakat, a rebate counted once (#329, #297.3)", () => {
 	it("shows its working as a month's figure × the months paid, only when each month paid is the same (#452)", () => {
 		// Salary's RM1,210.50 a year is RM100.88 a month here, × 12 = RM1,210.56.
 		const salary = zakatFor(2026, 10_088, []);
-		expect(salary?.year).toBe(121_056);
 		expect(salary && zakatWorking(salary)).toEqual({
 			monthly: 10_088,
 			months: 12,
@@ -385,9 +384,6 @@ describe("zakat, a rebate counted once (#329, #297.3)", () => {
 				enteredIn: "2026-01",
 			},
 		]);
-		expect(yearly?.year).toBe(100_000);
-		expect(yearly?.monthly).toBe(8_333);
-		expect(yearly?.byMonth.at(-1)).toBe(8_337);
 		expect(yearly && zakatWorking(yearly)).toEqual({ yearly: 100_000 });
 	});
 
@@ -566,6 +562,18 @@ describe("zakat, a rebate counted once (#329, #297.3)", () => {
 			0,
 		]);
 		expect(in2026?.year).toBe(110_000);
+		// RM1,200 a year, ended in June: six months' share, with no whole year in December.
+		const half = zakatFor(2026, null, [
+			{
+				...ending,
+				amount: 120_000,
+				often: "yearly",
+				enteredIn: "2026-01",
+				monthsLeft: 6,
+			},
+		]);
+		expect(half?.year).toBe(60_000);
+		expect(half).not.toHaveProperty("yearly");
 		// Entered October 2025 with 2 months left, it ended after November 2025: none in 2026.
 		const ended = { ...ending, enteredIn: "2025-10" };
 		expect(zakatFor(2026, null, [ended])).toBeNull();

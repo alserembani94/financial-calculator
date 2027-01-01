@@ -29,6 +29,8 @@ import {
 export interface TakeHome {
 	amount: Sen;
 	year: Year;
+	/** PCB a month from the same breakdown (#650), before any zakat through the employer lowers it. */
+	pcb: Sen;
 	/**
 	 * Salary's zakat a month, under the same rules, when the saved zakat option is on (#190, #221);
 	 * null when it's off. Salary shows it as information only; Commitments counts it once.
@@ -76,6 +78,7 @@ export function payOf(
 		takeHome: {
 			amount: result.takeHome,
 			year,
+			pcb: result.pcb.amount,
 			zakat: result.zakat?.monthly ?? null,
 			...(fromLink && { fromLink: true as const }),
 			...(kinds && {

@@ -636,22 +636,62 @@ export function reminder(
 		: null;
 }
 
+/** One zakat a person pays: a line's, or Salary's zakat pendapatan, which isn't a line. */
+export interface Zakat {
+	/** Its line; null for Salary's. */
+	line: Line | null;
+	/** What it comes to a month while it's paid. */
+	monthly: Sen;
+}
+
 /**
- * Salary's zakat as Commitments counts it (#190): the monthly zakat from the saved Salary
- * breakdown, when its zakat option is on, as one line under other monthly payments; never stored
- * as a commitment. Null when there's none to show: the option is off, or the income is under the
- * nisab, so nothing is due (PM221-1); or a line already says it's zakat paid directly: zakat is
- * counted once, and the person's own line is the one kept.
+ * The zakat that counts, the one rule for every page (#650): Commitments, Salary's card, Your map,
+ * What you own and Tax relief. Salary's monthly zakat counts when its option is on, unless it's
+ * under the nisab, so nothing is due (RM 0), or a line already says it's zakat: zakat is counted
+ * once (#190), and the person's own line is the one kept.
  */
-export const salaryZakatCounted = (
-	lines: readonly Pick<Line, "purpose">[],
+export function eachZakat(
+	lines: readonly Line[],
 	salaryZakat: Sen | null,
-): Sen | null =>
-	salaryZakat === null ||
-	salaryZakat === 0 ||
-	lines.some(({ purpose }) => purpose === "zakat")
-		? null
-		: salaryZakat;
+): Zakat[] {
+	const own = lines
+		.filter(({ purpose }) => purpose === "zakat")
+		.map((line) => ({ line, monthly: monthlyAmount(line) }));
+	return own.length === 0 && salaryZakat
+		? [{ line: null, monthly: salaryZakat }]
+		: own;
+}
+
+/** A zakat with its year. */
+export interface ZakatInYear extends Zakat {
+	/** What's paid in each month of the year, January first: 0 once a line has ended. */
+	byMonth: readonly Sen[];
+	/** The months together. */
+	year: Sen;
+}
+
+/**
+ * Each zakat's months of `year`. A line counts a month's figure in each month it hasn't ended in
+ * (`countdown`, the same rule as the totals). One paid every 3, 6 or 12 months, all year, counts
+ * what it comes to in the year (#452, #637): December takes what the months leave, so RM1,000 a
+ * year is RM83.33 a month and RM83.37 in December, never RM999.96.
+ */
+export const zakatInYear = (
+	zakat: readonly Zakat[],
+	year: number,
+): ZakatInYear[] =>
+	zakat.map((each) => {
+		const { line, monthly } = each;
+		const ended = (month: number) =>
+			line !== null &&
+			(countdown(line, addMonths(`${year}-01`, month))?.ended ?? false);
+		const byMonth = Array.from({ length: 12 }, (_, month) =>
+			ended(month) ? 0 : monthly,
+		);
+		if (line && hasDueMonth(line.often) && !ended(11))
+			byMonth[11] = yearAmount(line) - monthly * 11;
+		return { ...each, byMonth, year: byMonth.reduce((a, b) => a + b, 0) };
+	});
 
 /** A line with what it counts a month, where it stands in the month, and its reminder. */
 export interface Counted {
@@ -706,8 +746,8 @@ export interface Commitments {
 	/** Each group's lines, in the order they were added, with what each counts a month. */
 	groups: Record<Group, Counted[]>;
 	/**
-	 * Salary's zakat a month, shown and counted as one line under other monthly payments, from
-	 * `salaryZakatCounted`; null when there's none.
+	 * Salary's zakat a month, shown and counted as one line under other monthly payments, when it
+	 * counts (`eachZakat`); null when it doesn't.
 	 */
 	zakat: Sen | null;
 	/** Each group's total a month; other monthly payments' includes Salary's zakat. */
@@ -768,7 +808,9 @@ export function commitments(
 			(total, { monthly, ended }) => (ended ? total : total + monthly),
 			0,
 		);
-	const zakat = salaryZakatCounted(lines, salaryZakat);
+	const zakat =
+		eachZakat(lines, salaryZakat).find(({ line }) => line === null)?.monthly ??
+		null;
 	const totals = {
 		loans: sum(groups.loans),
 		payments: sum(groups.payments) + (zakat ?? 0),
