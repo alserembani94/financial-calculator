@@ -407,6 +407,30 @@ export function mapTaxCases(W: MapTaxWords) {
 		});
 
 		behaviour(
+			"without a salary, zakat paid once still opens Tax relief, where it is (#656)",
+			async () => {
+				saveTax({
+					version: 1,
+					years: {
+						2026: {
+							entries: [
+								{
+									id: 1,
+									relief: "zakat",
+									amount: 1_400,
+									name: "",
+									zakatKind: "fitrah",
+								},
+							],
+						},
+					},
+				});
+				await visit(path);
+				expect(text(tile())).toBe(`${W.heading} ${W.needsSalary} ${W.link} →`);
+			},
+		);
+
+		behaviour(
 			"the year Tax relief opens on (CR422-1): in the filing season the year filed for, and after it the latest year in Petawang, never empty while a new year's rules aren't law",
 			async () => {
 				salary();

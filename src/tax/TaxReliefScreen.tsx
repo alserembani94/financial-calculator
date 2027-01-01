@@ -449,9 +449,11 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 				arrival={arrival}
 				replacing={hasSavedDetails}
 				replacingCommitments={replacingCommitments}
-				// Nothing here shows the link's lines (none of them asked about, no zakat): the band
-				// points to Commitments, where they show (PM229-1).
-				linesElsewhere={asked.length === 0 && zakat === null}
+				// Nothing here shows the link's lines: none of them asked about, and none zakat, which
+				// Salary's and zakat paid once aren't (#656). The band points to Commitments, where they show.
+				linesElsewhere={
+					asked.length === 0 && !zakat?.each.some(({ line }) => line !== null)
+				}
 				blocked={shown.saved.kind === "blocked"}
 				showingSaved={hasSavedDetails || commitments.lines.length > 0}
 				cleared={false}
@@ -498,7 +500,11 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 				<PageRow
 					split="5/7"
 					start={<GoodToKnow hasResult={figures !== null} />}
-					end={<Sources zakat={figures?.zakat != null} />}
+					end={
+						<Sources
+							zakat={figures?.zakat != null || entries.some(isZakatEntry)}
+						/>
+					}
 				/>
 			</PageRows>
 			<SiteFooter />

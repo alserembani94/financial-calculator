@@ -6,7 +6,7 @@
 // docs/research/tax-relief-copy.md (§3, §4, §5, §8, §9, §10) in its language. Every figure is
 // worked by hand (../calculate.test.ts has the working).
 
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
@@ -85,18 +85,6 @@ export interface AnswersWords {
 	zakatTotals: { payroll: string; self: string; unanswered: string };
 	/** The whole card with every kind of row, more than the tax, one through the employer yearly. */
 	zakatMany: string[];
-	/** Zakat paid once (#656): its tile and form, and its row on the Zakat card. */
-	zakatOnce: {
-		tile: string;
-		hint: string;
-		regular: string;
-		which: string;
-		kinds: string[];
-		asnbHint: string;
-		kwsp: string;
-		tabungHaji: string;
-		cardRow: string;
-	};
 	/** A zakat's figure changed for one year (#655): Salary's, unless a name is given. */
 	zakatChange: {
 		button: string;
@@ -129,7 +117,7 @@ export interface AnswersWords {
 	englishIn?: (text: string) => string[];
 }
 
-const savedSalary = (record: Record<string, unknown> = {}) =>
+export const savedSalary = (record: Record<string, unknown> = {}) =>
 	localStorage.setItem(
 		salaryStorageKey,
 		JSON.stringify({
@@ -144,7 +132,7 @@ const savedSalary = (record: Record<string, unknown> = {}) =>
 			...record,
 		}),
 	);
-const savedTax = (years: Record<string, unknown>) =>
+export const savedTax = (years: Record<string, unknown>) =>
 	localStorage.setItem(taxStorageKey, JSON.stringify({ version: 1, years }));
 
 /** The golden's entries: RM3,000 of life insurance and RM1,000 to an approved body. */
@@ -159,12 +147,13 @@ const GOLDEN = [
 	},
 ];
 
-const kept = () => JSON.parse(localStorage.getItem(taxStorageKey) ?? "null");
+export const kept = () =>
+	JSON.parse(localStorage.getItem(taxStorageKey) ?? "null");
 const figure = (name: string) =>
 	document.querySelector(`[data-figure="${name}"]`);
-const sen = (name: string) => figure(name)?.getAttribute("data-sen");
+export const sen = (name: string) => figure(name)?.getAttribute("data-sen");
 /** A field's accessible description, with the money's no-break space read as a space. */
-const description = (field: HTMLElement) =>
+export const description = (field: HTMLElement) =>
 	norm(
 		(field.getAttribute("aria-describedby") ?? "")
 			.split(" ")
@@ -683,178 +672,6 @@ export function answersCases(W: AnswersWords) {
 				saveCommitments([gold]);
 				await visit();
 				expect(sen("zakat")).toBe(String(130_200 + 144_000));
-			},
-		);
-
-		it("zakat paid once is added with nothing in Commitments, asks how it's paid only where it can differ, and shows on the card (#656)", async () => {
-			savedSalary();
-			const O = W.zakatOnce;
-			const { container } = await visit();
-			const user = userEvent.setup();
-			await user.click(screen.getByRole("button", { name: W.add }));
-			const tile = within(sheet()).getByRole("button", { name: O.tile });
-			expect(description(tile)).toBe(O.hint);
-			await user.click(tile);
-			expect(
-				within(sheet()).getByRole("heading", { name: O.tile }),
-			).toBeInTheDocument();
-			for (const note of [O.regular, O.kwsp, O.tabungHaji])
-				expect(read(sheet())).toContain(note);
-			const kinds = within(sheet()).getByRole("radiogroup", { name: O.which });
-			expect(
-				within(kinds)
-					.getAllByRole("radio")
-					.map((radio) => read(radio.closest("label"))),
-			).toEqual(O.kinds);
-			const save = () =>
-				user.click(within(sheet()).getByRole("button", { name: W.save }));
-			await save();
-			expect(read(sheet())).toContain(W.errorKind);
-			expect(read(sheet())).toContain(W.errorEmpty);
-			expect(within(kinds).getAllByRole("radio")[0]).toHaveFocus();
-			expect(await axe(sheet())).toHaveNoViolations();
-			if (W.englishIn) expect(W.englishIn(read(sheet()))).toEqual([]);
-			const pick = (name: string) =>
-				user.click(within(sheet()).getByRole("radio", { name }));
-			const asked = () =>
-				within(sheet()).queryByRole("radiogroup", { name: W.zakatQuestion });
-			await pick(O.kinds[0]);
-			expect(asked()).toBeNull();
-			await pick(O.kinds[8]);
-			expect(asked()).toBeNull();
-			expect(read(sheet())).toContain(O.asnbHint);
-			await pick(O.kinds[6]);
-			expect(read(sheet())).not.toContain(O.asnbHint);
-			expect(asked()).not.toBeNull();
-			await pick(W.zakatPayroll);
-			const amount = () =>
-				within(sheet()).getByRole("textbox", { name: W.amount(2026) });
-			await user.type(amount(), "600");
-			await save();
-			// RM50 a month through the employer: PCB (RM207.50 − RM50) × 12; tax RM2,451.50 − RM600.
-			expect(sen("zakat-payroll")).toBe("60000");
-			expect(sen("pcb-year")).toBe("189000");
-			expect(sen("refund")).toBe("3850");
-			expect(read(zakatCard()?.querySelector("li") ?? null)).toBe(O.cardRow);
-			expect(await axe(container)).toHaveNoViolations();
-			if (W.englishIn) expect(W.englishIn(read(container))).toEqual([]);
-			// Edited: the notes for adding are gone. Paid by the person: RM2,490 − RM1,851.50.
-			await user.click(
-				screen.getByRole("button", { name: W.edit(O.kinds[6]) }),
-			);
-			for (const note of [O.regular, O.kwsp, O.tabungHaji])
-				expect(read(sheet())).not.toContain(note);
-			await pick(W.zakatSelf);
-			await user.click(
-				within(sheet()).getByRole("button", { name: W.saveChanges }),
-			);
-			expect(sen("refund")).toBe("63850");
-			expect(kept().years[2026].entries).toEqual([
-				{
-					id: 1,
-					relief: "zakat",
-					amount: 60_000,
-					name: "",
-					zakatKind: "epfWithdrawal",
-					zakatPaid: "self",
-				},
-			]);
-		});
-
-		behaviour(
-			"zakat paid once without a salary is listed, with no card, and is removed where it was added (#656)",
-			async () => {
-				savedTax({
-					2026: {
-						entries: [
-							{
-								id: 1,
-								relief: "zakat",
-								amount: 1_400,
-								name: "Ramadan",
-								zakatKind: "fitrah",
-							},
-						],
-					},
-				});
-				await visit();
-				expect(zakatCard()).toBeNull();
-				expect(read(document.getElementById("relief-entry-1"))).toBe(
-					"Ramadan Fitrah Zakat paid once RM 14.00",
-				);
-				const user = userEvent.setup();
-				await user.click(screen.getByRole("button", { name: "Edit Ramadan" }));
-				await user.click(
-					screen.getByRole("button", { name: "Remove this entry" }),
-				);
-				expect(read(sheet())).toContain("Remove Ramadan?");
-				await user.click(screen.getByRole("button", { name: "Remove" }));
-				expect(document.getElementById("relief-entry-1")).toBeNull();
-				expect(screen.getByRole("button", { name: W.add })).toHaveFocus();
-			},
-		);
-
-		behaviour(
-			"zakat paid once, saved with no answer, asks how it's paid before it saves; its form closes when another tab removes it (#656)",
-			async () => {
-				savedSalary();
-				const arrears = {
-					id: 1,
-					relief: "zakat",
-					amount: 12_000,
-					name: "",
-					zakatKind: "arrears",
-				};
-				savedTax({ 2026: { entries: [arrears] } });
-				await visit();
-				expect(read(zakatCard())).toContain(
-					"RM 120.00, not counted until you choose how it's paid",
-				);
-				const user = userEvent.setup();
-				const edit = () =>
-					user.click(
-						screen.getByRole("button", { name: "Edit Arrears (qadha)" }),
-					);
-				const save = () =>
-					user.click(
-						within(sheet()).getByRole("button", { name: W.saveChanges }),
-					);
-				await edit();
-				await save();
-				expect(read(sheet())).toContain("Please choose how it's paid");
-				const payroll = within(sheet()).getByRole("radio", {
-					name: W.zakatPayroll,
-				});
-				expect(payroll).toHaveFocus();
-				await user.click(payroll);
-				await save();
-				expect(sen("zakat-payroll")).toBe("12000");
-				expect(read(zakatCard())).toContain("If you declared this late");
-				await edit();
-				savedTax({ 2026: { entries: [] } });
-				act(() => {
-					window.dispatchEvent(
-						new StorageEvent("storage", { key: taxStorageKey }),
-					);
-				});
-				await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-				expect(zakatCard()).toBeNull();
-			},
-		);
-
-		behaviour(
-			"Back from zakat paid once goes to its choice in the list (#656)",
-			async () => {
-				await visit();
-				const user = userEvent.setup();
-				await user.click(screen.getByRole("button", { name: W.add }));
-				const tile = () =>
-					within(sheet()).getByRole("button", { name: W.zakatOnce.tile });
-				await user.click(tile());
-				await user.click(
-					within(sheet()).getByRole("button", { name: "Back to the reliefs" }),
-				);
-				expect(tile()).toHaveFocus();
 			},
 		);
 

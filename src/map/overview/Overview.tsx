@@ -63,7 +63,7 @@ import { SALARY_WORDS } from "#/salary/words";
 import { usePageHref, useWords } from "#/site/page-language";
 import { SITE_WORDS } from "#/site/words";
 import { type SalaryShown, withRoom, yearFigures } from "#/tax/figures";
-import type { TaxRecord, YesNo } from "#/tax/storage";
+import { isZakatEntry, type TaxRecord, type YesNo } from "#/tax/storage";
 import { TAX_WORDS } from "#/tax/words";
 import { chosenYear, openingYear } from "#/tax/year";
 import type { WhatYouOwn } from "#/what-you-own/calculate";
@@ -1023,6 +1023,7 @@ function useTaxTile(
 		chosen ??
 		openingYear(new Date(calendar, Number(month.slice(5, 7)) - 1, 1)).year;
 	const {
+		entries,
 		figures,
 		limits: all,
 		donations,
@@ -1078,7 +1079,8 @@ function useTaxTile(
 			</div>
 		) : undefined;
 	if (figures === null)
-		return !added
+		// Zakat paid once (#656) isn't a relief, but it's on Tax relief too, so the tile opens that.
+		return !added && !entries.some(isZakatEntry)
 			? {
 					variant: "prompt",
 					href: href("/salary"),
@@ -1093,7 +1095,7 @@ function useTaxTile(
 					see: SEE.taxRelief,
 					line: (
 						<>
-							{count}
+							{added ? count : null}
 							<p data-note="no-salary">{TAX.needsSalary}</p>
 						</>
 					),

@@ -320,6 +320,31 @@ export function prefillCases(W: PrefillWords) {
 		});
 
 		behaviour(
+			"zakat that isn't the link's doesn't hide the way to its commitments (#656)",
+			async () => {
+				savedSalary(true);
+				saveTax({
+					version: 1,
+					years: {
+						2026: {
+							entries: [
+								{
+									id: 1,
+									relief: "zakat",
+									amount: 1_400,
+									name: "",
+									zakatKind: "fitrah",
+								},
+							],
+						},
+					},
+				});
+				await visit(`${W.path}#loan=car:700`);
+				within(band()).getByRole("link", { name: W.seeCommitments });
+			},
+		);
+
+		behaviour(
 			"opens on the link's year when the page offers it, never saved; Discard goes back to the default (CR332-2)",
 			async () => {
 				const { container } = await visit(
