@@ -6,7 +6,7 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { text } from "#/design-system/test/text";
-import { saved } from "#/salary/test/salary-screen";
+import { freshSalary, saved } from "#/salary/test/salary-screen";
 import { clearPayChanges, type Entry, savePayChanges } from "./storage";
 import {
 	button,
@@ -19,6 +19,8 @@ import {
 	open,
 	unpaid,
 } from "./test/page";
+
+freshSalary();
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 

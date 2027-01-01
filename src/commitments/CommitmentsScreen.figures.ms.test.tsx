@@ -6,7 +6,14 @@ import { axe } from "vitest-axe";
 import { norm, read, text } from "#/design-system/test/text";
 import { englishIn } from "#/site/test/english-in";
 import { FSR_2024_H1, PIDM_DSR } from "./sources";
-import { savedLines, savedSalary, visit } from "./test/commitments-screen.ms";
+import {
+	freshCommitments,
+	savedLines,
+	savedSalary,
+	visit,
+} from "./test/commitments-screen.ms";
+
+freshCommitments();
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 

@@ -7,6 +7,7 @@ import { axe } from "vitest-axe";
 import { norm } from "#/design-system/test/text";
 import {
 	add,
+	freshCommitments,
 	LOANS,
 	list,
 	PAYMENTS,
@@ -18,6 +19,8 @@ import {
 	total,
 	visit,
 } from "./test/commitments-screen";
+
+freshCommitments();
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 

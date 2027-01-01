@@ -15,6 +15,7 @@ import { clearSaved } from "./shared/test/clear-saved";
 import { load } from "./storage";
 import {
 	ageBox,
+	freshSalary,
 	salaryBox,
 	saved,
 	status,
@@ -22,6 +23,8 @@ import {
 	wait,
 } from "./test/salary-screen";
 import { ASSUMPTIONS, EMPTY, OPTIONS_TEXT } from "./wording";
+
+freshSalary();
 
 describe("Salary screen: first visit", () => {
 	it("shows the open form and the empty state, then the breakdown once salary and age are valid", async () => {

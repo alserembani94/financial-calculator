@@ -13,6 +13,7 @@ import { salaryStorageKey } from "#/salary/storage";
 import { englishIn } from "#/site/test/english-in";
 import { commitmentsStorageKey } from "./storage";
 import {
+	freshCommitments,
 	LOANS,
 	PAYMENTS,
 	pick,
@@ -20,6 +21,8 @@ import {
 	sheet,
 	visit,
 } from "./test/commitments-screen.ms";
+
+freshCommitments();
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
