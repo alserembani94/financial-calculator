@@ -59,11 +59,10 @@ const oftenChosen = () =>
 		.filter((radio) => radio.checked)
 		.map((radio) => norm(radio.closest("label")?.textContent));
 
-const SALARY_ROW =
-	"Income (pendapatan) From your salary breakdown Change in Salary RM 86.25";
+const SALARY_ROW = "Income (pendapatan) From your salary breakdown RM 86.25";
 
 describe("Commitments: the Zakat row", () => {
-	it("holds Salary's zakat, counted and never stored, with its link to Salary in the sheet", async () => {
+	it("holds Salary's zakat, counted and never stored", async () => {
 		savedSalary({ zakat: true });
 		savedLines([{ amount: 70_670 }, { kind: "rent", amount: 90_000 }]);
 		const { container } = await visit();
@@ -81,9 +80,6 @@ describe("Commitments: the Zakat row", () => {
 		const dialog = await openRow(user);
 		expect(dialog).toHaveAccessibleName("Zakat you pay");
 		expect(inSheet()).toEqual([SALARY_ROW]);
-		expect(
-			within(dialog).getByRole("link", { name: "Change in Salary" }),
-		).toHaveAttribute("href", "/salary");
 		expect(sheetFigure("zakat-counted")).toBe("RM 86.25");
 		// RM 86.25 × 12.
 		expect(sheetFigure("zakat-year")).toBe("RM 1,035.00");
@@ -112,7 +108,7 @@ describe("Commitments: the Zakat row", () => {
 		expect(rows(PAYMENTS)).toEqual(["Zakat Fitrah RM 10.00"]);
 		await openRow(userEvent.setup());
 		expect(inSheet()).toEqual([
-			"Income (pendapatan) None due, below the nisab Change in Salary",
+			"Income (pendapatan) None due, below the nisab",
 			"Fitrah RM 120.00 a year, counted as RM 10.00 a month RM 10.00",
 		]);
 	});
@@ -250,7 +246,9 @@ describe("Commitments: adding, changing and removing zakat", () => {
 		await user.clear(amount);
 		await user.type(amount, "150");
 		await press(user, "Save changes");
-		expect(inSheet()[0]).toBe("Income (pendapatan) RM 150.00");
+		expect(inSheet()[0]).toBe(
+			"Income (pendapatan) Used instead of Salary's RM 86.25 RM 150.00",
+		);
 		await press(user, "Edit Income (pendapatan)");
 		await press(user, "Remove this commitment");
 		await press(user, "Remove");
@@ -325,7 +323,9 @@ describe("Commitments: zakat saved before kinds (#632)", () => {
 		]);
 		const user = userEvent.setup();
 		await openRow(user);
-		expect(inSheet()).toEqual(["PPZ Choose which kind this is RM 100.00"]);
+		expect(inSheet()).toEqual([
+			"PPZ Used instead of Salary's RM 86.25 Choose which kind this is RM 100.00",
+		]);
 		await press(user, "Edit PPZ");
 		expect(sheet()).toHaveAccessibleName("Which kind of zakat?");
 
@@ -360,5 +360,149 @@ describe("Commitments: zakat saved before kinds (#632)", () => {
 		await press(user, "Remove");
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 		expect(stored()?.lines).toEqual([]);
+	});
+});
+
+describe("Commitments: Salary's zakat or your own amount (#652)", () => {
+	const OWN: Partial<Line> = {
+		...ZAKAT,
+		zakatKind: "pendapatan",
+		amount: 10_000,
+	};
+	const openSalary = async (user: User) => {
+		await openRow(user);
+		await press(user, "Income (pendapatan)");
+	};
+	const button = (name: string) =>
+		within(sheet()).queryByRole("button", { name });
+
+	it("opens Salary's with its figure, a link and no field; typing your own says what it replaces, and can be undone", async () => {
+		savedSalary({ zakat: true });
+		await visit();
+		const user = userEvent.setup();
+		await openSalary(user);
+		expect(sheet()).toHaveAccessibleName("Income (pendapatan)");
+		expect(text(sheet())).toContain("From your salary breakdown RM 86.25");
+		expect(
+			within(sheet()).getByRole("link", { name: "Change in Salary" }),
+		).toHaveAttribute("href", "/salary");
+		expect(within(sheet()).queryByRole("textbox")).toBeNull();
+		expect(button("Remove this commitment")).toBeNull();
+		expect(await axe(sheet())).toHaveNoViolations();
+		// Back to the list, on the row it came from.
+		await press(user, "Back to zakat you pay");
+		await waitFor(() => expect(button("Income (pendapatan)")).toHaveFocus());
+		await press(user, "Income (pendapatan)");
+
+		await press(user, "Type my own amount");
+		expect(text(sheet())).toContain(
+			"This replaces RM 86.25 a month from your salary breakdown.",
+		);
+		// Nothing of their own to undo yet.
+		expect(button("Use Salary's figure")).toBeNull();
+		await press(user, "Back to zakat you pay");
+		await waitFor(() => expect(button("Income (pendapatan)")).toHaveFocus());
+		await press(user, "Income (pendapatan)");
+		await press(user, "Type my own amount");
+		await user.type(within(sheet()).getAllByRole("textbox")[0], "100");
+		await press(user, "Save commitment");
+		expect(inSheet()).toEqual([
+			"Income (pendapatan) Used instead of Salary's RM 86.25 RM 100.00",
+		]);
+		expect(sheetFigure("zakat-counted")).toBe("RM 100.00");
+
+		// One of their own: no question.
+		await press(user, "Edit Income (pendapatan)");
+		await press(user, "Use Salary's figure");
+		expect(inSheet()).toEqual([SALARY_ROW]);
+		await waitFor(() => expect(button("Income (pendapatan)")).toHaveFocus());
+		expect(stored()?.lines).toEqual([]);
+	});
+
+	it.each([
+		[2, "Remove both amounts you typed and use Salary's figure?"],
+		[3, "Remove all 3 amounts you typed and use Salary's figure?"],
+	])(
+		"asks before %i of your own go, and keeps the other kinds",
+		async (count, question) => {
+			savedSalary({ zakat: true });
+			savedLines([FITRAH, ...Array.from({ length: count }, () => OWN)]);
+			await visit();
+			const user = userEvent.setup();
+			await openRow(user);
+			// Said once, not on each.
+			expect(
+				inSheet().filter((row) => row.includes("Used instead")),
+			).toHaveLength(1);
+			const edits = () =>
+				within(sheet()).getAllByRole("button", {
+					name: "Edit Income (pendapatan)",
+				});
+			await user.click(edits()[0]);
+			await press(user, "Use Salary's figure");
+			const asked = within(sheet()).getByRole("group", { name: question });
+			await user.click(
+				within(asked).getByRole("button", { name: "Keep mine" }),
+			);
+			expect(stored()?.lines).toHaveLength(count + 1);
+			await press(user, "Use Salary's figure");
+			await press(user, "Use Salary's figure");
+			expect(inSheet()).toEqual([
+				SALARY_ROW,
+				"Fitrah RM 120.00 a year, counted as RM 10.00 a month RM 10.00",
+			]);
+		},
+	);
+
+	it("doesn't offer Salary's figure while a line with no kind would still replace it", async () => {
+		savedSalary({ zakat: true });
+		savedLines([OWN, BEFORE]);
+		await visit();
+		const user = userEvent.setup();
+		await openRow(user);
+		await press(user, "Edit Income (pendapatan)");
+		expect(text(sheet())).toContain("This replaces RM 86.25 a month");
+		expect(button("Use Salary's figure")).toBeNull();
+	});
+
+	it.each([
+		["with Show zakat off", () => savedSalary()],
+		["with no saved salary", () => undefined],
+	])(
+		"%s, says Salary can estimate it, for zakat pendapatan only",
+		async (_, seed) => {
+			seed();
+			await visit();
+			const user = userEvent.setup();
+			await pick(user, "Zakat");
+			await press(user, "Savings (wang simpanan)");
+			expect(within(sheet()).queryByRole("link")).toBeNull();
+			await press(user, "Back to the kinds of zakat");
+			await press(user, "Income (pendapatan)");
+			expect(
+				within(sheet()).getByRole("link", {
+					name: "Salary can estimate this for you",
+				}),
+			).toHaveAttribute("href", "/salary");
+			expect(text(sheet())).not.toContain("This replaces");
+		},
+	);
+
+	it("neither replaces nor estimates anything when Salary's is RM 0.00 below the nisab", async () => {
+		savedSalary({ zakat: true, salary: 250_000 });
+		await visit();
+		const user = userEvent.setup();
+		await pick(user, "Zakat");
+		await press(user, "Income (pendapatan)");
+		expect(text(sheet())).not.toMatch(/This replaces|can estimate/);
+	});
+
+	it("with the list full, says so instead of Type my own amount", async () => {
+		savedSalary({ zakat: true });
+		savedLines(Array.from({ length: 20 }, () => ({ kind: "rent" as const })));
+		await visit();
+		await openSalary(userEvent.setup());
+		expect(button("Type my own amount")).toBeNull();
+		expect(text(sheet())).toMatch(/You've added 20 lines/);
 	});
 });

@@ -2,8 +2,9 @@
 // forms do (./commitment-form.ts): only its kind is zakat's own.
 
 import { type FormEvent, useState } from "react";
-import type { Sen } from "#/design-system";
-import { useWords } from "#/site/page-language";
+import { Button, Link, type Sen } from "#/design-system";
+import { usePageHref, useWords } from "#/site/page-language";
+import { InlineConfirm } from "#/site/sheet/InlineConfirm";
 import { useFocusOnOpen } from "#/site/sheet/sheet";
 import {
 	BackButton,
@@ -35,6 +36,10 @@ export function ZakatForm({
 	line,
 	month,
 	salaryCounts,
+	salaryZakat,
+	onUseSalary,
+	ownCount,
+	backLabel,
 	onBack,
 	onCancel,
 	onSave,
@@ -46,12 +51,21 @@ export function ZakatForm({
 	month: string;
 	/** Salary's zakat a month, when saving this kind means it counts as well (#632); else null. */
 	salaryCounts: Sen | null;
+	/** Salary's zakat a month: 0 under the nisab, null with its option off or no salary. */
+	salaryZakat: Sen | null;
+	/** Removes what was typed in place of Salary's, so Salary's counts again; null if it wouldn't. */
+	onUseSalary: (() => void) | null;
+	/** How many that would remove: from two, it asks first. */
+	ownCount: number;
+	/** Names where `onBack` goes, for screen readers. */
+	backLabel: string;
 	onBack: () => void;
 	onCancel: () => void;
 	onSave: (entry: CommitmentEntry) => void;
 	onRemove: (line: Line) => void;
 }) {
 	const { FORM, ZAKAT } = useWords(COMMITMENTS_WORDS);
+	const href = usePageHref();
 	const nameOf = useZakatName();
 	const [typed, setTyped] = useState(() => ({
 		...openingTyped(line, month),
@@ -83,10 +97,7 @@ export function ZakatForm({
 			onSubmit={submit}
 			className="flex flex-col gap-4 text-content-primary"
 		>
-			<BackButton
-				label={line?.zakatKind ? ZAKAT.back : ZAKAT.backToKinds}
-				onPress={onBack}
-			/>
+			<BackButton label={backLabel} onPress={onBack} />
 			{line?.zakatKind ? (
 				<p className="text-small text-content-secondary">{FORM.kindFixed}</p>
 			) : null}
@@ -104,6 +115,32 @@ export function ZakatForm({
 			{salaryCounts === null ? null : (
 				<p data-note="salary-counts">{ZAKAT.salaryCounts(salaryCounts)}</p>
 			)}
+			{kind !== "pendapatan" ? null : salaryZakat === null ? (
+				<p>
+					<Link href={href("/salary")}>{ZAKAT.estimate}</Link>
+				</p>
+			) : salaryZakat > 0 ? (
+				<div className="flex flex-col items-start gap-2">
+					<p data-note="replaces-salary">{ZAKAT.replaces(salaryZakat)}</p>
+					{onUseSalary === null ? null : ownCount > 1 ? (
+						<InlineConfirm
+							question={ZAKAT.backToSalaryConfirm(ownCount)}
+							yes={ZAKAT.backToSalary}
+							keep={ZAKAT.keepOwn}
+							onYes={onUseSalary}
+							trigger={(ask) => (
+								<Button variant="secondary" {...ask}>
+									{ZAKAT.backToSalary}
+								</Button>
+							)}
+						/>
+					) : (
+						<Button variant="secondary" onPress={onUseSalary}>
+							{ZAKAT.backToSalary}
+						</Button>
+					)}
+				</div>
+			) : null}
 			<SaveButtons editing={line !== undefined} onCancel={onCancel} />
 			{line ? (
 				<RemoveLine line={line} name={nameOf({ line })} onRemove={onRemove} />

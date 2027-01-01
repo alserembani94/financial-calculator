@@ -268,7 +268,7 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 			const open =
 				sheet.at === "form"
 					? sheet.line
-					: sheet.at === "zakat" && sheet.step.at !== "list"
+					: sheet.at === "zakat" && "line" in sheet.step
 						? sheet.step.line
 						: undefined;
 			if (open && gone(open.id)) {
@@ -391,11 +391,12 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 		// Filled in another tab meanwhile: focus goes to the message in Add zakat's place.
 		zakatStep({ at: "list", focus: line || added ? id : "add" });
 	};
-	const onRemoveZakat = (line: Line) => {
-		const next = current().lines.filter(({ id }) => id !== line.id);
+	const onRemoveZakat = (gone: readonly Line[], focus: "salary" | "add") => {
+		const ids = gone.map(({ id }) => id);
+		const next = current().lines.filter(({ id }) => !ids.includes(id));
 		keep(next);
 		if (eachZakat(next, takeHome?.zakat ?? null).length > 0)
-			zakatStep({ at: "list", focus: "add" });
+			zakatStep({ at: "list", focus });
 		else closeSheet();
 	};
 	// Removing a loan takes its link to What you own with it: the item there stays, unlinked (#314).

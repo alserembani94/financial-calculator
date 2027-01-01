@@ -2,6 +2,7 @@
 // and a list opens in view.
 
 import type { Page } from "@playwright/test";
+import { axeViolations } from "./axe";
 import {
 	addLoan,
 	CCRIS_226,
@@ -394,6 +395,47 @@ for (const width of [314, 320, 375])
 		expect(wide).toEqual([]);
 		expect(orphans).toEqual([]);
 	});
+
+// #652: Salary's zakat and the person's own in its place, with axe too, as its steps are the same.
+test("no sideways scroll at 320px with 200% text, and axe finds nothing: Salary's zakat or your own amount, in both languages", async ({
+	browser,
+}) => {
+	const own = (id: number, name = "") => ({
+		...line(id, "otherPayment", 99_999_999, name),
+		purpose: "zakat",
+		zakatKind: "pendapatan",
+	});
+	for (const lang of ["en", "ms"] as const) {
+		const context = await browser.newContext({ bypassCSP: true });
+		const page = await context.newPage();
+		await page.setViewportSize({ width: 320, height: 900 });
+		await setTextSize(page, 200);
+		await seedSalary(page, 500_000, true);
+		await seedLines(page, [own(1, "Majlis Agama Islam Negeri"), own(2)]);
+		const W = FORMS_221[lang];
+		await page.goto(W.path);
+		await page.locator("#commitment-zakat-edit").click();
+		const dialog = page.getByRole("dialog");
+		const check = async (at: string) => {
+			await settle(page);
+			expect(await sideways(page), `${lang} ${at}`).toBe(0);
+			expect(await runsPast(page), `${lang} ${at}`).toEqual([]);
+			expect(await axeViolations(page), `${lang} ${at}`).toEqual([]);
+		};
+		await expect(dialog.locator('[data-note="instead-of-salary"]')).toHaveCount(
+			1,
+		);
+		await check("list");
+		await dialog.locator("#zakat-1-edit").click();
+		await dialog.getByRole("button", { name: W.useSalary }).click();
+		await check("question");
+		await dialog.getByRole("button", { name: W.useSalary }).click();
+		await dialog.locator("#zakat-salary-edit").click();
+		await dialog.getByRole("button", { name: W.typeOwn }).waitFor();
+		await check("Salary's");
+		await context.close();
+	}
+});
 
 // A phone's height with 200% text: the list has room for only a few months above or below its
 // button. Before QA221-1 the list ran past its popover, over the page and its own button, so a
