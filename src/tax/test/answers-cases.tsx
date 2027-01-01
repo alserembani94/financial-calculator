@@ -6,7 +6,7 @@
 // docs/research/tax-relief-copy.md (§3, §4, §5, §8, §9, §10) in its language. Every figure is
 // worked by hand (../calculate.test.ts has the working).
 
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
@@ -29,6 +29,7 @@ import {
 	saveTax,
 	taxStorageKey,
 	withOverride,
+	withSalaryZakatYears,
 	withYear,
 } from "../storage";
 
@@ -672,6 +673,41 @@ export function answersCases(W: AnswersWords) {
 				saveCommitments([gold]);
 				await visit();
 				expect(sen("zakat")).toBe(String(130_200 + 144_000));
+			},
+		);
+
+		behaviour(
+			"Salary's zakat paid once a year is worked as the year's figure, and stays so when who pays it is changed and changed back (#657)",
+			async () => {
+				// RM5,100 a month: RM1,061.70 a year, and a month RM88.48.
+				savedSalary({ salary: 510_000, zakat: true });
+				const yearly = {
+					paid: "self",
+					often: "yearly",
+					nextDue: "2027-02",
+				} as const;
+				saveSalaryPaid(yearly);
+				await visit();
+				const worked = () =>
+					read(zakatCard()?.querySelector('[data-note="zakat-worked"]'));
+				expect(worked()).toBe("RM 1,061.70 a year");
+				expect(sen("zakat")).toBe("106170");
+				const user = userEvent.setup();
+				await payBy(user, W.zakatSalaryName, W.zakatPayroll);
+				expect(loadCommitments().salaryPaid).toBe("payroll");
+				await payBy(user, W.zakatSalaryName, W.zakatSelf);
+				expect(loadCommitments().salaryPaid).toEqual(yearly);
+				saveTax(withSalaryZakatYears(loadTax().record, { 2026: 0 }));
+				act(() => {
+					window.dispatchEvent(
+						new StorageEvent("storage", { key: taxStorageKey }),
+					);
+				});
+				await waitFor(() =>
+					expect(worked()).toBe(
+						"Changed here. From your salary, it's RM 1,061.70 a year in 2026.",
+					),
+				);
 			},
 		);
 

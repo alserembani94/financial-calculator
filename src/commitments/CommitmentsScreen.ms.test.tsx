@@ -632,6 +632,57 @@ describe("Commitments in Malay: card, BNPL, insurance, other payments and zakat 
 		);
 	});
 
+	// #657: next, this month in the row and under the main total, and Salary's once a year.
+	it("when zakat is due", async () => {
+		const savings = (nextDue: string) => ({
+			kind: "otherPayment",
+			purpose: "zakat",
+			zakatKind: "savings",
+			often: "yearly",
+			amount: 120_000,
+			zakatPaid: "payroll",
+			nextDue,
+		});
+		const note = (name: string) =>
+			norm(document.querySelector(`[data-note="${name}"]`)?.textContent ?? "");
+		salary(700_000);
+		savedLines([savings("2027-02")]);
+		saveSalaryPaid({ paid: "self", often: "yearly", nextDue: "2027-03" });
+		const { unmount } = await visit();
+		expect(note("zakat-due")).toBe(
+			"Seterusnya: Zakat wang simpanan, Februari 2027",
+		);
+		const user = userEvent.setup();
+		const dialog = await openZakat(user);
+		await user.click(
+			within(dialog).getByRole("button", { name: "Zakat pendapatan" }),
+		);
+		within(dialog).getByRole("radio", { name: "Setiap tahun" });
+		expect(read(dialog)).toContain(
+			"Jika anda mengikut kalendar Islam, semak bulan ini setiap tahun, kerana tarikhnya lebih awal kira-kira 11 hari.",
+		);
+		expect(englishIn(read(dialog))).toEqual([]);
+		expect(await axe(dialog)).toHaveNoViolations();
+		unmount();
+		savedLines([savings("2026-12")]);
+		saveSalaryPaid({ paid: "self", often: "yearly", nextDue: "2027-03" });
+		const second = await visit();
+		expect(note("zakat-due")).toBe(
+			"Perlu dibayar bulan ini: Zakat wang simpanan, RM 1,200.00",
+		);
+		expect(note("due-now")).toBe(
+			"Perlu dibayar bulan ini: Zakat wang simpanan, RM 1,200.00. Sebahagian atau semuanya ditampung oleh PCB yang lebih rendah.",
+		);
+		second.unmount();
+		savedLines([savings("2026-12")]);
+		saveSalaryPaid({ paid: "self", often: "yearly", nextDue: "2026-12" });
+		const { container } = await visit();
+		expect(note("due-now")).toBe(
+			"Perlu dibayar bulan ini: 2 bayaran, berjumlah RM 2,769.00. Sebahagian atau semua zakat ditampung oleh PCB yang lebih rendah.",
+		);
+		expect(englishIn(read(container))).toEqual([]);
+	});
+
 	it("zakat with no kind yet, and none due below the nisab", async () => {
 		salary(500_000);
 		savedLines([{ kind: "otherPayment", purpose: "zakat", amount: 10_000 }]);

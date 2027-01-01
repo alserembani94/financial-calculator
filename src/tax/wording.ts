@@ -370,8 +370,8 @@ export const FROM_COMMITMENTS = {
 	 * The same for Salary's zakat (#655). Names the year: Salary may be showing another year's, which
 	 * can differ with the nisab. Draft.
 	 */
-	changeDoneSalary: (amount: Sen, year: number) =>
-		`Changed here. From your salary, it's ${formatRinggit(amount)} ${often(1)} in ${year}.`,
+	changeDoneSalary: (amount: Sen, year: number, apart: number) =>
+		`Changed here. From your salary, it's ${formatRinggit(amount)} ${often(apart)} in ${year}.`,
 	/** Under a zakat's "Paid in {year}" (#655). */
 	zero: (year: number) =>
 		`Enter ${formatRinggit(0, { whole: true })} if you didn't pay it in ${year}.`,

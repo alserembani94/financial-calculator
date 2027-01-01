@@ -2,7 +2,7 @@
 // one list, age, take-home, commitments and month. What you own's page and Your map's tiles both
 // call this, so the two pages work their figures out the same way and can't drift apart.
 
-import type { Line, ZakatPaid } from "#/commitments";
+import type { Line, SalaryPaid } from "#/commitments";
 import { commitmentsAgainst, type TakeHome } from "#/commitments/take-home";
 import { type WhatYouOwn, whatYouOwn } from "./calculate";
 import type { Item } from "./index";
@@ -32,7 +32,7 @@ export function ownFigures(
 		lines: readonly Line[];
 		takeHome: TakeHome | null;
 		/** How Salary's zakat is paid (#653). */
-		salaryPaid: ZakatPaid | null;
+		salaryPaid: SalaryPaid | null;
 		month: string;
 	},
 ): OwnFigures {

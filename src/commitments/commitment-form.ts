@@ -160,7 +160,7 @@ export const firstWrong = (
  * another how often and coming back brings it back, as an arrow key on the choices does both.
  */
 export const duePicked = (
-	{ often, nextDue }: CommitmentTyped,
+	{ often, nextDue }: Pick<CommitmentTyped, "often" | "nextDue">,
 	month: string,
 ): string | null =>
 	nextDue !== null && dueMonths(often, month).includes(nextDue)

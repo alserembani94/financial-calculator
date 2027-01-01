@@ -8,7 +8,7 @@
 import { useState } from "react";
 import { Card, formatRinggit, Link } from "#/design-system";
 import { usePageHref, useWords } from "#/site/page-language";
-import type { Line, ZakatPaid } from "./index";
+import type { Line, SalaryPaid } from "./index";
 import { thisMonth } from "./storage";
 import { commitmentsAgainst, type TakeHome } from "./take-home";
 import { COMMITMENTS_WORDS } from "./words";
@@ -48,7 +48,7 @@ export function CommitmentsOnSalary({
 	/** The lines the page shows: the saved ones, or a link's while they show (#229). */
 	lines: readonly Line[];
 	/** How Salary's zakat is paid (#653): through the employer, PCB covers it. */
-	salaryPaid: ZakatPaid | null;
+	salaryPaid: SalaryPaid | null;
 }) {
 	const { HERO, ON_SALARY } = useWords(COMMITMENTS_WORDS);
 	const href = usePageHref();

@@ -65,8 +65,10 @@ export function ZakatCard({
 				<p className="text-small text-content-secondary">{W.intro}</p>
 				<ul className="flex flex-col">
 					{zakat.each.map((each) => {
-						const { line, paid, monthly, year: sen } = each;
-						const apart = monthsApart(line?.often) ?? 1;
+						const { line, paid, monthly, yearly, year: sen } = each;
+						// Salary's once a year is its yearly figure (#657), not 12 of a month's.
+						const apart = yearly ? 12 : (monthsApart(line?.often) ?? 1);
+						const salarys = yearly?.amount ?? monthly;
 						const name = nameOf({ line });
 						const kind = line?.zakatKind;
 						return (
@@ -89,10 +91,14 @@ export function ZakatCard({
 										data-note="zakat-worked"
 									>
 										{!each.changed
-											? FROM_COMMITMENTS.worked(line?.amount ?? monthly, apart)
+											? FROM_COMMITMENTS.worked(line?.amount ?? salarys, apart)
 											: line
 												? FROM_COMMITMENTS.changeDone(line.amount, apart)
-												: FROM_COMMITMENTS.changeDoneSalary(monthly, year)}
+												: FROM_COMMITMENTS.changeDoneSalary(
+														salarys,
+														year,
+														apart,
+													)}
 									</span>
 									{kind === "fitrah" ? null : (
 										<Select

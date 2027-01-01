@@ -655,6 +655,11 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		due: [30_000, 6, null],
 		yearDue: [120_000, 12, null],
 	},
+	// #657.
+	"commitments.ZAKAT.due.next": { february: ["Zakat", "2027-02"] },
+	"commitments.ZAKAT.due.now": { savings: ["Zakat", 120_000] },
+	"commitments.HERO.dueCovered": { one: ["Zakat", 120_000] },
+	"commitments.HERO.dueManyCovered": { three: [3, 159_000] },
 	"commitments.ZAKAT.salaryCounts": { monthly: [8_625] },
 	"commitments.ZAKAT.insteadOf": { monthly: [8_625] },
 	"commitments.ZAKAT.covered.all": { covered: [10_850] },
@@ -1188,7 +1193,10 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		halfYearly: [60_000, 6],
 		yearly: [120_000, 12],
 	},
-	"tax.FROM_COMMITMENTS.changeDoneSalary": { month: [13_075, 2026] },
+	"tax.FROM_COMMITMENTS.changeDoneSalary": {
+		month: [13_075, 2026, 1],
+		yearly: [156_900, 2026, 12],
+	},
 	"tax.FROM_COMMITMENTS.zero": { y2025: [2025] },
 	"tax.FROM_COMMITMENTS.today": { y2025: [2025] },
 	"tax.FROM_COMMITMENTS.notThisYear": { y2025: [2025] },

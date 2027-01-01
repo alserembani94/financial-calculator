@@ -5,13 +5,8 @@
 // close a module cycle (CR320-6). Nothing here imports a page's store.
 
 import type { OtherPay } from "#/breakdown";
-import {
-	isZakatPaid,
-	type Line,
-	replacesSalary,
-	type ZakatPaid,
-} from "#/commitments";
-import { linesFrom } from "#/commitments/storage";
+import { type Line, replacesSalary, type SalaryPaid } from "#/commitments";
+import { linesFrom, salaryPaidFrom } from "#/commitments/storage";
 import { type HeldChanges, heldChangesFrom } from "#/pay-changes/storage";
 import { otherPayFrom } from "#/salary/other-pay";
 import {
@@ -48,7 +43,7 @@ export interface Unsaved {
 	 */
 	otherPay?: readonly OtherPay[];
 	/** How the link's Salary zakat is paid (#653): answers about a link stay with it until Save. */
-	salaryPaid?: ZakatPaid;
+	salaryPaid?: SalaryPaid;
 	/** Each year's own figure for the link's Salary zakat (#655), as `salaryPaid` is. */
 	salaryZakat?: SalaryZakatYears;
 	/**
@@ -191,13 +186,14 @@ export function readUnsaved(): Unsaved | null {
 	const off = heldOff(ownOff, owned);
 	const added = otherPayFrom(otherPay);
 	const changes = heldChangesFrom(payChanges);
+	const paid = salaryPaidFrom(salaryPaid);
 	const zakatYears = salaryZakatYearsFrom(salaryZakat);
 	// A link of commitments or What you own only, whose part didn't read back, holds nothing.
 	if (details === false && carried === null && owned === null) return null;
 	return {
 		...(details === false && { details: false }),
 		...(added.length > 0 && { otherPay: added }),
-		...(isZakatPaid(salaryPaid) && { salaryPaid }),
+		...(paid && { salaryPaid: paid }),
 		...(Object.keys(zakatYears).length > 0 && { salaryZakat: zakatYears }),
 		...(changes && { payChanges: changes }),
 		...(carried !== null && { commitments: carried }),

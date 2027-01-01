@@ -40,6 +40,7 @@ import {
 	acrossYear,
 	eachZakat,
 	type Line,
+	type SalaryPaid,
 	type ZakatInYear,
 	type ZakatPaid,
 	zakatInYear,
@@ -97,6 +98,8 @@ export interface FromSalary {
 	 * counts as Salary's zakat line; null otherwise.
 	 */
 	zakat: Sen | null;
+	/** The same for the year, as Salary shows it: what's paid when it's once a year (#657). */
+	zakatYear: Sen | null;
 }
 
 /** Salary's figures for these Details under `year`'s rules, with the saved options. */
@@ -120,6 +123,7 @@ export function fromSalary(
 		socsoEis: b.socso.employee - b.socso.skbbk + b.eis.employee,
 		pcb: b.pcb.amount,
 		zakat: b.zakat && b.zakat.monthly > 0 ? b.zakat.monthly : null,
+		zakatYear: b.zakat?.annual ?? null,
 	};
 }
 
@@ -506,11 +510,15 @@ export function zakatFor(
 	year: Year,
 	salaryZakat: Sen | null,
 	lines: readonly Line[],
-	salaryPaid: ZakatPaid | null = null,
+	salaryPaid: SalaryPaid | null = null,
 	changedTo: (line: Line | null) => Sen | null | undefined = () => null,
 	once: readonly ZakatEntry[] = [],
+	salaryYear: Sen | null = null,
 ): ZakatYear | null {
-	const each = zakatInYear(eachZakat(lines, salaryZakat, salaryPaid), year)
+	const each = zakatInYear(
+		eachZakat(lines, salaryZakat, salaryPaid, salaryYear),
+		year,
+	)
 		.map((zakat): YearsZakat => {
 			const figure = changedTo(zakat.line) ?? null;
 			if (figure === null)

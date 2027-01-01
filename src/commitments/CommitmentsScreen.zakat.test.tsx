@@ -9,7 +9,11 @@ import { axe } from "vitest-axe";
 import { norm, read, text } from "#/design-system/test/text";
 import { salaryStorageKey } from "#/salary/storage";
 import type { Line } from ".";
-import { commitmentsStorageKey, saveSalaryPaid } from "./storage";
+import {
+	commitmentsStorageKey,
+	loadCommitments,
+	saveSalaryPaid,
+} from "./storage";
 import {
 	addButton,
 	figureOf,
@@ -599,7 +603,8 @@ describe("Commitments: how each zakat is paid (#653)", () => {
 		expect(rows(PAYMENTS)).toEqual(["Zakat Income (pendapatan) RM 86.25"]);
 		await openRow(user);
 		await press(user, "Income (pendapatan)");
-		expect(chosen()).toEqual(["I pay it myself"]);
+		// The person pays it, so it can be once a year too (#657).
+		expect(chosen()).toEqual(["I pay it myself", "Every month"]);
 	});
 });
 
@@ -656,5 +661,197 @@ describe("Commitments: zakat lower PCB covers (#654)", () => {
 		expect(rows(PAYMENTS)).toEqual(["Zakat Savings (wang simpanan) RM 100.00"]);
 		await openRow(userEvent.setup());
 		expect(text(sheet())).not.toContain("Covered by lower PCB");
+	});
+});
+
+// #657. "Now" is 10 December 2026.
+describe("Commitments: when zakat is due", () => {
+	const savings = (more: Partial<Line> = {}): Partial<Line> => ({
+		...ZAKAT,
+		zakatKind: "savings",
+		often: "yearly",
+		amount: 120_000,
+		zakatPaid: "self",
+		...more,
+	});
+	const dueNow = () => {
+		const line = document.querySelector('[data-note="due-now"]');
+		return line && norm(line.textContent ?? "");
+	};
+	const rowDue = () =>
+		[...document.querySelectorAll('[data-note="zakat-due"]')].map((line) =>
+			norm(line.textContent ?? ""),
+		);
+	const ISLAMIC =
+		"If you follow the Islamic calendar, check this month each year, as it comes about 11 days earlier.";
+	const DUE = /Next month it's due \(optional\)$/;
+	const due = () => within(sheet()).queryByRole("button", { name: DUE });
+
+	it("the row names only the next, by a short name or its own, and counts the same", async () => {
+		savedSalary();
+		savedLines([
+			savings({ nextDue: "2027-02" }),
+			// The same kind and month reads once.
+			savings({ nextDue: "2027-02" }),
+			savings({ zakatKind: "gold", nextDue: "2027-05" }),
+		]);
+		const { unmount } = await visit();
+		expect(rowDue()).toEqual(["Next: Savings, February 2027"]);
+		expect(dueNow()).toBeNull();
+		expect(total(PAYMENTS)).toBe("RM 300.00");
+		unmount();
+		savedLines([savings({ nextDue: "2026-12", name: "For my parents" })]);
+		await visit();
+		expect(rowDue()).toEqual(["Due this month: For my parents, RM 1,200.00"]);
+		// Its month's share, in the month it's due too.
+		expect(total(PAYMENTS)).toBe("RM 100.00");
+	});
+
+	it("Salary's can be once a year when the person pays it: its yearly figure, its month and the hint", async () => {
+		savedSalary({ salary: 510_000, zakat: true });
+		saveSalaryPaid("payroll");
+		const { unmount } = await visit();
+		const user = userEvent.setup();
+		await openRow(user);
+		await press(user, "Income (pendapatan)");
+		expect(chosen()).toEqual([
+			"Through my employer (from my salary or Form TP1)",
+		]);
+		await user.click(radio("I pay it myself"));
+		expect(due()).toBeNull();
+		await user.click(radio("Every year"));
+		expect(due()).toHaveAccessibleDescription(ISLAMIC);
+		await user.click(due() as HTMLElement);
+		await user.click(
+			await screen.findByRole("option", { name: "February 2027" }),
+		);
+		expect(stored()).toEqual({
+			salaryZakat: { paid: "self", often: "yearly", nextDue: "2027-02" },
+		});
+		expect(due()).toHaveTextContent("February 2027");
+		expect(await axe(sheet())).toHaveNoViolations();
+		await press(user, "Back to zakat you pay");
+		// RM 1,061.70 a year, as Salary shows it; a month is still RM 88.48.
+		expect(inSheet()).toEqual([
+			"Income (pendapatan) From your salary breakdown · RM 1,061.70 a year · Next in February 2027 RM 88.48",
+		]);
+		expect(sheetFigure("zakat-year")).toBe("RM 1,061.70");
+		unmount();
+		await visit();
+		expect(rows(PAYMENTS)).toEqual([
+			"Zakat Income (pendapatan) Next: Income, February 2027 RM 88.48",
+		]);
+		// Through the employer, it's every month again, with nothing due.
+		await openRow(user);
+		await press(user, "Income (pendapatan)");
+		await user.click(radio("Through my employer (from my salary or Form TP1)"));
+		expect(stored()).toEqual({ salaryZakat: { paid: "payroll" } });
+		expect(rowDue()).toEqual([]);
+	});
+
+	it("Salary's due month is kept through a change and back, by how often and by who pays; Not set takes it out", async () => {
+		savedSalary({ zakat: true });
+		const yearly = { paid: "self", often: "yearly" } as const;
+		saveSalaryPaid({ ...yearly, nextDue: "2027-02" });
+		await visit();
+		const user = userEvent.setup();
+		await openRow(user);
+		await press(user, "Income (pendapatan)");
+		// RM 86.25 is a month's, so the year's is beside it.
+		expect(text(sheet())).toContain(
+			"RM 1,035.00 a year, counted as RM 86.25 a month",
+		);
+		const kept = () => loadCommitments().salaryPaid;
+		await user.click(radio("Every month"));
+		expect(kept()).toBe("self");
+		await user.click(radio("Every year"));
+		expect(kept()).toEqual({ ...yearly, nextDue: "2027-02" });
+		await user.click(radio("Through my employer (from my salary or Form TP1)"));
+		expect(kept()).toBe("payroll");
+		await user.click(radio("I pay it myself"));
+		expect(kept()).toEqual({ ...yearly, nextDue: "2027-02" });
+		await user.click(due() as HTMLElement);
+		await user.click(await screen.findByRole("option", { name: "Not set" }));
+		expect(kept()).toEqual(yearly);
+		await user.click(radio("Every month"));
+		await user.click(radio("Every year"));
+		expect(kept()).toEqual(yearly);
+	});
+
+	it("the hint shows by a yearly zakat's due month only", async () => {
+		savedLines([savings()]);
+		await visit();
+		const user = userEvent.setup();
+		await openRow(user);
+		await press(user, "Edit Savings (wang simpanan)");
+		expect(due()).toHaveAccessibleDescription(ISLAMIC);
+		await user.click(radio("Every 6 months"));
+		expect(due()).not.toHaveAccessibleDescription(ISLAMIC);
+	});
+
+	it("under the main total, each is its own payment, and lower PCB's share is said", async () => {
+		// RM7,000 a month: PCB RM324.20. Savings' share a month is RM100.
+		savedSalary({ salary: 700_000 });
+		savedLines([savings({ nextDue: "2026-12", zakatPaid: "payroll" })]);
+		const first = await visit();
+		expect(dueNow()).toBe(
+			"Due this month: Zakat on savings, RM 1,200.00. Lower PCB covers some or all of this.",
+		);
+		first.unmount();
+		// With Salary's, once a year (RM1,569), and another payment.
+		savedSalary({ salary: 700_000, zakat: true });
+		const others: Partial<Line>[] = [
+			{
+				kind: "insurance",
+				amount: 39_000,
+				often: "quarterly",
+				nextDue: "2026-12",
+			},
+			savings({ nextDue: "2026-12", zakatPaid: "payroll" }),
+		];
+		savedLines(others);
+		saveSalaryPaid({ paid: "self", often: "yearly", nextDue: "2026-12" });
+		const second = await visit();
+		// RM390 + RM1,569 + RM1,200.
+		expect(dueNow()).toBe(
+			"Due this month: 3 payments, RM 3,159.00 in all. Lower PCB covers some or all of the zakat.",
+		);
+		second.unmount();
+		// Salary's alone, paid by the person.
+		savedLines([]);
+		saveSalaryPaid({ paid: "self", often: "yearly", nextDue: "2026-12" });
+		await visit();
+		expect(dueNow()).toBe(
+			"Due this month: Zakat on income, RM 1,569.00. Counted above as RM 130.75 a month.",
+		);
+	});
+
+	it("Salary's month goes round once it's gone by, in its picker too", async () => {
+		savedSalary({ zakat: true });
+		saveSalaryPaid({ paid: "self", often: "yearly", nextDue: "2026-02" });
+		await visit();
+		const user = userEvent.setup();
+		await openRow(user);
+		await press(user, "Income (pendapatan)");
+		expect(due()).toHaveTextContent("February 2027");
+	});
+
+	it("says nothing of lower PCB when what's due isn't covered by it", async () => {
+		// RM2,500 a month: no PCB.
+		savedSalary({ salary: 250_000 });
+		savedLines([savings({ nextDue: "2026-12", zakatPaid: "payroll" })]);
+		const { unmount } = await visit();
+		expect(dueNow()).toBe(
+			"Due this month: Zakat on savings, RM 1,200.00. Counted above as RM 100.00 a month.",
+		);
+		unmount();
+		// PCB covers Salary's, through the employer; the person pays the one due.
+		savedSalary({ salary: 700_000, zakat: true });
+		savedLines([savings({ nextDue: "2026-12" })]);
+		saveSalaryPaid("payroll");
+		await visit();
+		expect(dueNow()).toBe(
+			"Due this month: Zakat on savings, RM 1,200.00. Counted above as RM 100.00 a month.",
+		);
 	});
 });

@@ -17,7 +17,7 @@ import {
 import { type ReactNode, useState } from "react";
 import { countedPay, type Details, type Year } from "#/breakdown";
 import { EPF_STOPS_AT_AGE } from "#/breakdown/details";
-import type { Line, ZakatPaid } from "#/commitments/index";
+import type { Line, SalaryPaid } from "#/commitments/index";
 import { KIND_ICONS } from "#/commitments/kind-icons";
 import { DSR_TONE } from "#/commitments/MeasureCards";
 import { BENCHMARKS } from "#/commitments/sources";
@@ -118,7 +118,7 @@ export interface OverviewProps {
 	/** What you own's list as shown: the saved one, or a link's while it shows (#320). */
 	ownItems: readonly Item[];
 	/** How Salary's zakat is paid (#653): what commitments and the refund count. */
-	salaryPaid: ZakatPaid | null;
+	salaryPaid: SalaryPaid | null;
 	/** The age saved with Salary's details, as What you own reads EPF's accounts by it. */
 	age: number | null;
 	/** What the EPF retirement savings tile projects from (#421). */
@@ -255,7 +255,7 @@ function VaryingNote({ takeHome }: { takeHome: TakeHome }) {
 function useLeftTile(
 	pay: Pay | null,
 	lines: readonly Line[],
-	salaryPaid: ZakatPaid | null,
+	salaryPaid: SalaryPaid | null,
 	hasCommitments: boolean,
 	month: string,
 ): TileContent {
@@ -1003,7 +1003,7 @@ function useRetireTile(
 function useTaxTile(
 	{ salary, salaryFromLink, record, lineRecord, linkYear, ownChild }: TaxInput,
 	lines: readonly Line[],
-	salaryPaid: ZakatPaid | null,
+	salaryPaid: SalaryPaid | null,
 	ownItems: readonly Item[],
 	month: string,
 ): TileContent {

@@ -458,6 +458,27 @@ export const ZAKAT = {
 		business: "Business (perniagaan)",
 		other: "Other zakat",
 	} satisfies Record<ZakatKind, string>,
+	/** A kind in the row's due line, under the names above (#657). Drafts, but for savings. */
+	short: {
+		pendapatan: "Income",
+		fitrah: "Fitrah",
+		savings: "Savings",
+		gold: "Gold",
+		shares: "Shares and investments",
+		digital: "Digital assets",
+		business: "Business",
+		other: "Other zakat",
+	} satisfies Record<ZakatKind, string>,
+	/** Under the row: the next zakat that isn't monthly, or what's due this month (#657). */
+	due: {
+		next: (name: string, month: string) =>
+			`Next: ${name}, ${formatMonth(month, "en")}`,
+		now: (name: string, amount: Sen) =>
+			`Due this month: ${name}, ${formatRinggit(amount)}`,
+	},
+	/** By a yearly zakat's due month (#657). */
+	islamic:
+		"If you follow the Islamic calendar, check this month each year, as it comes about 11 days earlier.",
 	/** A kind on its own in a sentence, as in "Due this month". Drafts, but for savings. */
 	inSentence: {
 		pendapatan: "Zakat on income",
@@ -496,6 +517,12 @@ export const HERO = {
 	/** Several due in the month, added up. */
 	dueMany: (count: number, amount: Sen, monthly: Sen) =>
 		`Due this month: ${count} payments, ${formatRinggit(amount)} in all. Counted above as ${formatRinggit(monthly)} a month.`,
+	/** Zakat through the employer that lower PCB covers, due this month (#657). */
+	dueCovered: (name: string, amount: Sen) =>
+		`Due this month: ${name}, ${formatRinggit(amount)}. Lower PCB covers some or all of this.`,
+	/** Several, with that zakat among them. */
+	dueManyCovered: (count: number, amount: Sen) =>
+		`Due this month: ${count} payments, ${formatRinggit(amount)} in all. Lower PCB covers some or all of the zakat.`,
 	/** The legend's rows, in the bar's order. */
 	parts: {
 		loans: "Loans and credit",

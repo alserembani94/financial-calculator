@@ -699,7 +699,25 @@ export interface Zakat {
 	paid: ZakatPaid | null;
 	/** What it comes to a month while it's paid. */
 	monthly: Sen;
+	/** Salary's zakat paid once a year (#657): the year's amount, and a month it's due, if said. */
+	yearly?: { amount: Sen; nextDue?: string };
 }
+
+/**
+ * How Salary's zakat is paid: the answer alone while it's every month, or once a year with a month
+ * it's due (#657). Only zakat the person pays can be yearly: an employer takes it from each pay.
+ */
+export type SalaryPaid = ZakatPaid | YearlyPaid;
+export interface YearlyPaid {
+	paid: "self";
+	often: "yearly";
+	/** As a line's `nextDue`. */
+	nextDue?: string;
+}
+
+/** Who pays, whichever way that was kept; null until it's answered. */
+export const whoPays = (paid: SalaryPaid | null): ZakatPaid | null =>
+	paid !== null && typeof paid === "object" ? paid.paid : paid;
 
 /**
  * The zakat that counts, the one rule for every page (#650): Commitments, Salary's card, Your map,
@@ -710,7 +728,9 @@ export interface Zakat {
 export function eachZakat(
 	lines: readonly Line[],
 	salaryZakat: Sen | null,
-	salaryPaid: ZakatPaid | null = null,
+	salaryPaid: SalaryPaid | null = null,
+	/** Salary's zakat for the year, as Salary shows it: what's paid when it's once a year (#657). */
+	salaryYear: Sen | null = null,
 ): Zakat[] {
 	const own = lines.filter(isZakat).map((line) => ({
 		line,
@@ -718,8 +738,47 @@ export function eachZakat(
 		monthly: monthlyAmount(line),
 	}));
 	return salaryZakat && !replacesSalary(lines)
-		? [{ line: null, paid: salaryPaid, monthly: salaryZakat }, ...own]
+		? [
+				{
+					line: null,
+					paid: whoPays(salaryPaid),
+					monthly: salaryZakat,
+					...(salaryPaid !== null &&
+						typeof salaryPaid === "object" && {
+							yearly: {
+								amount: salaryYear ?? salaryZakat * 12,
+								nextDue: salaryPaid.nextDue,
+							},
+						}),
+				},
+				...own,
+			]
 		: own;
+}
+
+/** A zakat payment that isn't monthly, in the month it's next due (#657). */
+export interface ZakatDue extends Zakat {
+	/** What's paid that month: all of it, not a month's share. */
+	amount: Sen;
+	/** "2027-02". */
+	due: string;
+}
+
+/** The zakat due next, `month` included: each one due in the earliest month, or none (#657). */
+export function zakatDue(zakat: readonly Zakat[], month: string): ZakatDue[] {
+	const all = zakat.flatMap((each) => {
+		const { line, yearly } = each;
+		const due = line
+			? nextDue(line, month)
+			: nextDue({ often: "yearly", nextDue: yearly?.nextDue }, month);
+		const amount = line?.amount ?? yearly?.amount;
+		return due !== null && amount !== undefined
+			? [{ ...each, amount, due }]
+			: [];
+	});
+	// "2027-02" sorts as text in the calendar's order.
+	const first = all.map(({ due }) => due).sort()[0];
+	return all.filter(({ due }) => due === first);
 }
 
 /** What a month's zakat comes to in Commitments (#630), and why it can be less than is paid. */
@@ -772,20 +831,25 @@ export interface ZakatInYear extends Zakat {
 /**
  * Each zakat's months of `year`. A line counts a month's figure in each month it hasn't ended in
  * (`countdown`, the same rule as the totals). One paid every 3, 6 or 12 months, all year, counts
- * what it comes to in the year (#637, `acrossYear`).
+ * what it comes to in the year (#637, `acrossYear`), as Salary's does when it's paid once a year.
  */
 export const zakatInYear = (
 	zakat: readonly Zakat[],
 	year: number,
 ): ZakatInYear[] =>
 	zakat.map((each) => {
-		const { line, monthly } = each;
+		const { line, monthly, yearly } = each;
 		const ended = (month: number) =>
 			line !== null &&
 			(countdown(line, addMonths(`${year}-01`, month))?.ended ?? false);
+		const whole = yearly
+			? yearly.amount
+			: line && hasDueMonth(line.often) && !ended(11)
+				? yearAmount(line)
+				: null;
 		const byMonth =
-			line && hasDueMonth(line.often) && !ended(11)
-				? acrossYear(yearAmount(line))
+			whole !== null
+				? acrossYear(whole)
 				: Array.from({ length: 12 }, (_, month) =>
 						ended(month) ? 0 : monthly,
 					);
@@ -846,10 +910,11 @@ export interface Commitments {
 	groups: Record<Group, Counted[]>;
 	/**
 	 * The list's one Zakat row (#625), under other monthly payments: each zakat that counts
-	 * (`eachZakat`), what they count a month and what lower PCB covers (`zakatMonth`). Null with
-	 * none. The lines among them are in `groups.payments` too.
+	 * (`eachZakat`), what they count a month and what lower PCB covers (`zakatMonth`), and the next
+	 * due (`zakatDue`, none without a month given). Null with none. The lines among them are in
+	 * `groups.payments` too.
 	 */
-	zakat: ({ each: Zakat[] } & ZakatMonth) | null;
+	zakat: ({ each: Zakat[]; due: ZakatDue[] } & ZakatMonth) | null;
 	/** Each group's total a month; other monthly payments' includes the zakat that counts. */
 	totals: Record<Group, Sen>;
 	/** Both groups together, a month. */
@@ -886,8 +951,9 @@ export function commitments(
 	takeHome: Sen | null = null,
 	salaryZakat: Sen | null = null,
 	month: string | null = null,
-	salaryPaid: ZakatPaid | null = null,
+	salaryPaid: SalaryPaid | null = null,
 	pcb: Sen | null = null,
+	salaryZakatYear: Sen | null = null,
 ): Commitments {
 	const groups: Record<Group, Counted[]> = { loans: [], payments: [] };
 	for (const line of lines) {
@@ -911,7 +977,7 @@ export function commitments(
 			(total, { monthly, ended }) => (ended ? total : total + monthly),
 			0,
 		);
-	const each = eachZakat(lines, salaryZakat, salaryPaid);
+	const each = eachZakat(lines, salaryZakat, salaryPaid, salaryZakatYear);
 	const zakat = zakatMonth(each, pcb);
 	const totals = {
 		loans: sum(groups.loans),
@@ -921,7 +987,10 @@ export function commitments(
 	const total = totals.loans + totals.payments;
 	return {
 		groups,
-		zakat: each.length > 0 ? { each, ...zakat } : null,
+		zakat:
+			each.length > 0
+				? { each, due: month === null ? [] : zakatDue(each, month), ...zakat }
+				: null,
 		totals,
 		total,
 		leftAfter: takeHome === null ? null : leftAfter(totals, takeHome),

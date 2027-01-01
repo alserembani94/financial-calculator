@@ -19,7 +19,7 @@
 // How they're held, and read back, is ./held.ts's (CR320-6); this module reads links and saves.
 
 import { DEFAULT_OPTIONS, type OtherPay, type Sen } from "#/breakdown";
-import type { Line, ZakatPaid } from "#/commitments";
+import type { Line, SalaryPaid } from "#/commitments";
 import {
 	lastIdKept,
 	loadCommitments,
@@ -132,7 +132,7 @@ export function editUnsavedOtherPay(otherPay: readonly OtherPay[]) {
 }
 
 /** How a link's Salary zakat is paid (#653). Nothing if the tab has no details from a link. */
-export function editUnsavedSalaryPaid(salaryPaid: ZakatPaid) {
+export function editUnsavedSalaryPaid(salaryPaid: SalaryPaid) {
 	const unsaved = readUnsaved();
 	if (unsaved && carriesDetails(unsaved))
 		keepUnsaved({ ...unsaved, salaryPaid });

@@ -8,7 +8,7 @@ import {
 	isComplete,
 	type Year,
 } from "#/breakdown";
-import type { Line, ZakatPaid } from "#/commitments";
+import type { Line, SalaryPaid } from "#/commitments";
 import type { Loaded as LoadedCommitments } from "#/commitments/storage";
 import { type Shown, shownStatus } from "#/salary/shown";
 import type { Item } from "#/what-you-own";
@@ -128,7 +128,7 @@ export interface YearInput {
 	lines: readonly Line[];
 	salary: SalaryShown | null;
 	/** How Salary's zakat is paid (#653), a link's own answer while its details show; null for none. */
-	salaryPaid: ZakatPaid | null;
+	salaryPaid: SalaryPaid | null;
 	/** The year is before this calendar year: a line's figure is for the whole year then. */
 	earlier: boolean;
 	/** What you own's list as shown: the saved one, or a link's while it shows (#320, #439). */
@@ -205,6 +205,7 @@ export function yearFigures({
 						? overrideFor(lineRecord, year, line)?.amount
 						: record.years[year]?.salaryZakat,
 				entries.filter(isZakatEntry),
+				from.zakatYear,
 			)
 		: null;
 	const figures = from

@@ -23,7 +23,7 @@ import {
 	type Line,
 	type Measures,
 	measures,
-	type ZakatPaid,
+	type SalaryPaid,
 } from "./index";
 
 /** A take-home a month, and the year whose rules gave it: the rules line names the year. */
@@ -37,6 +37,8 @@ export interface TakeHome {
 	 * null when it's off. Salary shows it as information only; Commitments counts it once.
 	 */
 	zakat: Sen | null;
+	/** The same for the year, as Salary shows it (#657): what's paid when it's once a year. */
+	zakatYear: Sen | null;
 	/**
 	 * From a prefilled link's unsaved details, not the saved salary (#229): the rules line says so.
 	 * Absent from the saved salary.
@@ -81,6 +83,7 @@ export function payOf(
 			year,
 			pcb: result.pcb.amount,
 			zakat: result.zakat?.monthly ?? null,
+			zakatYear: result.zakat?.annual ?? null,
 			...(fromLink && { fromLink: true as const }),
 			...(kinds && {
 				varying: {
@@ -174,19 +177,19 @@ export function commitmentsAgainst(
 	lines: readonly Line[],
 	takeHome: TakeHome,
 	month: string,
-	salaryPaid: ZakatPaid | null,
+	salaryPaid: SalaryPaid | null,
 ): Commitments & { leftAfter: LeftAfter };
 export function commitmentsAgainst(
 	lines: readonly Line[],
 	takeHome: TakeHome | null,
 	month: string,
-	salaryPaid: ZakatPaid | null,
+	salaryPaid: SalaryPaid | null,
 ): Commitments;
 export function commitmentsAgainst(
 	lines: readonly Line[],
 	takeHome: TakeHome | null,
 	month: string,
-	salaryPaid: ZakatPaid | null,
+	salaryPaid: SalaryPaid | null,
 ): Commitments {
 	return commitments(
 		lines,
@@ -195,6 +198,7 @@ export function commitmentsAgainst(
 		month,
 		salaryPaid,
 		takeHome?.pcb ?? null,
+		takeHome?.zakatYear ?? null,
 	);
 }
 

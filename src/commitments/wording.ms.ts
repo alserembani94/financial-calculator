@@ -372,6 +372,14 @@ export const ZAKAT: Words<typeof en.ZAKAT> = {
 	chooseKind: "Pilih jenis zakat ini",
 	which: "Zakat jenis apa?",
 	kinds: ZAKAT_KINDS,
+	short: ZAKAT_KINDS,
+	due: {
+		next: (name, month) => `Seterusnya: ${name}, ${formatMonth(month, "ms")}`,
+		now: (name, amount) =>
+			`Perlu dibayar bulan ini: ${name}, ${formatRinggit(amount)}`,
+	},
+	islamic:
+		"Jika anda mengikut kalendar Islam, semak bulan ini setiap tahun, kerana tarikhnya lebih awal kira-\u2060kira 11 hari.",
 	// The kinds' own names already say zakat.
 	inSentence: ZAKAT_KINDS,
 	otherHint:
@@ -393,6 +401,10 @@ export const HERO: Words<typeof en.HERO> = {
 		`Perlu dibayar bulan ini: ${name}, ${formatRinggit(amount)}. Dalam kiraan di atas, ${formatRinggit(monthly)} sebulan.`,
 	dueMany: (count, amount, monthly) =>
 		`Perlu dibayar bulan ini: ${count} bayaran, berjumlah ${formatRinggit(amount)}. Dalam kiraan di atas, ${formatRinggit(monthly)} sebulan.`,
+	dueCovered: (name, amount) =>
+		`Perlu dibayar bulan ini: ${name}, ${formatRinggit(amount)}. Sebahagian atau semuanya ditampung oleh PCB yang lebih rendah.`,
+	dueManyCovered: (count, amount) =>
+		`Perlu dibayar bulan ini: ${count} bayaran, berjumlah ${formatRinggit(amount)}. Sebahagian atau semua zakat ditampung oleh PCB yang lebih rendah.`,
 	parts: {
 		loans: "Pinjaman dan kredit",
 		payments: "Bayaran bulanan lain",
