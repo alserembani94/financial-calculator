@@ -6,7 +6,7 @@
 // docs/research/tax-relief-copy.md (§3, §4, §5, §8, §9, §10) in its language. Every figure is
 // worked by hand (../calculate.test.ts has the working).
 
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
@@ -791,6 +791,70 @@ export function answersCases(W: AnswersWords) {
 				await user.click(screen.getByRole("button", { name: "Remove" }));
 				expect(document.getElementById("relief-entry-1")).toBeNull();
 				expect(screen.getByRole("button", { name: W.add })).toHaveFocus();
+			},
+		);
+
+		behaviour(
+			"zakat paid once, saved with no answer, asks how it's paid before it saves; its form closes when another tab removes it (#656)",
+			async () => {
+				savedSalary();
+				const arrears = {
+					id: 1,
+					relief: "zakat",
+					amount: 12_000,
+					name: "",
+					zakatKind: "arrears",
+				};
+				savedTax({ 2026: { entries: [arrears] } });
+				await visit();
+				expect(read(zakatCard())).toContain(
+					"RM 120.00, not counted until you choose how it's paid",
+				);
+				const user = userEvent.setup();
+				const edit = () =>
+					user.click(
+						screen.getByRole("button", { name: "Edit Arrears (qadha)" }),
+					);
+				const save = () =>
+					user.click(
+						within(sheet()).getByRole("button", { name: W.saveChanges }),
+					);
+				await edit();
+				await save();
+				expect(read(sheet())).toContain("Please choose how it's paid");
+				const payroll = within(sheet()).getByRole("radio", {
+					name: W.zakatPayroll,
+				});
+				expect(payroll).toHaveFocus();
+				await user.click(payroll);
+				await save();
+				expect(sen("zakat-payroll")).toBe("12000");
+				expect(read(zakatCard())).toContain("If you declared this late");
+				await edit();
+				savedTax({ 2026: { entries: [] } });
+				act(() => {
+					window.dispatchEvent(
+						new StorageEvent("storage", { key: taxStorageKey }),
+					);
+				});
+				await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+				expect(zakatCard()).toBeNull();
+			},
+		);
+
+		behaviour(
+			"Back from zakat paid once goes to its choice in the list (#656)",
+			async () => {
+				await visit();
+				const user = userEvent.setup();
+				await user.click(screen.getByRole("button", { name: W.add }));
+				const tile = () =>
+					within(sheet()).getByRole("button", { name: W.zakatOnce.tile });
+				await user.click(tile());
+				await user.click(
+					within(sheet()).getByRole("button", { name: "Back to the reliefs" }),
+				);
+				expect(tile()).toHaveFocus();
 			},
 		);
 
