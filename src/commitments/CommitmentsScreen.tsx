@@ -537,6 +537,7 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 						counted={result.groups[group].filter(({ line }) => !isZakat(line))}
 						month={month}
 						zakat={group === "payments" ? result.zakat : null}
+						noSalary={takeHome === null}
 						onZakat={() => {
 							setOffer(null);
 							setSheet({
@@ -940,6 +941,7 @@ function GroupList({
 	counted,
 	month,
 	zakat,
+	noSalary,
 	onZakat,
 	total,
 	after,
@@ -953,6 +955,8 @@ function GroupList({
 	month: string;
 	/** The Zakat row (#625): one for every kind, Salary's included; null for none. */
 	zakat: Commitments["zakat"];
+	/** With none, what PCB covers isn't known: a zakat through the employer says so (#654). */
+	noSalary: boolean;
 	/** Opens the sheet with each kind. */
 	onZakat: () => void;
 	total: Sen;
@@ -1073,6 +1077,19 @@ function GroupList({
 									) ? (
 										<span className="text-small" data-note="choose-paid">
 											{ZAKAT.paid.missing}
+										</span>
+									) : null}
+									{zakat.covered > 0 ? (
+										<span className="text-small" data-note="zakat-covered">
+											{(zakat.counted === 0
+												? ZAKAT.covered.all
+												: ZAKAT.covered.more)(zakat.covered)}
+										</span>
+									) : null}
+									{noSalary &&
+									zakat.each.some(({ paid }) => paid === "payroll") ? (
+										<span className="text-small" data-note="zakat-no-salary">
+											{ZAKAT.covered.noSalary}
 										</span>
 									) : null}
 								</div>

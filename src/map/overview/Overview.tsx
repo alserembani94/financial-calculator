@@ -117,6 +117,8 @@ export interface OverviewProps {
 	hasCommitments: boolean;
 	/** What you own's list as shown: the saved one, or a link's while it shows (#320). */
 	ownItems: readonly Item[];
+	/** How Salary's zakat is paid (#653): what commitments and the refund count. */
+	salaryPaid: ZakatPaid | null;
 	/** The age saved with Salary's details, as What you own reads EPF's accounts by it. */
 	age: number | null;
 	/** What the EPF retirement savings tile projects from (#421). */
@@ -132,8 +134,6 @@ export interface OverviewProps {
  */
 export interface TaxInput {
 	salary: SalaryShown | null;
-	/** How Salary's zakat is paid (#653). */
-	salaryPaid: ZakatPaid | null;
 	/** The salary is a prefilled link's, unsaved (#332): the refund's line says so (PM422-3). */
 	salaryFromLink: boolean;
 	/** The page's own record: each year's entries and answers. */
@@ -174,6 +174,7 @@ export interface RetireInput {
 export function Overview({
 	pay,
 	lines,
+	salaryPaid,
 	hasCommitments,
 	ownItems,
 	age,
@@ -189,15 +190,16 @@ export function Overview({
 		age,
 		lines,
 		takeHome: pay?.takeHome ?? null,
+		salaryPaid,
 		month,
 	});
-	const left = useLeftTile(pay, lines, hasCommitments, month);
+	const left = useLeftTile(pay, lines, salaryPaid, hasCommitments, month);
 	const takehome = useTakeHomeTile(pay);
 	const buffer = useBufferTile(measured.months, hasCommitments);
 	const owe = useOweTile(own, hasCommitments);
 	const networth = useNetWorthTile(own, ownItems.length === 0);
 	const retireTile = useRetireTile(retire, ownItems, Number(month.slice(0, 4)));
-	const taxTile = useTaxTile(tax, lines, ownItems, month);
+	const taxTile = useTaxTile(tax, lines, salaryPaid, ownItems, month);
 	const content: Record<TileId, TileContent> = {
 		left,
 		takehome,
@@ -253,6 +255,7 @@ function VaryingNote({ takeHome }: { takeHome: TakeHome }) {
 function useLeftTile(
 	pay: Pay | null,
 	lines: readonly Line[],
+	salaryPaid: ZakatPaid | null,
 	hasCommitments: boolean,
 	month: string,
 ): TileContent {
@@ -293,6 +296,7 @@ function useLeftTile(
 		lines,
 		takeHome,
 		month,
+		salaryPaid,
 	);
 	const { amounts, over } = leftAfter;
 	// Saved with no loans and credit: RM 0 of them, a DSR of 0% and NDI of all of take-home (story
@@ -997,16 +1001,9 @@ function useRetireTile(
  * - A link's year that Tax relief offers: that year, as the page opens on it (#423).
  */
 function useTaxTile(
-	{
-		salary,
-		salaryPaid,
-		salaryFromLink,
-		record,
-		lineRecord,
-		linkYear,
-		ownChild,
-	}: TaxInput,
+	{ salary, salaryFromLink, record, lineRecord, linkYear, ownChild }: TaxInput,
 	lines: readonly Line[],
+	salaryPaid: ZakatPaid | null,
 	ownItems: readonly Item[],
 	month: string,
 ): TileContent {

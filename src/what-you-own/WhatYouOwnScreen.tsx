@@ -193,7 +193,8 @@ function WhatYouOwnPage({ arrival }: { arrival: Arrival }) {
 	// Commitments' lines as every page shows them: a link's while they show unsaved in this tab,
 	// else what's saved (#229).
 	const commitments = useShownCommitments();
-	const { lines, fromLink, reload, replacingCommitments } = commitments;
+	const { lines, salaryPaid, refresh, reload, replacingCommitments } =
+		commitments;
 	// Everything the link brought, for the band and What you own's part (#320); null once saved or
 	// discarded, or with no link.
 	const [link, setLink] = useState(readUnsaved);
@@ -308,7 +309,7 @@ function WhatYouOwnPage({ arrival }: { arrival: Arrival }) {
 	useEffect(() => {
 		const onStorage = (event: StorageEvent) => {
 			if (event.key === null || event.key === commitmentsStorageKey) {
-				if (!fromLink) reload();
+				refresh();
 				// The links follow what's saved, a link's lines showing or not (#314).
 				setCommitmentsKept(loadCommitments());
 			}
@@ -340,7 +341,7 @@ function WhatYouOwnPage({ arrival }: { arrival: Arrival }) {
 		};
 		window.addEventListener("storage", onStorage);
 		return () => window.removeEventListener("storage", onStorage);
-	}, [sheet, setFocusTo, fromLink, reload]);
+	}, [sheet, setFocusTo, refresh]);
 
 	/**
 	 * Saves a change to the list as it's kept now, read again first, so a save never brings back
@@ -462,6 +463,7 @@ function WhatYouOwnPage({ arrival }: { arrival: Arrival }) {
 		age,
 		lines,
 		takeHome,
+		salaryPaid,
 		month,
 	});
 	const full = isFull(shownLoaded);

@@ -9,7 +9,11 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import type { Line } from "#/commitments";
-import { commitmentsStorageKey, loadCommitments } from "#/commitments/storage";
+import {
+	commitmentsStorageKey,
+	loadCommitments,
+	saveSalaryPaid,
+} from "#/commitments/storage";
 import {
 	commitmentsAgainst,
 	savedTakeHome,
@@ -365,8 +369,12 @@ export function measuresCases(W: MeasuresWords) {
 
 		/** Commitments' hero total, worked out here from what's stored, as Commitments works it. */
 		const commitmentsTotal = () =>
-			commitmentsAgainst(loadCommitments().lines, savedTakeHome(), "2026-12")
-				.total;
+			commitmentsAgainst(
+				loadCommitments().lines,
+				savedTakeHome(),
+				"2026-12",
+				loadCommitments().salaryPaid ?? null,
+			).total;
 		const commitmentsShown = () =>
 			Number(figure("commitments")?.getAttribute("data-sen"));
 
@@ -391,6 +399,25 @@ export function measuresCases(W: MeasuresWords) {
 			// RM 4,268.20 − RM 3,746.25 − RM 500.00.
 			expect(figure("left")?.getAttribute("data-sen")).toBe("2195");
 		});
+
+		behaviour(
+			"leaves out Salary's zakat that lower PCB covers, also when another tab answers while a link's lines show (#654)",
+			async () => {
+				saveSalary({ zakat: true });
+				own(ITEMS);
+				arrive("#pay=rent:900", shownDetails().saved);
+				await visit();
+				expect(commitmentsShown()).toBe(90_000 + 8_625);
+				// PCB at RM 5,000.00 is RM 110.00, more than the RM 86.25.
+				await act(async () => {
+					saveSalaryPaid("payroll");
+					window.dispatchEvent(
+						new StorageEvent("storage", { key: commitmentsStorageKey }),
+					);
+				});
+				expect(commitmentsShown()).toBe(90_000);
+			},
+		);
 
 		behaviour(
 			"counts zakat once when a line is already zakat paid directly",
@@ -478,6 +505,7 @@ export function measuresCases(W: MeasuresWords) {
 				readUnsaved()?.commitments ?? [],
 				shown,
 				"2026-12",
+				null,
 			);
 			// RM 706.71 + the card's minimum RM 156.17 + the link's zakat RM 153.00: Commitments' hero.
 			expect(against.total).toBe(101_588);

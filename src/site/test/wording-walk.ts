@@ -657,6 +657,8 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	},
 	"commitments.ZAKAT.salaryCounts": { monthly: [8_625] },
 	"commitments.ZAKAT.insteadOf": { monthly: [8_625] },
+	"commitments.ZAKAT.covered.all": { covered: [10_850] },
+	"commitments.ZAKAT.covered.more": { covered: [8_625] },
 	"commitments.ZAKAT.replaces": { monthly: [8_625] },
 	// #652: two read "both", more read their number.
 	"commitments.ZAKAT.backToSalaryConfirm": { two: [2], three: [3] },

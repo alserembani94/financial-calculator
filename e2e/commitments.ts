@@ -271,6 +271,8 @@ export const ZAKAT_651 = [
 		...line(21, "otherPayment", 99_999_999, "Majlis Agama Islam Negeri"),
 		purpose: "zakat",
 		zakatKind: "shares",
+		// Lower PCB covers part of it, which the row and the sheet say (#654).
+		zakatPaid: "payroll",
 		often: "halfYearly",
 		nextDue: "2026-12",
 	},

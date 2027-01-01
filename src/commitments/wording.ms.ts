@@ -360,6 +360,15 @@ export const ZAKAT: Words<typeof en.ZAKAT> = {
 		error: "Sila pilih cara zakat ini dibayar",
 		missing: "Pilih cara ia dibayar. Sementara itu, semuanya dikira di sini.",
 	},
+	covered: {
+		all: (covered) =>
+			`${formatRinggit(covered)} sudah ditampung oleh PCB yang lebih rendah`,
+		more: (covered) =>
+			`${formatRinggit(covered)} lagi sudah ditampung oleh PCB yang lebih rendah`,
+		total: "Ditampung oleh PCB yang lebih rendah",
+		noSalary:
+			"Tambah gaji anda untuk melihat jumlah yang ditampung oleh PCB yang lebih rendah.",
+	},
 	chooseKind: "Pilih jenis zakat ini",
 	which: "Zakat jenis apa?",
 	kinds: ZAKAT_KINDS,
