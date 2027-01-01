@@ -65,25 +65,25 @@ const font = (
 	data: readFileSync(require.resolve(`@fontsource/${pkg}/files/${file}`)),
 });
 let fonts: Font[] | undefined;
-/** Fraunces 600 and 400 italic, Inter 400 and 600: static .woff files (satori reads no woff2). */
+/** Fraunces 600 and 400 italic, Inter 400 and 600: static files, in the one format Fontsource 6 ships. */
 const loadFonts = () => {
 	fonts ??= [
 		font(
 			"fraunces",
-			"fraunces-latin-600-normal.woff",
+			"fraunces-latin-600-normal.woff2",
 			"Fraunces",
 			600,
 			"normal",
 		),
 		font(
 			"fraunces",
-			"fraunces-latin-400-italic.woff",
+			"fraunces-latin-400-italic.woff2",
 			"Fraunces",
 			400,
 			"italic",
 		),
-		font("inter", "inter-latin-400-normal.woff", "Inter", 400, "normal"),
-		font("inter", "inter-latin-600-normal.woff", "Inter", 600, "normal"),
+		font("inter", "inter-latin-400-normal.woff2", "Inter", 400, "normal"),
+		font("inter", "inter-latin-600-normal.woff2", "Inter", 600, "normal"),
 	];
 	return fonts;
 };
