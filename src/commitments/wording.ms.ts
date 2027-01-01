@@ -295,9 +295,7 @@ export const LISTS: Words<typeof en.LISTS> = {
 		bnpl: (left) => `Tinggal ${left} bayaran`,
 		// Draft (#637).
 		everyMonths: (amount, months, monthly) =>
-			`${formatRinggit(amount)} setiap ${months} bulan${countedShare(monthly)}`,
-		yearly: (yearly, monthly) =>
-			`${formatRinggit(yearly)} setahun${countedShare(monthly)}`,
+			`${formatRinggit(amount)} ${months === 12 ? "setahun" : `setiap ${months} bulan`}${countedShare(monthly)}`,
 		// Draft (#638).
 		nextDue: (month) => `Seterusnya ${formatMonth(month, "ms")}`,
 		dueNow: "Perlu dibayar bulan ini",

@@ -152,27 +152,26 @@ export const hasDueMonth = (often: Often | undefined) =>
 	(monthsApart(often) ?? 1) > 1;
 
 /** The months a payment made `often` can next be due in, from `month` on: one round of it (#638). */
-export const dueMonths = (often: Often, month: string): string[] =>
-	hasDueMonth(often)
-		? Array.from({ length: monthsApart(often) ?? 0 }, (_, ahead) =>
-				addMonths(month, ahead),
-			)
-		: [];
+export function dueMonths(often: Often, month: string): string[] {
+	const apart = monthsApart(often) ?? 1;
+	return apart === 1
+		? []
+		: Array.from({ length: apart }, (_, ahead) => addMonths(month, ahead));
+}
 
 /**
  * The next month a payment is due, `month` included, or null for none said (#638). It follows from
- * the one saved, whole rounds on, so nothing is saved again as months pass.
+ * the one saved, whole rounds on once that's gone by, so nothing is saved again as months pass.
  */
-export const nextDue = (
+export function nextDue(
 	{ often, nextDue: saved }: Pick<Line, "often" | "nextDue">,
 	month: string,
-): string | null =>
-	(often &&
-		saved &&
-		dueMonths(often, month).find(
-			(each) => monthsBetween(saved, each) % (monthsApart(often) ?? 1) === 0,
-		)) ||
-	null;
+): string | null {
+	if (!saved || !hasDueMonth(often)) return null;
+	const apart = monthsApart(often) ?? 1;
+	const gone = Math.max(0, monthsBetween(saved, month));
+	return addMonths(saved, Math.ceil(gone / apart) * apart);
+}
 
 /** What an other regular payment is for (#190, copy §5.2), in the form's order. */
 export const PURPOSES = [

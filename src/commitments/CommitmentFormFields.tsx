@@ -21,6 +21,7 @@ import {
 	type CommitmentProblems,
 	type CommitmentTyped,
 	countedMonthly,
+	duePicked,
 	flatOnBalance,
 	owedOverPayments,
 } from "./commitment-form";
@@ -226,12 +227,7 @@ export function OftenChoice({
 	change,
 	problems,
 	choices,
-	month,
-}: FieldsProps & {
-	choices: readonly Often[];
-	/** This month, which the months it can be due in start from (#638). */
-	month: string;
-}) {
+}: FieldsProps & { choices: readonly Often[] }) {
 	const { FORM } = useWords(COMMITMENTS_WORDS);
 	const counted = countedMonthly(kind, typed, problems);
 	return (
@@ -240,14 +236,7 @@ export function OftenChoice({
 				id={OFTEN_ID}
 				label={FORM.often.label}
 				value={typed.often}
-				onChange={(value) => {
-					const often = value as Often;
-					// The month picked stays while it's still one of the choices (#638).
-					const stays =
-						typed.nextDue !== null &&
-						dueMonths(often, month).includes(typed.nextDue);
-					change({ often, nextDue: stays ? typed.nextDue : null });
-				}}
+				onChange={(value) => change({ often: value as Often })}
 			>
 				{choices.map((choice) => (
 					<Radio key={choice} value={choice}>
@@ -279,6 +268,7 @@ export function DueField({
 	const { FORM } = useWords(COMMITMENTS_WORDS);
 	const months = dueMonths(typed.often, month);
 	const apart = monthsApart(typed.often);
+	const picked = duePicked(typed, month);
 	if (months.length === 0 || apart === null) return null;
 	return (
 		<div className="flex flex-col">
@@ -286,7 +276,7 @@ export function DueField({
 				id={DUE_ID}
 				label={FORM.due.label}
 				placeholder={FORM.due.none}
-				selectedKey={typed.nextDue ?? NOT_SET}
+				selectedKey={picked ?? NOT_SET}
 				onSelectionChange={(key) =>
 					change({ nextDue: key === NOT_SET ? null : String(key) })
 				}
@@ -299,9 +289,7 @@ export function DueField({
 				))}
 			</Select>
 			<LiveLine data-note="due-after">
-				{typed.nextDue === null
-					? ""
-					: FORM.due.after(addMonths(typed.nextDue, apart), apart)}
+				{picked === null ? "" : FORM.due.after(addMonths(picked, apart), apart)}
 			</LiveLine>
 		</div>
 	);

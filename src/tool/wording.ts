@@ -84,7 +84,6 @@ export const COMMITMENTS = {
 		if (kind === "card") return `${FORM.hint.card} ${FORM.cardSource}`;
 		const apart = monthsApart(often);
 		if (apart === 1) return undefined;
-		if (apart === 12) return `${LISTS.facts.yearly(amount, monthly)}.`;
 		if (apart !== null)
 			return `${LISTS.facts.everyMonths(amount, apart, monthly)}.`;
 		const months = fortnightMonths(paymentsLeft ?? 0);

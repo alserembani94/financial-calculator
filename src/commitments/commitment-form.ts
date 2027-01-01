@@ -9,9 +9,9 @@ import {
 	amountProblem,
 	type Contract,
 	DETAIL_KINDS,
+	dueMonths,
 	flatRateProblem,
 	flatToBalanceRate,
-	hasDueMonth,
 	type Interest,
 	isInterestKind,
 	type Kind,
@@ -36,7 +36,7 @@ export interface CommitmentTyped {
 	amount: Sen | null;
 	name: string;
 	often: Often;
-	/** The next month it's due, for a payment that isn't monthly (#638); null for not set. */
+	/** The next month it's due, as last picked (#638): `duePicked` says whether it counts. */
 	nextDue: string | null;
 	/** A credit card's statement month. */
 	statement: string;
@@ -155,18 +155,33 @@ export const firstWrong = (
 ): CommitmentField | undefined =>
 	FIELD_ORDER.find((field) => problems[field] !== null);
 
+/**
+ * The due month picked, while how often it's paid still offers it (#638); null for none. Trying
+ * another how often and coming back brings it back, as an arrow key on the choices does both.
+ */
+export const duePicked = (
+	{ often, nextDue }: CommitmentTyped,
+	month: string,
+): string | null =>
+	nextDue !== null && dueMonths(often, month).includes(nextDue)
+		? nextDue
+		: null;
+
 /** The line the form saves: its kind's own details, those that were given, and no other kind's. */
 export function commitmentEntry(
 	kind: Kind,
 	typed: CommitmentTyped,
+	/** This month, the one the form opened in. */
+	month: string,
 ): CommitmentEntry | null {
 	const { amount, often, statement, paymentsLeft, purpose, interest } = typed;
 	if (amount === null) return null;
+	const due = duePicked(typed, month);
 	return {
 		amount,
 		name: cleanName(typed.name),
 		...(OFTEN_CHOICES[kind] && { often }),
-		...(hasDueMonth(often) && typed.nextDue && { nextDue: typed.nextDue }),
+		...(due && { nextDue: due }),
 		...(kind === "card" && { statement }),
 		...(kind === "bnpl" && paymentsLeft !== null && { paymentsLeft }),
 		...(kind === "otherPayment" && purpose && { purpose }),

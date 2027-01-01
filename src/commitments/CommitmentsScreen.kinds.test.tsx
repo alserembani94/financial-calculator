@@ -427,6 +427,10 @@ describe("Commitments: card, BNPL, insurance and other payments (#221)", () => {
 		await choose(user, form, DUE, "May 2027");
 		await user.click(every(form, "Every 3 months"));
 		expect(trigger(form, DUE)).toHaveTextContent("Not set");
+		// Back again, as an arrow key does: the month is still there.
+		await user.click(every(form, "Every year"));
+		expect(trigger(form, DUE)).toHaveTextContent("May 2027");
+		await user.click(every(form, "Every 3 months"));
 		await save(user, form);
 		await closed();
 		expect(stored()?.lines[0]).not.toHaveProperty("nextDue");
