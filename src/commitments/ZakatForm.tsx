@@ -117,7 +117,10 @@ export function ZakatForm({
 			)}
 			{kind !== "pendapatan" ? null : salaryZakat === null ? (
 				<p>
-					<Link href={href("/salary")}>{ZAKAT.estimate}</Link>
+					{/* Inline, so its long Malay word can break on a narrow screen with large text. */}
+					<Link href={href("/salary")} className="inline wrap-break-word">
+						{ZAKAT.estimate}
+					</Link>
 				</p>
 			) : salaryZakat > 0 ? (
 				<div className="flex flex-col items-start gap-2">

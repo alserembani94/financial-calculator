@@ -70,6 +70,7 @@ import {
 	lineAsOf,
 	PARTS,
 	type Part,
+	replacesSalary,
 } from "./index";
 import { KindTile } from "./KindTile";
 import { KIND_ICONS } from "./kind-icons";
@@ -255,11 +256,20 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 	// A `null` key is all of storage cleared.
 	useEffect(() => {
 		const onStorage = (event: StorageEvent) => {
+			const details = shownDetails();
+			const pay = shownTakeHome(details);
 			if (event.key === null || event.key === salaryStorageKey) {
-				const details = shownDetails();
 				setShown(details);
-				setTakeHome(shownTakeHome(details));
+				setTakeHome(pay);
 			}
+			// Salary's zakat was open, and another tab turned it off or typed one in its place (#652).
+			if (
+				sheet.at === "zakat" &&
+				sheet.step.at === "salary" &&
+				(pay?.zakat == null ||
+					(!fromLink && replacesSalary(loadCommitments().lines)))
+			)
+				setSheet({ ...sheet, step: { at: "list", focus: "add" } });
 			if (event.key !== null && event.key !== commitmentsStorageKey) return;
 			const now = refresh();
 			if (fromLink) return;

@@ -415,6 +415,9 @@ test("no sideways scroll at 320px with 200% text, and axe finds nothing: Salary'
 		const W = FORMS_221[lang];
 		await page.goto(W.path);
 		await page.locator("#commitment-zakat-edit").click();
+		const kept = await page.evaluate(
+			() => localStorage.getItem("petawang-commitments") ?? "",
+		);
 		const dialog = page.getByRole("dialog");
 		const check = async (at: string) => {
 			await settle(page);
@@ -433,6 +436,19 @@ test("no sideways scroll at 320px with 200% text, and axe finds nothing: Salary'
 		await dialog.locator("#zakat-salary-edit").click();
 		await dialog.getByRole("button", { name: W.typeOwn }).waitFor();
 		await check("Salary's");
+		// With no salary, its form offers Salary's estimate, in one long Malay word. At 314px too:
+		// what a phone leaves with a scroll bar.
+		await page.evaluate((lines) => {
+			localStorage.clear();
+			localStorage.setItem("petawang-commitments", lines);
+		}, kept);
+		await page.goto(W.path);
+		await page.locator("#commitment-zakat-edit").click();
+		await dialog.locator("#zakat-1-edit").click();
+		await dialog.getByRole("link").waitFor();
+		await check("estimate");
+		await page.setViewportSize({ width: 314, height: 900 });
+		await check("estimate at 314px");
 		await context.close();
 	}
 });

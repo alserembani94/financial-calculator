@@ -53,6 +53,7 @@ export type ZakatStep =
 	| { at: "kinds"; from?: ZakatKind; line?: Line }
 	| { at: "form"; kind: ZakatKind; line?: Line; from?: "salary" };
 
+/** The way to add one at this step, or the message in its place once the list is full. */
 const ADD_ID = "zakat-add";
 const editId = (id: number | "salary") => `zakat-${id}-edit`;
 
@@ -197,7 +198,11 @@ export function ZakatSteps({
 			}
 			onCancel={
 				zakat
-					? () => onStep({ at: "list", focus: step.line?.id ?? "add" })
+					? () =>
+							onStep({
+								at: "list",
+								focus: step.line?.id ?? step.from ?? "add",
+							})
 					: onClose
 			}
 			onSave={(entry) => onSave(step.line, entry)}
@@ -210,6 +215,8 @@ export function ZakatSteps({
 function SalaryZakat({ salaryZakat, full, onStep }: ListProps) {
 	const { ZAKAT, PAGE } = useWords(COMMITMENTS_WORDS);
 	const href = usePageHref();
+	// The message when the list is full, else the way to type another.
+	useFocusOnOpen(ADD_ID);
 	return (
 		<div className="flex flex-col items-start gap-4 text-content-primary">
 			<BackButton
@@ -226,11 +233,17 @@ function SalaryZakat({ salaryZakat, full, onStep }: ListProps) {
 			</p>
 			<Link href={href("/salary")}>{ZAKAT.change}</Link>
 			{full ? (
-				<p className="text-content-secondary">{PAGE.full}</p>
+				<p
+					id={ADD_ID}
+					tabIndex={-1}
+					className="text-content-secondary outline-none"
+				>
+					{PAGE.full}
+				</p>
 			) : (
 				<Button
+					id={ADD_ID}
 					variant="secondary"
-					autoFocus
 					onPress={() =>
 						onStep({ at: "form", kind: "pendapatan", from: "salary" })
 					}

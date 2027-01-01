@@ -2,12 +2,14 @@
 // RM 5,000.00 at 30, single: RM 1,035.00 of zakat a year, RM 86.25 a month (PPZ), and RM 4,268.20
 // take-home.
 
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { norm, read, text } from "#/design-system/test/text";
+import { salaryStorageKey } from "#/salary/storage";
 import type { Line } from ".";
+import { commitmentsStorageKey } from "./storage";
 import {
 	addButton,
 	figureOf,
@@ -388,6 +390,7 @@ describe("Commitments: Salary's zakat or your own amount (#652)", () => {
 		).toHaveAttribute("href", "/salary");
 		expect(within(sheet()).queryByRole("textbox")).toBeNull();
 		expect(button("Remove this commitment")).toBeNull();
+		await waitFor(() => expect(button("Type my own amount")).toHaveFocus());
 		expect(await axe(sheet())).toHaveNoViolations();
 		// Back to the list, on the row it came from.
 		await press(user, "Back to zakat you pay");
@@ -400,7 +403,7 @@ describe("Commitments: Salary's zakat or your own amount (#652)", () => {
 		);
 		// Nothing of their own to undo yet.
 		expect(button("Use Salary's figure")).toBeNull();
-		await press(user, "Back to zakat you pay");
+		await press(user, "Cancel");
 		await waitFor(() => expect(button("Income (pendapatan)")).toHaveFocus());
 		await press(user, "Income (pendapatan)");
 		await press(user, "Type my own amount");
@@ -503,6 +506,27 @@ describe("Commitments: Salary's zakat or your own amount (#652)", () => {
 		await visit();
 		await openSalary(userEvent.setup());
 		expect(button("Type my own amount")).toBeNull();
-		expect(text(sheet())).toMatch(/You've added 20 lines/);
+		await waitFor(() =>
+			expect(within(sheet()).getByText(/You've added 20 lines/)).toHaveFocus(),
+		);
 	});
+
+	it.each([
+		["turned off", () => savedSalary(), salaryStorageKey],
+		["replaced", () => savedLines([OWN]), commitmentsStorageKey],
+	])(
+		"goes back to the list when Salary's is %s in another tab",
+		async (_, change, key) => {
+			savedSalary({ zakat: true });
+			savedLines([FITRAH]);
+			await visit();
+			await openSalary(userEvent.setup());
+			change();
+			act(() => {
+				window.dispatchEvent(new StorageEvent("storage", { key }));
+			});
+			await waitFor(() => expect(button("Add zakat")).toHaveFocus());
+			expect(inSheet()).toHaveLength(1);
+		},
+	);
 });
