@@ -605,13 +605,17 @@ describe("Commitments in Malay: card, BNPL, insurance, other payments and zakat 
 		salary(700_000);
 		savings("self");
 		saveSalaryPaid("payroll");
-		const { unmount } = await visit();
+		const { container, unmount } = await visit();
+		expect(englishIn(read(container))).toEqual([]);
 		expect(row()).toBe(
 			"Zakat Zakat pendapatan · Zakat wang simpanan RM 130.75 lagi sudah ditampung oleh PCB yang lebih rendah RM 100.00",
 		);
-		expect(read(await openZakat(userEvent.setup()))).toContain(
+		const dialog = await openZakat(userEvent.setup());
+		expect(read(dialog)).toContain(
 			"Dikira sebulan RM 100.00 Ditampung oleh PCB yang lebih rendah RM 130.75 Zakat setahun RM 2,769.00",
 		);
+		expect(englishIn(read(dialog))).toEqual([]);
+		expect(await axe(dialog)).toHaveNoViolations();
 		unmount();
 		savings("payroll");
 		saveSalaryPaid("payroll");
