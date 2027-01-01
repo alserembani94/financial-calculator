@@ -4,7 +4,7 @@
 // count. It counts what Salary already knows (#326): yourself, your spouse, your children, EPF,
 // and the SOCSO and EIS relief Salary's PCB leaves out; and what the person paid in the year
 // (#327), each relief up to its limit, joining through `extraRelief` the same way; and (#329)
-// donations, the TP1 answer, and zakat as a rebate, counted once by Commitments' rule; and (#330)
+// donations, the TP1 answer, and zakat as a rebate, counted once by Commitments' calculation; and (#330)
 // the Commitments lines answered on the page, each under its relief beside what's added there; and
 // (#331) a first home's loan interest from a house loan's row, up to its price band's limit; and
 // (#328) Other reliefs, a kind's sub-limit, a registered disabled person's yes, alimony sharing the
@@ -37,12 +37,11 @@ import {
 	taxRow,
 } from "#/breakdown/rules";
 import {
-	countdown,
+	eachZakat,
+	hasDueMonth,
 	type Line,
-	monthlyAmount,
-	monthsApart,
-	salaryZakatCounted,
 	yearAmount,
+	zakatInYear,
 } from "#/commitments";
 import type { ReliefId } from "./ids";
 import type { Source } from "./lines";
@@ -479,59 +478,31 @@ export interface ZakatYear {
 	yearly?: boolean;
 }
 
-const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
-
 /**
- * The year's zakat, counted once by Commitments' rule (`salaryZakatCounted`): the person's own
- * zakat lines when there are any, else Salary's zakat a month; null with neither.
- *
- * Each line counts what Commitments counts a month (`monthlyAmount`), in each month of the year it
- * hasn't ended in (`countdown`'s `ended`, Commitments' rule for its totals): a line with no end
- * counts every month. So the year is a month's figure × 12 for a line paid all year. A line paid
- * every 3, 6 or 12 months counts what it comes to in the year (Atif, 2026-12-21, #452; #637):
- * December takes what the months leave, so RM1,000 a year is RM83.33 a month and RM83.37 in
- * December, never RM999.96. Payroll and
- * "I pay it myself" use the same months, so switching between them never moves the refund (QA329-2).
+ * The year's zakat for the page, from the one calculation every page reads (`eachZakat`, #650);
+ * null without any. Payroll and "I pay it myself" use the same months, so switching between them
+ * never moves the refund (#329).
  */
 export function zakatFor(
 	year: Year,
 	salaryZakat: Sen | null,
 	lines: readonly Line[],
 ): ZakatYear | null {
-	const fromSalary = salaryZakatCounted(lines, salaryZakat);
-	if (fromSalary !== null)
-		return {
-			from: "salary",
-			monthly: fromSalary,
-			byMonth: MONTHS.map(() => fromSalary),
-			year: fromSalary * 12,
-		};
-	const own = lines.filter((line) => line.purpose === "zakat");
-	const paidIn = (line: Line, month: number) =>
-		!countdown(line, `${year}-${String(month).padStart(2, "0")}`)?.ended;
-	const allYear = (line: Line) => MONTHS.every((month) => paidIn(line, month));
-	const isMonthly = (line: Line) => monthsApart(line.often) === 1;
-	const inMonth = (line: Line, month: number) => {
-		if (!paidIn(line, month)) return 0;
-		const monthly = monthlyAmount(line);
-		// Paid all year: December takes the rest of the year's amount.
-		return month === 12 && !isMonthly(line) && allYear(line)
-			? yearAmount(line) - monthly * 11
-			: monthly;
-	};
-	const byMonth = MONTHS.map((month) =>
-		own.reduce((total, line) => total + inMonth(line, month), 0),
+	const counted = zakatInYear(eachZakat(lines, salaryZakat), year);
+	const byMonth = Array.from({ length: 12 }, (_, month) =>
+		counted.reduce((sum, each) => sum + each.byMonth[month], 0),
 	);
-	const total = byMonth.reduce((sum, each) => sum + each, 0);
+	const total = counted.reduce((sum, each) => sum + each.year, 0);
 	if (total === 0) return null;
 	return {
-		from: "commitments",
+		from: counted.some(({ line }) => line === null) ? "salary" : "commitments",
 		monthly: Math.max(...byMonth.slice(0, 11), 0) || Math.max(...byMonth),
 		byMonth,
 		year: total,
-		...(own.every((line) => !isMonthly(line) && allYear(line))
-			? { yearly: true }
-			: {}),
+		...(counted.every(
+			({ line, year }) =>
+				line !== null && hasDueMonth(line.often) && year === yearAmount(line),
+		) && { yearly: true }),
 	};
 }
 
