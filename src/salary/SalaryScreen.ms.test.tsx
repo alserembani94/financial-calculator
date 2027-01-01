@@ -442,6 +442,22 @@ describe("Salary screen in Malay: the Cleared note stays through the edits after
 	});
 });
 
+it("Salary screen in Malay: where its zakat also counts (#652)", () => {
+	saved({ zakat: true });
+	renderInLang("ms", <SalaryScreen />);
+	const line = screen.getByText(/^Zakat ini turut dikira dalam/, {
+		selector: "p",
+	});
+	expect(text(line)).toBe(
+		"Zakat ini turut dikira dalam Komitmen dan Pelepasan cukai. Anda boleh menambah jenis zakat lain di halaman Komitmen.",
+	);
+	expect(
+		within(line)
+			.getAllByRole("link")
+			.map((link) => link.getAttribute("href")),
+	).toEqual(["/ms/commitments", "/ms/tax-relief"]);
+});
+
 describe("Salary screen in Malay: hints for an adopted child and the wife deduction (#447)", () => {
 	it("says under Bercerai atau kematian pasangan that a single person with an adopted child picks it", () => {
 		renderInLang("ms", <SalaryScreen />);

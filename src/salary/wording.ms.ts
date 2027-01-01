@@ -478,6 +478,16 @@ export const BREAKDOWN: Words<typeof en.BREAKDOWN> = {
 		notRefunded: "Tidak dipulangkan, setahun",
 		explanation:
 			"Setiap ringgit zakat atas gaji anda mengurangkan cukai pendapatan sebanyak satu ringgit, tetapi tidak melebihi cukai anda bagi tahun itu. Anda menuntutnya semasa mengisi borang cukai, atau majikan anda boleh memotongnya setiap bulan melalui PPZ, yang merendahkan PCB anda.",
+		elsewhere: {
+			counts: [
+				"Zakat ini turut dikira dalam ",
+				"Komitmen",
+				" dan ",
+				"Pelepasan cukai",
+				".",
+			],
+			others: "Anda boleh menambah jenis zakat lain di halaman Komitmen.",
+		},
 	},
 	employer: {
 		heading: "Apa yang majikan anda bayar",

@@ -414,6 +414,19 @@ export const ZAKAT = {
 	fromSalary: "From your salary breakdown",
 	noneDue: "None due, below the nisab",
 	change: "Change in Salary",
+	typeOwn: "Type my own amount",
+	/** Typed zakat pendapatan (#652): in the sheet, and in its form before it's saved. */
+	insteadOf: (monthly: Sen) =>
+		`Used instead of Salary's ${formatRinggit(monthly)}`,
+	replaces: (monthly: Sen) =>
+		`This replaces ${formatRinggit(monthly)} a month from your salary breakdown.`,
+	/** With "Show zakat" off in Salary, or no salary saved. */
+	estimate: "Salary can estimate this for you",
+	backToSalary: "Use Salary's figure",
+	/** When more than one of the person's own would go. More than two is a draft: not in the copy. */
+	backToSalaryConfirm: (count: number) =>
+		`Remove ${count === 2 ? "both" : `all ${count}`} amounts you typed and use Salary's figure?`,
+	keepOwn: "Keep mine",
 	/** A line saved before kinds. */
 	chooseKind: "Choose which kind this is",
 	which: "Which kind of zakat?",

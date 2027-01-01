@@ -280,3 +280,28 @@ describe("Salary screen: the way to Tax relief (#333)", () => {
 		expect(lineFor(LATEST_YEAR)).toBeUndefined();
 	});
 });
+
+describe("Salary screen: where its zakat also counts (#652)", () => {
+	const line = () =>
+		screen.queryByText(/^This zakat also counts in/, { selector: "p" });
+
+	it("says so with two links while zakat shows, and nothing without it", async () => {
+		saved({ zakat: true });
+		renderInApp(<SalaryScreen />);
+		expect(text(line())).toBe(
+			"This zakat also counts in Commitments and Tax relief. You can add other kinds in Commitments.",
+		);
+		expect(
+			within(line() as HTMLElement)
+				.getAllByRole("link")
+				.map((link) => [link.textContent, link.getAttribute("href")]),
+		).toEqual([
+			["Commitments", "/commitments"],
+			["Tax relief", "/tax-relief"],
+		]);
+		await userEvent
+			.setup()
+			.click(screen.getByRole("switch", { name: /Show zakat/ }));
+		expect(line()).toBeNull();
+	});
+});

@@ -342,6 +342,17 @@ export const ZAKAT: Words<typeof en.ZAKAT> = {
 	fromSalary: "Daripada pecahan gaji anda",
 	noneDue: "Tiada zakat, di bawah nisab",
 	change: "Ubah di halaman Gaji",
+	typeOwn: "Taip jumlah saya sendiri",
+	insteadOf: (monthly) =>
+		`Menggantikan ${formatRinggit(monthly)} daripada halaman Gaji`,
+	replaces: (monthly) =>
+		`Jumlah ini menggantikan ${formatRinggit(monthly)} sebulan daripada pecahan gaji anda.`,
+	estimate: "Halaman Gaji boleh menganggarkannya untuk anda",
+	backToSalary: "Guna angka Gaji",
+	// More than two is a draft (#652).
+	backToSalaryConfirm: (count) =>
+		`Buang ${count === 2 ? "kedua-\u2060dua" : `kesemua ${count}`} jumlah yang anda taip dan guna angka Gaji?`,
+	keepOwn: "Kekalkan jumlah saya",
 	chooseKind: "Pilih jenis zakat ini",
 	which: "Zakat jenis apa?",
 	kinds: ZAKAT_KINDS,

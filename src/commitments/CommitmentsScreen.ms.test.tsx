@@ -494,9 +494,6 @@ describe("Commitments in Malay: card, BNPL, insurance, other payments and zakat 
 		const dialog = await openZakat(user);
 		const press = (name: string) =>
 			user.click(within(dialog).getByRole("button", { name }));
-		expect(
-			within(dialog).getByRole("link", { name: "Ubah di halaman Gaji" }),
-		).toHaveAttribute("href", "/ms/salary");
 		await press("Tambah zakat");
 		expect(dialog).toHaveAccessibleName("Zakat jenis apa?");
 		expect(
@@ -518,9 +515,60 @@ describe("Commitments in Malay: card, BNPL, insurance, other payments and zakat 
 		await user.type(within(dialog).getAllByRole("textbox")[0], "1200");
 		await save(user, dialog);
 		expect(read(dialog)).toContain(
-			"Zakat yang anda bayar Tambah setiap jenis yang anda bayar secara berkala. Zakat yang dibayar sekali sahaja dimasukkan di halaman Pelepasan cukai. Zakat pendapatan Daripada pecahan gaji anda Ubah di halaman Gaji RM 86.25 Zakat wang simpanan RM 1,200.00 setahun, dikira sebagai RM 100.00 sebulan RM 100.00 Tambah zakat Dikira sebulan RM 186.25 Zakat setahun RM 2,235.00",
+			"Zakat yang anda bayar Tambah setiap jenis yang anda bayar secara berkala. Zakat yang dibayar sekali sahaja dimasukkan di halaman Pelepasan cukai. Zakat pendapatan Daripada pecahan gaji anda RM 86.25 Zakat wang simpanan RM 1,200.00 setahun, dikira sebagai RM 100.00 sebulan RM 100.00 Tambah zakat Dikira sebulan RM 186.25 Zakat setahun RM 2,235.00",
 		);
 		expect(await axe(dialog)).toHaveNoViolations();
+	});
+
+	// #652: Salary's own, then typed in its place, then two typed; and with Salary's option off.
+	it("Salary's zakat or your own amount", async () => {
+		salary(500_000);
+		const { unmount } = await visit();
+		const user = userEvent.setup();
+		const dialog = await openZakat(user);
+		const press = (name: string) =>
+			user.click(within(dialog).getByRole("button", { name }));
+		await press("Zakat pendapatan");
+		expect(read(dialog)).toContain("Daripada pecahan gaji anda RM 86.25");
+		expect(
+			within(dialog).getByRole("link", { name: "Ubah di halaman Gaji" }),
+		).toHaveAttribute("href", "/ms/salary");
+		await press("Taip jumlah saya sendiri");
+		expect(read(dialog)).toContain(
+			"Jumlah ini menggantikan RM 86.25 sebulan daripada pecahan gaji anda.",
+		);
+		await user.type(within(dialog).getAllByRole("textbox")[0], "100");
+		await save(user, dialog);
+		expect(read(dialog)).toContain(
+			"Menggantikan RM 86.25 daripada halaman Gaji",
+		);
+		await press("Tambah zakat");
+		await press("Zakat pendapatan");
+		await user.type(within(dialog).getAllByRole("textbox")[0], "50");
+		await save(user, dialog);
+		await user.click(
+			within(dialog).getAllByRole("button", {
+				name: "Edit Zakat pendapatan",
+			})[0],
+		);
+		await press("Guna angka Gaji");
+		const question = within(dialog).getByRole("group", {
+			name: "Buang kedua-\u2060dua jumlah yang anda taip dan guna angka Gaji?",
+		});
+		within(question).getByRole("button", { name: "Kekalkan jumlah saya" });
+		expect(englishIn(read(dialog))).toEqual([]);
+		unmount();
+		localStorage.clear();
+		await visit();
+		const form = await pick(user, "Zakat");
+		await user.click(
+			within(form).getByRole("button", { name: "Zakat pendapatan" }),
+		);
+		expect(
+			within(form).getByRole("link", {
+				name: "Halaman Gaji boleh menganggarkannya untuk anda",
+			}),
+		).toHaveAttribute("href", "/ms/salary");
 	});
 
 	it("zakat with no kind yet, and none due below the nisab", async () => {
@@ -548,7 +596,7 @@ describe("Commitments in Malay: card, BNPL, insurance, other payments and zakat 
 		salary(250_000);
 		await visit();
 		expect(read(await openZakat(user))).toContain(
-			"Zakat pendapatan Tiada zakat, di bawah nisab Ubah di halaman Gaji",
+			"Zakat pendapatan Tiada zakat, di bawah nisab",
 		);
 	});
 });

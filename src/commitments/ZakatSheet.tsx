@@ -41,15 +41,21 @@ import { COMMITMENTS_WORDS } from "./words";
 import { ZakatForm } from "./ZakatForm";
 import { useZakatName } from "./zakat-name";
 
-/** Where the sheet is. `focus` is the zakat just saved, or Add zakat after one is removed. */
+/** What takes focus in the list: a zakat's button, Salary's, or Add zakat after one is removed. */
+type Focus = number | "salary" | "add";
+
+/** Where the sheet is. `focus` is what was just saved or looked at. */
 export type ZakatStep =
-	| { at: "list"; focus?: number | "add" }
+	| { at: "list"; focus?: Focus }
+	/** Salary's zakat (#652): its figure, which only Salary changes, and the way to type another. */
+	| { at: "salary" }
 	/** The kinds: to add one, or for a line saved before kinds, to say which it is. */
 	| { at: "kinds"; from?: ZakatKind; line?: Line }
-	| { at: "form"; kind: ZakatKind; line?: Line };
+	| { at: "form"; kind: ZakatKind; line?: Line; from?: "salary" };
 
+/** The way to add one at this step, or the message in its place once the list is full. */
 const ADD_ID = "zakat-add";
-const editId = (id: number) => `zakat-${id}-edit`;
+const editId = (id: number | "salary") => `zakat-${id}-edit`;
 
 const ICONS: Record<ZakatKind, LucideIcon> = {
 	pendapatan: HandCoins,
@@ -81,7 +87,13 @@ export const zakatTitle = (
 	{ title, which, kinds }: Words<typeof ZAKAT>,
 	step: ZakatStep,
 ) =>
-	step.at === "form" ? kinds[step.kind] : step.at === "kinds" ? which : title;
+	step.at === "form"
+		? kinds[step.kind]
+		: step.at === "salary"
+			? kinds.pendapatan
+			: step.at === "kinds"
+				? which
+				: title;
 
 /** What the sheet holds at each step. */
 export function ZakatSteps({
@@ -99,13 +111,18 @@ export function ZakatSteps({
 	/** From the kinds, with no zakat yet: the sheet opened from the picker. */
 	onBackToPicker: () => void;
 	onSave: (line: Line | undefined, entry: CommitmentEntry) => void;
-	onRemove: (line: Line) => void;
+	/** Removes the zakat, then goes back to the list with `focus` in focus. */
+	onRemove: (lines: readonly Line[], focus: "salary" | "add") => void;
 	onClose: () => void;
 }) {
 	const { ZAKAT, FORM } = useWords(COMMITMENTS_WORDS);
 	const { zakat, salaryZakat, month, onStep } = list;
+	/** One typed in place of Salary's. A line with no kind isn't one: it may be another kind. */
+	const own = lines.filter((line) => line.zakatKind === "pendapatan");
 	return step.at === "list" ? (
 		<ZakatList focus={step.focus} {...list} />
+	) : step.at === "salary" ? (
+		<SalaryZakat {...list} />
 	) : step.at === "kinds" ? (
 		<div className="flex flex-col gap-4 text-content-primary">
 			<BackButton
@@ -134,7 +151,7 @@ export function ZakatSteps({
 				<RemoveLine
 					line={step.line}
 					name={step.line.name || FORM.purpose.names.zakat}
-					onRemove={onRemove}
+					onRemove={(line) => onRemove([line], "add")}
 				/>
 			) : null}
 		</div>
@@ -158,21 +175,83 @@ export function ZakatSteps({
 					? salaryZakat
 					: null
 			}
+			salaryZakat={salaryZakat}
+			onUseSalary={
+				// With a line that has no kind yet, Salary's would stay out (#632), so it isn't offered.
+				step.line?.zakatKind === "pendapatan" &&
+				!replacesSalary(lines.filter((line) => !own.includes(line)))
+					? () => onRemove(own, "salary")
+					: null
+			}
+			ownCount={own.length}
+			backLabel={
+				step.from || step.line?.zakatKind ? ZAKAT.back : ZAKAT.backToKinds
+			}
 			onBack={() =>
 				onStep(
-					step.line?.zakatKind
-						? { at: "list", focus: step.line.id }
-						: { at: "kinds", from: step.kind, line: step.line },
+					step.from
+						? { at: "list", focus: step.from }
+						: step.line?.zakatKind
+							? { at: "list", focus: step.line.id }
+							: { at: "kinds", from: step.kind, line: step.line },
 				)
 			}
 			onCancel={
 				zakat
-					? () => onStep({ at: "list", focus: step.line?.id ?? "add" })
+					? () =>
+							onStep({
+								at: "list",
+								focus: step.line?.id ?? step.from ?? "add",
+							})
 					: onClose
 			}
 			onSave={(entry) => onSave(step.line, entry)}
-			onRemove={onRemove}
+			onRemove={(line) => onRemove([line], "add")}
 		/>
+	);
+}
+
+/** Salary's zakat on its own: changed only in Salary, or the person's own typed in its place. */
+function SalaryZakat({ salaryZakat, full, onStep }: ListProps) {
+	const { ZAKAT, PAGE } = useWords(COMMITMENTS_WORDS);
+	const href = usePageHref();
+	// The message when the list is full, else the way to type another.
+	useFocusOnOpen(ADD_ID);
+	return (
+		<div className="flex flex-col items-start gap-4 text-content-primary">
+			<BackButton
+				label={ZAKAT.back}
+				onPress={() => onStep({ at: "list", focus: "salary" })}
+			/>
+			<p className="flex w-full flex-wrap justify-between gap-x-3">
+				<span>{salaryZakat ? ZAKAT.fromSalary : ZAKAT.noneDue}</span>
+				{salaryZakat ? (
+					<span className="ms-auto tabular-nums">
+						{formatRinggit(salaryZakat)}
+					</span>
+				) : null}
+			</p>
+			<Link href={href("/salary")}>{ZAKAT.change}</Link>
+			{full ? (
+				<p
+					id={ADD_ID}
+					tabIndex={-1}
+					className="text-content-secondary outline-none"
+				>
+					{PAGE.full}
+				</p>
+			) : (
+				<Button
+					id={ADD_ID}
+					variant="secondary"
+					onPress={() =>
+						onStep({ at: "form", kind: "pendapatan", from: "salary" })
+					}
+				>
+					{ZAKAT.typeOwn}
+				</Button>
+			)}
+		</div>
 	);
 }
 
@@ -185,16 +264,16 @@ function ZakatList({
 	month,
 	full,
 	onStep,
-}: ListProps & { focus?: number | "add" }) {
+}: ListProps & { focus?: Focus }) {
 	const { ZAKAT, LISTS, PAGE } = useWords(COMMITMENTS_WORDS);
-	const href = usePageHref();
 	const nameOf = useZakatName();
 	const factsOf = useLineFacts(month);
 	// None given, as it opens from the page: the sheet's own focus stays.
 	useFocusOnOpen(
 		focus === undefined ? "" : focus === "add" ? ADD_ID : editId(focus),
 	);
-	const replaced = replacesSalary(counted.map(({ line }) => line));
+	/** The first that replaces Salary's says so; said on each, it would read as replaced twice. */
+	const instead = counted.find(({ line }) => replacesSalary([line]));
 	const year = zakatInYear(zakat?.each ?? [], Number(month.slice(0, 4))).reduce(
 		(total, each) => total + each.year,
 		0,
@@ -203,16 +282,20 @@ function ZakatList({
 		<div className="flex flex-col gap-4 text-content-primary">
 			<p className="text-small text-content-secondary">{ZAKAT.intro}</p>
 			<ul className="flex flex-col">
-				{salaryZakat !== null && !replaced ? (
+				{salaryZakat !== null && !instead ? (
 					<li className={ROW} data-zakat="salary">
-						<div className={`${ROW_TEXT} gap-1 pt-2.5`}>
-							<span>{ZAKAT.kinds.pendapatan}</span>
+						<div className={ROW_TEXT}>
+							<Button
+								id={editId("salary")}
+								variant="tertiary"
+								className="min-w-0 px-0 text-start wrap-break-word"
+								onPress={() => onStep({ at: "salary" })}
+							>
+								{ZAKAT.kinds.pendapatan}
+							</Button>
 							<span className="text-small text-content-secondary">
 								{salaryZakat > 0 ? ZAKAT.fromSalary : ZAKAT.noneDue}
 							</span>
-							<Link href={href("/salary")} className="text-small">
-								{ZAKAT.change}
-							</Link>
 						</div>
 						{salaryZakat > 0 ? (
 							<span className={FIGURE}>{formatRinggit(salaryZakat)}</span>
@@ -248,6 +331,11 @@ function ZakatList({
 										]}
 									/>
 								</span>
+								{salaryZakat && each === instead ? (
+									<span className="text-small" data-note="instead-of-salary">
+										{ZAKAT.insteadOf(salaryZakat)}
+									</span>
+								) : null}
 								{kind ? null : (
 									<span className="text-small" data-note="choose-kind">
 										{ZAKAT.chooseKind}

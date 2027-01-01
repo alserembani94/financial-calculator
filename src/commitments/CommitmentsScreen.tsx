@@ -70,6 +70,7 @@ import {
 	lineAsOf,
 	PARTS,
 	type Part,
+	replacesSalary,
 } from "./index";
 import { KindTile } from "./KindTile";
 import { KIND_ICONS } from "./kind-icons";
@@ -255,12 +256,29 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 	// A `null` key is all of storage cleared.
 	useEffect(() => {
 		const onStorage = (event: StorageEvent) => {
+			// Nothing for any other key, not even a read: reading writes a key of its own to see if
+			// storage works, so two open tabs would wake each other without end (#652).
+			if (
+				event.key !== null &&
+				event.key !== salaryStorageKey &&
+				event.key !== commitmentsStorageKey
+			)
+				return;
+			const details = shownDetails();
+			const pay = shownTakeHome(details);
 			if (event.key === null || event.key === salaryStorageKey) {
-				const details = shownDetails();
 				setShown(details);
-				setTakeHome(shownTakeHome(details));
+				setTakeHome(pay);
 			}
-			if (event.key !== null && event.key !== commitmentsStorageKey) return;
+			// Salary's zakat was open, and another tab turned it off or typed one in its place (#652).
+			if (
+				sheet.at === "zakat" &&
+				sheet.step.at === "salary" &&
+				(pay?.zakat == null ||
+					(!fromLink && replacesSalary(loadCommitments().lines)))
+			)
+				setSheet({ ...sheet, step: { at: "list", focus: "add" } });
+			if (event.key === salaryStorageKey) return;
 			const now = refresh();
 			if (fromLink) return;
 			const gone = (id: number) => !now.lines.some((line) => line.id === id);
@@ -268,7 +286,7 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 			const open =
 				sheet.at === "form"
 					? sheet.line
-					: sheet.at === "zakat" && sheet.step.at !== "list"
+					: sheet.at === "zakat" && "line" in sheet.step
 						? sheet.step.line
 						: undefined;
 			if (open && gone(open.id)) {
@@ -391,11 +409,12 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 		// Filled in another tab meanwhile: focus goes to the message in Add zakat's place.
 		zakatStep({ at: "list", focus: line || added ? id : "add" });
 	};
-	const onRemoveZakat = (line: Line) => {
-		const next = current().lines.filter(({ id }) => id !== line.id);
+	const onRemoveZakat = (gone: readonly Line[], focus: "salary" | "add") => {
+		const ids = gone.map(({ id }) => id);
+		const next = current().lines.filter(({ id }) => !ids.includes(id));
 		keep(next);
 		if (eachZakat(next, takeHome?.zakat ?? null).length > 0)
-			zakatStep({ at: "list", focus: "add" });
+			zakatStep({ at: "list", focus });
 		else closeSheet();
 	};
 	// Removing a loan takes its link to What you own with it: the item there stays, unlinked (#314).
