@@ -396,7 +396,11 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 	);
 	const hero =
 		result.leftAfter && takeHome ? (
-			<Hero leftAfter={result.leftAfter} takeHome={takeHome} />
+			<Hero
+				leftAfter={result.leftAfter}
+				takeHome={takeHome}
+				due={result.groups.payments.filter((each) => each.due === month)}
+			/>
 		) : (
 			<NoSalary />
 		);
@@ -654,18 +658,30 @@ function RemoveAll({
 /**
  * What's left after commitments a month (#219, copy §3): the figure, the line under it, by how much
  * the commitments are above take-home when they are, a stacked bar of the three parts, and a legend
- * of three lines with each amount and its share of take-home. The bar is one image whose name gives
+ * of three lines with each amount and its share of take-home. In a month a payment that isn't monthly
+ * is due, a line says so (#639): nothing else here changes for it. The bar is one image whose name gives
  * every figure; the legend repeats them as text. Then the rules line, naming the year (copy §2).
  */
 function Hero({
 	leftAfter,
 	takeHome: { year, fromLink },
+	due,
 }: {
 	leftAfter: LeftAfter;
 	/** Its year names the rules; from a link, the line says so (#229). */
 	takeHome: TakeHome;
+	/** The payments that aren't monthly and are due this month (#639). */
+	due: readonly Counted[];
 }) {
-	const { HERO } = useWords(COMMITMENTS_WORDS);
+	const { HERO, FORM, lineName } = useWords(COMMITMENTS_WORDS);
+	/** A payment with no name of its own is called by what it's for, else by its kind. */
+	const dueName = ({ kind, name, purpose }: Line) =>
+		name ||
+		(purpose && purpose !== "other"
+			? FORM.purpose.names[purpose]
+			: lineName(kind, ""));
+	const dueAmount = due.reduce((sum, { line }) => sum + line.amount, 0);
+	const dueShare = due.reduce((sum, { monthly }) => sum + monthly, 0);
 	const { takeHome, amounts, shares, over } = leftAfter;
 	const total = amounts.loans + amounts.payments;
 	return (
@@ -689,6 +705,13 @@ function Hero({
 								data-sen={over}
 							>
 								{HERO.over(over)}
+							</p>
+						) : null}
+						{due.length > 0 ? (
+							<p className="text-body text-content-primary" data-note="due-now">
+								{due.length === 1
+									? HERO.due(dueName(due[0].line), dueAmount, dueShare)
+									: HERO.dueMany(due.length, dueAmount, dueShare)}
 							</p>
 						) : null}
 					</div>
