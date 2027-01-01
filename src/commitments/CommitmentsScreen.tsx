@@ -256,6 +256,14 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 	// A `null` key is all of storage cleared.
 	useEffect(() => {
 		const onStorage = (event: StorageEvent) => {
+			// Nothing for any other key, not even a read: reading writes a key of its own to see if
+			// storage works, so two open tabs would wake each other without end (#652).
+			if (
+				event.key !== null &&
+				event.key !== salaryStorageKey &&
+				event.key !== commitmentsStorageKey
+			)
+				return;
 			const details = shownDetails();
 			const pay = shownTakeHome(details);
 			if (event.key === null || event.key === salaryStorageKey) {
@@ -270,7 +278,7 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 					(!fromLink && replacesSalary(loadCommitments().lines)))
 			)
 				setSheet({ ...sheet, step: { at: "list", focus: "add" } });
-			if (event.key !== null && event.key !== commitmentsStorageKey) return;
+			if (event.key === salaryStorageKey) return;
 			const now = refresh();
 			if (fromLink) return;
 			const gone = (id: number) => !now.lines.some((line) => line.id === id);

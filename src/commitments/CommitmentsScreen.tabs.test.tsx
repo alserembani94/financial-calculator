@@ -59,6 +59,20 @@ describe("Commitments: two tabs, and lines this build can't read (#351)", () => 
 		expect(rows(PAYMENTS)).toHaveLength(2);
 	});
 
+	it("touches nothing for a key that isn't its own, so two open tabs don't wake each other without end (#652)", async () => {
+		savedLines([{ name: "Here" }]);
+		await visit();
+		const write = vi.spyOn(localStorage, "setItem");
+		act(() => {
+			// What the other tab writes, and takes away, to see if its storage works.
+			window.dispatchEvent(
+				new StorageEvent("storage", { key: "petawang-salary-probe" }),
+			);
+		});
+		expect(write).not.toHaveBeenCalled();
+		write.mockRestore();
+	});
+
 	it("reads the list again before a save, so one with no word from the other tab brings back nothing removed and loses nothing added", async () => {
 		savedLines([{ name: "Removed" }]);
 		const user = userEvent.setup();
