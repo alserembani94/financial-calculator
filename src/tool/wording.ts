@@ -77,7 +77,8 @@ export const COMMITMENTS = {
 		if (kind === "card" && amount < CARD_MINIMUM_FLOOR)
 			return `The whole ${formatRinggit(amount)} owed, as it's under the ${formatRinggit(CARD_MINIMUM_FLOOR)} minimum. ${FORM.cardSource}`;
 		if (kind === "card") return `${FORM.hint.card} ${FORM.cardSource}`;
-		if (often === "yearly") return `${LISTS.facts.yearly(amount, monthly)}.`;
+		if (often === "yearly")
+			return `${LISTS.facts.everyMonths(amount, 12, monthly)}.`;
 		if (often !== "fortnightly") return undefined;
 		const months = fortnightMonths(paymentsLeft ?? 0);
 		return paymentsLeft === undefined

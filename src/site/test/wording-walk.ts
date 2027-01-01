@@ -647,11 +647,9 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"commitments.LISTS.facts.everyMonths": {
 		three: [45_000, 3, 15_000],
 		six: [30_000, 6, 5_000],
+		year: [120_000, 12, 10_000],
 		due: [30_000, 6, null],
-	},
-	"commitments.LISTS.facts.yearly": {
-		example: [120_000, 10_000],
-		due: [120_000, null],
+		yearDue: [120_000, 12, null],
 	},
 	// #638: months on each side of a year's end, and Ogos.
 	"commitments.LISTS.facts.nextDue": {

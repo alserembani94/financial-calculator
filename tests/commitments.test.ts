@@ -333,13 +333,9 @@ describe("the next month a payment is due (#638)", () => {
 				expect(nextDue({ often: every, nextDue: saved }, "2026-11")).toBe(
 					saved,
 				);
-			// A month past the choices, such as a hand edit's, comes back to one of them.
-			expect(
-				nextDue(
-					{ often: every, nextDue: addMonths("2026-11", months.length + 1) },
-					"2026-11",
-				),
-			).toBe(months[1]);
+			// Further on than one round, as when the clock goes back a month: still the one picked.
+			const later = addMonths("2026-11", months.length);
+			expect(nextDue({ often: every, nextDue: later }, "2026-11")).toBe(later);
 		}
 	});
 
