@@ -32,7 +32,7 @@ import {
 	spouseNote,
 } from "./relief-form";
 import type { Relief } from "./reliefs";
-import type { PaidEntry } from "./storage";
+import type { PaidEntry, YearEntry } from "./storage";
 import type { DonationChoiceId } from "./wording";
 import { TAX_WORDS } from "./words";
 
@@ -433,14 +433,14 @@ export function NotThisYearForm({
 }
 
 /** "Remove this entry", then the inline question with Remove and Keep (copy §7). */
-function RemoveEntry({
+export function RemoveEntry<E extends YearEntry>({
 	entry,
 	year,
 	onRemove,
 }: {
-	entry: PaidEntry;
+	entry: E;
 	year: Year;
-	onRemove: (entry: PaidEntry) => void;
+	onRemove: (entry: E) => void;
 }) {
 	const { SHEET } = useWords(TAX_WORDS);
 	const entryName = useEntryName();

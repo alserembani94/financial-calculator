@@ -42,11 +42,12 @@ import {
 import {
 	answersIn,
 	entriesIn,
+	isZakatEntry,
 	keepMatching,
 	loadTax,
 	overrideFor,
-	type PaidEntry,
 	type TaxRecord,
+	type YearEntry,
 	type YearRecord,
 	type YesNo,
 } from "./storage";
@@ -138,7 +139,8 @@ export interface YearInput {
 
 /** The year's figures, as the Tax relief page shows them. */
 export interface YearFigures {
-	entries: PaidEntry[];
+	/** The year's list: reliefs, and zakat paid once (#656), which counts only in `zakat`. */
+	entries: YearEntry[];
 	/** Everything that counts for the year, from every source: Pay changes counts it too (#584). */
 	counting: readonly Source[];
 	answers: Pick<YearRecord, "tp1">;
@@ -184,16 +186,25 @@ export function yearFigures({
 	const setAside = setAsideReliefs(own);
 	const sources = countedEntries(commitmentSources(asked), setAside);
 	const counting = [
-		...countedEntries(entries, setAside),
+		...countedEntries(
+			entries.filter((entry) => !isZakatEntry(entry)),
+			setAside,
+		),
 		...sources,
 		...ownSources(own),
 	];
 	const from = salary ? fromSalary(salary.details, salary.options, year) : null;
 	const zakat = from
-		? zakatFor(year, from.zakat, lines, salaryPaid, (line) =>
-				line
-					? overrideFor(lineRecord, year, line)?.amount
-					: record.years[year]?.salaryZakat,
+		? zakatFor(
+				year,
+				from.zakat,
+				lines,
+				salaryPaid,
+				(line) =>
+					line
+						? overrideFor(lineRecord, year, line)?.amount
+						: record.years[year]?.salaryZakat,
+				entries.filter(isZakatEntry),
 			)
 		: null;
 	const figures = from

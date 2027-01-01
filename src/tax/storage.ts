@@ -27,12 +27,15 @@ import {
 import { cleanName } from "#/site/device-list";
 import { deviceStorage, isRecord } from "#/site/device-storage";
 import {
+	asksPaid,
 	type HousePrice,
 	isDonationChoiceId,
 	isHousePrice,
 	isKindId,
 	isLineOnly,
+	isOnceKind,
 	isReliefId,
+	type OnceKind,
 	type ReliefId,
 } from "./ids";
 import type { DonationChoiceId, KindId } from "./wording";
@@ -60,6 +63,23 @@ export interface PaidEntry {
 	/** Which donation it is (#329). */
 	donation?: DonationChoiceId;
 }
+
+/**
+ * Zakat paid once (#656), in the same list and its limit. A rebate, not a relief: its own type, so
+ * it can't be passed to a relief's sum or limit.
+ */
+export interface ZakatEntry extends Pick<PaidEntry, "id" | "amount" | "name"> {
+	relief: "zakat";
+	zakatKind: OnceKind;
+	/** How it's paid, for a kind that's asked (`asksPaid`); none until it's answered. */
+	zakatPaid?: ZakatPaid;
+}
+
+/** What a year's list holds. */
+export type YearEntry = PaidEntry | ZakatEntry;
+
+export const isZakatEntry = (entry: YearEntry): entry is ZakatEntry =>
+	entry.relief === "zakat";
 
 /** The answer to "Did you give your employer Form TP1 for these?" (#329): Not sure counts as No. */
 export const TP1_ANSWERS = ["yes", "no", "notSure"] as const;
@@ -118,7 +138,7 @@ export type StatementInterest = LineOverride;
  * 2026 (spec story 64), and a year with nothing saved starts empty (no backfill, #297.5).
  */
 export interface YearRecord {
-	entries: PaidEntry[];
+	entries: YearEntry[];
 	/**
 	 * Never saved: the ids of the year's kept entries this build can't read, such as a relief a
 	 * newer build added. They don't show, a save keeps them (`written`), and they count towards
@@ -198,30 +218,35 @@ const isWhole = (value: unknown): value is number =>
 	typeof value === "number" && Number.isSafeInteger(value);
 
 /** A saved entry, if it passes every check; otherwise null. A bad name or kind costs only itself. */
-function entryFrom(value: unknown): PaidEntry | null {
+function entryFrom(value: unknown): YearEntry | null {
 	if (value === null || typeof value !== "object" || Array.isArray(value))
 		return null;
-	const { id, relief, amount, name, kind, donation } = value as Record<
-		string,
-		unknown
-	>;
+	const { id, relief, amount, kind, donation, zakatKind, zakatPaid } =
+		value as Record<string, unknown>;
 	if (
 		!isWhole(id) ||
 		id < 1 ||
-		!isReliefId(relief) ||
-		// Counted from a Commitments line only, never added on the page (#331).
-		isLineOnly(relief) ||
 		!isWhole(amount) ||
 		amount < AMOUNT_MIN ||
 		amount > AMOUNT_MAX
 	)
 		return null;
-	const entry: PaidEntry = {
-		id,
-		relief,
-		amount,
-		name: typeof name === "string" ? cleanName(name) : "",
-	};
+	const given = (value as Record<string, unknown>).name;
+	const name = typeof given === "string" ? cleanName(given) : "";
+	if (relief === "zakat")
+		return isOnceKind(zakatKind)
+			? {
+					id,
+					relief,
+					amount,
+					name,
+					zakatKind,
+					...(asksPaid(zakatKind) && isZakatPaid(zakatPaid) && { zakatPaid }),
+				}
+			: null;
+	// A line-only relief is counted from a Commitments line, never added on the page (#331).
+	if (!isReliefId(relief) || isLineOnly(relief)) return null;
+	const entry: PaidEntry = { id, relief, amount, name };
 	if (isKindId(kind)) entry.kind = kind;
 	if (relief === "donations" && isDonationChoiceId(donation))
 		entry.donation = donation;
@@ -232,8 +257,8 @@ function entryFrom(value: unknown): PaidEntry | null {
  * A year's entries as kept, each checked on its own: one that fails is dropped, as is a second
  * one with an id already read. At most `ENTRIES_MAX`, the first ones.
  */
-export function entriesFrom(values: readonly unknown[]): PaidEntry[] {
-	const entries: PaidEntry[] = [];
+export function entriesFrom(values: readonly unknown[]): YearEntry[] {
+	const entries: YearEntry[] = [];
 	for (const value of values) {
 		const entry = entryFrom(value);
 		if (entry && !entries.some(({ id }) => id === entry.id))
@@ -249,7 +274,7 @@ export function entriesFrom(values: readonly unknown[]): PaidEntry[] {
  */
 function unreadEntries(
 	values: readonly unknown[],
-	read: readonly PaidEntry[],
+	read: readonly YearEntry[],
 ): Record<string, unknown>[] {
 	const ids = new Set(read.map(({ id }) => id));
 	const unread: Record<string, unknown>[] = [];
@@ -563,14 +588,14 @@ export function clearTax() {
 }
 
 /** A year's entries, none when nothing is saved for it. */
-export const entriesIn = (record: TaxRecord, year: Year): PaidEntry[] =>
+export const entriesIn = (record: TaxRecord, year: Year): YearEntry[] =>
 	record.years[year]?.entries ?? [];
 
 /** The record with one year's entries replaced, its answers and the other years as they were. */
 export const withEntries = (
 	record: TaxRecord,
 	year: Year,
-	entries: PaidEntry[],
+	entries: YearEntry[],
 ): TaxRecord => withYear(record, year, { entries });
 
 /** A year's answers (#329): TP1, and how zakat is paid; none while unanswered. */
@@ -606,7 +631,7 @@ export const withSspnOwnChild = (
 
 /** The id for a new entry: one more than the largest in its year's list, read or not. */
 export const nextEntryId = (
-	entries: readonly PaidEntry[],
+	entries: readonly YearEntry[],
 	unread: readonly number[] = [],
 ) =>
 	Math.max(

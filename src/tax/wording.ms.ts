@@ -124,6 +124,26 @@ export const ZAKAT: Words<typeof en.ZAKAT> = {
 	late: "Jika anda memaklumkannya kepada majikan pada akhir tahun, bayaran balik anda mungkin lebih tinggi.",
 };
 
+export const ZAKAT_ONCE: Words<typeof en.ZAKAT_ONCE> = {
+	name: "Zakat yang dibayar sekali",
+	hint: "Seperti zakat fitrah, wang simpanan atau pengeluaran KWSP",
+	regular: {
+		start: "Bayar zakat ini setiap bulan atau setiap tahun?",
+		link: "Tambah di halaman Komitmen.",
+	},
+	kinds: {
+		epfWithdrawal: "Zakat pengeluaran KWSP",
+		arrears: "Qadha zakat",
+		asnb: "Zakat ASNB Kelas B",
+	},
+	asnbHint:
+		"Ikut tahun pada resit. Zakat ASB bagi tahun 2026 ditolak pada 1 Januari 2027, jadi ia dikira pada tahun 2027.",
+	kwsp: "KWSP memberikan resit bagi zakat yang ditolak daripada dividen Simpanan Shariah anda, tetapi kami tidak menemui kenyataan rasmi bahawa ia mengurangkan cukai, jadi ia tidak dikira di sini.",
+	tabungHaji:
+		"Tabung Haji membayar zakat sebelum mengagihkan keuntungan. Kami tidak menemui kenyataan rasmi bahawa anda boleh menuntutnya, jadi ia tidak dikira di sini.",
+	addedUnder: (year) => `Ditambah di bawah "Dibayar pada tahun ${year}"`,
+};
+
 export const WORKING: Words<typeof en.WORKING> = {
 	title: "Cara ia dikira",
 	salary: (gross) => `Gaji setahun (${formatRinggit(gross)} × 12)`,
@@ -417,6 +437,7 @@ export const SOURCES: Words<typeof en.SOURCES> = {
 	},
 	ppz: "PPZ, Zakat pendapatan dan nisab tahunan",
 	formBe: "LHDN, Nota Penerangan Borang BE 2025: zakat dan fitrah",
+	asnb: "ASNB, Zakat Khultah (Kelas B)",
 	checked: (iso) => `Disemak ${formatDate(iso, "ms")}.`,
 };
 

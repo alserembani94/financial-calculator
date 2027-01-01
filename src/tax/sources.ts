@@ -53,6 +53,12 @@ export const ZAKAT_SOURCE = {
 	checkedOn: PPZ_SOURCE.checkedOn,
 } as const;
 
+/** ASNB on Class B's zakat (#656): claimed with the state zakat centre's receipt. One address. */
+export const ASNB_ZAKAT_SOURCE = {
+	href: "https://www.asnb.com.my/zakat-khultah",
+	checkedOn: "2027-01-01",
+} as const;
+
 /** LHDN's Form BE notes (#653), for every kind of zakat as a rebate: in Malay only, so one link. */
 export const FORM_BE_SOURCE = {
 	href: "https://www.hasil.gov.my/wp-content/uploads/notapenerangan_be2025_1.pdf",

@@ -8,7 +8,13 @@ import type { LimitUsed } from "./calculate";
 import { fromSalary, limitsUsed, workOut } from "./calculate";
 import { withRoom, yearFigures } from "./figures";
 import { ownRows, ownSources } from "./own";
-import { emptyRecord, type PaidEntry, type TaxRecord } from "./storage";
+import {
+	emptyRecord,
+	type PaidEntry,
+	type TaxRecord,
+	type YearEntry,
+	type ZakatEntry,
+} from "./storage";
 
 const SALARY = {
 	details: {
@@ -25,7 +31,7 @@ const entry = (
 	relief: PaidEntry["relief"],
 	amount: number,
 ): PaidEntry => ({ id, relief, amount, name: "" });
-const record = (entries: PaidEntry[], year = 2026): TaxRecord => ({
+const record = (entries: YearEntry[], year = 2026): TaxRecord => ({
 	...emptyRecord(),
 	years: { [year]: { entries } },
 });
@@ -228,5 +234,63 @@ describe("yearFigures: the page's figures for a year", () => {
 			ownChild: undefined,
 		});
 		expect(none.limits).toEqual([]);
+	});
+});
+
+describe("zakat paid once (#656)", () => {
+	const once = (
+		id: number,
+		zakatKind: ZakatEntry["zakatKind"],
+		amount: number,
+		zakatPaid?: ZakatEntry["zakatPaid"],
+	): ZakatEntry => ({
+		id,
+		relief: "zakat",
+		name: "",
+		amount,
+		zakatKind,
+		...(zakatPaid && { zakatPaid }),
+	});
+	const figures = (entries: YearEntry[], salary: typeof SALARY | null) =>
+		yearFigures({
+			year: 2026,
+			record: record(entries),
+			lineRecord: record(entries),
+			lines: [],
+			salary,
+			salaryPaid: null,
+			earlier: false,
+			ownItems: [],
+			ownChild: undefined,
+		});
+	const ZAKATS = [
+		once(1, "fitrah", 1_400),
+		once(2, "fitrah", 1_400),
+		once(3, "asnb", 3_001),
+		once(4, "savings", 20_000, "self"),
+		once(5, "epfWithdrawal", 100_000, "payroll"),
+		once(6, "arrears", 5_000),
+	];
+
+	it("counts whole in the year by how it's paid: fitrah, twice too, and ASNB's always by the person; through the employer over 12 months", () => {
+		const { zakat } = figures(ZAKATS, SALARY);
+		expect(zakat).toMatchObject({
+			year: 130_801,
+			self: 25_801,
+			payroll: 100_000,
+			unanswered: 5_000,
+		});
+		// RM1,000 over 12 months: RM83.33, and RM83.37 in December.
+		expect(zakat?.payrollByMonth).toEqual([...Array(11).fill(8_333), 8_337]);
+	});
+
+	it("never reaches a relief's sum or limit, and counts nothing without a salary", () => {
+		const medical = entry(7, "medical", 50_000);
+		const withZakat = figures([...ZAKATS, medical], SALARY);
+		const without = figures([medical], SALARY);
+		expect(withZakat.counting).toEqual([medical]);
+		expect(withZakat.limits).toEqual(without.limits);
+		expect(withZakat.figures?.counted).toEqual(without.figures?.counted);
+		expect(figures(ZAKATS, null).zakat).toBeNull();
 	});
 });

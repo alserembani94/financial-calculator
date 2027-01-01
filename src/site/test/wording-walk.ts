@@ -1169,6 +1169,7 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		named: ["Takaful Ibu", true],
 		kind: ["Takaful", false],
 	},
+	"tax.ZAKAT_ONCE.addedUnder": { y2026: [2026] },
 	"tax.FROM_COMMITMENTS.toCheck": { one: [1], three: [3] },
 	"tax.FROM_COMMITMENTS.columns.year": { y2026: [2026] },
 	"tax.FROM_COMMITMENTS.worked": {

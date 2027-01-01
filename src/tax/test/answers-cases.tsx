@@ -117,7 +117,7 @@ export interface AnswersWords {
 	englishIn?: (text: string) => string[];
 }
 
-const savedSalary = (record: Record<string, unknown> = {}) =>
+export const savedSalary = (record: Record<string, unknown> = {}) =>
 	localStorage.setItem(
 		salaryStorageKey,
 		JSON.stringify({
@@ -132,7 +132,7 @@ const savedSalary = (record: Record<string, unknown> = {}) =>
 			...record,
 		}),
 	);
-const savedTax = (years: Record<string, unknown>) =>
+export const savedTax = (years: Record<string, unknown>) =>
 	localStorage.setItem(taxStorageKey, JSON.stringify({ version: 1, years }));
 
 /** The golden's entries: RM3,000 of life insurance and RM1,000 to an approved body. */
@@ -147,12 +147,13 @@ const GOLDEN = [
 	},
 ];
 
-const kept = () => JSON.parse(localStorage.getItem(taxStorageKey) ?? "null");
+export const kept = () =>
+	JSON.parse(localStorage.getItem(taxStorageKey) ?? "null");
 const figure = (name: string) =>
 	document.querySelector(`[data-figure="${name}"]`);
-const sen = (name: string) => figure(name)?.getAttribute("data-sen");
+export const sen = (name: string) => figure(name)?.getAttribute("data-sen");
 /** A field's accessible description, with the money's no-break space read as a space. */
-const description = (field: HTMLElement) =>
+export const description = (field: HTMLElement) =>
 	norm(
 		(field.getAttribute("aria-describedby") ?? "")
 			.split(" ")

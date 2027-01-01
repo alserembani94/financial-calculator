@@ -36,7 +36,7 @@ import { COMMITMENTS_WORDS } from "./words";
 import { useZakatName } from "./zakat-name";
 
 const KIND = "otherPayment";
-const PAID_ID = "zakat-paid";
+export const PAID_ID = "zakat-paid";
 
 /** "How is it paid?" (#626), for one zakat: a line's in its form, or Salary's. */
 export function PaidChoice({

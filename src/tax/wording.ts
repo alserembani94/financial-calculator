@@ -169,6 +169,31 @@ export const ZAKAT = {
 	late: "If you declared this late in the year, your refund may be higher.",
 } as const;
 
+/** Zakat paid once (#656): added in the year's list of what was paid, on the Zakat card after that. */
+export const ZAKAT_ONCE = {
+	name: "Zakat paid once",
+	hint: "Such as fitrah, savings or EPF withdrawal zakat",
+	/** In the form while adding, with its link. */
+	regular: {
+		start: "Do you pay this every month or year?",
+		link: "Add it in Commitments instead.",
+	},
+	/** The kinds Commitments doesn't have. */
+	kinds: {
+		epfWithdrawal: "EPF withdrawal (KWSP)",
+		arrears: "Arrears (qadha)",
+		asnb: "ASNB Class B zakat",
+	},
+	asnbHint:
+		"Use the year on the receipt. ASB's zakat for 2026 was taken on 1 January 2027, so it counts in 2027.",
+	/** Only while adding zakat (#631): what these two take isn't counted, and why. */
+	kwsp: "KWSP gives a receipt for zakat it takes from your Simpanan Shariah dividend, but we found no official statement that it lowers your tax, so it isn't counted here.",
+	tabungHaji:
+		"Tabung Haji pays zakat before sharing its profit. We found no official statement that you can claim it, so it isn't counted here.",
+	/** On the Zakat card: where it was added, by the list's heading. */
+	addedUnder: (year: number) => `Added under "Paid in ${year}"`,
+} as const;
+
 /** "How this is worked out", folded (copy §10): every figure from the working-out. */
 export const WORKING = {
 	title: "How this is worked out",
@@ -563,6 +588,7 @@ export const SOURCES = {
 	ppz: "PPZ, Zakat on income, and the nisab for each year",
 	/** With zakat (#653): one box for every kind, fitrah named (B21). */
 	formBe: "LHDN, Form BE 2025 explanatory notes: zakat and fitrah",
+	asnb: "ASNB, Zakat Khultah (Class B)",
 	checked: (iso: string) => `Checked ${formatDate(iso, "en")}.`,
 } as const;
 

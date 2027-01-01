@@ -8,6 +8,7 @@ import {
 	Dumbbell,
 	Ellipsis,
 	GraduationCap,
+	HandCoins,
 	HandHeart,
 	HeartHandshake,
 	Hourglass,
@@ -51,6 +52,9 @@ export const RELIEF_ICONS: Record<ReliefId, LucideIcon> = {
 	// Counted only from a house loan's line, never a tile (#331): here for a complete map.
 	firstHomeLoanInterest: House,
 };
+
+/** The "Zakat paid once" tile (#656). */
+export const ZAKAT_ICON: LucideIcon = HandCoins;
 
 /** The "Other reliefs" tile, which opens the year's rarer reliefs (#328). */
 export const OTHER_RELIEFS_ICON: LucideIcon = Ellipsis;
