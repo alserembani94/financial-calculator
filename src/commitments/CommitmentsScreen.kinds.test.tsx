@@ -377,4 +377,92 @@ describe("Commitments: card, BNPL, insurance and other payments (#221)", () => {
 		expect(stored()?.lines[0]).not.toHaveProperty("purpose");
 		expect(stored()?.lines[0]).toMatchObject({ often: "monthly" });
 	});
+
+	// #638. "Now" is 10 December 2026.
+	const DUE = /Next month it's due \(optional\)$/;
+	const every = (form: HTMLElement, name: string) =>
+		within(form).getByRole("radio", { name });
+
+	it("the next month it's due: only for a payment that isn't monthly, optional, and on the row once picked", async () => {
+		await visit();
+		const user = userEvent.setup();
+		const form = await pick(user, "Insurance or takaful");
+		await user.type(amountIn(form), "300");
+		expect(within(form).queryByRole("button", { name: DUE })).toBeNull();
+		await user.click(every(form, "Every 3 months"));
+		expect(await options(user, form, DUE)).toEqual([
+			"Not set",
+			"December 2026",
+			"January 2027",
+			"February 2027",
+		]);
+		await user.click(every(form, "Every 6 months"));
+		await choose(user, form, DUE, "February 2027");
+		const after = within(form).getByText(
+			"Then August 2027, and every 6 months after that.",
+		);
+		expect(after).toHaveAttribute("aria-live", "polite");
+		expect(await axe(form)).toHaveNoViolations();
+		await save(user, form);
+		await closed();
+		expect(rows(PAYMENTS)).toEqual([
+			"Insurance or takaful RM 300.00 every 6 months · Next in February 2027 RM 50.00",
+		]);
+		expect(stored()?.lines[0]).toMatchObject({ nextDue: "2027-02" });
+	});
+
+	it("changing how often keeps a due month still offered, and takes out one that isn't (#638)", async () => {
+		await visit();
+		const user = userEvent.setup();
+		const form = await pick(user, "Insurance or takaful");
+		await user.type(amountIn(form), "300");
+		await user.click(every(form, "Every year"));
+		await choose(user, form, DUE, "February 2027");
+		expect(
+			within(form).getByText("Then the same month every year."),
+		).toBeInTheDocument();
+		await user.click(every(form, "Every 3 months"));
+		expect(trigger(form, DUE)).toHaveTextContent("February 2027");
+		await user.click(every(form, "Every year"));
+		await choose(user, form, DUE, "May 2027");
+		await user.click(every(form, "Every 3 months"));
+		expect(trigger(form, DUE)).toHaveTextContent("Not set");
+		// Back again, as an arrow key does: the month is still there.
+		await user.click(every(form, "Every year"));
+		expect(trigger(form, DUE)).toHaveTextContent("May 2027");
+		await user.click(every(form, "Every 3 months"));
+		await save(user, form);
+		await closed();
+		expect(stored()?.lines[0]).not.toHaveProperty("nextDue");
+	});
+
+	it("a due month gone by: the row and the form show the next one, and one due now says so (#638)", async () => {
+		savedLines([
+			{
+				kind: "otherPayment",
+				name: "Cukai pintu",
+				amount: 30_000,
+				often: "halfYearly",
+				nextDue: "2026-02",
+			},
+			{
+				kind: "insurance",
+				amount: 120_000,
+				often: "yearly",
+				nextDue: "2025-12",
+			},
+		]);
+		await visit();
+		expect(rows(PAYMENTS)).toEqual([
+			"Cukai pintu Other regular payment · RM 300.00 every 6 months · Next in February 2027 RM 50.00",
+			"Insurance or takaful RM 1,200.00 a year · Due this month RM 100.00",
+		]);
+		const user = userEvent.setup();
+		await user.click(screen.getByRole("button", { name: /Edit Cukai pintu/ }));
+		expect(trigger(sheet(), DUE)).toHaveTextContent("February 2027");
+		await choose(user, sheet(), DUE, "Not set");
+		await save(user, sheet());
+		await closed();
+		expect(stored()?.lines[0]).not.toHaveProperty("nextDue");
+	});
 });

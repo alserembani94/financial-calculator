@@ -21,6 +21,7 @@ import {
 	DETAIL_KINDS,
 	flatRateProblem,
 	type Guarantor,
+	hasDueMonth,
 	isAssetKind,
 	isContract,
 	isGuarantor,
@@ -90,6 +91,7 @@ function lineFrom(value: unknown): Line | null {
 		name,
 		enteredIn,
 		often,
+		nextDue,
 		statement,
 		paymentsLeft,
 		purpose,
@@ -121,6 +123,8 @@ function lineFrom(value: unknown): Line | null {
 		enteredIn: pastMonth(enteredIn) ? enteredIn : thisMonth(),
 	};
 	if (OFTEN_CHOICES[kind] && oftenFits(kind, often)) line.often = often;
+	// #638: the next month it's due, only on a payment that isn't monthly.
+	if (hasDueMonth(line.often) && isMonth(nextDue)) line.nextDue = nextDue;
 	if (kind === "card" && pastMonth(statement)) line.statement = statement;
 	if (
 		kind === "bnpl" &&

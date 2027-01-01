@@ -147,6 +147,32 @@ export const oftenFits = (kind: Kind, often: unknown): often is Often =>
 	often === "monthly" ||
 	((OFTEN_CHOICES[kind] ?? []) as readonly unknown[]).includes(often);
 
+/** Whether a payment made `often` can have a due month (#638): one not made every month. */
+export const hasDueMonth = (often: Often | undefined) =>
+	(monthsApart(often) ?? 1) > 1;
+
+/** The months a payment made `often` can next be due in, from `month` on: one round of it (#638). */
+export function dueMonths(often: Often, month: string): string[] {
+	const apart = monthsApart(often) ?? 1;
+	return apart === 1
+		? []
+		: Array.from({ length: apart }, (_, ahead) => addMonths(month, ahead));
+}
+
+/**
+ * The next month a payment is due, `month` included, or null for none said (#638). It follows from
+ * the one saved, whole rounds on once that's gone by, so nothing is saved again as months pass.
+ */
+export function nextDue(
+	{ often, nextDue: saved }: Pick<Line, "often" | "nextDue">,
+	month: string,
+): string | null {
+	if (!saved || !hasDueMonth(often)) return null;
+	const apart = monthsApart(often) ?? 1;
+	const gone = Math.max(0, monthsBetween(saved, month));
+	return addMonths(saved, Math.ceil(gone / apart) * apart);
+}
+
 /** What an other regular payment is for (#190, copy §5.2), in the form's order. */
 export const PURPOSES = [
 	"zakat",
@@ -367,6 +393,11 @@ export interface Line {
 	 * line saved before #221 is.
 	 */
 	often?: Often;
+	/**
+	 * A month it's due, "2027-02", for a payment made every 3, 6 or 12 months (#638): the next one when
+	 * it was saved. Kept as picked; `nextDue` works out the next one from it. None when it wasn't said.
+	 */
+	nextDue?: string;
 	/** A credit card's statement month, "2026-11" (copy §5.2); none on a card saved before #221. */
 	statement?: string;
 	/** A BNPL plan's payments left, from 1 to 60; none on a plan saved before #221 or from a link. */
@@ -636,6 +667,8 @@ export interface Counted {
 	ended: boolean;
 	/** Its reminder, or null for none, or with no month given. */
 	reminder: Reminder | null;
+	/** The next month it's due (`nextDue`, #638), or null for none said, or with no month given. */
+	due: string | null;
 }
 
 /**
@@ -727,6 +760,7 @@ export function commitments(
 			countdown: now,
 			ended: now?.ended ?? false,
 			reminder: month === null ? null : reminder(line, month),
+			due: month === null ? null : nextDue(line, month),
 		});
 	}
 	const sum = (counted: Counted[]) =>
