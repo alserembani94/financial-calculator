@@ -43,11 +43,11 @@ jobs:
       - name: Route tree committed
         run: bun run generate-routes && git diff --exit-code src/routeTree.gen.ts
       # Only when the branch changes packages, so a weakness published today can't block a change
-      # that has nothing to do with it. The Weekly audit workflow covers the packages already in use.
+      # that has nothing to do with it. The Daily audit workflow covers the packages already in use.
       - name: Audit dependencies
         run: |
           if base=$(git merge-base origin/main HEAD) && git diff --quiet "$base" HEAD -- package.json bun.lock; then
-            echo "No package changed: skipped. The Weekly audit workflow checks these."; exit 0
+            echo "No package changed: skipped. The Daily audit workflow checks these."; exit 0
           fi
           bun audit
 
