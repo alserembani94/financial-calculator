@@ -114,6 +114,7 @@ export const seedTiles = (page: Page, saved: Saved = {}) => {
 	const { month = MONTH, salary = rm(5000) } = saved;
 	const numbered = (list: Record<string, unknown>[], more: object) =>
 		list.map((each, i) => ({ id: i + 1, name: "", ...more, ...each }));
+	const tax = saved.tax && numbered(saved.tax, {});
 	const record = {
 		[SALARY_KEY]: savedRecord({ salary, zakat: false }),
 		[COMMITMENTS_KEY]:
@@ -126,11 +127,11 @@ export const seedTiles = (page: Page, saved: Saved = {}) => {
 				items: numbered(saved.items, { asAt: month }),
 			}),
 		[TAX_KEY]:
-			saved.tax &&
+			tax &&
 			JSON.stringify({
 				version: 1,
 				years: Object.fromEntries(
-					YEARS.map((year) => [year, { entries: numbered(saved.tax, {}) }]),
+					YEARS.map((year) => [year, { entries: tax }]),
 				),
 			}),
 		[LAYOUT_KEY]: saved.layout && JSON.stringify(saved.layout),
