@@ -234,6 +234,19 @@ describe("with storage blocked", () => {
 		expect(loadCommitments()).toEqual({ lines: [], blocked: true });
 	});
 
+	it("read-only: what was kept still shows, so the next save doesn't start from an empty list (#653)", () => {
+		saveCommitments([line()]);
+		const real = localStorage;
+		vi.stubGlobal("localStorage", {
+			getItem: (key: string) => real.getItem(key),
+			setItem: () => {
+				throw new DOMException("Full", "QuotaExceededError");
+			},
+			removeItem: () => {},
+		});
+		expect(loadCommitments()).toEqual({ lines: [line()], blocked: true });
+	});
+
 	/** Storage that reads, and takes the probe, but refuses the record: full (CR218-2). */
 	const fill = () => {
 		const real = localStorage;

@@ -195,6 +195,15 @@ describe("holding and saving them (#229)", () => {
 		expect(loadCommitments().salaryPaid).toBe("payroll");
 	});
 
+	it("a link saved without that answer is asked it, not given the replaced salary's (#653)", () => {
+		savedLines([{ id: 3, ...car }]);
+		saveSalaryPaid("self");
+		arrive("#gross=8000&age=40", load());
+		saveUnsaved();
+		expect(loadCommitments()).not.toHaveProperty("salaryPaid");
+		expect(loadCommitments().lines).toHaveLength(1);
+	});
+
 	it("Save writes only the parts the link carried; the guarantor's answer stays", () => {
 		savedSalary();
 		savedLines([{ id: 3, ...car, name: "Myvi" }], { guarantor: "no" });

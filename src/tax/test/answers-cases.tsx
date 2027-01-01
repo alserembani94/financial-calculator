@@ -77,6 +77,8 @@ export interface AnswersWords {
 	sourcesChecked: string;
 	ppzSource: string;
 	ppzChecked: string;
+	/** LHDN's Form BE notes, as listed, with their checked day (#653). */
+	formBe: string;
 	working: string;
 	/** The rebates row's label, by the rebates in it (CR329-4). */
 	rebates: {
@@ -495,7 +497,7 @@ export function answersCases(W: AnswersWords) {
 			expect(taxAfterNote()).toBe(W.taxAfterNote);
 			// With zakat, PPZ's source shows, with its own checked day (PM329-3).
 			expect(pageText()).toContain(
-				`${W.sourcesChecked} ${W.ppzSource} ${W.ppzChecked}`,
+				`${W.sourcesChecked} ${W.ppzSource} ${W.ppzChecked} ${W.formBe}`,
 			);
 			const user = userEvent.setup();
 			await payBy(user, W.zakatSalaryName, W.zakatPayroll);
@@ -593,6 +595,24 @@ export function answersCases(W: AnswersWords) {
 				expect(sen("zakat-self")).toBe("12000");
 				expect(sen("zakat-payroll")).toBe("144000");
 				expect(read(zakatCard())).not.toContain("declared this late");
+			},
+		);
+
+		behaviour(
+			"an answer the browser won't keep shows, and the page says it isn't kept (#653)",
+			async () => {
+				savedSalary({ zakat: true });
+				saveCommitments([zakatLine({ zakatKind: "gold", zakatPaid: "self" })]);
+				await visit();
+				const write = vi
+					.spyOn(localStorage, "setItem")
+					.mockImplementation(() => {
+						throw new DOMException("Full", "QuotaExceededError");
+					});
+				await payBy(userEvent.setup(), W.zakatSalaryName, W.zakatSelf);
+				expect(sen("zakat-self")).toBe(String(130_200 + 144_000));
+				expect(pageText()).toContain("This browser isn't saving details");
+				write.mockRestore();
 			},
 		);
 

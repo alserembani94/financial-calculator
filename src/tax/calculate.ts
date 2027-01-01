@@ -510,10 +510,11 @@ export function zakatFor(
 }
 
 /**
- * A refund under this is PCB's own rounding, so it's none (#653): each month's PCB is rounded up to
- * 5 sen, the last one too, so the year's can pass the tax by up to 4 sen with nothing to come back.
+ * A refund under this is rounding, so it's none (#653): each month's PCB is rounded up to 5 sen, the
+ * last one too, and zakat that isn't monthly leaves its odd sen to December (`zakatInYear`). So the
+ * year's PCB can pass the tax by a few sen with nothing to come back.
  */
-const REFUND_MIN: Sen = 5;
+const REFUND_MIN: Sen = 10;
 
 // --- The year's figures -----------------------------------------------------------------------
 

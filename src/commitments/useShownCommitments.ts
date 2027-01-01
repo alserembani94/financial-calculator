@@ -48,9 +48,9 @@ export function useShownCommitments() {
 		salaryPaid: (linkSalary ? link.salaryPaid : saved.salaryPaid) ?? null,
 		/**
 		 * Keeps how a zakat is paid, Salary's for a null line (#653): with the link while the zakat is
-		 * the link's, else saved, from what's kept now.
+		 * the link's, else saved, from what's kept now. False when the browser refused to keep it.
 		 */
-		payZakat: (zakat: Line | null, paid: ZakatPaid) => {
+		payZakat: (zakat: Line | null, paid: ZakatPaid): boolean => {
 			const answered = (from: readonly Line[]) =>
 				from.map((line) =>
 					line.id === zakat?.id ? { ...line, zakatPaid: paid } : line,
@@ -58,17 +58,19 @@ export function useShownCommitments() {
 			if (zakat === null && linkSalary) {
 				editUnsavedSalaryPaid(paid);
 				setLink(readUnsaved());
-			} else if (zakat === null) {
-				saveSalaryPaid(paid);
-				refresh();
-			} else if (fromLink) {
+			} else if (zakat !== null && fromLink) {
 				const next = answered(lines);
 				setLines(next);
 				editUnsavedCommitments(next);
 			} else {
-				saveCommitments(answered(loadCommitments().lines));
+				const kept =
+					zakat === null
+						? saveSalaryPaid(paid)
+						: saveCommitments(answered(loadCommitments().lines));
 				refresh();
+				return kept;
 			}
+			return true;
 		},
 		/** After Save or Discard: the link is gone, and what's saved now shows. Returns it. */
 		reload: () => {

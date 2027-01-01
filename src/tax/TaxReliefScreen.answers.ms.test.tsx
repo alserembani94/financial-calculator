@@ -100,6 +100,8 @@ answersCases({
 	ppzSource:
 		"PPZ, Zakat pendapatan dan nisab tahunan (dibuka dalam tab baharu)",
 	ppzChecked: "Disemak 5 November 2026.",
+	formBe:
+		"LHDN, Nota Penerangan Borang BE 2025: zakat dan fitrah (dibuka dalam tab baharu) Disemak 1 Januari 2027.",
 	working: "Cara ia dikira",
 	rebates: {
 		none: "Tolak rebat",

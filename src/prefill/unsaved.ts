@@ -493,8 +493,9 @@ export function saveUnsaved() {
 			kept ? lines : undefined,
 		);
 	}
-	// After the lines, so an answer it replaces isn't read from the list before (#653).
-	if (unsaved && carriesDetails(unsaved) && unsaved.salaryPaid)
-		saveSalaryPaid(unsaved.salaryPaid);
+	// The link's salary replaced the saved one, and its zakat's answer with it: with none given yet,
+	// it's asked again (#653). After the lines, so an answer isn't read from the list before.
+	if (unsaved && carriesDetails(unsaved))
+		saveSalaryPaid(unsaved.salaryPaid ?? null);
 	dropUnsaved();
 }

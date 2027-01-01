@@ -93,6 +93,8 @@ answersCases({
 	ppzSource:
 		"PPZ, Zakat on income, and the nisab for each year (opens in a new tab)",
 	ppzChecked: "Checked 5 November 2026.",
+	formBe:
+		"LHDN, Form BE 2025 explanatory notes: zakat and fitrah (opens in a new tab) Checked 1 January 2027.",
 	working: "How this is worked out",
 	rebates: {
 		none: "Less rebates",

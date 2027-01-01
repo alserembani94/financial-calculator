@@ -380,7 +380,9 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 					year={year}
 					zakat={figures.zakat}
 					overTax={figures.zakatOverTax}
-					onPaid={payZakat}
+					onPaid={(line, paid) => {
+						if (!payZakat(line, paid)) setBlocked(true);
+					}}
 				/>
 			) : null}
 			<FromWhatYouOwn

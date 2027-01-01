@@ -188,8 +188,13 @@ export function listRecord<T extends { id: number }>({
 	function load(): ListLoaded<T> {
 		const mine = store.copy();
 		if (mine) return { ...loaded(mine), blocked: true };
-		if (!store.works()) return { items: [], blocked: true };
-		return loaded(store.parsed());
+		const raw = store.parsed();
+		if (store.works()) return loaded(raw);
+		// Nothing can be written, but what was kept may still be read: shown as it is, so the next
+		// answer doesn't go over an empty list (#653).
+		return raw === undefined
+			? { items: [], blocked: true }
+			: { ...loaded(raw), blocked: true };
 	}
 
 	/** The largest whole id from 1 in a record: in any stored entry, read or not, or its `lastId`. */

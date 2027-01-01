@@ -264,7 +264,7 @@ export const linesFrom = record.itemsFrom;
 export function saveCommitments(
 	lines: readonly Line[],
 	guarantor: Guarantor | undefined = guarantorKept(),
-	salaryPaid: ZakatPaid | undefined = loadCommitments().salaryPaid,
+	salaryPaid: ZakatPaid | null = loadCommitments().salaryPaid ?? null,
 ): boolean {
 	return record.save(lines, {
 		...(isGuarantor(guarantor) && { guarantor }),
@@ -276,17 +276,19 @@ export function saveCommitments(
  * What's written about Salary's zakat. Left out while there's nothing to say; kept empty once an
  * answer from Tax relief was read or set aside, so that one isn't read again (`loadCommitments`).
  */
-function salaryZakatBeside(paid: ZakatPaid | undefined) {
+function salaryZakatBeside(paid: ZakatPaid | null) {
 	const kept = salaryZakatKept();
 	if (!kept && !paid && !earlierZakatPaid().given) return {};
 	return { salaryZakat: paid ? { paid } : {} };
 }
 
 /**
- * Keeps how Salary's zakat is paid (#653). With no list saved, it's kept without one, so Your map
- * doesn't take the answer for a saved Commitments with nothing in it (`commitmentsSaved`).
+ * Keeps how Salary's zakat is paid (#653), or null to ask again. With no list saved, it's kept
+ * without one, so Your map doesn't take the answer for a saved Commitments with nothing in it
+ * (`commitmentsSaved`).
  */
-export function saveSalaryPaid(paid: ZakatPaid): boolean {
+export function saveSalaryPaid(paid: ZakatPaid | null): boolean {
+	if (paid === null && loadCommitments().salaryPaid === undefined) return true;
 	return commitmentsSaved()
 		? saveCommitments(loadCommitments().lines, undefined, paid)
 		: record.saveBeside(salaryZakatBeside(paid));

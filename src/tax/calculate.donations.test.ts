@@ -382,7 +382,7 @@ describe("zakat, a rebate counted once (#329, #653)", () => {
 		});
 	});
 
-	it("a refund of under 5 sen is PCB's rounding, so none; 5 sen is one (#653)", () => {
+	it("a refund of under 10 sen is rounding, so none; 10 sen is one (#653)", () => {
 		const refund = (amount: number, more: Partial<Line>) =>
 			workOut(fromSalary(single(700_000), OPTIONS, 2026), [], {
 				tp1: "yes",
@@ -393,7 +393,8 @@ describe("zakat, a rebate counted once (#329, #653)", () => {
 		const rounded = refund(10_001, { zakatPaid: "payroll" });
 		expect(rounded.pcbYear - rounded.taxAfter).toBe(2);
 		expect(rounded.refund).toBe(0);
-		expect(refund(5, { zakatPaid: "self", often: "yearly" }).refund).toBe(5);
+		expect(refund(9, { zakatPaid: "self", often: "yearly" }).refund).toBe(0);
+		expect(refund(10, { zakatPaid: "self", often: "yearly" }).refund).toBe(10);
 	});
 
 	it("says when zakat alone brings the tax to RM 0 (#439), and when it's more than the tax (#631)", () => {
