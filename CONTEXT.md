@@ -8,6 +8,10 @@ Each term also gives the Malay term the Malay pages use (_Malay_) and the Malay 
 
 ### Salary
 
+**Income**:
+The page now called Salary, once it also serves people who work for themselves. It names the page, never an amount: in a sentence, "your Income page". An employee's amounts keep their own words below. Decided (#677), not built yet.
+_Malay_: pendapatan (in a sentence, "halaman Pendapatan")
+
 **Details**:
 The facts about the person that a breakdown or projection is worked out from: gross salary, other pay, age, marital status, children under 18, and their EPF retirement savings now (optional; only a projection uses it).
 _Avoid_: inputs, profile, settings
@@ -81,6 +85,27 @@ Total pay less the employee's EPF, SOCSO, EIS and PCB for the month. With no oth
 _Avoid_: net pay, net income, bring-home
 _Malay_: gaji bersih (as defined here: only EPF, SOCSO, EIS and PCB taken off, though common use takes off every payslip deduction)
 _Avoid in Malay_: gaji bawa pulang, pendapatan bersih
+
+**In hand, before tax**:
+What someone who works for themselves has in a usual month: income less the costs of the work, and less SOCSO when their work requires a plan. The year's tax hasn't been taken off, because nobody deducts it monthly. EPF or SOCSO they choose to pay isn't taken off either. Decided for the Income page (#679), not built yet.
+_Avoid_: take-home, net income, left after deductions, profit (which is before SOCSO)
+_Malay_: baki sebelum cukai
+_Avoid in Malay_: pendapatan bersih
+
+**Works for themselves**:
+Someone whose income comes from their own business, freelance work, trade or gig work, not from an employer. On the Income page they choose "I work for myself", for each year. Decided (#688), not built yet.
+_Avoid_: self-employed user, non-employee, side hustler
+_Malay_: bekerja sendiri
+
+**Costs of the work**:
+What someone who works for themselves spends to earn their income, the work part only. Loan payments are Commitments, and what they pay themselves isn't a cost. Decided (#688), not built yet.
+_Avoid_: expenses, deductions, overheads
+_Malay_: kos kerja
+
+**SOCSO plan**:
+One of the four plans in SOCSO's self-employed scheme (LINDUNG Kendiri), each with its own yearly price. Some kinds of work require one; for the rest, PERKESO treats it as voluntary. Decided (#688), not built yet.
+_Avoid_: SOCSO package, SOCSO tier, insurance
+_Malay_: pelan PERKESO
 
 **Employer's total cost**:
 Total pay plus the employer's EPF, SOCSO and EIS for the month: what employing the person costs the employer.
