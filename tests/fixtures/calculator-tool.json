@@ -94,7 +94,7 @@
 						}
 					},
 					"year": {
-						"description": "The year whose rules are used. Defaults to the latest Petawang has (2026). A year it doesn't have gets the latest rules, with a note. Proposed rules that aren't law are never used.",
+						"description": "The year whose rules are used. Defaults to the latest Petawang has (2027). A year it doesn't have gets the latest rules, with a note. Proposed rules that aren't law are never used.",
 						"type": "integer",
 						"minimum": 1000,
 						"maximum": 9999
@@ -750,6 +750,10 @@
 								],
 								"additionalProperties": {},
 								"description": "The year's nisab, the least zakat is due on."
+							},
+							"nisabNote": {
+								"description": "When PPZ hasn't announced the year's own nisab yet: whose is used. Pass it on.",
+								"type": "string"
 							},
 							"reasons": {
 								"type": "array",

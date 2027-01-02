@@ -1,5 +1,5 @@
 {
-  "$comment": "TEMPLATE - YA2027 is NOT law. Built from the Budget 2027 speech annex and MOF English tax measures (tabled 9 Oct 2026). No Finance Bill on Parliament's list as of 2026-11-05; no LHDN 2027 spec or TP1. Items not mentioned in Budget 2027 are carried forward from YA2026 and are unconfirmed.",
+  "$comment": "TEMPLATE - kept as a record of what Budget 2027 proposed. It is NOT law: the law is tax-ya2027.json (Finance Act 2026, Act 890). Built from the Budget 2027 speech annex and MOF English tax measures (tabled 9 Oct 2026). No Finance Bill on Parliament's list as of 2026-11-05; no LHDN 2027 spec or TP1. Items not mentioned in Budget 2027 are carried forward from YA2026 and are unconfirmed.",
   "yearOfAssessment": 2027,
   "status": "unconfirmed-template",
   "residentBrackets": [

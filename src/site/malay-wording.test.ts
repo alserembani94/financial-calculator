@@ -49,6 +49,7 @@ const SAME_IN_MALAY: Record<string, string> = {
 	"site.NAV.menu": "Menu is the standard Malay word",
 	"guides.RELIEFS.walk.steps[0].sums[1].label":
 		"Bonus is the standard Malay word (#371)",
+	"tax.COUNTED.lindung": "LINDUNG 24 Jam is the scheme's own name",
 	// Its index is the rebates step's, which moves if a year has a different number of bands.
 	"guides.RELIEFS.walk.steps[10].sums[1].label":
 		"Zakat is the same word in Malay (#371)",
@@ -248,7 +249,7 @@ describe("the Malay copy (#110, #111)", () => {
 		// The walk reaches the strings and what the functions return.
 		const paths = pairs.flatMap(([, en]) => [...en.keys()]);
 		expect(paths.length).toBeGreaterThan(400);
-		expect(paths).toContain("salary.notes(high-latest)[2].sentence");
+		expect(paths).toContain("salary.notes(high-latest)[1].sentence");
 		expect(paths).toContain("site.FOOTER.deductions(four)[0]");
 	});
 
@@ -613,7 +614,7 @@ describe("the Malay avoid-word check (#110)", () => {
 		// The education pages' and About's (#111).
 		expect(
 			avoided(
-				"Pendapatan bercukai. Dicadangkan dalam Belanjawan 2027. Bukan skor. Bukan penasihat. Petawang tidak memberi nasihat, tidak mengesyorkan produk. Maklumat yang anda perlukan. Apa yang perlu dilakukan.",
+				"Pendapatan bercukai. Bukan skor. Bukan penasihat. Petawang tidak memberi nasihat, tidak mengesyorkan produk. Maklumat yang anda perlukan. Apa yang perlu dilakukan.",
 			),
 		).toEqual([]);
 		// Your map's (#112): KWSP's framework by its name, and only as its capitalised name.
@@ -666,7 +667,7 @@ describe("the Malay avoid-word check (#110)", () => {
 			brandQuote("**Baris privasi**"),
 			brandQuote("**Di sebelah unjuran:**"),
 			"Sumber: KWSP, Simpanan Asas 2026, disemak 6 November 2026.",
-			"Menggunakan peraturan tahun 2026.",
+			"Menggunakan peraturan tahun 2027.",
 			"Jika gaji dan caruman anda kekal seperti sekarang, simpanan persaraan KWSP anda pada umur 60 lebih kurang RM 310,000 hingga RM 420,000 dalam nilai wang hari ini.",
 			"Nisbah khidmat hutang anda ialah 64%. Bank Negara Malaysia menganggap peminjam dengan DSR melebihi 60% sebagai peminjam DSR tinggi (Sumber: BNM, Tinjauan Kestabilan Kewangan).",
 		];

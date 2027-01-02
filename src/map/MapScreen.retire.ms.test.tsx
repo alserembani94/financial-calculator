@@ -53,9 +53,9 @@ mapRetireCases({
 	estimateShort: "Ini anggaran, bukan ramalan.",
 	assumptions: {
 		conventional:
-			"Andaian: gaji anda RM 5,000.00 sebulan naik seiring harga sahaja; kadar caruman KWSP tahun 2026, 75% ke Akaun Persaraan sebelum umur 55, kemudian semuanya ke Akaun Emas; dividen 5.20% hingga 6.90%, kadar terendah dan tertinggi KWSP untuk Simpanan Konvensional, 2016 hingga 2025; harga naik 1.8% setahun, purata DOSM, 2016 hingga 2025. Sumber: KWSP, Kadar dividen, 2016 hingga 2025. Disemak 7 Disember 2026. Sumber: DOSM, Indeks Harga Pengguna, 2016 hingga 2025. Disemak 7 Disember 2026.",
+			"Andaian: gaji anda RM 5,000.00 sebulan naik seiring harga sahaja; kadar caruman KWSP tahun 2027, 75% ke Akaun Persaraan sebelum umur 55, kemudian semuanya ke Akaun Emas; dividen 5.20% hingga 6.90%, kadar terendah dan tertinggi KWSP untuk Simpanan Konvensional, 2016 hingga 2025; harga naik 1.8% setahun, purata DOSM, 2016 hingga 2025. Sumber: KWSP, Kadar dividen, 2016 hingga 2025. Disemak 7 Disember 2026. Sumber: DOSM, Indeks Harga Pengguna, 2016 hingga 2025. Disemak 7 Disember 2026.",
 		syariah:
-			"Andaian: gaji anda RM 5,000.00 sebulan naik seiring harga sahaja; kadar caruman KWSP tahun 2026, 75% ke Akaun Persaraan sebelum umur 55, kemudian semuanya ke Akaun Emas; dividen 4.75% hingga 6.40%, kadar terendah dan tertinggi KWSP untuk Simpanan Shariah, 2017 hingga 2025; harga naik 1.8% setahun, purata DOSM, 2016 hingga 2025. Sumber: KWSP, Kadar dividen Simpanan Shariah, 2017 hingga 2025. Disemak 7 Disember 2026. Sumber: DOSM, Indeks Harga Pengguna, 2016 hingga 2025. Disemak 7 Disember 2026.",
+			"Andaian: gaji anda RM 5,000.00 sebulan naik seiring harga sahaja; kadar caruman KWSP tahun 2027, 75% ke Akaun Persaraan sebelum umur 55, kemudian semuanya ke Akaun Emas; dividen 4.75% hingga 6.40%, kadar terendah dan tertinggi KWSP untuk Simpanan Shariah, 2017 hingga 2025; harga naik 1.8% setahun, purata DOSM, 2016 hingga 2025. Sumber: KWSP, Kadar dividen Simpanan Shariah, 2017 hingga 2025. Disemak 7 Disember 2026. Sumber: DOSM, Indeks Harga Pengguna, 2016 hingga 2025. Disemak 7 Disember 2026.",
 	},
 	curve: (age, now, at60, basic) =>
 		`Simpanan persaraan KWSP anda, berdasarkan dividen median: ${now} sekarang, pada umur ${age}, dan lebih kurang ${at60} pada umur 60. Garis putus-putus menunjukkan Simpanan Asas KWSP pada umur 60, iaitu ${basic}.`,

@@ -197,11 +197,11 @@ test("the keyboard: the picker, Back, Escape, and focus back where it was", {
 test("from laptop width, an amount over 12 characters isn't held to the phone's 40px", async ({
 	page,
 }) => {
-	// RM 4,268.20 take-home less RM 24,268.20: "-RM 20,000.00", 13 characters (#219). The
+	// RM 4,283.20 take-home less RM 24,283.20: "-RM 20,000.00", 13 characters (#219). The
 	// laptop size is 48px, cut only by the card's width: 14% × 12 ÷ 13 of a 368px card is 47.6px.
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await seedSalary(page);
-	await seedLines(page, [line(1, "house", 2_426_820)]);
+	await seedLines(page, [line(1, "house", 2_428_320)]);
 	await page.goto("/commitments");
 	const figure = page.locator('[data-figure="left-after"]');
 	await expect(figure).toHaveAttribute("data-sen", "-2000000");

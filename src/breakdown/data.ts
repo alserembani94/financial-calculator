@@ -18,6 +18,10 @@ import {
 	taxFreeAllowances as taxFree2026,
 } from "../../docs/research/data/pcb-spec-2026.json";
 import {
+	table1 as pcb2027Table,
+	taxFreeAllowances as taxFree2027,
+} from "../../docs/research/data/pcb-spec-2027.json";
+import {
 	bands as socso2025Bands,
 	wageCeiling as socso2025Ceiling,
 } from "../../docs/research/data/socso-act4-2025.json";
@@ -83,7 +87,7 @@ function socsoBands(bands: RawSocsoBand[]): SocsoBand[] {
 }
 
 export const SOCSO_2025 = socsoBands(socso2025Bands as RawSocsoBand[]);
-// 2026 Phase 1 of LINDUNG 24 Jam (SKBBK). Under N1 it applies to all of 2026.
+// Phase 1 of LINDUNG 24 Jam (SKBBK), which runs to 31 May 2028. Under N1 it applies to all of 2026.
 export const SOCSO_2026 = socsoBands(socso2026Phase1Bands as RawSocsoBand[]);
 /** The day LINDUNG 24 Jam (SKBBK) began, as YYYY-MM-DD: Phase 1's start. */
 export const LINDUNG_24_JAM_FROM: string = socso2026Phase1From;
@@ -129,6 +133,7 @@ function taxRows(rows: RawTaxRow[]): TaxRow[] {
 export const PCB_TABLE_1 = {
 	2025: taxRows(pcb2025Table as RawTaxRow[]),
 	2026: taxRows(pcb2026Table as RawTaxRow[]),
+	2027: taxRows(pcb2027Table as RawTaxRow[]),
 };
 
 // Published nisab per haul year (the object also holds a "$comment" string).
@@ -152,6 +157,11 @@ export interface YearConfig {
 	/** What a month's allowance can be before any of it is taxed: LHDN's yearly limits ÷ 12. */
 	taxFreeMonthly: { travel: Sen; childcare: Sen };
 	zakatNisab: Sen;
+	/**
+	 * The year PPZ announced that nisab for. PPZ announces a year's around February, and its own
+	 * calculator keeps the last one until then, so early in a year it's the year before's.
+	 */
+	nisabFrom: Year;
 	zakatSelf: Sen;
 	zakatWife: Sen;
 	zakatChild: Sen;
@@ -188,6 +198,7 @@ export const CONFIG: Readonly<Record<Year, Readonly<YearConfig>>> =
 			taxTable: PCB_TABLE_1[2025],
 			taxFreeMonthly: taxFreeMonthly(taxFree2025),
 			zakatNisab: rm(nisab["2025"]),
+			nisabFrom: 2025,
 		}),
 		2026: Object.freeze({
 			year: 2026,
@@ -199,5 +210,20 @@ export const CONFIG: Readonly<Record<Year, Readonly<YearConfig>>> =
 			taxTable: PCB_TABLE_1[2026],
 			taxFreeMonthly: taxFreeMonthly(taxFree2026),
 			zakatNisab: rm(nisab["2026"]),
+			nisabFrom: 2026,
+		}),
+		// The Finance Act 2026 (Act 890) and LHDN's 2027 PCB table. EPF, SOCSO and EIS are 2026's.
+		2027: Object.freeze({
+			year: 2027,
+			...BASE,
+			selfRelief: rm(12000),
+			socso: SOCSO_2026,
+			hasSkbbk: true,
+			socsoCeiling: rm(socso2026Ceiling),
+			eisCeiling: rm(eisCeilingRm),
+			taxTable: PCB_TABLE_1[2027],
+			taxFreeMonthly: taxFreeMonthly(taxFree2027),
+			zakatNisab: rm(nisab["2027"]),
+			nisabFrom: 2026,
 		}),
 	});

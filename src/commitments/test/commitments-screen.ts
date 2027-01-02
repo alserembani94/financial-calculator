@@ -114,7 +114,7 @@ export async function add(
 	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 }
 
-/** Saved Salary details: RM 5,000.00 at 30, single, gives RM 4,268.20 take-home on 2026 rules. */
+/** Saved Salary details: RM 5,000.00 at 30, single, gives RM 4,283.20 take-home on 2027 rules. */
 export const savedSalary = (record: Record<string, unknown> = {}) =>
 	localStorage.setItem(
 		salaryStorageKey,

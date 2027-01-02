@@ -10,6 +10,7 @@ import { YEARS } from "#/breakdown/years";
 import { fromSalary, workOut, zakatFor } from "#/tax/calculate";
 import { residentBrackets as brackets2025 } from "../../docs/research/data/tax-ya2025.json";
 import { residentBrackets as brackets2026 } from "../../docs/research/data/tax-ya2026.json";
+import { residentBrackets as brackets2027 } from "../../docs/research/data/tax-ya2027.json";
 import {
 	bonusPcbByShortcut,
 	slicesOf,
@@ -19,7 +20,11 @@ import {
 import * as en from "./wording";
 import * as ms from "./wording.ms";
 
-const RAW = { 2025: brackets2025, 2026: brackets2026 } as const;
+const RAW = {
+	2025: brackets2025,
+	2026: brackets2026,
+	2027: brackets2027,
+} as const;
 
 describe("the walkthrough's figures (#371)", () => {
 	it("are, for 2026: RM78,000 of income, RM60,650 chargeable, RM2,671.50 at the rates, RM2,071.50 for the year, RM3,150 of PCB and a RM1,078.50 refund", () => {
@@ -64,8 +69,8 @@ describe("the walkthrough's figures (#371)", () => {
 		expect(f.income).toBe(f.salaryYear + f.bonus);
 		expect(f.salaryYear).toBe(f.salary * 12);
 		expect(f.afterDonations).toBe(f.income - f.donation);
-		const { self, epf, socsoEis, lifeInsurance, total } = f.reliefs;
-		expect(total).toBe(self + epf + socsoEis + lifeInsurance);
+		const { self, epf, socsoEis, lindung, lifeInsurance, total } = f.reliefs;
+		expect(total).toBe(self + epf + socsoEis + lindung + lifeInsurance);
 		expect(f.chargeable).toBe(f.afterDonations - total);
 		expect(f.slices.reduce((sum, s) => sum + s.width, 0)).toBe(f.chargeable);
 		expect(f.slices.reduce((sum, s) => sum + s.tax, 0)).toBe(f.taxAtRates);
@@ -119,7 +124,8 @@ describe("the walkthrough's figures (#371)", () => {
 					status: "single",
 					children: 0,
 				},
-				{ skbbk: false },
+				// The walkthrough's SOCSO counts LINDUNG 24 Jam from 2027, its first whole year.
+				{ skbbk: year > 2026 },
 				year,
 			);
 			const zakat = zakatFor(2026, null, [

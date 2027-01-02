@@ -641,6 +641,14 @@ function walkWords(f: WalkthroughFigures) {
 					label: `SOCSO and EIS, up to ${rm(f.reliefs.socsoEisCap)}`,
 					value: less(rm(f.reliefs.socsoEis)),
 				},
+				...(f.reliefs.lindung > 0
+					? [
+							{
+								label: `LINDUNG 24 Jam, up to ${rm(f.reliefs.lindungCap)}`,
+								value: less(rm(f.reliefs.lindung)),
+							},
+						]
+					: []),
 				{
 					label: `Life insurance, up to ${rm(f.reliefs.lifeInsuranceCap)}`,
 					value: less(rm(f.reliefs.lifeInsurance)),

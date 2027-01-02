@@ -62,14 +62,14 @@ describe("Your map from a prefilled link, in Malay (#183)", () => {
 
 	it("the replacing line, and the notes", async () => {
 		saved();
-		await visit("/ms/map#gross=8000&age=40&epf=x&year=2027");
+		await visit("/ms/map#gross=8000&age=40&epf=x&year=2028");
 		expect(text(band())).toBe(
 			norm(
 				[
 					TITLE,
 					`Butiran ini belum disimpan. Jika anda menggantikan butiran yang disimpan, ${apa} yang tiada dalam pautan ini turut dikosongkan. Tahun tidak disimpan.`,
 					"Sebahagian nilai dalam pautan tidak dapat digunakan.",
-					"Pautan ini meminta peraturan tahun 2027, yang tiada dalam Petawang, jadi peraturan tahun 2026 digunakan.",
+					"Pautan ini meminta peraturan tahun 2028, yang tiada dalam Petawang, jadi peraturan tahun 2027 digunakan.",
 					"Gantikan butiran saya Buang",
 				].join(" "),
 			),
@@ -198,7 +198,7 @@ describe("Your map from a link with commitments, in Malay (#229)", () => {
 			document
 				.querySelector('[data-figure="dsr"]')
 				?.getAttribute("data-basis-points"),
-		).toBe("2706");
+		).toBe("2696");
 		const page = text(container);
 		// PIDM's English title, quoted on the Malay DSR card (MapScreen.ms.test).
 		expect(

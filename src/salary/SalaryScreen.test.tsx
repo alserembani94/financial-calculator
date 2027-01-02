@@ -39,7 +39,7 @@ describe("Salary screen: first visit", () => {
 		await user.type(ageBox(), "30");
 		await waitFor(() => expect(takeHome()).toBeInTheDocument());
 		const region = screen.getByRole("region", { name: "Your breakdown" });
-		expect(within(region).getAllByText(/RM\s4,268\.20/).length).toBeGreaterThan(
+		expect(within(region).getAllByText(/RM\s4,283\.20/).length).toBeGreaterThan(
 			0,
 		);
 		expect(await axe(container)).toHaveNoViolations();
@@ -274,7 +274,7 @@ describe("Salary screen: focus, announcements and the year's options", () => {
 			screen.queryByRole("switch", { name: /Include LINDUNG 24 Jam/ });
 		expect(skbbk()).not.toBeChecked();
 		await user.click(
-			screen.getByRole("button", { name: "2026 rules, change the year" }),
+			screen.getByRole("button", { name: "2027 rules, change the year" }),
 		);
 		await user.click(screen.getByRole("radio", { name: "2025" }));
 		expect(skbbk()).toBeNull();

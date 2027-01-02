@@ -23,6 +23,7 @@ import { shownDetails } from "#/salary/shown";
 import { clear, type Saved, salaryStorageKey, save } from "#/salary/storage";
 import { inEnglish } from "#/site/test/in-english";
 import { visit as openPage } from "#/site/test/visit";
+import { on2026Rules } from "#/tax/test/rules-year";
 import {
 	clearTax,
 	loadTax,
@@ -167,6 +168,7 @@ export function answersCases(W: AnswersWords) {
 	beforeEach(() => {
 		vi.useFakeTimers({ toFake: ["Date"] });
 		vi.setSystemTime(new Date("2026-12-10T09:00:00"));
+		on2026Rules();
 	});
 	afterEach(() => {
 		vi.useRealTimers();
@@ -522,7 +524,7 @@ export function answersCases(W: AnswersWords) {
 			expect(taxAfterNote()).toBe(W.taxAfterNote);
 			// With zakat, PPZ's source shows, with its own checked day (PM329-3).
 			expect(pageText()).toContain(
-				`${W.sourcesChecked} ${W.ppzSource} ${W.ppzChecked} ${W.formBe}`,
+				`${W.ppzSource} ${W.ppzChecked} ${W.formBe}`,
 			);
 			const user = userEvent.setup();
 			await payBy(user, W.zakatSalaryName, W.zakatPayroll);

@@ -48,7 +48,7 @@ No other page takes a prefilled link. For Tax relief or the Simulator, give the 
 | `status` | Marital status | `single`, `married` or `divorced-or-widowed` |
 | `spouse` | Whether the spouse works (only with `married`). If they didn't say, ask, or leave it out and Salary asks | `working` or `not-working` |
 | `kids` | Children under 18 the person claims for (not with `single`) | 0 to 20 |
-| `year` | Use an earlier year's rules (the latest, 2026, is the default) | `2025` or `2026` |
+| `year` | Use an earlier year's rules (the latest, 2027, is the default) | `2025`, `2026` or `2027` |
 | `epf` | EPF retirement savings now: Akaun Persaraan before 55, Akaun 55 plus Akaun Emas from 55 | Ringgit, as for `gross`, up to RM5,000,000 |
 | `epftype` | Whether the EPF savings are conventional or Syariah | `conventional` or `syariah` |
 | `skbbk` | Include LINDUNG 24 Jam (SKBBK) in SOCSO (default 1) | `1` or `0` |
@@ -114,14 +114,14 @@ One `own` key per thing they own, up to 20. Two of one type are two keys. Give e
 - The same person, in Malay:
   `https://finance.alserembani.com/go/ms/map#gross=5000&age=30&status=single&loan=car:706.70&card=3000&own=bank:20000&epf=45000`
 
-For the first link, Salary shows these figures under 2026 rules. They're that person's only: don't reuse them for anyone else.
+For the first link, Salary shows these figures under 2027 rules. They're that person's only: don't reuse them for anyone else.
 
 - EPF: RM 880.00
 - SOCSO: RM 74.40
 - EIS: RM 11.90
-- PCB: RM 450.85
-- Total deductions: RM 1,417.15
-- Take-home: RM 6,582.85
+- PCB: RM 398.35
+- Total deductions: RM 1,364.65
+- Take-home: RM 6,635.35
 
 ### What to say with the link
 
@@ -147,17 +147,17 @@ One screen of tiles, each a figure from another page, worked out the way that pa
 
 ## Pages
 
-- [Salary take-home calculator for Malaysia](https://finance.alserembani.com/salary): See where a monthly salary goes in Malaysia: EPF, SOCSO, EIS, PCB, take-home and what your employer pays, using 2026 rules. Your money, mapped.
+- [Salary take-home calculator for Malaysia](https://finance.alserembani.com/salary): See where a monthly salary goes in Malaysia: EPF, SOCSO, EIS, PCB, take-home and what your employer pays, using 2027 rules. Your money, mapped.
 - [Pay changes during the year](https://finance.alserembani.com/pay-changes): See what a raise, a new job, a bonus or months without pay do to your take-home, month by month. What you enter stays on your device.
 - [Your commitments: loans and monthly payments](https://finance.alserembani.com/commitments): List your loans, cards and other monthly payments, with a total for each group. What you enter stays on your device.
-- [Tax relief](https://finance.alserembani.com/tax-relief): Add up your tax reliefs for 2026 against each limit, and see an estimate of what could come back when you file. What you enter stays on your device. Sources: the Income Tax Act 1967, LHDN's Form TP1 notes and Public Ruling 7/2025.
+- [Tax relief](https://finance.alserembani.com/tax-relief): Add up your tax reliefs for 2027 against each limit, and see an estimate of what could come back when you file. What you enter stays on your device. Sources: the Income Tax Act 1967, LHDN's Form TP1 notes and Public Ruling 7/2025.
 - [What you own](https://finance.alserembani.com/what-you-own): List what you have in accounts, schemes and investments, and the things you own, each as at its own month. What you enter stays on your device.
 - [Simulator: try a retirement age](https://finance.alserembani.com/simulator): Try a retirement age and a salary increase on what you've added on What you own, in today's money. What you enter stays on your device. Sources: EPF's dividend record and Retirement Income Adequacy figures, DOSM's consumer price index and wage survey, and the published records of ASNB, Tabung Haji, SSPN and BNM's savings rates.
 - [Your map: your money on one screen](https://finance.alserembani.com/map): See your figures from Salary, Commitments, What you own and Tax relief on one screen, as each page shows them. Everything stays on your device. Sources: BNM and PIDM (Left after commitments), EPF's dividend record and Retirement Income Adequacy figures and DOSM's consumer price index (EPF retirement savings), and the Income Tax Act 1967, LHDN's Form TP1 notes and Public Ruling 7/2025 (Tax relief this year).
-- [Employees Provident Fund (EPF) rates in Malaysia](https://finance.alserembani.com/epf): What you and your employer pay into the Employees Provident Fund (EPF) each month in Malaysia, and the age rules, using 2026 rules.
-- [Social Security (SOCSO) rates in Malaysia](https://finance.alserembani.com/socso): What you and your employer pay for Social Security (SOCSO) each month in Malaysia, the contribution table and the age rules, using 2026 rules.
-- [Employment Insurance (EIS) rates in Malaysia](https://finance.alserembani.com/eis): What you and your employer pay for Employment Insurance (EIS) each month in Malaysia, the contribution table and the age rules, using 2026 rules.
-- [Income tax (PCB) deductions in Malaysia](https://finance.alserembani.com/pcb): How income tax (PCB) is taken from a monthly salary in Malaysia: the reliefs and tax rates it uses, and who pays it to LHDN, using 2026 rules.
+- [Employees Provident Fund (EPF) rates in Malaysia](https://finance.alserembani.com/epf): What you and your employer pay into the Employees Provident Fund (EPF) each month in Malaysia, and the age rules, using 2027 rules.
+- [Social Security (SOCSO) rates in Malaysia](https://finance.alserembani.com/socso): What you and your employer pay for Social Security (SOCSO) each month in Malaysia, the contribution table and the age rules, using 2027 rules.
+- [Employment Insurance (EIS) rates in Malaysia](https://finance.alserembani.com/eis): What you and your employer pay for Employment Insurance (EIS) each month in Malaysia, the contribution table and the age rules, using 2027 rules.
+- [Income tax (PCB) deductions in Malaysia](https://finance.alserembani.com/pcb): How income tax (PCB) is taken from a monthly salary in Malaysia: the reliefs and tax rates it uses, and who pays it to LHDN, using 2027 rules.
 - [How tax relief works](https://finance.alserembani.com/reliefs): Relief, rebate and donation: how each lowers income tax, what PCB already counts, what Form TP1 is, and when reliefs are claimed.
 - [What is CCRIS?](https://finance.alserembani.com/ccris): What Bank Negara Malaysia's credit record holds, who can see it, and how to check your own for free.
 - [How loan interest works](https://finance.alserembani.com/interest): On the balance or flat rate: how each charges interest, what changed for car and personal loans, and what paying off early saves.

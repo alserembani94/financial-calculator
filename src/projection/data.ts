@@ -6,7 +6,7 @@
 //
 // Each file is imported whole, by top-level key: never with `?pick=`, and none has a year in its
 // file name. The law-only bundle guard (answer-files.ts) reads a year key after the latest
-// calculator year under a pick (basicByYearRM.2027), or a later year in a file name, as "not law",
+// calculator year under a pick (basicByYearRM.2028), or a later year in a file name, as "not law",
 // and fails the build. Basic Savings 2027 to 2030 is EPF's published benchmark schedule, approved
 // by MOF, not a proposal and not law; each year's figure is used only in its own year
 // (basicSavingsFor), and tests/projection-data.test.ts pins the guard's verdict on these files.

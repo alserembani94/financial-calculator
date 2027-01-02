@@ -1,6 +1,6 @@
 # Statutory deductions research: status
 
-Research for the year-keyed Malaysian take-home-salary calculator. It covers EPF, SOCSO, EIS, PCB/MTD and Zakat (Wilayah Persekutuan) for 2025 and 2026, plus a 2027 template, and cross-checks the old app (github.com/alserembani94/financial-view-app).
+Research for the year-keyed Malaysian take-home-salary calculator. It covers EPF, SOCSO, EIS, PCB/MTD and Zakat (Wilayah Persekutuan) for 2025, 2026 and 2027, and cross-checks the old app (github.com/alserembani94/financial-view-app).
 
 Last updated: 2026-11-06. **Research only: the owner has asked not to start building yet.** Nothing here is committed.
 
@@ -16,7 +16,7 @@ Last updated: 2026-11-06. **Research only: the owner has asked not to start buil
 
 ## Next research (requested 2026-11-06)
 
-**Budget 2027:** deep research on the PM's announced changes to income tax rates and to the personal (self) relief, and what they'd mean for YA2027. **Research only.** Don't change any calculation, because the budget isn't gazetted yet: v1 keeps 2027 = 2026 values (D6). Build on what's already recorded: [data/tax-ya2027-proposed.json](data/tax-ya2027-proposed.json), [data/pcb-spec-2027-template.json](data/pcb-spec-2027-template.json) and [pcb.md](pcb.md). Status: **done 2026-11-06.** Report: [reports/Malaysia Budget 2027 tax changes.md](reports/Malaysia%20Budget%202027%20tax%20changes.md), notes in `research_notes/`. Nothing is law yet: recheck for the Finance Act (likely gazetted around 31 Dec 2026) and LHDN's 2027 PCB specification (likely around 1 Jan 2027).
+**Budget 2027:** deep research on the PM's announced changes to income tax rates and to the personal (self) relief, and what they'd mean for YA2027. **Research only.** Don't change any calculation, because the budget isn't gazetted yet: v1 keeps 2027 = 2026 values (D6). Build on what's already recorded: [data/tax-ya2027-proposed.json](data/tax-ya2027-proposed.json), the 2027 PCB template (now [data/pcb-spec-2027.json](data/pcb-spec-2027.json)) and [pcb.md](pcb.md). Status: **done 2026-11-06.** Report: [reports/Malaysia Budget 2027 tax changes.md](reports/Malaysia%20Budget%202027%20tax%20changes.md), notes in `research_notes/`. **Law since 31 December 2026** (Act 890), and in the calculator from 2 January 2027: see the top of [pcb.md](pcb.md). Still to come: the minimum wage order (RM2,000 from June 2027) and PPZ's 2027 nisab.
 
 ## Salary by month (researched 2026-12-24)
 
@@ -91,7 +91,7 @@ Each fact had three independent checks: primary source, whether it's current for
 - **No live web search for 45 of the 180 checks** (19 EPF, 22 SOCSO, 4 PCB), because a session cap of 200 searches ran out. They used saved sources and direct page fetches, and the verification logs mark them. The 28 "still current?" checks affected were re-run with live search.
 - **Facts left out of the deep pass.** Each report lists its `droppedClaims` as "not independently verified".
 - **Non-resident PCB** isn't in the reference model.
-- **2027 is a template.** Tax figures are Budget proposals with no Finance Bill yet, and PPZ hasn't published the 2027 nisab.
+- **2027's nisab isn't announced** (checked 2 January 2027; PPZ usually does in about February). The calculator uses 2026's and says so on the screen. Everything else for 2027 is law or LHDN's own.
 
 <a id="agc-listings-owner-decision-needed-d1"></a>
 ## AGC listings: not relied on (D1, decided 2026-11-06)
@@ -131,7 +131,7 @@ Replaced by [owner-questions.md](owner-questions.md). They stay here only becaus
 
 11. Which method should be the **default** for new users: no deductions (2.5% of gross) or with deductions?
 12. **Female payers:** offer a spouse deduction, or none (PPZ's official calculator only offers a deduction for wives)?
-13. **2027 before PPZ publishes nisab:** block 2027, or show the 2026 nisab marked "provisional"?
+13. **2027 before PPZ publishes nisab:** block 2027, or show the 2026 nisab marked "provisional"? Built on 2 January 2027: 2026's nisab, with a note naming its year.
 14. For take-home pay, assume zakat is paid **through payroll** (offset against PCB) or **directly to PPZ**?
 
 ### EPF
@@ -149,7 +149,7 @@ Replaced by [owner-questions.md](owner-questions.md). They stay here only becaus
 22. **TP1 reliefs default:** "declared to employer" (lower monthly PCB) or "claimed at annual filing" (refund later)?
 23. Show only the steady-state January PCB, or **simulate all 12 months** whenever a bonus or claim month is entered?
 24. **Scope:** support mid-year joiners (TP3) and the special 15% tax regimes, or leave them out?
-25. **YA2027:** show the Budget 2027 proposed figures by default with a warning, or fall back to YA2026 until the Finance Act passes?
+25. **YA2027:** show the Budget 2027 proposed figures by default with a warning, or fall back to YA2026 until the Finance Act passes? Settled: it fell back, and 2027 came in once the Act was gazetted.
 
 ## What you own: savings, investments and net worth (researched 2026-12-11)
 

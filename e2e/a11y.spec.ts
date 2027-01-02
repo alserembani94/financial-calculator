@@ -240,7 +240,7 @@ for (const [width, height, textSize, theme] of [
 		});
 		await openForm(page);
 		await page
-			.getByRole("button", { name: "2026 rules, change the year" })
+			.getByRole("button", { name: "2027 rules, change the year" })
 			.click();
 		for (const key of ["Tab", "Shift+Tab"] as const) {
 			const { stops, problems } = await walk(page, key);
@@ -846,10 +846,10 @@ test("the take-home is read once, and its figure data is there for scripts (#233
 		"/salary#gross=8000&age=30&status=married&spouse=working&kids=2",
 	);
 	const figure = page.locator('[data-figure="take-home"]');
-	await expect(figure).toHaveAttribute("data-sen", "658285");
+	await expect(figure).toHaveAttribute("data-sen", "663535");
 	// The digits are hidden from the tree; only the hidden copy is read.
 	const tree = await figure.ariaSnapshot();
-	expect(tree.match(/6,582\.85/g)).toHaveLength(1);
+	expect(tree.match(/6,635\.35/g)).toHaveLength(1);
 	expect(tree).not.toMatch(/R M|6 ,/);
 });
 

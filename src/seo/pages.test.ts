@@ -25,7 +25,7 @@ import { avoidedWords, unlawfulYear } from "./wording-check";
 function wordingProblems(entry: PageEntry): string[] {
 	return strings({ ...entry, card: cardFor(entry) }).flatMap((text) => [
 		...avoidedWords(text).map((word) => `"${word}" in: ${text}`),
-		...(unlawfulYear(text) ? [`2027 without "not law" in: ${text}`] : []),
+		...(unlawfulYear(text) ? [`next year without "not law" in: ${text}`] : []),
 	]);
 }
 
@@ -128,32 +128,20 @@ describe("the wording checks themselves", () => {
 		);
 	});
 
-	it("allow 2027 only next to not law", () => {
-		expect(unlawfulYear("Proposed in Budget 2027, not yet law.")).toBe(false);
-		expect(unlawfulYear("Budget 2027 proposals, not law yet.")).toBe(false);
-		expect(unlawfulYear("Not law yet: the 2027 rates.")).toBe(false);
+	it("allow 2028 only next to not law", () => {
+		expect(unlawfulYear("Proposed in Budget 2028, not yet law.")).toBe(false);
+		expect(unlawfulYear("Budget 2028 proposals, not law yet.")).toBe(false);
+		expect(unlawfulYear("Not law yet: the 2028 rates.")).toBe(false);
 		expect(
 			unlawfulYear(
-				"Proposed in Budget 2027, not yet law Budget 2027 would raise the relief.",
+				"Proposed in Budget 2028, not yet law Budget 2028 would raise the relief.",
 			),
 		).toBe(false);
-		expect(unlawfulYear("Using 2027 rules.")).toBe(true);
+		expect(unlawfulYear("Using 2028 rules.")).toBe(true);
 		expect(
-			unlawfulYear("Proposed in Budget 2027, not yet law. Using 2027 rules."),
+			unlawfulYear("Proposed in Budget 2028, not yet law. Using 2028 rules."),
 		).toBe(true);
-		expect(unlawfulYear("2027 rates are not lawful.")).toBe(true);
-	});
-
-	it("allow the PCB note's link to the Budget 2027 article, and nothing beside it (#169)", () => {
-		expect(
-			unlawfulYear(
-				"Proposed in Budget 2027, not yet law Budget 2027 would raise the relief. Not used in Petawang's figures. What Budget 2027 changes",
-			),
-		).toBe(false);
-		expect(unlawfulYear("What Budget 2027 changes. Using 2027 rules.")).toBe(
-			true,
-		);
-		expect(unlawfulYear("What Budget 2027 changed")).toBe(true);
+		expect(unlawfulYear("2028 rates are not lawful.")).toBe(true);
 	});
 });
 

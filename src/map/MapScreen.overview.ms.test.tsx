@@ -4,7 +4,7 @@
 // through the router, from saved Salary and Commitments records. Every expected word is typed
 // here from the spec, CONTEXT.md and Commitments' copy, never imported from a wording module, so a
 // change of wording fails a test. Figure checks carried over from #228's DSR and NDI cards: the
-// tile shows the same figures Commitments does (RM 5,000 at 30, single: take-home RM 4,268.20).
+// tile shows the same figures Commitments does (RM 5,000 at 30, single: take-home RM 4,283.20).
 
 import { screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -13,6 +13,7 @@ import { norm, text } from "#/design-system/test/text";
 import { dropUnsaved } from "#/prefill/unsaved";
 import { clear, salaryStorageKey } from "#/salary/storage";
 import { visit } from "#/site/test/visit";
+import { on2026Rules } from "#/tax/test/rules-year";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
@@ -47,6 +48,7 @@ const lines = (...each: Record<string, unknown>[]) =>
 beforeEach(() => {
 	vi.useFakeTimers({ toFake: ["Date"] });
 	vi.setSystemTime(new Date("2026-12-07T09:00:00"));
+	on2026Rules();
 });
 afterEach(() => {
 	vi.useRealTimers();
@@ -119,7 +121,7 @@ describe("Peta anda, gambaran keseluruhan: jubin", () => {
 		).toHaveAccessibleDescription("Lihat Komitmen");
 		expect(
 			screen.getByText(
-				"Tentang anda: umur 41 · Berkahwin, pasangan bekerja · 2 anak · peraturan tahun 2026",
+				"Tentang anda: umur 41 · Berkahwin, pasangan bekerja · 2 anak · peraturan tahun 2027",
 			),
 		).toBeInTheDocument();
 		expect(await axe(container)).toHaveNoViolations();
@@ -129,19 +131,19 @@ describe("Peta anda, gambaran keseluruhan: jubin", () => {
 		saved();
 		lines({ kind: "car", amount: 115_483 }, { kind: "rent", amount: 100_000 });
 		await visit("/ms/map");
-		expect(dsrBasisPoints()).toBe("2706");
+		expect(dsrBasisPoints()).toBe("2696");
 		expect(text(tile("left"))).toBe(
 			[
 				"Baki selepas komitmen",
-				"RM 2,113.37 sebulan",
-				"Daripada gaji bersih RM 4,268.20, selepas komitmen RM 2,154.83",
+				"RM 2,128.37 sebulan",
+				"Daripada gaji bersih RM 4,283.20, selepas komitmen RM 2,154.83",
 				"Komitmen Baki",
 				"Nisbah khidmat hutang (DSR)",
-				"27.06%",
+				"26.96%",
 				"Di bawah garis DSR tinggi 60% BNM",
-				"27.06% BNM 60%",
+				"26.96% BNM 60%",
 				"Sumber: BNM, PIDM",
-				"Pendapatan boleh guna bersih (NDI), ukuran BNM yang menolak pinjaman dan kredit sahaja: RM 3,113.37 sebulan",
+				"Pendapatan boleh guna bersih (NDI), ukuran BNM yang menolak pinjaman dan kredit sahaja: RM 3,128.37 sebulan",
 				"Lihat Komitmen →",
 			].join(" "),
 		);
@@ -162,10 +164,10 @@ describe("Peta anda, gambaran keseluruhan: jubin", () => {
 		saved();
 		lines({ kind: "rent", amount: 500_000 });
 		await visit("/ms/map");
-		expect(figure("left", "over")?.getAttribute("data-sen")).toBe("73180");
+		expect(figure("left", "over")?.getAttribute("data-sen")).toBe("71680");
 		const left = text(tile("left"));
 		expect(left).toContain(
-			"Komitmen anda RM 731.80 sebulan lebih daripada gaji bersih.",
+			"Komitmen anda RM 716.80 sebulan lebih daripada gaji bersih.",
 		);
 		expect(left).not.toContain("Pinjaman dan kredit anda");
 		expect(left).not.toContain("Tambah pinjaman atau kad");
@@ -176,15 +178,15 @@ describe("Peta anda, gambaran keseluruhan: jubin", () => {
 		saved();
 		await visit("/ms/map");
 		expect(text(tile("left"))).toBe(
-			"Baki selepas komitmen RM 4,268.20 sebulan Gaji bersih, sebelum komitmen Tambah komitmen untuk melihat bakinya. Lihat Komitmen →",
+			"Baki selepas komitmen RM 4,283.20 sebulan Gaji bersih, sebelum komitmen Tambah komitmen untuk melihat bakinya. Lihat Komitmen →",
 		);
 		expect(text(tile("takehome"))).toMatch(
-			/^Gaji bersih RM 4,268\.20 sebulan Daripada gaji kasar RM 5,000\.00 /,
+			/^Gaji bersih RM 4,283\.20 sebulan Daripada gaji kasar RM 5,000\.00 /,
 		);
 		expect(
 			img(
 				tile("takehome") as HTMLElement,
-				"Daripada gaji kasar RM 5,000.00: Gaji bersih RM 4,268.20, KWSP RM 550.00, PERKESO RM 61.90, SIP RM 9.90, PCB RM 110.00.",
+				"Daripada gaji kasar RM 5,000.00: Gaji bersih RM 4,283.20, KWSP RM 550.00, PERKESO RM 61.90, SIP RM 9.90, PCB RM 95.00.",
 			),
 		).toBeTruthy();
 	});

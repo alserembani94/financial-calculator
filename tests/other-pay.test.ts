@@ -45,7 +45,12 @@ const run = (
 	age = 30,
 	options: Partial<Options> = {},
 ) =>
-	breakdown(details(salary, otherPay, age), { ...DEFAULT_OPTIONS, ...options });
+	breakdown(details(salary, otherPay, age), {
+		...DEFAULT_OPTIONS,
+		// What each deduction counts is the same every year; the figures here are 2026's.
+		year: 2026,
+		...options,
+	});
 
 describe("Which deductions count each kind of pay", () => {
 	it("counts commission in all of them, as if it were salary", () => {

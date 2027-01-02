@@ -108,7 +108,7 @@ describe("Commitments from a prefilled link, in Malay (#229)", () => {
 		]);
 		expect(
 			screen.getByText(
-				"Gaji bersih menggunakan peraturan tahun 2026, daripada gaji yang anda simpan.",
+				"Gaji bersih menggunakan peraturan tahun 2027, daripada gaji yang anda simpan.",
 			),
 		).toBeInTheDocument();
 		expect(screen.queryByText("Disimpan pada peranti ini.")).toBeNull();
@@ -123,7 +123,7 @@ describe("Commitments from a prefilled link, in Malay (#229)", () => {
 		await visit("/ms/commitments#gross=8000&age=40&loan=car:500");
 		expect(
 			screen.getByText(
-				"Gaji bersih menggunakan peraturan tahun 2026, daripada gaji dalam pautan.",
+				"Gaji bersih menggunakan peraturan tahun 2027, daripada gaji dalam pautan.",
 			),
 		).toBeInTheDocument();
 	});

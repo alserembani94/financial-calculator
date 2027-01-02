@@ -9,8 +9,9 @@
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { fixClock, forbidOffsite, stored } from "./page";
+import { forbidOffsite, stored } from "./page";
 import { atRest } from "./settle";
+import { openOn2026 } from "./tax";
 import {
 	ANSWERS,
 	brokenAmounts,
@@ -41,7 +42,7 @@ const paidRows = (page: Page, heading: string) =>
 test("at 1280px: How this is worked out keeps every amount on one line, in both languages (#329, QA329-1)", async ({
 	page,
 }) => {
-	await fixClock(page);
+	await openOn2026(page);
 	await page.setViewportSize({ width: 1280, height: 900 });
 	await seedSalary(page, 10_000_000, { zakat: true });
 	await seedAnswers(page);
@@ -78,7 +79,7 @@ test("the sheet by keyboard: Other reliefs, Back to its button and Escape to Add
 }, async ({ page }) => {
 	const P = PAID["/tax-relief"];
 	const O = OTHER["/tax-relief"];
-	await fixClock(page);
+	await openOn2026(page);
 	await seedSalary(page);
 	// Every element that takes focus, in order.
 	await page.addInitScript(() => {
@@ -146,7 +147,7 @@ for (const path of PATHS)
 		const A = ANSWERS[path];
 		const L = LINES_WORDS[path];
 		const K = LINK_WORDS[path];
-		await fixClock(page);
+		await openOn2026(page);
 		await page.setViewportSize({ width: 390, height: 844 });
 		await seedSalary(page);
 		await seedCommitments(page, [
@@ -273,7 +274,7 @@ test("two tabs: what each adds is kept, and shows in the other (#351)", async ({
 	const P = PAID["/tax-relief"];
 	const [a, b] = [await context.newPage(), await context.newPage()];
 	for (const page of [a, b]) {
-		await fixClock(page);
+		await openOn2026(page);
 		await page.goto("/tax-relief");
 		await page.getByRole("heading", { level: 1 }).waitFor();
 	}

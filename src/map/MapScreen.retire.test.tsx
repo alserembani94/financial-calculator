@@ -40,9 +40,9 @@ mapRetireCases({
 	estimateShort: "This is an estimate, not a prediction.",
 	assumptions: {
 		conventional:
-			"Assumes your salary of RM 5,000.00 a month rises only with prices; EPF's 2026 contribution rates, 75% to Akaun Persaraan until 55, then all to Akaun Emas; dividends of 5.20% to 6.90%, EPF's lowest and highest for conventional savings, 2016 to 2025; prices rising 1.8% a year, DOSM's average, 2016 to 2025. Source: EPF, Dividend rates, 2016 to 2025. Checked 7 December 2026. Source: DOSM, Consumer Price Index, 2016 to 2025. Checked 7 December 2026.",
+			"Assumes your salary of RM 5,000.00 a month rises only with prices; EPF's 2027 contribution rates, 75% to Akaun Persaraan until 55, then all to Akaun Emas; dividends of 5.20% to 6.90%, EPF's lowest and highest for conventional savings, 2016 to 2025; prices rising 1.8% a year, DOSM's average, 2016 to 2025. Source: EPF, Dividend rates, 2016 to 2025. Checked 7 December 2026. Source: DOSM, Consumer Price Index, 2016 to 2025. Checked 7 December 2026.",
 		syariah:
-			"Assumes your salary of RM 5,000.00 a month rises only with prices; EPF's 2026 contribution rates, 75% to Akaun Persaraan until 55, then all to Akaun Emas; dividends of 4.75% to 6.40%, EPF's lowest and highest for Syariah savings, 2017 to 2025; prices rising 1.8% a year, DOSM's average, 2016 to 2025. Source: EPF, Dividend rates for Syariah savings, 2017 to 2025. Checked 7 December 2026. Source: DOSM, Consumer Price Index, 2016 to 2025. Checked 7 December 2026.",
+			"Assumes your salary of RM 5,000.00 a month rises only with prices; EPF's 2027 contribution rates, 75% to Akaun Persaraan until 55, then all to Akaun Emas; dividends of 4.75% to 6.40%, EPF's lowest and highest for Syariah savings, 2017 to 2025; prices rising 1.8% a year, DOSM's average, 2016 to 2025. Source: EPF, Dividend rates for Syariah savings, 2017 to 2025. Checked 7 December 2026. Source: DOSM, Consumer Price Index, 2016 to 2025. Checked 7 December 2026.",
 	},
 	curve: (age, now, at60, basic) =>
 		`Your EPF retirement savings from ${now} now, at ${age}, to about ${at60} at 60 at the median dividend. The dashed line is EPF's Basic Savings at 60, ${basic}.`,

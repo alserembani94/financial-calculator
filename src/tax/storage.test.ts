@@ -124,7 +124,7 @@ describe("the saved record", () => {
 					},
 					// Not a year Petawang offers, and not years at all.
 					2024: { entries: [entry()] },
-					2027: { entries: [entry()] },
+					2028: { entries: [entry()] },
 				},
 			}),
 		);

@@ -1,15 +1,19 @@
 # PCB / MTD and resident individual income tax: research notes
 
-Status: **YA2025 and YA2026 confirmed. YA2027 is an unconfirmed template** built from the Budget 2027 speech, tabled 9 Oct 2026.
+Status: **YA2025, YA2026 and YA2027 confirmed.**
+
+> **YA2027 is law (checked 2 January 2027).** The Finance Act 2026 (Act 890) was gazetted on 31 December 2026: self relief RM12,000, and the rates in `tax-ya2027.json`, which are the Budget's proposals unchanged. P.U.(A) 436/2026, gazetted 23 December 2026 and in force from 1 January 2027, replaces PCB's Table 1. LHDN's 2027 specification (1 January 2027) uses the same table and the same formula. Below, whatever calls YA2027 proposed, derived or a template is what was known in November 2026, and is kept as the record. Three things differ from it: breastfeeding equipment is now a part of the medical relief (up to RM1,000) with care after a birth (up to RM3,000); LINDUNG 24 Jam has a limit of its own, RM150, beside SOCSO and EIS's RM350 (Form TP1 2027, C13(b)); and tourist attractions run to YA2027 and then end.
+
 Researched 2026-11-04/05; deep verification pass 2026-11-05 (log near the end of this file). Data files are in `docs/research/data/`:
 
 | File | Contents |
 |---|---|
 | `tax-ya2025.json`, `tax-ya2026.json` | Resident brackets, rebates, non-resident rate, relief list with caps and TP1 mapping, gift deductions, termination-payment exemptions |
-| `tax-ya2027-proposed.json` | YA2027 template: Budget 2027 proposals. Items Budget 2027 didn't mention are carried forward and flagged |
+| `tax-ya2027.json` | YA2027, from Act 890 and Form TP1 2027. The calculator reads this one |
+| `tax-ya2027-proposed.json` | The record of the Budget 2027 proposals before the Act. Nothing reads it |
 | `pcb-spec-2025.json` | MTD computerised-method parameters for 2025, from the official 2025 spec (retrieved in the deep pass) |
 | `pcb-spec-2026.json` | MTD computerised-method parameters for 2026, from the official spec |
-| `pcb-spec-2027-template.json` | MTD 2027 template. The B values are **derived by us** |
+| `pcb-spec-2027.json` | MTD computerised-method parameters for 2027, from the official spec. Its B values are the ones we had derived |
 | `pcb-verification-cases.json` | Official LHDN results, LHDN calculator results, and our computed cases |
 
 ## Research status
@@ -17,7 +21,7 @@ Researched 2026-11-04/05; deep verification pass 2026-11-05 (log near the end of
 **Complete for building the 2025 and 2026 config.** Nothing below blocks the calculator. These items stay open:
 
 1. **LHDN's calculator only runs year 2024.** The rounding details in §3.6 and §3.8 come from it, and from one GPO example. They carry to 2025 and 2026 by proxy, because the Table 1 and spec wording are the same. Confidence is medium-high. A run on e-PCB Plus would settle it (question 6).
-2. **YA2027 is not law.** As of 2026-11-05 there is no Finance Bill on Parliament's list and no LHDN 2027 spec or TP1. Recheck points, inferred from the 2025 cycle and not official dates: the bill list from about 18 Nov 2026, the end of the Dewan Rakyat sitting on 8 Dec, the end of the Dewan Negara sitting on 22 Dec, the gazette around year end, and LHDN's page from Dec 2026 to Jan 2027.
+2. **YA2027 was not law then** (it is now: see the status above). As of 2026-11-05 there is no Finance Bill on Parliament's list and no LHDN 2027 spec or TP1. Recheck points, inferred from the 2025 cycle and not official dates: the bill list from about 18 Nov 2026, the end of the Dewan Rakyat sitting on 8 Dec, the end of the Dewan Negara sitting on 22 Dec, the gazette around year end, and LHDN's page from Dec 2026 to Jan 2027.
 3. **SKBBK and the RM350 relief.** Open: the statute points to yes, but no LHDN statement settles it (§8).
 4. **What most payroll software does with the SOCSO + EIS relief.** Only a few vendors could be checked (§8).
 5. **Household employers.** No LHDN guidance found, and the parent 1994 Rules (P.U.(A) 507/1994) were not obtained (§3.16).
@@ -578,7 +582,7 @@ Tax config needs **no mid-year periods**. All relief and rate rules are keyed by
 |---|---|---|---|
 | YA2025 | Confirmed | Official spec, updated 1 Jan 2025 (retrieved from the Wayback Machine; live URL 404) | 2025-01-01 to 12-31: `socso-act4-2024-10` + `eis-act800-sched2-2024-10` |
 | YA2026 | Confirmed; Finance Act 2025 (Act 874), Royal Assent 27 Dec 2025, gazetted 31 Dec 2025 | Official spec, updated 1 Jan 2026 | 2026-01-01 to 05-31: as above. From 2026-06-01: `socso-act4-a1788` phase 1 + EIS, plus SKBBK if participating (status open, §8) |
-| YA2027 | **Proposed.** No Finance Bill as of 2026-11-05; Supply Bill 2027 passing does not enact tax rates | **Not published.** B values are ours | As 2026 from June, full year |
+| YA2027 | Confirmed; Finance Act 2026 (Act 890), gazetted 31 Dec 2026 | Official spec, updated 1 Jan 2027; Table 1 in P.U.(A) 436/2026 | As 2026 from June, full year. LINDUNG 24 Jam has its own RM150 |
 
 Track tax law and the MTD spec separately in config (`taxStatus`: proposed → bill-tabled → enacted; `specStatus`: not-published → spec-published), because the Act drives annual tax and LHDN's spec drives monthly PCB. Replace the derived B values when the spec is published. Map TP1 lines by relief id, not C number, until TP1 2027 is out.
 

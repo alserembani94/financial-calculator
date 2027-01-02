@@ -114,10 +114,10 @@ describe("Budget 2027's layout fields (#167)", () => {
 
 	it("has an In short in each language, and links Salary, PCB and EPF at its end", () => {
 		expect(article.text.en?.summary).toBe(
-			"Budget 2027 proposes a bigger tax relief, lower tax rates for middle incomes and a higher minimum wage. None of it is law yet, so Petawang still uses the 2026 rules.",
+			"The bigger tax relief and lower tax rates for middle incomes are law from 1 January 2027, and Petawang now uses them. The RM2,000 minimum wage isn't law yet, so Petawang keeps RM1,700.",
 		);
 		expect(article.text.ms?.summary).toBe(
-			"Belanjawan 2027 mencadangkan pelepasan cukai yang lebih besar, kadar cukai lebih rendah bagi pendapatan sederhana dan gaji minimum yang lebih tinggi. Semuanya belum berkuat kuasa, jadi Petawang masih mengira berdasarkan peraturan tahun 2026.",
+			"Pelepasan cukai yang lebih besar dan kadar cukai lebih rendah bagi pendapatan sederhana berkuat kuasa mulai 1 Januari 2027, dan Petawang sudah menggunakannya. Gaji minimum RM2,000 belum diwartakan, jadi Petawang kekal dengan RM1,700.",
 		);
 		expect(article.related).toEqual(["salary", "pcb", "epf"]);
 		const [en, ms] = articlePages([article]);

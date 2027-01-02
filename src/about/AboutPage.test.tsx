@@ -315,7 +315,7 @@ describe("/about (#39)", () => {
 		).toBe(true);
 	});
 
-	it("has no word the brand avoids outside the brand's own approved lines, and no 2027", async () => {
+	it("has no word the brand avoids outside the brand's own approved lines, and no proposal", async () => {
 		await visit("/about");
 		let all = mainText();
 		// The brand's own lines name what Petawang doesn't do: "recommend", "score", "rating".
@@ -324,7 +324,7 @@ describe("/about (#39)", () => {
 		expect(all).not.toBe(mainText());
 		expect(avoidedWords(all)).toEqual([]);
 		expect(unlawfulYear(mainText())).toBe(false);
-		expect(mainText()).not.toMatch(/2027|you should|we recommend/i);
+		expect(mainText()).not.toMatch(/Budget 20|you should|we recommend/i);
 	});
 
 	it("passes axe", async () => {

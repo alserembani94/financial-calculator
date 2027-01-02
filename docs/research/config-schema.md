@@ -622,6 +622,8 @@ export const config2025: YearConfig = {
 
 ### 8.3 Blank 2027 template
 
+_The record of November 2026. 2027's values are now confirmed and in `data/` (see the top of [pcb.md](pcb.md)), but for PPZ's nisab and the June minimum wage._
+
 **Every `FILL` must be replaced with a sourced value before the year stops being a template.** Nothing is carried over silently. The `candidate` comment is what exists today. It isn't a value to use without the status shown. How a template year displays is D6.
 
 ```ts
@@ -683,7 +685,7 @@ export const config2027Template: YearConfig = {
     taxStatus: 'proposed',                  // FILL: 'bill-tabled', then 'enacted'
     specStatus: 'not-published',            // FILL: 'spec-published'
     brackets: FILL,                         // candidate: tax-ya2027-proposed.json#residentBrackets, 'proposed'
-    table1: FILL,                           // candidate: pcb-spec-2027-template.json#table1. B values derived by us
+    table1: FILL,                           // candidate: pcb-spec-2027.json#table1. B values derived by us
     table1BSource: 'derived',               // FILL: 'lhdn' from the spec
     deductions: { D: FILL,                  // candidate: 12,000, 'proposed', Lampiran 2
                   S: FILL, Du: FILL, Su: FILL, Q: FILL },  // candidates: as 2026, 'carried-forward'

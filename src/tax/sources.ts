@@ -6,7 +6,7 @@
 
 // A relative path, not `#/breakdown`: the build config reads this file through src/seo/pages.ts
 // ("How tax relief works"'s sources, #334).
-import { PPZ_SOURCE } from "../breakdown/sources";
+import { lhdnSource, PPZ_SOURCE } from "../breakdown/sources";
 import type { CommitmentsSource } from "../commitments/sources";
 
 /** Each source the page lists, in its order. */
@@ -47,6 +47,21 @@ export const TAX_SOURCE_LINKS: Record<TaxSourceId, { en: string; ms: string }> =
 /** The day the sources were last checked (copy §12). */
 export const TAX_SOURCES_CHECKED = "2026-12-12";
 
+/**
+ * 2027's own sources, apart under their own checked day: the Act that changed the year's reliefs and
+ * rates, and LHDN's PCB method, which lists Form TP1's new items.
+ */
+export const TAX_2027_SOURCE_IDS = ["act890", "pcb2027"] as const;
+export type Tax2027SourceId = (typeof TAX_2027_SOURCE_IDS)[number];
+
+/** Where each is: one address, as neither has a page in each language. */
+export const TAX_2027_SOURCE_LINKS: Record<Tax2027SourceId, string> = {
+	act890:
+		"https://lom.agc.gov.my/ilims/upload/portal/akta/outputaktap/3901594_BI/ACT%20890%20-%20FINANCE%20ACT%202026.pdf",
+	pcb2027: lhdnSource(2027).href,
+};
+export const TAX_2027_SOURCES_CHECKED = "2027-01-02";
+
 /** PPZ's zakat source (#329), Salary's: its one link, and the day Salary checked it. */
 export const ZAKAT_SOURCE = {
 	href: PPZ_SOURCE.href,
@@ -81,6 +96,21 @@ export const TAX_ACT = {
 	},
 	checkedOn: TAX_SOURCES_CHECKED,
 	href: TAX_SOURCE_LINKS.act,
+	checkAgainBy: "2027-03-31",
+} as const satisfies CommitmentsSource;
+
+/** The Act behind 2027's relief for oneself and tax rates, which the guide's figures use. */
+export const TAX_ACT_890 = {
+	publisher: "AGC",
+	title: {
+		en: "Finance Act 2026 (Act 890)",
+		ms: "Akta Kewangan 2026 (Akta 890)",
+	},
+	checkedOn: TAX_2027_SOURCES_CHECKED,
+	href: {
+		en: TAX_2027_SOURCE_LINKS.act890,
+		ms: TAX_2027_SOURCE_LINKS.act890,
+	},
 	checkAgainBy: "2027-03-31",
 } as const satisfies CommitmentsSource;
 

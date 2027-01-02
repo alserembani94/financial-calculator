@@ -63,8 +63,7 @@ describe("/rules.json", () => {
 			expect(Object.keys(rules.years[year]), String(year)).toEqual(schemes);
 	});
 
-	it("holds no 2027 anywhere, and no zakat", () => {
-		expect(files["rules.json"]).not.toContain("2027");
+	it("holds no zakat", () => {
 		expect(files["rules.json"]).not.toMatch(/zakat|nisab/i);
 	});
 
@@ -132,7 +131,7 @@ describe("/rules.json", () => {
 		expect(read).toContain(join(dataDir, "pcb-spec-2026.json"));
 		expect(read).toContain(join(dataDir, "socso-act4-2026.json"));
 		// ...the proposals aren't.
-		expect(read.filter((file) => /2027/.test(file))).toEqual([]);
+		expect(read.filter((file) => /proposed|template/.test(file))).toEqual([]);
 	});
 
 	it("fails the build if the rules module reads a proposal, even through ?pick=", async () => {
@@ -145,9 +144,9 @@ describe("/rules.json", () => {
 	});
 
 	it("fails the build if the rules module picks a part of a data file that isn't law (#45)", async () => {
-		const fixture = join(repo, "tests/fixtures/rules-picks-2027-part.ts");
+		const fixture = join(repo, "tests/fixtures/rules-picks-later-part.ts");
 		await expect(loadRules(fixture)).rejects.toThrow(
-			/would read a proposal, not law: .*socso-config\.json\?pick=years\.2027 \(years\.2027 is for 2027/,
+			/would read a proposal, not law: .*socso-act4-2026\.json\?pick=phases\.1 \(phases\.1: it is for 2028/,
 		);
 	});
 
@@ -157,10 +156,7 @@ describe("/rules.json", () => {
 			.filter((f) =>
 				notLaw(f, JSON.parse(readFileSync(join(dataDir, f), "utf8"))),
 			);
-		expect(flagged.sort()).toEqual([
-			"pcb-spec-2027-template.json",
-			"tax-ya2027-proposed.json",
-		]);
+		expect(flagged).toEqual(["tax-ya2027-proposed.json"]);
 	});
 
 	it.each<[string, string, unknown]>([
@@ -388,8 +384,8 @@ describe("the build's check that no script holds a proposal (QA11-2)", () => {
 	}, 30_000);
 
 	it("fails a build whose script picks a part of a data file that isn't law (#45)", async () => {
-		await expect(bundle("picks-2027-part.ts")).rejects.toThrow(
-			/law-only-bundle: the app's scripts would hold a proposal, not law: .*socso-config\.json\?pick=years\.2027 \(years\.2027 is for 2027/,
+		await expect(bundle("picks-later-part.ts")).rejects.toThrow(
+			/law-only-bundle: the app's scripts would hold a proposal, not law: .*socso-act4-2026\.json\?pick=phases\.1 \(phases\.1: it is for 2028/,
 		);
 	}, 30_000);
 
@@ -421,14 +417,11 @@ describe("the build's check that no script holds a proposal (QA11-2)", () => {
 				join(repo, "src/education/wording.ts"),
 			]),
 		).toEqual([]);
-		// The same mixed file, picked at its 2027 part, whatever else the id carries (#45).
-		const config = join(dataDir, "socso-config.json");
-		for (const id of [
-			`${config}?pick=years.2027`,
-			`\0${config}?pick=years.2027`,
-		])
-			expect(proposalsAmong([config, id]), id).toEqual([
-				`${config}?pick=years.2027 (years.2027 is for 2027, after 2026)`,
+		// The same mixed file, picked at a later part, whatever else the id carries (#45).
+		const table = join(dataDir, "socso-act4-2026.json");
+		for (const id of [`${table}?pick=phases.1`, `\0${table}?pick=phases.1`])
+			expect(proposalsAmong([table, id]), id).toEqual([
+				`${table}?pick=phases.1 (phases.1: it is for 2028, after 2027)`,
 			]);
 	});
 });

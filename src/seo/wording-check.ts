@@ -1,6 +1,7 @@
 // The brand's wording rules a machine can check (spec #27 §6.1), for the tests of the registry
 // and of the files the build writes from it (#37).
 
+import { LATEST_YEAR } from "../breakdown/years.ts";
 import { escapeRegExp } from "../escape-reg-exp.ts";
 
 /**
@@ -32,24 +33,19 @@ export function avoidedWords(text: string): string[] {
 	);
 }
 
-/**
- * The one link label allowed to name 2027 away from "not law": the link that ends the PCB page's
- * "Proposed in Budget 2027, not yet law" note, to the article on Budget 2027 (#162, #169). It
- * names an article page, which the check exempts, and it sits only inside that note (the
- * education page's tests). Taken out whole, so any other "2027" beside it is still checked.
- */
-const ARTICLE_LINKS = /\bWhat Budget 2027 changes\b/g;
+/** The year after the latest Petawang has rules for: its changes aren't law yet. */
+const NEXT_YEAR = String(LATEST_YEAR + 1);
 
 /**
- * Whether "2027" appears anywhere but next to "not law" or "not yet law": within 40 characters
- * before or after it, in the same sentence. Each "2027" is checked on its own, so one label can
- * cover a year on each side of it ("Proposed in Budget 2027, not yet law Budget 2027 would…").
+ * Whether the year after Petawang's latest rules appears anywhere but next to "not law" or "not yet
+ * law": within 40 characters before or after it, in the same sentence. Each one is checked on its
+ * own, so one label can cover a year on each side of it ("Proposed in Budget 2028, not yet law
+ * Budget 2028 would…").
  */
 export function unlawfulYear(text: string): boolean {
-	const rest = text.replace(ARTICLE_LINKS, " ");
-	return [...rest.matchAll(/2027/g)].some(({ index }) => {
-		const before = rest.slice(Math.max(0, index - 60), index);
-		const after = rest.slice(index + 4, index + 64);
+	return [...text.matchAll(new RegExp(NEXT_YEAR, "g"))].some(({ index }) => {
+		const before = text.slice(Math.max(0, index - 60), index);
+		const after = text.slice(index + 4, index + 64);
 		return !(
 			/not (?:yet )?law\b[^.]{0,40}$/i.test(before) ||
 			/^[^.]{0,40}not (?:yet )?law\b/i.test(after)
@@ -120,9 +116,6 @@ export const MALAY_ALLOWED_PHRASES: readonly RegExp[] = [
 	// LHDN's term for total income, the step after donations in "Cara ia dikira" (#329): a tax
 	// term, only as that row's whole label.
 	/^Jumlah pendapatan$/gu,
-	// brand.md's Malay label for what isn't law yet, and only the label: "Dicadangkan dalam
-	// Belanjawan 2027, belum menjadi undang-undang" (brand.md, "Sources").
-	/\bDicadangkan dalam Belanjawan \d{4}\b/u,
 	// What Petawang is not, in /about's Malay (#111): "Not a score", "Not an adviser", and the
 	// about text's "doesn't give advice, recommend products". This ticket's wording, pending
 	// Atif's review (brand.md has these only in English).

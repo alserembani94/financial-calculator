@@ -332,11 +332,11 @@ describe("Remembered on this device (#89): storage that won't keep it", () => {
 			document
 				.querySelector('[data-tile="takehome"] [data-figure="take-home"]')
 				?.getAttribute("data-sen");
-		expect(takeHome()).toBe("426820");
+		expect(takeHome()).toBe("428320");
 		expect(retireVariant()).toBe("prompt");
 		await user.click(screen.getByRole("link", { name: "Back to your salary" }));
 		await screen.findByRole("heading", { level: 1, name: "Salary breakdown" });
-		expect(screen.getAllByText(/RM\s4,268\.20/).length).toBeGreaterThan(0);
+		expect(screen.getAllByText(/RM\s4,283\.20/).length).toBeGreaterThan(0);
 		// Nothing was saved on the device, so Salary doesn't say it's using saved details.
 		expect(
 			screen.queryByText("Using the details saved on this device."),
@@ -344,7 +344,7 @@ describe("Remembered on this device (#89): storage that won't keep it", () => {
 		expect(screen.getByText(BLOCKED_NOTE)).toBeInTheDocument();
 		await user.click(screen.getByRole("link", { name: "See Your map" }));
 		await screen.findByRole("heading", { level: 1, name: "Your map" });
-		expect(takeHome()).toBe("426820");
+		expect(takeHome()).toBe("428320");
 	});
 
 	it("blocked with nothing entered: the empty state, the blocked note, no Clear", async () => {
@@ -427,7 +427,7 @@ describe("Remembered on this device (#89): storage that won't keep it", () => {
 			document
 				.querySelector('[data-tile="takehome"] [data-figure="take-home"]')
 				?.getAttribute("data-sen"),
-		).toBe("426820");
+		).toBe("428320");
 		expect(retireVariant()).toBe("prompt");
 	});
 

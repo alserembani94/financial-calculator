@@ -14,6 +14,7 @@ import { supplyReactAriaStrings } from "#/site/react-aria-strings";
 import { englishIn } from "#/site/test/english-in";
 import { visit as openPage } from "#/site/test/visit";
 import * as siteMs from "#/site/wording.ms";
+import { on2026Rules } from "#/tax/test/rules-year";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
@@ -22,6 +23,7 @@ supplyReactAriaStrings("ms", siteMs.REACT_ARIA);
 beforeEach(() => {
 	vi.useFakeTimers({ toFake: ["Date"] });
 	vi.setSystemTime(new Date("2026-12-10T09:00:00"));
+	on2026Rules();
 });
 afterEach(() => {
 	vi.useRealTimers();
@@ -95,6 +97,15 @@ const SOURCES: [string, string][] = [
 		"LHDN, halaman Pelepasan Cukai",
 		"https://www.hasil.gov.my/individu/pelepasan-cukai/",
 	],
+	// 2027's own, under their own checked day.
+	[
+		"Akta Kewangan 2026 (Akta 890), yang mengubah pelepasan dan kadar cukai bagi tahun 2027 (dalam bahasa Inggeris)",
+		"https://lom.agc.gov.my/ilims/upload/portal/akta/outputaktap/3901594_BI/ACT%20890%20-%20FINANCE%20ACT%202026.pdf",
+	],
+	[
+		"LHDN, Spesifikasi PCB bagi tahun 2027, termasuk pelepasan dalam Borang TP1",
+		"https://www.hasil.gov.my/wp-content/uploads/Spesifikasi-Kaedah-Pengiraan-Berkomputer-PCB-2027.pdf",
+	],
 ];
 
 describe("Tax relief in Malay, with a saved salary (#326)", () => {
@@ -167,6 +178,7 @@ describe("Tax relief in Malay, with a saved salary (#326)", () => {
 				]),
 		).toEqual(SOURCES);
 		expect(read(sources)).toContain("Disemak 12 Disember 2026.");
+		expect(read(sources)).toContain("Disemak 2 Januari 2027.");
 		const nav = within(screen.getByRole("banner")).getByRole("navigation", {
 			name: "Halaman",
 		});
@@ -245,6 +257,7 @@ describe("Tax relief in Malay, with a saved salary (#326)", () => {
 	});
 
 	it("in the filing season: the year before, with the filing line in Malay", async () => {
+		sessionStorage.clear();
 		vi.setSystemTime(new Date("2026-03-01T09:00:00"));
 		savedSalary();
 		await visit();

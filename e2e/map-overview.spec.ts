@@ -212,7 +212,7 @@ for (const [name, salary, lines, shrinks] of [
 			if (!shrinks)
 				expect(figure.size, at).toBeGreaterThanOrEqual(figure.step * 0.9);
 			if (name === "an amount below zero")
-				expect(figure.text).toBe("-RM 872.80");
+				expect(figure.text).toBe("-RM 857.80");
 		}
 		// The widths above reach the largest and the smallest.
 		expect(steps).toContain(2.5);

@@ -365,7 +365,7 @@ No mid-year changes in 2025. The employer no-penalty transition for the RM6,000 
 
 The last two periods have identical amounts; only the label differs. Every relevant mid-year date in 2026: **1 Jun** (A1788 in force), **8 Jul** (voluntary decision), **13 Jul** (opt-out opens), **31 Aug** (opt-out closes), **1 Sep** (no more opt-out), **2 Sep** (online opt-back-in). The six-month employer penalty grace period from 1 Jun has no effect on amounts. The calculator works per contribution month, so the 8 Jul decision is modelled as starting in contribution month July (FAQ Q14, Q17). Separately, **31 Mar 2026** starts the Act 872 platform deduction, and matching applications run 6 Apr – 31 Dec 2026 (§2.5).
 
-### 2027 (template, UNCONFIRMED)
+### 2027 (checked 2 January 2027: still no change gazetted)
 
 | Period | Table | NEI (local) | NEI (foreign) |
 |---|---|---|---|

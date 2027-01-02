@@ -14,7 +14,7 @@ const dist = join(import.meta.dirname, "../dist");
 /** Text from the middle of the article's body, a table cell and its sources. */
 const TEXTS = [
 	"Everyone who pays income tax gets a fixed amount of income that isn't taxed",
-	"about RM2,179",
+	"RM2,179.20",
 	"Budget 2027 infographics",
 ];
 

@@ -342,7 +342,7 @@
     "overtimeSource": "Kalkulator PCB form note: 'Effective from 1 January 2013, overtime is categorised as current month remuneration'; P.U.(A) 314/2013; LHDN 2024 slides p13"
   },
   "workerPcbPaths": {
-    "$comment": "PCB path by worker type. The same for 2025 and 2026; carried forward in the 2027 template. K comes from the EPF module.",
+    "$comment": "PCB path by worker type. The same for 2025, 2026 and 2027. K comes from the EPF module.",
     "private": {
       "mtd": "normal",
       "K": "actual EPF"

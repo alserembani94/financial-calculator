@@ -427,15 +427,15 @@ describe("the rules and the savings", () => {
 		expect(() =>
 			projection(details(30), rm(45000), {
 				...NOW,
-				rulesYear: 2027 as Year,
+				rulesYear: 2028 as Year,
 			}),
-		).toThrow(/no rules for 2027/);
+		).toThrow(/no rules for 2028/);
 		expect(() =>
 			projection(details(60), rm(45000), {
 				...NOW,
-				rulesYear: 2027 as Year,
+				rulesYear: 2028 as Year,
 			}),
-		).toThrow(/no rules for 2027/);
+		).toThrow(/no rules for 2028/);
 	});
 
 	it("Syariah uses the Syariah dividend record", () => {

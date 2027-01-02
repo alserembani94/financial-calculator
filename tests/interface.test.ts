@@ -34,11 +34,11 @@ const run = (
 	breakdown(details(salary, more), { ...DEFAULT_OPTIONS, ...opts });
 
 describe("Years and defaults", () => {
-	it("offers 2025 and 2026, defaulting to the latest", () => {
-		expect(YEARS).toEqual([2025, 2026]);
-		expect(LATEST_YEAR).toBe(2026);
+	it("offers 2025 to 2027, defaulting to the latest", () => {
+		expect(YEARS).toEqual([2025, 2026, 2027]);
+		expect(LATEST_YEAR).toBe(2027);
 		expect(DEFAULT_OPTIONS).toEqual({
-			year: 2026,
+			year: 2027,
 			skbbk: true,
 			zakat: false,
 			wifeDeduction: false,
@@ -56,8 +56,15 @@ describe("Years and defaults", () => {
 			socsoCeiling: rm(6000),
 			eisCeiling: rm(6000),
 			hasSkbbk: false,
+			skbbkBegan: false,
 		});
-		expect(yearFacts(2026).hasSkbbk).toBe(true);
+		// LINDUNG 24 Jam began in June 2026, so only 2026 has months without it.
+		expect(yearFacts(2026)).toMatchObject({ hasSkbbk: true, skbbkBegan: true });
+		expect(yearFacts(2027)).toMatchObject({
+			minimumWage: rm(1700),
+			hasSkbbk: true,
+			skbbkBegan: false,
+		});
 	});
 });
 
@@ -82,13 +89,30 @@ describe("Totals", () => {
 	});
 
 	it("RM5,000, age 30, single, 2026: the spec's worked figures", () => {
-		const r = run(5000);
+		const r = run(5000, {}, { year: 2026 });
 		expect([r.totalDeductions, r.takeHome, r.intoEpf, r.employerCost]).toEqual([
 			rm(731.8),
 			rm(4268.2),
 			rm(1200),
 			rm(5746.55),
 		]);
+	});
+
+	// By hand, from Act 890 and P.U.(A) 436/2026: 60,000 - 12,000 - 4,000 = 44,000 chargeable,
+	// so 600 + 6% of 9,000 = 1,140 a year, RM95 a month. 2026's RM9,000 relief gave RM110.
+	it("RM5,000, age 30, single, 2027: RM15 a month less tax than 2026", () => {
+		const r = run(5000, {}, { year: 2027 });
+		expect([r.pcb.annualTax, r.pcb.amount, r.takeHome]).toEqual([
+			rm(1140),
+			rm(95),
+			rm(4283.2),
+		]);
+	});
+
+	// 180,000 - 12,000 - 4,000 = 164,000: 9,100 to 100,000, 24% of 50,000, 25% of 14,000.
+	it("RM15,000, age 30, single, 2027: the new 18%, 24% and 25% rates", () => {
+		const r = run(15000, {}, { year: 2027 });
+		expect([r.pcb.annualTax, r.pcb.amount]).toEqual([rm(24600), rm(2050)]);
 	});
 });
 

@@ -83,8 +83,8 @@
       ]
     },
     "2027": {
-      "status": "template-unconfirmed",
-      "statusNote": "Nothing announced changes Act 4 rates or the RM6,000 ceiling for 2027 as of 2026-11-05 (MOF Budget 2027 speech and tax measures; PERKESO release 11 Oct 2026; Parliament bill list to D.R.27/2026; Federal Legislation listing to early Nov 2026, which is a saved AGC portal listing, unconfirmed: not relied on (D1) until a manual check at lom.agc.gov.my). NEI Phase 1 runs to 31 May 2028 under P.U.(B) 196/2026. PERKESO and KESUMA said they would review the LINDUNG 24 Jam mechanism by end-2026 and propose Act 4 amendments if needed; no outcome found. Re-verify in Jan 2027.",
+      "status": "confirmed",
+      "statusNote": "Checked 2027-01-02. The Federal Legislation portal (lom.agc.gov.my) lists no amendment to Act 4 after Act A1788, and PERKESO's contribution page still shows its rates and the RM6,000 ceiling. Phase 1 of LINDUNG 24 Jam runs to 31 May 2028 under P.U.(B) 196/2026, so 2027 has the same table as June to December 2026, all year.",
       "periods": [
         {
           "from": "2027-01-01",
@@ -101,8 +101,7 @@
               "No opt-out window is open. Locals who opted out in 2026 stay out unless they opt back in.",
               "First-time contributors must contribute per FAQ v2.3 Q26, Q27, Q29. Earlier PERKESO FAQs and a portal guide described a new-hire opt-out, so someone hired before v2.3 may hold a valid opt-out. Do not block the opt-out flag by join date. Medium confidence."
             ]
-          },
-          "unconfirmed": true
+          }
         }
       ]
     },
@@ -141,7 +140,7 @@
     }
   },
   "categoryRules": {
-    "$comment": "Same for 2025, 2026 and the 2027 template. Act 4 First Schedule para (12) with s.6(2); P.U.(A) 180/2024 deleted only limb (iv); Act A1788 does not touch the First Schedule.",
+    "$comment": "Same for 2025, 2026 and 2027. Act 4 First Schedule para (12) with s.6(2); P.U.(A) 180/2024 deleted only limb (iv); Act A1788 does not touch the First Schedule.",
     "secondCategoryIf": [
       { "rule": "age >= 60", "source": "First Schedule para (12)(ii); Circular 2/2026 para 5.1", "confidence": "high" },
       { "rule": "age >= 55 and no contributions payable before 55", "source": "First Schedule para (12)(i); Circular 2/2026 para 5.1", "confidence": "high" },
@@ -161,7 +160,7 @@
     }
   },
   "coverage": {
-    "$comment": "Same for 2025, 2026 and the 2027 template unless noted. 'applicable: false' means 0/0. unverified: true means inferred from statute with no PERKESO statement found.",
+    "$comment": "Same for 2025, 2026 and 2027 unless noted. 'applicable: false' means 0/0. unverified: true means inferred from statute with no PERKESO statement found.",
     "rules": [
       { "group": "privateEmployee", "applicable": true, "basis": "s.2(5), s.5(1)", "confidence": "high" },
       { "group": "partTimeContractTemporary", "applicable": true, "basis": "PERKESO Guidelines 2025 p.8; FAQ v2.3 Q20", "confidence": "high" },

@@ -12,6 +12,7 @@ import { stubResizableWidth } from "#/design-system/test/width";
 import { recordState, TELLS_THE_PERSON } from "#/guides/test/names";
 import { clear, salaryStorageKey } from "#/salary/storage";
 import { visit as openPage } from "#/site/test/visit";
+import { on2026Rules } from "#/tax/test/rules-year";
 import { escapeRegExp } from "../escape-reg-exp";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
@@ -19,6 +20,7 @@ vi.mock("#/devtools", () => ({ default: () => null }));
 beforeEach(() => {
 	vi.useFakeTimers({ toFake: ["Date"] });
 	vi.setSystemTime(new Date("2026-12-10T09:00:00"));
+	on2026Rules();
 });
 afterEach(() => {
 	vi.useRealTimers();
@@ -99,6 +101,15 @@ const SOURCES: [string, string][] = [
 	[
 		"LHDN, Tax reliefs page",
 		"https://www.hasil.gov.my/en/individu/pelepasan-cukai/",
+	],
+	// 2027's own, under their own checked day.
+	[
+		"Finance Act 2026 (Act 890), which changed 2027's reliefs and rates",
+		"https://lom.agc.gov.my/ilims/upload/portal/akta/outputaktap/3901594_BI/ACT%20890%20-%20FINANCE%20ACT%202026.pdf",
+	],
+	[
+		"LHDN, PCB specification for 2027, with Form TP1's reliefs",
+		"https://www.hasil.gov.my/wp-content/uploads/Spesifikasi-Kaedah-Pengiraan-Berkomputer-PCB-2027.pdf",
 	],
 ];
 
@@ -182,6 +193,26 @@ describe("Tax relief, with a saved salary (#326)", () => {
 		expect(await axe(container)).toHaveNoViolations();
 	});
 
+	it("2027: LINDUNG 24 Jam has a row of its own, counted up to its own RM 150.00", async () => {
+		savedSalary();
+		sessionStorage.setItem("petawang-tax-year", "2027");
+		await visit();
+		await openIncluded(userEvent.setup());
+		// RM 12,000.00 for yourself, RM 4,000.00 EPF, RM 350.00 SOCSO and EIS, RM 150.00 LINDUNG 24 Jam.
+		const section = screen
+			.getByRole("heading", {
+				name: named("RM 16,500.00 already counted from Salary"),
+			})
+			.closest("section") as HTMLElement;
+		expect(read(section)).toContain(
+			norm(
+				"LINDUNG 24 Jam RM 150.00 of RM 150.00 The LINDUNG 24 Jam part of SOCSO has its own limit from 2027. It's treated like SOCSO and EIS here.",
+			),
+		);
+		// The two reliefs PCB leaves out, RM 500.00 at 11%.
+		expect(refund()).toBe("About RM 55.00");
+	});
+
 	it("a spouse at home and two children: their rows; Salary's zakat shows once, and counts nothing until asked how it's paid (#329)", async () => {
 		savedSalary({
 			salary: 800_000,
@@ -256,7 +287,8 @@ describe("Tax relief, with a saved salary (#326)", () => {
 		);
 	});
 
-	it("the Financial year option: Salary's, opening on 2026 in December, with no filing line", async () => {
+	it("the Financial year option: Salary's, opening on the latest year in December, with no filing line", async () => {
+		sessionStorage.clear();
 		savedSalary();
 		await visit();
 		const group = yearGroup();
@@ -269,7 +301,8 @@ describe("Tax relief, with a saved salary (#326)", () => {
 				.map((r) => [r.getAttribute("value"), (r as HTMLInputElement).checked]),
 		).toEqual([
 			["2025", false],
-			["2026", true],
+			["2026", false],
+			["2027", true],
 		]);
 		const page = read(document.body);
 		expect(page).toContain("Worked out for a tax resident of Malaysia.");
@@ -304,20 +337,21 @@ describe("Tax relief, with a saved salary (#326)", () => {
 		savedSalary();
 		await visit();
 		expect(
-			within(yearGroup()).getByRole("radio", { name: "2026" }),
+			within(yearGroup()).getByRole("radio", { name: "2027" }),
 		).toBeChecked();
 	});
 
 	it("a stored year the page doesn't offer is ignored: the default (#449)", async () => {
 		savedSalary();
-		sessionStorage.setItem("petawang-tax-year", "2027");
+		sessionStorage.setItem("petawang-tax-year", "2028");
 		await visit();
 		expect(
-			within(yearGroup()).getByRole("radio", { name: "2026" }),
+			within(yearGroup()).getByRole("radio", { name: "2027" }),
 		).toBeChecked();
 	});
 
 	it("from 1 January to 30 April: opens on the year before, with the filing line", async () => {
+		sessionStorage.clear();
 		vi.setSystemTime(new Date("2026-02-15T09:00:00"));
 		savedSalary();
 		await visit();
@@ -352,6 +386,7 @@ describe("Tax relief, with a saved salary (#326)", () => {
 		).toEqual(SOURCES);
 		for (const a of links) expect(a).toHaveAttribute("target", "_blank");
 		expect(read(sources)).toContain("Checked 12 December 2026.");
+		expect(read(sources)).toContain("Checked 2 January 2027.");
 	});
 
 	it("tells the person nothing to do, and says nothing about a record", async () => {

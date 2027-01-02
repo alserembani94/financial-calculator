@@ -114,7 +114,7 @@ describe("the education pages in Malay (#111)", () => {
 		);
 	});
 
-	it("shows PCB's reliefs, rates and the Budget 2027 label in Malay", async () => {
+	it("shows PCB's reliefs and rates in Malay", async () => {
 		await visit("/ms/pcb");
 		for (const heading of [
 			"Pelepasan yang diambil kira oleh PCB, bagi setahun",
@@ -126,15 +126,6 @@ describe("the education pages in Malay (#111)", () => {
 		const main = text(document.querySelector("main"));
 		expect(main).toContain("Untuk diri sendiri");
 		expect(main).toContain("pendapatan bercukai");
-		expect(main).toContain(
-			"Dicadangkan dalam Belanjawan 2027, belum menjadi undang-undang",
-		);
-		expect(main).toContain("Tidak digunakan dalam angka Petawang.");
-		// The note ends with its one link, to the Malay article (#169).
-		const link = screen.getByRole("link", {
-			name: "Apa yang berubah dalam Belanjawan 2027",
-		});
-		expect(link.getAttribute("href")).toBe("/ms/articles/belanjawan-2027");
 	});
 
 	it("says under the reliefs PCB counts where other reliefs are claimed, linking to /ms/tax-relief (#333)", async () => {

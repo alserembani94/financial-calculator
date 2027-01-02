@@ -23,7 +23,6 @@ import {
 	closed,
 	dialog,
 	earlier,
-	figure,
 	kept,
 	later,
 	open,
@@ -259,11 +258,19 @@ describe("From 1 January (#585)", () => {
 	});
 
 	it("says when the next year's rules aren't in Petawang yet", async () => {
-		on("2027-01-02");
-		await open([earlier(1, 500_000, 6)]);
-		expect(main()).toContain("This page is still for 2026");
-		expect(main()).toContain("Petawang doesn't have the rules for 2027 yet.");
-		expect(figure()).toBe("505870");
+		on("2028-01-02");
+		localStorage.setItem(
+			payChangesStorageKey,
+			JSON.stringify({
+				version: 1,
+				year: 2027,
+				pay: 600_000,
+				changes: [earlier(1, 500_000, 6)],
+			}),
+		);
+		await open();
+		expect(main()).toContain("This page is still for 2027");
+		expect(main()).toContain("Petawang doesn't have the rules for 2028 yet.");
 	});
 });
 

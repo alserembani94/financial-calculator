@@ -42,7 +42,7 @@ measuresCases({
 	commitments: "Komitmen",
 	saving: (share) => `Simpanan dan pelaburan (${share} daripada gaji bersih)`,
 	rulesFromLink:
-		"Gaji bersih menggunakan peraturan tahun 2026, daripada gaji dalam pautan.",
+		"Gaji bersih menggunakan peraturan tahun 2027, daripada gaji dalam pautan.",
 	left: "Baki selepas simpanan dan pelaburan",
 	negative: "Komitmen dan simpanan anda melebihi gaji bersih.",
 	noSalary:

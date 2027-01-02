@@ -71,17 +71,6 @@ export const PAGE_TEXT: Words<typeof en.PAGE_TEXT> = {
 			".",
 		],
 	},
-	proposal: {
-		// brand.md's Malay wording for what isn't law yet.
-		title:
-			"Dicadangkan dalam Belanjawan 2027, belum menjadi undang-\u2060undang",
-		body: "Tidak digunakan dalam angka Petawang.",
-		link: "Apa yang berubah dalam Belanjawan 2027",
-	},
-};
-
-export const PROPOSALS: Words<typeof en.PROPOSALS> = {
-	pcb: "Jika diluluskan, Belanjawan 2027 akan menaikkan pelepasan untuk diri sendiri dan mengubah kadar bagi beberapa banjaran pendapatan bercukai.",
 };
 
 /** The Acts by their Malay titles, as their publishers write them. */

@@ -31,17 +31,17 @@ EIS = load("eis-2025.json")
 EIS = EIS["rows"] if "rows" in EIS else EIS["bands"]
 
 EPF_RELIEF_CAP = 4000
-SELF_RELIEF = 9000
+SELF_RELIEF = {2025: 9000, 2026: 9000, 2027: 12000}  # 2027: Finance Act 2026 (Act 890) s.6(a)(i)
 SPOUSE_RELIEF = 4000
 CHILD_RELIEF = 2000  # one unit: a child under 18
-NISAB = {2025: 29740, 2026: 33996, 2027: 33996}  # 2027 is 2026 carried forward (D6)
+NISAB = {2025: 29740, 2026: 33996, 2027: 33996}  # 2027 is not announced: PPZ carries 2026's (D6)
 ZAKAT_SELF = 12000
 ZAKAT_WIFE = 5000
 ZAKAT_CHILD = 2000  # a child under 18
 # LHDN category for each marital status. Categories 1 and 3 share a table; only 3 allows children.
 CATEGORY = {"single": 1, "married-spouse-not-working": 2, "married-spouse-working": 3, "divorced-or-widowed": 3}
-# Rows carry M, R and B by category, unchanged in 2025 and 2026.
-TAX_TABLE = load("pcb-spec-2026.json")["table1"]
+# Rows carry M, R and B by category, unchanged in 2025 and 2026; new in 2027 (P.U.(A) 436/2026).
+TAX_TABLE = {year: load(f"pcb-spec-{year}.json")["table1"] for year in (2025, 2026, 2027)}
 
 
 CASES = [("single", 0), ("married-spouse-working", 0), ("married-spouse-working", 1), ("married-spouse-working", 2),
@@ -97,19 +97,19 @@ def eis(gross, age):
     return D(b["employeeSen"]) / 100
 
 
-def relief_total(employee_epf, status="single", children=0, relief_extra=D(0)):
+def relief_total(employee_epf, status="single", children=0, relief_extra=D(0), year=2026):
     cat = CATEGORY[status]
     kids = 0 if cat == 1 else children
     spouse = SPOUSE_RELIEF if cat == 2 else 0
-    return min(employee_epf * 12, D(EPF_RELIEF_CAP)) + SELF_RELIEF + spouse + CHILD_RELIEF * kids + relief_extra
+    return min(employee_epf * 12, D(EPF_RELIEF_CAP)) + SELF_RELIEF[year] + spouse + CHILD_RELIEF * kids + relief_extra
 
 
-def annual_tax(gross, employee_epf, status="single", children=0, relief_extra=D(0)):
+def annual_tax(gross, employee_epf, status="single", children=0, relief_extra=D(0), year=2026):
     """Resident: annual gross less reliefs. Self and spouse rebates are built into B."""
-    P = t2(D(str(gross)) * 12 - relief_total(employee_epf, status, children, relief_extra))
+    P = t2(D(str(gross)) * 12 - relief_total(employee_epf, status, children, relief_extra, year))
     whole = int(P)
     row = None
-    for r in TAX_TABLE:
+    for r in TAX_TABLE[year]:
         if whole > r["M"]:
             row = r
     if row is None:
@@ -151,7 +151,7 @@ def breakdown(gross, age=30, year=2026, opted_out=False, status="single", childr
     ee, er = epf(gross, age)
     soc_ee, soc_er = socso(gross, age, year, opted_out)
     eis_each = eis(gross, age)
-    tax = annual_tax(gross, ee, status, children)
+    tax = annual_tax(gross, ee, status, children, year=year)
     pcb = pcb_payable(tax)
     take_home = sen(D(str(gross)) - ee - soc_ee - eis_each - pcb)
     return dict(gross=gross, epf=ee, socso=soc_ee, eis=eis_each, annualTax=tax, pcb=pcb, takeHome=take_home,
@@ -183,7 +183,7 @@ def zakat_routes(gross, age=30, year=2026, opted_out=False, status="single", chi
 
 
 def print_tables():
-    print("v1 baseline, age 30, 2026 rules (SKBBK included; 2027 shows the same)")
+    print("v1 baseline, age 30, 2026 rules (SKBBK included)")
     print("gross | EPF | SOCSO | EIS | PCB | take-home | no-SKBBK take-home | 2025 take-home | employer cost")
     for g in [1700, 2000, 2500, 3000, 3500, 3700, 4000, 4001, 4500, 5000, 5001, 5500, 6000, 7000, 8000, 10000, 15000, 20000, 25000]:
         b = breakdown(g)
@@ -274,7 +274,7 @@ def print_payslip_gap():
     print("\nFlat salary, whole ringgit RM1,700 to RM30,000, by marital status and children")
     for status, kids in CASES:
         cat = CATEGORY[status]
-        rel = D(SELF_RELIEF + (SPOUSE_RELIEF if cat == 2 else 0) + CHILD_RELIEF * kids)
+        rel = D(SELF_RELIEF[2026] + (SPOUSE_RELIEF if cat == 2 else 0) + CHILD_RELIEF * kids)
         max_month = (D(0), 0)
         max_year = (D(0), 0)
         over1 = []

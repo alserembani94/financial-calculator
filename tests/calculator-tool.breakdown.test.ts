@@ -139,8 +139,8 @@ describe("the full breakdown (#239)", () => {
 		const young = await call({ gross: 2000, age: 16, status: "single" });
 		expect(young.eis.reasons).toEqual(["under-18"]);
 		expect(young.notes.map((note) => note.id)).toContain("under-18");
-		const under = await call({ gross: 3500, age: 30, status: "single" });
-		expect(under.pcb).toMatchObject({ sen: 170, reasons: ["under-minimum"] });
+		const under = await call({ gross: 3900, age: 30, status: "single" });
+		expect(under.pcb).toMatchObject({ sen: 620, reasons: ["under-minimum"] });
 		expect(under.pcb.basis).toContain(
 			"so the tax is deducted later in the year instead",
 		);
@@ -185,7 +185,7 @@ describe("the full breakdown (#239)", () => {
 
 	it("uses the latest rules for a year Petawang doesn't have, with a note, and never a proposal", async () => {
 		const latest = figuresFrom(SINGLE, DEFAULT_OPTIONS);
-		// Budget 2027 is proposed, not law: 2027 gets the latest law's rules.
+		// Budget 2026 is proposed, not law: 2026 gets the latest law's rules.
 		for (const year of [2019, 2024, LATEST_YEAR + 1, LATEST_YEAR + 2, 9999]) {
 			const out = await call({ ...BASIC, year });
 			expect(out.rulesYear, String(year)).toBe(LATEST_YEAR);
@@ -336,7 +336,10 @@ describe("the full breakdown (#239)", () => {
 		const details = { ...SINGLE, salary: 500000 };
 		const on = await call(args);
 		expect(on.options).toEqual({ skbbk: true, zakat: false, wife: false });
-		expect(on.notes.map((note) => note.id)).toContain("skbbk");
+		// The note is about the months before it began, which only 2026 has.
+		expect(on.notes.map((note) => note.id)).not.toContain("skbbk");
+		const began = await call({ ...args, year: 2026 });
+		expect(began.notes.map((note) => note.id)).toContain("skbbk");
 		const off = await call({ ...args, skbbk: false });
 		expect(off.options.skbbk).toBe(false);
 		expect(figuresOf(off)).toEqual(
@@ -391,9 +394,11 @@ describe("the full breakdown (#239)", () => {
 		// Above the nisab and under the tax: no "none" line and no over-the-tax line.
 		expect(z.reasons).toEqual([]);
 		expect(z.notRefunded).toBe(0);
-		expect(out.zakat).toEqual(
-			zakatCard(z, salaryEn.BREAKDOWN.zakat, ZAKAT_FOR.en, {}),
-		);
+		expect(out.zakat).toEqual({
+			...zakatCard(z, salaryEn.BREAKDOWN.zakat, ZAKAT_FOR.en, {}),
+			// PPZ hasn't announced 2027's nisab, so the tool says whose it uses.
+			nisabNote: salaryEn.nisabNote(z.nisab, 2026, LATEST_YEAR),
+		});
 		// Information only: the take-home is the same with it or without.
 		expect(out.takeHome).toEqual(without.takeHome);
 		expect(out.sources.at(-1)).toMatchObject({
@@ -414,11 +419,12 @@ describe("the full breakdown (#239)", () => {
 		).zakat;
 		if (!lowZ) throw new Error("no zakat");
 		expect(low.zakat?.reasons).toEqual(["below-nisab"]);
-		expect(low.zakat).toEqual(
-			zakatCard(lowZ, salaryEn.BREAKDOWN.zakat, ZAKAT_FOR.en, {
-				basis: salaryEn.zakatNoneBasis(lowZ.counted, lowZ.nisab, LATEST_YEAR),
+		expect(low.zakat).toEqual({
+			nisabNote: salaryEn.nisabNote(lowZ.nisab, 2026, LATEST_YEAR),
+			...zakatCard(lowZ, salaryEn.BREAKDOWN.zakat, ZAKAT_FOR.en, {
+				basis: salaryEn.zakatNoneBasis(lowZ.counted, lowZ.nisab, 2026),
 			}),
-		);
+		});
 
 		// Over 60, so no EPF, and PCB is less than the zakat: the part above the tax isn't refunded.
 		const over = await call({
@@ -434,11 +440,12 @@ describe("the full breakdown (#239)", () => {
 		if (!overZ) throw new Error("no zakat");
 		expect(overZ.reasons).toEqual([]);
 		expect(overZ.notRefunded).toBeGreaterThan(0);
-		expect(over.zakat).toEqual(
-			zakatCard(overZ, salaryEn.BREAKDOWN.zakat, ZAKAT_FOR.en, {
+		expect(over.zakat).toEqual({
+			nisabNote: salaryEn.nisabNote(overZ.nisab, 2026, LATEST_YEAR),
+			...zakatCard(overZ, salaryEn.BREAKDOWN.zakat, ZAKAT_FOR.en, {
 				overTax: salaryEn.BREAKDOWN.zakat.overTax,
 			}),
-		);
+		});
 	});
 
 	it("counts PPZ's deduction for a wife only when asked, and only for someone married", async () => {
@@ -689,13 +696,14 @@ describe("the full breakdown in Malay (#239)", () => {
 		if (!z) throw new Error("no zakat");
 		expect(z.reasons).toEqual(["below-nisab"]);
 		expect(out.zakat?.basis).toBe(
-			salaryMs.zakatNoneBasis(z.counted, z.nisab, LATEST_YEAR),
+			salaryMs.zakatNoneBasis(z.counted, z.nisab, 2026),
 		);
-		expect(out.zakat).toEqual(
-			zakatCard(z, salaryMs.BREAKDOWN.zakat, ZAKAT_FOR.ms, {
-				basis: salaryMs.zakatNoneBasis(z.counted, z.nisab, LATEST_YEAR),
+		expect(out.zakat).toEqual({
+			...zakatCard(z, salaryMs.BREAKDOWN.zakat, ZAKAT_FOR.ms, {
+				basis: salaryMs.zakatNoneBasis(z.counted, z.nisab, 2026),
 			}),
-		);
+			nisabNote: salaryMs.nisabNote(z.nisab, 2026, LATEST_YEAR),
+		});
 	});
 
 	it("notes a year Petawang doesn't have in Malay", async () => {

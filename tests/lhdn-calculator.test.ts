@@ -2,8 +2,8 @@
 // pay and changing pay the 2026 one at calcpcbplus.hasil.gov.my (#564, #577). Their results are kept
 // in docs/research/data/pcb-verification-cases.json. The golden cases come from a script that
 // shares the app's tables and reading of the rules, so only these would catch a rule misread in both.
-// LHDN's table and formula are the same in 2024, 2025 and 2026 (docs/research/pcb.md §3); once a
-// year's differ, that year needs its own results here.
+// LHDN's table and formula are the same in 2024, 2025 and 2026 (docs/research/pcb.md §3). 2027's
+// table is new: its check is the worked example in LHDN's own 2027 specification.
 
 import { describe, expect, it } from "vitest";
 import {
@@ -12,7 +12,7 @@ import {
 	lhdnCalculator2026ChangingPay,
 	official,
 } from "../docs/research/data/pcb-verification-cases.json";
-import { type OtherPay, YEARS } from "../src/breakdown";
+import type { OtherPay } from "../src/breakdown";
 import { pcbMonths, pcbPayable } from "../src/breakdown/rules";
 import { NO_CHANGES, type PayChanges } from "../src/pay-changes/changes";
 import { workOutYear } from "../src/pay-changes/year";
@@ -28,6 +28,9 @@ function lhdn(id: string) {
 	const sen = (figure: string) => rm(figure.replaceAll(",", ""));
 	return { yearlyTax: sen(found.yearlyTax), payable: sen(found.payable) };
 }
+
+/** The years whose table and reliefs are the ones these results were taken under. 2027's are new (Act 890). */
+const SAME_TABLE = [2025, 2026] as const;
 
 const SPOUSE_WORKING = "married-spouse-working";
 const SPOUSE_NOT_WORKING = "married-spouse-not-working";
@@ -50,37 +53,40 @@ const CASES: [string, number, MaritalStatus, number][] = [
 	["c05b", 8000, SPOUSE_WORKING, 0],
 ];
 
-describe.each(YEARS)("PCB for %s, as LHDN's calculator gives it", (year) => {
-	const app = (salary: number, status: MaritalStatus, children: number) =>
-		calculator.breakdown({
-			salary: rm(salary),
-			age: 30,
-			year,
-			status,
-			children,
+describe.each(SAME_TABLE)(
+	"PCB for %s, as LHDN's calculator gives it",
+	(year) => {
+		const app = (salary: number, status: MaritalStatus, children: number) =>
+			calculator.breakdown({
+				salary: rm(salary),
+				age: 30,
+				year,
+				status,
+				children,
+			});
+
+		it.each(CASES)(
+			"%s: RM%s, %s, children: %s",
+			(id, salary, status, children) => {
+				const expected = lhdn(id);
+				const { annualTax, pcb } = app(salary, status, children);
+				expect(pcb).toBe(expected.payable);
+				// LHDN spreads the RM4,000 EPF relief over 12 months and cuts each to the sen, so its year can
+				// be a few sen of income, and a sen of tax, above the app's.
+				expect(Math.abs(annualTax - expected.yearlyTax)).toBeLessThanOrEqual(1);
+			},
+		);
+
+		it("RM3,777 single: LHDN takes nothing in January, as the month is under RM10; the app shows the year's average instead (#443)", () => {
+			const { annualTax, pcb } = app(3777, "single", 0);
+			const january = lhdn("t-s11-3777");
+			expect(january.payable).toBe(0);
+			expect(pcbMonths(annualTax)[0]).toBe(january.payable);
+			expect(pcb).toBe(pcbPayable(annualTax));
+			expect(pcb).toBe(rm(10));
 		});
-
-	it.each(CASES)(
-		"%s: RM%s, %s, children: %s",
-		(id, salary, status, children) => {
-			const expected = lhdn(id);
-			const { annualTax, pcb } = app(salary, status, children);
-			expect(pcb).toBe(expected.payable);
-			// LHDN spreads the RM4,000 EPF relief over 12 months and cuts each to the sen, so its year can
-			// be a few sen of income, and a sen of tax, above the app's.
-			expect(Math.abs(annualTax - expected.yearlyTax)).toBeLessThanOrEqual(1);
-		},
-	);
-
-	it("RM3,777 single: LHDN takes nothing in January, as the month is under RM10; the app shows the year's average instead (#443)", () => {
-		const { annualTax, pcb } = app(3777, "single", 0);
-		const january = lhdn("t-s11-3777");
-		expect(january.payable).toBe(0);
-		expect(pcbMonths(annualTax)[0]).toBe(january.payable);
-		expect(pcb).toBe(pcbPayable(annualTax));
-		expect(pcb).toBe(rm(10));
-	});
-});
+	},
+);
 
 /** Cases Salary has no field for, through the rules it and Tax relief share. All single. */
 const RULE_CASES: [
@@ -96,7 +102,7 @@ const RULE_CASES: [
 	["z-110-z5033", { salary: 5000, epf: 550, zakat: 50.33 }],
 ];
 
-describe.each(YEARS)(
+describe.each(SAME_TABLE)(
 	"The month's PCB for %s with no EPF, reliefs through payroll or zakat, as LHDN's calculator gives it",
 	(year) => {
 		it.each(RULE_CASES)(
@@ -244,6 +250,26 @@ describe("PCB in a year where pay changes, as LHDN gives it (#577)", () => {
 			]);
 		}
 		expect(months?.[inputs.month - 1].pcb).toBe(rm(payable));
+	});
+
+	it("2027: RM95.00 a month in LHDN's own example, RM5,500, married, wife working, 3 children", () => {
+		// "Example of calculation", LHDN's PCB specification for 2027, pages 51 and 52. Its later months
+		// have reliefs given to the employer, which Pay changes doesn't ask for.
+		const { months } = workOutYear(
+			{
+				salary: rm(5500),
+				otherPay: [],
+				age: 30,
+				status: SPOUSE_WORKING,
+				children: 3,
+			},
+			NO_CHANGES,
+			{ year: 2027, skbbk: true },
+		);
+		expect(months.slice(0, 2).map((month) => month.pcb)).toEqual([
+			rm(95),
+			rm(95),
+		]);
 	});
 
 	it("rounds the month's PCB and the bonus's up once, together (docs/research/pcb.md §3.8)", () => {

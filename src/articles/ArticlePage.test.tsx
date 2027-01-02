@@ -39,9 +39,12 @@ describe("an article's page (#165)", () => {
 		expect(screen.getByRole("contentinfo")).toBeInTheDocument();
 		// The body, its table and the sources.
 		expect(
-			screen.getByRole("heading", { level: 2, name: "What's changing" }),
+			screen.getByRole("heading", {
+				level: 2,
+				name: "What changed on 1 January 2027",
+			}),
 		).toBeInTheDocument();
-		expect(screen.getByRole("table")).toHaveTextContent("about RM2,179");
+		expect(screen.getByRole("table")).toHaveTextContent("RM2,179.20");
 		const sources = screen.getByRole("heading", { level: 2, name: "Sources" })
 			.parentElement as HTMLElement;
 		expect(
@@ -129,7 +132,10 @@ describe("its Malay twin (#166)", () => {
 		// The title alone: with " · Petawang" it would be over 60 characters (articleTitle, #168).
 		expect(document.title).toBe(MS_TITLE);
 		expect(
-			screen.getByRole("heading", { level: 2, name: "Apa yang berubah?" }),
+			screen.getByRole("heading", {
+				level: 2,
+				name: "Apa yang berubah mulai 1 Januari 2027?",
+			}),
 		).toBeInTheDocument();
 		expect(screen.getByText(/^Oleh/)).toHaveTextContent(
 			"Oleh Atif, ditulis bersama Claude (AI)",

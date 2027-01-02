@@ -1,6 +1,6 @@
 # EPF (KWSP) research
 
-First pass 2026-11-04 to 2026-11-05, revised after the deep verification pass on 2026-11-05. Scope: financial years 2025 and 2026, plus a 2027 template.
+First pass 2026-11-04 to 2026-11-05, revised after the deep verification pass on 2026-11-05. Scope: financial years 2025 and 2026, plus a 2027 template. **Checked again 2 January 2027:** no new Third Schedule, so 2027 uses October 2025's; no order for the RM2,000 minimum wage, so RM1,700 stays.
 
 > **Access caveat.** `kwsp.gov.my` returns HTTP 403 to automated requests, and we did not try to get around that. KWSP documents below were read as public Wayback Machine captures of KWSP's own URLs, identified by capture date. KWSP's contribution calculator runs on a private service behind reCAPTCHA, so it was **never run**: its client code was read, but no official calculator output has been seen. Confidence is stated for each item.
 

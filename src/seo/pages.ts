@@ -46,6 +46,7 @@ import { SITE_WORDS } from "../site/words";
 // "How tax relief works"'s sources (#334), LHDN's, as the Tax relief page links them.
 import {
 	TAX_ACT,
+	TAX_ACT_890,
 	TAX_PUBLIC_RULING,
 	TAX_REFUND_PAGE,
 	TAX_RELIEFS_PAGE,
@@ -391,7 +392,7 @@ const MAP_PATH = "/map";
  * (docs/research/data, `checkedOn`), the page's first release, and its text as the overview
  * (#423). Its `dateModified`; a test fails when a data file is checked later than this.
  */
-const MAP_UPDATED = "2026-12-21";
+const MAP_UPDATED = "2027-01-02";
 
 /** Your map's own words in each language (#68, #113). */
 const MAP_TEXT: Record<
@@ -449,7 +450,7 @@ function mapEntry(year: number, who: Who | null, graph: GraphLang): PageEntry {
 const COMMITMENTS_PATH = "/commitments";
 
 /** The day Commitments' text last changed (#218): its `dateModified`. */
-const COMMITMENTS_UPDATED = "2026-12-10";
+const COMMITMENTS_UPDATED = "2027-01-02";
 
 /**
  * Commitments' own words in each language (#218): the page's intro and drawer line
@@ -501,7 +502,7 @@ function commitmentsEntry(who: Who | null, graph: GraphLang): PageEntry {
 const TAX_RELIEF_PATH = "/tax-relief";
 
 /** The day Tax relief's text last changed (#326): its `dateModified`. */
-const TAX_RELIEF_UPDATED = "2026-12-12";
+const TAX_RELIEF_UPDATED = "2027-01-02";
 
 /**
  * Tax relief's own words in each language (#326, docs/research/tax-relief-copy.md §16): its
@@ -685,11 +686,11 @@ export function schemeSource(scheme: SchemeId, year: Year): Source {
 
 /** The day an education page's rules or text last changed (spec #27 §4.4): its `dateModified`. */
 const EDUCATION_UPDATED: Record<SchemeId, string> = {
-	// "Your EPF accounts" added (#321).
-	epf: "2026-12-13",
-	socso: "2026-12-06",
-	eis: "2026-12-06",
-	pcb: "2026-12-06",
+	// 2027's rules added, and every scheme's source checked for the year.
+	epf: "2027-01-02",
+	socso: "2027-01-02",
+	eis: "2027-01-02",
+	pcb: "2027-01-02",
 };
 /** The day the education pages were first published. */
 const EDUCATION_PUBLISHED = "2026-12-06";
@@ -871,7 +872,7 @@ const GUIDE_UPDATED: Record<GuideId, string> = {
 	interest: "2026-12-11",
 	// Its figures follow LATEST_YEAR (`reliefsGuideFigures`), so its text changes with each new
 	// year file: bump this date when a new tax year is added (CR334-9).
-	reliefs: "2026-12-13",
+	reliefs: "2027-01-02",
 	// Its sources opened by the owner, the EPF line corrected and "On this page" (#308, 13 Dec).
 	"savings-and-investments": "2026-12-13",
 	"check-a-firm": "2026-12-13",
@@ -904,7 +905,13 @@ export type GuideSource = CommitmentsSource & {
 export const GUIDE_SOURCES: Record<GuideId, readonly GuideSource[]> = {
 	ccris: [CCRIS_REPORT, ECCRIS_FAQ, CCRIS_PARTICIPANTS],
 	interest: [HP_CONSUMER_GUIDE, PERSONAL_FINANCING_PD],
-	reliefs: [TAX_ACT, TAX_PUBLIC_RULING, TAX_RELIEFS_PAGE, TAX_REFUND_PAGE],
+	reliefs: [
+		TAX_ACT,
+		TAX_ACT_890,
+		TAX_PUBLIC_RULING,
+		TAX_RELIEFS_PAGE,
+		TAX_REFUND_PAGE,
+	],
 	"savings-and-investments": SAVINGS_GUIDE_SOURCES,
 	"check-a-firm": CHECK_FIRM_SOURCES,
 };
@@ -1271,7 +1278,7 @@ function articlesEntry(lang: Lang): PageEntry {
 const PAY_CHANGES_PATH = "/pay-changes";
 
 /** The day Pay changes' text last changed (#586): its `dateModified`. */
-const PAY_CHANGES_UPDATED = "2026-12-26";
+const PAY_CHANGES_UPDATED = "2027-01-02";
 
 /** Pay changes' own words in each language (#578, #586). Drafts. */
 const PAY_CHANGES_TEXT: Record<

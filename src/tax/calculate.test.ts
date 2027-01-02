@@ -17,7 +17,7 @@ describe("the SOCSO and EIS relief's limit", () => {
 });
 
 describe("with nothing entered", () => {
-	// From 60 there's no employee SOCSO or EIS, so nothing at all is added to Salary's reliefs.
+	// From 60 there's no employee SOCSO or EIS, and LINDUNG 24 Jam is left out, so nothing at all is added to Salary's reliefs.
 	for (const year of YEARS)
 		for (const details of [
 			single(600_000, 62),
@@ -30,12 +30,12 @@ describe("with nothing entered", () => {
 		] as Details[])
 			it(`${year}, ${details.status}, RM${details.salary / 100}: tax after reliefs is Salary's tax exactly`, () => {
 				const salary = breakdown(details, { ...DEFAULT_OPTIONS, year });
-				const from = fromSalary(details, OPTIONS, year);
+				const from = fromSalary(details, { ...OPTIONS, skbbk: false }, year);
 				expect(from.socsoEis).toBe(0);
 				expect(workOut(from).taxAfter).toBe(salary.pcb.annualTax);
 			});
 
-	it("for anyone, without the SOCSO and EIS relief: Salary's tax exactly", () => {
+	it("for anyone, without the SOCSO, EIS and LINDUNG 24 Jam reliefs: Salary's tax exactly", () => {
 		for (const year of YEARS)
 			for (let salary = 170_000; salary <= 3_000_000; salary += 37_311) {
 				const details = { ...single(salary), children: 2 };
@@ -46,7 +46,11 @@ describe("with nothing entered", () => {
 					"divorced-or-widowed",
 				] as const) {
 					const d = { ...details, status };
-					const from = { ...fromSalary(d, OPTIONS, year), socsoEis: 0 };
+					const from = {
+						...fromSalary(d, OPTIONS, year),
+						socsoEis: 0,
+						lindung: 0,
+					};
 					expect(workOut(from).taxAfter).toBe(
 						breakdown(d, { ...DEFAULT_OPTIONS, year }).pcb.annualTax,
 					);
@@ -75,6 +79,7 @@ describe("golden cases, worked by hand (#297)", () => {
 			children: null,
 			epf: { used: 400_000, cap: 400_000 },
 			socsoEis: { used: 35_000, cap: 35_000 },
+			lindung: null,
 			total: 1_335_000,
 		});
 	});
@@ -94,8 +99,38 @@ describe("golden cases, worked by hand (#297)", () => {
 			children: { count: 2, each: 200_000, total: 400_000 },
 			epf: { used: 400_000, cap: 400_000 },
 			socsoEis: { used: 35_000, cap: 35_000 },
+			lindung: null,
 			total: 2_135_000,
 		});
+	});
+});
+
+describe("2027's rules (Act 890)", () => {
+	it("RM6,000 a month, single: LINDUNG 24 Jam is a relief of its own, up to RM150", () => {
+		const from = fromSalary(single(600_000), OPTIONS, 2027);
+		const year = workOut(from);
+		// SOCSO and EIS pass RM350 a year, and LINDUNG 24 Jam (RM44.65 a month) passes RM150.
+		expect(year.counted).toEqual({
+			self: 1_200_000,
+			spouse: null,
+			children: null,
+			epf: { used: 400_000, cap: 400_000 },
+			socsoEis: { used: 35_000, cap: 35_000 },
+			lindung: { used: 15_000, cap: 15_000 },
+			total: 1_650_000,
+		});
+		// RM72,000 less RM16,500: RM55,500. RM1,500 on the first RM50,000, 11% of RM5,500.
+		expect(year.taxAfter).toBe(210_500);
+		// Salary's PCB counts neither: RM56,000 chargeable, RM2,160 a year.
+		expect(year.pcbYear).toBe(216_000);
+		expect(year.refund).toBe(5_500);
+	});
+
+	it("nothing for LINDUNG 24 Jam when the person opted out, or in the years before", () => {
+		const out = fromSalary(single(600_000), { skbbk: false }, 2027);
+		expect(workOut(out).counted.lindung?.used ?? 0).toBe(0);
+		const before = fromSalary(single(600_000), OPTIONS, 2026);
+		expect(workOut(before).counted.lindung).toBeNull();
 	});
 });
 

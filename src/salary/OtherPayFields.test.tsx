@@ -326,20 +326,20 @@ describe("Overtime and commission (#569)", () => {
 		expect(
 			screen.getByRole("heading", { name: "Overtime can change each month" }),
 		).toBeInTheDocument();
-		// RM 5,300.00 less EPF 550.00, SOCSO, EIS and PCB 130.50 is 4,543.40; RM 5,000.00's
-		// take-home is 4,268.20 (tests/other-pay.test.ts).
-		expect(figure("take-home")).toBe("454340");
-		expect(figure("take-home-without")).toBe("426820");
-		expect(figure("take-home-difference")).toBe("27520");
+		// RM 5,300.00 less EPF 550.00, SOCSO, EIS and PCB 113.00 is 4,560.90; RM 5,000.00's
+		// take-home is 4,283.20 (tests/other-pay.test.ts).
+		expect(figure("take-home")).toBe("456090");
+		expect(figure("take-home-without")).toBe("428320");
+		expect(figure("take-home-difference")).toBe("27770");
 	});
 
 	it("gives the difference without a minus when a small amount leaves a little less", async () => {
-		// RM 30.00 on RM 4,000.00 crosses the RM 35,000 rebate's limit.
-		saved({ salary: 400_000, otherPay: [{ ...OVERTIME, amount: 3_000 }] });
+		// RM 30.00 on RM 4,250.00 crosses the RM 35,000 rebate's limit.
+		saved({ salary: 425_000, otherPay: [{ ...OVERTIME, amount: 3_000 }] });
 		await visit("/salary");
-		expect(figure("take-home")).toBe("347950");
-		expect(figure("take-home-without")).toBe("348600");
-		expect(figure("take-home-difference")).toBe("650");
+		expect(figure("take-home")).toBe("369760");
+		expect(figure("take-home-without")).toBe("370270");
+		expect(figure("take-home-difference")).toBe("510");
 	});
 
 	it("shows no such card for an allowance alone", async () => {

@@ -72,9 +72,9 @@ describe("Commitments: keeping the list current (#223)", () => {
 		]);
 		expect(figures(LOANS)).toEqual([["70670", "false"]]);
 		expect(total(LOANS)).toBe("RM 0.00");
-		// Not in the hero either: RM 4,268.20 less the rent alone.
+		// Not in the hero either: RM 4,283.20 less the rent alone.
 		expect(norm(figureOf("take-home")?.textContent ?? "")).toBe(
-			"From RM 4,268.20 take-home, after RM 900.00 of commitments",
+			"From RM 4,283.20 take-home, after RM 900.00 of commitments",
 		);
 		// No loans and credit still counting: no DSR to show.
 		expect(

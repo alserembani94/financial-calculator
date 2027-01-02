@@ -328,7 +328,7 @@ test("a /go/ link opens its page with the link's values, a query before the # in
 		page.getByRole("region", { name: "These details came from a link" }),
 	).toBeVisible();
 	await expect(page).toHaveURL(`${base}/salary?utm_source=chatgpt.com`);
-	await expect(page.getByText("RM 4,268.20").first()).toBeVisible();
+	await expect(page.getByText("RM 4,283.20").first()).toBeVisible();
 	await page.goto(`${base}/go/ms/map#gross=5000&age=30&epf=45000`);
 	await expect(
 		page.getByRole("region", { name: "Butiran ini daripada pautan" }),

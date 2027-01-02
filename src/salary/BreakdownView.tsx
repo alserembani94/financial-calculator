@@ -109,6 +109,7 @@ export function BreakdownView({
 		takeHomeSecondLine,
 		yearButton,
 		yearHelp,
+		nisabNote,
 		zakatNoneBasis,
 	} = useWords(SALARY_WORDS);
 	const href = usePageHref();
@@ -394,7 +395,12 @@ export function BreakdownView({
 											as="li"
 											figure="zakat-monthly"
 											title={BREAKDOWN.zakat.monthly}
-											basis={zakatNoneBasis(z.counted, z.nisab, year, usual)}
+											basis={zakatNoneBasis(
+												z.counted,
+												z.nisab,
+												z.nisabFrom,
+												usual,
+											)}
 											amount={0}
 										/>
 									) : (
@@ -437,6 +443,11 @@ export function BreakdownView({
 								<p className="text-small text-content-secondary">
 									{BREAKDOWN.zakat.explanation}
 								</p>
+								{z.nisabFrom !== year ? (
+									<p className="text-small text-content-secondary">
+										{nisabNote(z.nisab, z.nisabFrom, year)}
+									</p>
+								) : null}
 								<ZakatElsewhere {...BREAKDOWN.zakat.elsewhere} />
 								{isMarried(status) ? (
 									<Switch

@@ -126,7 +126,7 @@ describe("a salary above the Salary page's limit (warn or reject, ADR-0010)", ()
 		expect(out.employer.epf.sen).toBe(1_800_000);
 		expect(out.socso.sen).toBe(7440);
 		expect(out.eis.sen).toBe(1190);
-		expect(out.pcb.sen).toBe(3_906_335);
+		expect(out.pcb.sen).toBe(4_023_335);
 		expect(out.epf.reasons).toEqual(["above-20000"]);
 		expect(out.socso.reasons).toEqual(["ceiling"]);
 		expect(out.eis.reasons).toEqual(["ceiling"]);
@@ -141,7 +141,7 @@ describe("a salary above the Salary page's limit (warn or reject, ADR-0010)", ()
 		// RM200,000: (2,400,000 - 13,000 - 2,000,000) x 30% + 528,400, over 12, up to the
 		// next 5 sen.
 		const at = await call({ gross: 200000, age: 30, status: "single" });
-		expect(at.pcb.sen).toBe(5_370_835);
+		expect(at.pcb.sen).toBe(5_523_335);
 		for (const gross of [100000.01, 200000, "10000000", 10000000]) {
 			const out = await call({
 				gross,

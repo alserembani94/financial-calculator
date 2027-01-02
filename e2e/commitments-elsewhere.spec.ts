@@ -62,7 +62,7 @@ async function seed(
 	);
 }
 
-/** A car loan and rent: on RM 5,000, a DSR of 27.06% and RM 2,113.37 left (#219, #220). */
+/** A car loan and rent: on RM 5,000, a DSR of 26.96% and RM 2,128.37 left (#219, #220). */
 const SOME = [
 	{ kind: "car", amount: 115_483 },
 	{ kind: "rent", amount: 100_000 },
@@ -101,20 +101,20 @@ for (const [lang, width] of [
 	}) => {
 		const W = WORDS[lang];
 		const offsite = forbidOffsite(page);
-		// Take-home RM 4,268.20, less RM 1,154.83 and RM 1,000.00.
+		// Take-home RM 4,283.20, less RM 1,154.83 and RM 1,000.00.
 		const left = page.locator('[data-figure="left-after"]');
 		await page.setViewportSize({ width, height: 900 });
 		await seed(page, SOME);
 		await page.goto(`${W.prefix}/salary`);
-		await expect(left).toHaveAttribute("data-sen", "211337");
+		await expect(left).toHaveAttribute("data-sen", "212837");
 		await page.getByRole("link", { name: W.see }).click();
 		await expect(page).toHaveURL(new RegExp(`${W.prefix}/commitments$`));
 		await expect(page.getByRole("heading", { level: 1 })).toHaveText(W.h1);
-		await expect(left).toHaveAttribute("data-sen", "211337");
+		await expect(left).toHaveAttribute("data-sen", "212837");
 		await page.goto(`${W.prefix}/map`);
 		await expect(
 			page.locator('[data-tile="left"] [data-figure="left-after"]'),
-		).toHaveAttribute("data-sen", "211337");
+		).toHaveAttribute("data-sen", "212837");
 		await page.getByRole("link", { name: W.tile }).click();
 		await expect(page).toHaveURL(new RegExp(`${W.prefix}/commitments$`));
 		await expect(page.getByRole("heading", { level: 1 })).toHaveText(W.h1);

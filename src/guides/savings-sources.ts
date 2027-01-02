@@ -507,8 +507,7 @@ export const BNM_CRYPTO = {
  * first home with its sale and purchase agreement from 1 January 2025 to 31 December 2027 (s.46B,
  * `firstHomeLoanInterest`), each to its own limit; none for the other kinds. Read 2026-12-12 in the
  * code reviewer's copy of the English page, fetched that day (CR308-1, CR308-4); the build's
- * sandbox got 500. Checked again with each year's reliefs (Budget 2027 proposes changes, not yet
- * law), and by the end of YA2027, when the first-home window closes.
+ * sandbox got 500. Checked again with each year's reliefs (2027's left these unchanged, Act 890), and by the end of YA2027, when the first-home window closes.
  */
 export const LHDN_RELIEFS = {
 	publisher: "LHDN",
