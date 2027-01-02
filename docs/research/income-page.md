@@ -113,7 +113,7 @@ The Act names paragraphs 1, 9 and 10 of Act 789's schedule. LHDN's PCB document 
 ## 8. Not confirmed
 
 - Whether someone pays both business zakat and income zakat on the same profit. We assume not, and didn't look it up.
-- Where the 2027 government matching for LINDUNG Kendiri stands.
+- Who gets the 2027 government matching for LINDUNG Kendiri, for which plan, and from when. PERKESO's [Belanjawan 2027 page](https://www.perkeso.gov.my/belanjawan-2027.html), opened 2 January 2027, repeats the Budget's 70% for the 17 voluntary sectors and 35% to 50% for e-hailing and p-hailing. [C] We found no open scheme or amounts there, and nothing for hawkers or transport outside the apps, who paid full price in 2026. Use the full price of each plan until PERKESO publishes them.
 - How BNM expects lenders to treat self-employed income. Our search found only its 2011 notice and 2018 remarks.
 
 ## Sources
