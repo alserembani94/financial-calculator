@@ -109,7 +109,7 @@ answersCases({
 	sourcesChecked: "Disemak 12 Disember 2026.",
 	ppzSource:
 		"PPZ, Zakat pendapatan dan nisab tahunan (dibuka dalam tab baharu)",
-	ppzChecked: "Disemak 5 November 2026.",
+	ppzChecked: "Disemak 2 Januari 2027.",
 	formBe:
 		"LHDN, Nota Penerangan Borang BE 2025: zakat dan fitrah (dibuka dalam tab baharu) ASNB, Zakat Khultah (Kelas B) (dibuka dalam tab baharu) Disemak 1 Januari 2027.",
 	working: "Cara ia dikira",

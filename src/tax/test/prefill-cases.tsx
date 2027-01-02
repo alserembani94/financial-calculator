@@ -32,6 +32,7 @@ import {
 import { clear, salaryStorageKey } from "#/salary/storage";
 import { inEnglish } from "#/site/test/in-english";
 import { visit } from "#/site/test/visit";
+import { on2026Rules } from "#/tax/test/rules-year";
 import {
 	clearTax,
 	emptyRecord,
@@ -128,6 +129,7 @@ export function prefillCases(W: PrefillWords) {
 	beforeEach(() => {
 		vi.useFakeTimers({ toFake: ["Date"] });
 		vi.setSystemTime(new Date("2026-12-10T09:00:00"));
+		on2026Rules();
 	});
 	afterEach(() => {
 		vi.useRealTimers();
@@ -402,7 +404,7 @@ export function prefillCases(W: PrefillWords) {
 		behaviour(
 			"a year the page doesn't offer opens on the default",
 			async () => {
-				await visit(`${W.path}#gross=6000&age=30&status=single&year=2027`);
+				await visit(`${W.path}#gross=6000&age=30&status=single&year=2028`);
 				expect(screen.getByRole("radio", { name: "2026" })).toBeChecked();
 			},
 		);
@@ -508,7 +510,7 @@ export function prefillCases(W: PrefillWords) {
 				await user.clear(field);
 				await user.type(field, "500{Enter}");
 				expect(sen("zakat")).toBe("50000");
-				expect(figures()).toEqual([10_000, 10_000]);
+				expect(figures()).toEqual(YEARS.map(() => 10_000));
 				unmount();
 				await visit(W.path);
 				expect(sen("zakat")).toBe("50000");

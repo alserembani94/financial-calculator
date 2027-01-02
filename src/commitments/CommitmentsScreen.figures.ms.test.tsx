@@ -67,23 +67,23 @@ describe("Commitments in Malay: what's left after them (#219)", () => {
 		).toBeInTheDocument();
 		expect(hero().querySelector('[data-figure="left-after"]')).toHaveAttribute(
 			"data-sen",
-			"211337",
+			"212837",
 		);
 		const words = read(hero());
 		for (const line of [
-			"Daripada gaji bersih RM 4,268.20, selepas komitmen RM 2,154.83",
-			"Gaji bersih menggunakan peraturan tahun 2026, daripada gaji yang anda simpan.",
+			"Daripada gaji bersih RM 4,283.20, selepas komitmen RM 2,154.83",
+			"Gaji bersih menggunakan peraturan tahun 2027, daripada gaji yang anda simpan.",
 		])
 			expect(words).toContain(line);
 		expect(
 			bar(
-				"Daripada gaji bersih RM 4,268.20: pinjaman dan kredit RM 1,154.83 (27.06%), bayaran bulanan lain RM 1,000.00 (23.43%), baki RM 2,113.37 (49.51%).",
+				"Daripada gaji bersih RM 4,283.20: pinjaman dan kredit RM 1,154.83 (26.96%), bayaran bulanan lain RM 1,000.00 (23.35%), baki RM 2,128.37 (49.69%).",
 			),
 		).toBeInTheDocument();
 		expect(within(hero()).getAllByRole("listitem").map(text)).toEqual([
-			"Pinjaman dan kredit RM 1,154.83 · 27.06% 27.06% daripada gaji bersih",
-			"Bayaran bulanan lain RM 1,000.00 · 23.43% 23.43% daripada gaji bersih",
-			"Baki selepas semua ini RM 2,113.37 · 49.51% 49.51% daripada gaji bersih",
+			"Pinjaman dan kredit RM 1,154.83 · 26.96% 26.96% daripada gaji bersih",
+			"Bayaran bulanan lain RM 1,000.00 · 23.35% 23.35% daripada gaji bersih",
+			"Baki selepas semua ini RM 2,128.37 · 49.69% 49.69% daripada gaji bersih",
 		]);
 		expect(englishIn(read(container))).toEqual([]);
 		expect(await axe(container)).toHaveNoViolations();
@@ -147,14 +147,14 @@ describe("Commitments in Malay: DSR and NDI (#220)", () => {
 		expect(text(dsr)).toBe(
 			[
 				DSR,
-				"27.06%",
-				"27.06% daripada gaji bersih anda digunakan untuk pinjaman dan kredit.",
+				"26.96%",
+				"26.96% daripada gaji bersih anda digunakan untuk pinjaman dan kredit.",
 				"Di bawah garis DSR tinggi 60% BNM",
-				"27.06% BNM 60% PIDM 30% hingga 40%",
+				"26.96% BNM 60% PIDM 30% hingga 40%",
 				'Menurut PIDM, perbadanan insurans deposit Malaysia, DSR antara 30% hingga 40% adalah "wajar" (perkataan PIDM dalam bahasa Inggeris: advisable). Ini bukan had pinjaman: setiap pemberi pinjaman menetapkan hadnya sendiri.',
 				"Pemberi pinjaman biasanya mengiranya berdasarkan pinjaman dalam laporan CCRIS anda.",
 				"Cara ia dikira",
-				"Pinjaman dan kredit sebulan (RM 1,154.83) dibahagi dengan gaji bersih (RM 4,268.20). Gaji bersih ialah gaji selepas KWSP, PERKESO, SIP dan PCB, kerana BNM dan PIDM menggunakan pendapatan bersih. Bayaran bulanan lain tidak dikira.",
+				"Pinjaman dan kredit sebulan (RM 1,154.83) dibahagi dengan gaji bersih (RM 4,283.20). Gaji bersih ialah gaji selepas KWSP, PERKESO, SIP dan PCB, kerana BNM dan PIDM menggunakan pendapatan bersih. Bayaran bulanan lain tidak dikira.",
 				// Each source as Salary's and Your map's.
 				'Sumber: BNM, Tinjauan Kestabilan Kewangan, separuh pertama 2024, rencana "Looking Beyond DSR" (dibuka dalam tab baharu). Disemak 10 Disember 2026.',
 				'Sumber: PIDM, "What is debt service ratio?" (dalam bahasa Inggeris) (dibuka dalam tab baharu). Disemak 10 Disember 2026.',
@@ -162,17 +162,17 @@ describe("Commitments in Malay: DSR and NDI (#220)", () => {
 		);
 		expect(
 			within(dsr).getByRole("img", {
-				name: "27.06% daripada gaji bersih anda digunakan untuk pinjaman dan kredit. BNM 60%. PIDM 30% hingga 40%.",
+				name: "26.96% daripada gaji bersih anda digunakan untuk pinjaman dan kredit. BNM 60%. PIDM 30% hingga 40%.",
 			}),
 		).toBeInTheDocument();
 		expect(text(card(NDI))).toBe(
 			[
 				NDI,
-				"RM 3,113.37",
-				"RM 3,113.37 sebulan berbaki selepas pinjaman dan kredit.",
+				"RM 3,128.37",
+				"RM 3,128.37 sebulan berbaki selepas pinjaman dan kredit.",
 				"Di luar kumpulan yang ditandakan oleh analisis BNM",
 				"Cara ia dikira",
-				'Gaji bersih (RM 4,268.20) tolak pinjaman dan kredit sebulan (RM 1,154.83). Ini ukuran Bank Negara Malaysia, jadi bayaran bulanan lain seperti sewa tidak ditolak. Itu dikira dalam "Baki selepas komitmen".',
+				'Gaji bersih (RM 4,283.20) tolak pinjaman dan kredit sebulan (RM 1,154.83). Ini ukuran Bank Negara Malaysia, jadi bayaran bulanan lain seperti sewa tidak ditolak. Itu dikira dalam "Baki selepas komitmen".',
 				"BNM juga menyatakan bahawa RM 1,000 jauh lebih rendah daripada perbelanjaan yang digariskan oleh Belanjawanku KWSP (2023) bagi seorang bujang di bandar besar: RM 1,840 hingga RM 2,440 sebulan. Jumlah itu untuk seorang sahaja, bukan seisi rumah. Belanjawanku juga mempunyai angka bagi jenis isi rumah yang berbeza.",
 				"Pemberi pinjaman menetapkan NDI minimum masing-masing. Itu amalan mereka, bukan penanda aras.",
 				"Sumber: BNM, Tinjauan Kestabilan Kewangan, separuh pertama 2024 (dibuka dalam tab baharu). Disemak 10 Disember 2026.",

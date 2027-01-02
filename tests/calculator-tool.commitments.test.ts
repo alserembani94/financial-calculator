@@ -66,12 +66,12 @@ describe("commitments_breakdown", () => {
 		expect(out.loansAndCredit.sen).toBe(163_500);
 		expect(out.otherPayments.sen).toBe(100_000);
 		expect(out.total.sen).toBe(263_500);
-		expect(out.takeHome?.sen).toBe(426_820);
-		expect(out.leftAfterCommitments?.sen).toBe(163_320);
-		expect(out.dsr?.basisPoints).toBe(3831);
-		expect(out.dsr?.text).toBe("38.31%");
-		expect(out.ndi?.sen).toBe(263_320);
-		expect(out.rulesYear).toBe(2026);
+		expect(out.takeHome?.sen).toBe(428_320);
+		expect(out.leftAfterCommitments?.sen).toBe(164_820);
+		expect(out.dsr?.basisPoints).toBe(3817);
+		expect(out.dsr?.text).toBe("38.17%");
+		expect(out.ndi?.sen).toBe(264_820);
+		expect(out.rulesYear).toBe(2027);
 		expect(out.warnings).toEqual([]);
 		// How each amount that isn't the one sent was worked out.
 		expect(out.lines.map((l) => plain(l.basis))).toEqual([
@@ -108,10 +108,10 @@ describe("commitments_breakdown", () => {
 			"NDI under RM 1,000 together with a DSR above 60%",
 		);
 		expect(plain(below.dsr?.basis)).toContain(
-			"(RM 1,000.00) divided by take-home (RM 4,268.20)",
+			"(RM 1,000.00) divided by take-home (RM 4,283.20)",
 		);
 		expect(plain(below.ndi?.basis)).toContain(
-			"Take-home (RM 4,268.20) minus loans and credit a month (RM 1,000.00)",
+			"Take-home (RM 4,283.20) minus loans and credit a month (RM 1,000.00)",
 		);
 		expect(below.notAdvice).toContain("isn't financial advice");
 		expect(below.assumptions[0]).toContain("Only the payments given");
@@ -123,12 +123,12 @@ describe("commitments_breakdown", () => {
 		expect(low.ndi?.sen).toBeLessThan(100_000);
 		expect(low.dsr?.basisPoints).toBeLessThan(6000);
 		expect(low.ndi?.benchmarks[0]).not.toHaveProperty("meaning");
-		// 3,300 of 4,268.20 is 77.32%, and leaves 968.20: over 60% and under RM1,000.
+		// 3,300 of 4,283.20 is 77.05%, and leaves 983.20: over 60% and under RM1,000.
 		const above = await loans(3300);
-		expect(above.dsr?.text).toBe("77.32%");
+		expect(above.dsr?.text).toBe("77.05%");
 		expect(above.dsr?.benchmarks[0].text).toBe("Above BNM's 60% high-DSR line");
 		expect(above.dsr?.benchmarks[0].meaning).toContain("5.5 times");
-		expect(above.ndi?.sen).toBe(96_820);
+		expect(above.ndi?.sen).toBe(98_320);
 		expect(above.ndi?.benchmarks[0].meaning).toContain("arrears");
 	});
 
@@ -197,7 +197,7 @@ describe("commitments_breakdown", () => {
 			payments: [{ kind: "rent", amount: 900 }],
 			salary: SALARY,
 		});
-		expect(out.leftAfterCommitments?.sen).toBe(336_820);
+		expect(out.leftAfterCommitments?.sen).toBe(338_320);
 		expect(out).not.toHaveProperty("dsr");
 		expect(out).not.toHaveProperty("ndi");
 		expect(out.warnings).toEqual([]);
@@ -208,14 +208,14 @@ describe("commitments_breakdown", () => {
 			payments: [{ kind: "car-loan", amount: 850 }],
 			salary: { ...SALARY, otherPay: [{ kind: "overtime", amount: 300 }] },
 		});
-		expect(out.takeHome?.sen).toBe(454_340);
+		expect(out.takeHome?.sen).toBe(456_090);
 		const without = out.withoutOvertimeAndCommission;
-		expect(without?.takeHome.sen).toBe(426_820);
-		expect(without?.leftAfterCommitments.sen).toBe(341_820);
-		expect(without?.dsr?.text).toBe("19.91%");
-		expect(without?.ndi?.sen).toBe(341_820);
+		expect(without?.takeHome.sen).toBe(428_320);
+		expect(without?.leftAfterCommitments.sen).toBe(343_320);
+		expect(without?.dsr?.text).toBe("19.84%");
+		expect(without?.ndi?.sen).toBe(343_320);
 		expect(out.warnings.map((w) => w.id)).toEqual(["link-salary-only"]);
-		expect(onPage(out.link).leftAfter?.takeHome).toBe(426_820);
+		expect(onPage(out.link).leftAfter?.takeHome).toBe(428_320);
 		// The page it opens is Commitments, not Salary, and the words say so.
 		expect(out.warnings[0].text).toContain("The link opens these commitments");
 	});
@@ -229,7 +229,7 @@ describe("commitments_breakdown", () => {
 			{ salary: 500_000, otherPay: [], age: 30, status: "single", children: 0 },
 			{ ...DEFAULT_OPTIONS, skbbk: false },
 		);
-		expect(takeHome).toBeGreaterThan(426_820);
+		expect(takeHome).toBeGreaterThan(428_320);
 		expect(out.takeHome?.sen).toBe(takeHome);
 	});
 
@@ -371,7 +371,7 @@ describe("commitments_breakdown", () => {
 	});
 
 	it("warns once the calendar has passed the latest rules", async () => {
-		vi.setSystemTime(new Date("2027-01-01T00:30:00+08:00"));
+		vi.setSystemTime(new Date("2028-01-01T00:30:00+08:00"));
 		const args = { payments: [{ kind: "rent", amount: 900 }] };
 		const out = await callCommitments({ ...args, salary: SALARY });
 		expect(out.warnings.map((w) => w.id)).toEqual(["year-not-available"]);

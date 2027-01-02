@@ -5,7 +5,6 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import {
 	clippedIn,
-	fixClock,
 	pick,
 	runsPast,
 	seedOnce,
@@ -13,6 +12,7 @@ import {
 	sideways,
 } from "./page";
 import { atRest } from "./settle";
+import { openOn2026 } from "./tax";
 import {
 	ANSWERS,
 	brokenAmounts,
@@ -46,7 +46,7 @@ for (const path of PATHS)
 		page,
 	}) => {
 		const W = WORDS[path];
-		await fixClock(page);
+		await openOn2026(page);
 		await page.setViewportSize({ width: 320, height: 720 });
 		await setTextSize(page, 200);
 		// A salary whose figures are long: RM 100,000.00 a month.
@@ -63,7 +63,7 @@ for (const width of [320, 375] as const)
 	test(`at ${width}px with 200% text: entries, Limits used, the tiles and a form stay in view, in both languages (#327)`, async ({
 		page,
 	}) => {
-		await fixClock(page);
+		await openOn2026(page);
 		await page.setViewportSize({ width, height: 900 });
 		await setTextSize(page, 200);
 		await seedSalary(page, 10_000_000);
@@ -119,7 +119,7 @@ for (const width of [320, 375] as const)
 	test(`at ${width}px with 200% text: TP1, zakat, donations, How this is worked out and the donation form stay in view, in both languages (#329)`, async ({
 		page,
 	}) => {
-		await fixClock(page);
+		await openOn2026(page);
 		await page.setViewportSize({ width, height: 900 });
 		await setTextSize(page, 200);
 		await seedSalary(page, 10_000_000, { zakat: true });
@@ -204,7 +204,7 @@ for (const width of [320, 375] as const)
 	test(`at ${width}px with 200% text: Commitments lines, their Counts as, a changed figure and What you own's figures stay in view, in both languages (#330)`, async ({
 		page,
 	}) => {
-		await fixClock(page);
+		await openOn2026(page);
 		await page.setViewportSize({ width, height: 900 });
 		await setTextSize(page, 200);
 		await seedSalary(page, 10_000_000);
@@ -284,7 +284,7 @@ for (const width of [320, 375] as const)
 	test(`at ${width}px with 200% text: a house loan's row, its price band, the largest interest and an earlier year's note stay in view, no amount breaks inside its number, in both languages (#331)`, async ({
 		page,
 	}) => {
-		await fixClock(page);
+		await openOn2026(page);
 		await page.setViewportSize({ width, height: 900 });
 		await setTextSize(page, 200);
 		await seedSalary(page, 10_000_000);
@@ -349,7 +349,7 @@ for (const width of [320, 375] as const)
 	test(`at ${width}px with 200% text: Other reliefs, a kind's form, sub-limits, a yes and Not a relief stay in view, in both languages (#328)`, async ({
 		page,
 	}) => {
-		await fixClock(page);
+		await openOn2026(page);
 		await page.setViewportSize({ width, height: 900 });
 		await setTextSize(page, 200);
 		await seedSalary(page, 10_000_000, {

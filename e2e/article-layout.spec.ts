@@ -124,9 +124,9 @@ for (const path of PATHS)
 			await expect(
 				page.getByRole("navigation", { name: contents }),
 			).toHaveCount(1);
-			// The h1, then "In short", then the body.
+			// The h1, then the update note, then "In short", then the body.
 			const header = page.locator("article header");
-			await expect(header.locator("> *")).toHaveCount(2);
+			await expect(header.locator("> *")).toHaveCount(3);
 			await expect(header.locator("> h1")).toBeVisible();
 			await expect(header.locator("> section h2")).toHaveText(
 				ms ? "Ringkasnya" : "In short",

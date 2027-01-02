@@ -11,6 +11,7 @@ import type { Year } from "#/breakdown/years";
 import {
 	donationsIn,
 	fromSalary,
+	lindungCap,
 	socsoEisCap,
 	taxAtRates,
 } from "#/tax/calculate";
@@ -66,6 +67,9 @@ export interface WalkthroughFigures {
 		epfCap: Sen;
 		socsoEis: Sen;
 		socsoEisCap: Sen;
+		/** LINDUNG 24 Jam, which has its own limit from 2027: 0 before. */
+		lindung: Sen;
+		lindungCap: Sen;
 		lifeInsurance: Sen;
 		lifeInsuranceCap: Sen;
 		total: Sen;
@@ -167,7 +171,7 @@ export function walkthroughFigures(
 	const { salary, age, bonus, donation, lifeInsurance, zakat } = example;
 	const salaryFigures = fromSalary(
 		{ salary, otherPay: [], age, status: "single", children: 0 },
-		{ skbbk: false },
+		{ skbbk: lindungCap(year) > 0 },
 		year,
 	);
 	const salaryYear = salary * 12;
@@ -208,12 +212,18 @@ export function walkthroughFigures(
 		epfCap: cfg.epfRelief,
 		socsoEis: Math.min(salaryFigures.socsoEis * 12, socsoEisCapYear),
 		socsoEisCap: socsoEisCapYear,
+		lindung: Math.min(salaryFigures.lindung * 12, lindungCap(year)),
+		lindungCap: lindungCap(year),
 		lifeInsurance: Math.min(lifeInsurance, lifeInsuranceCap),
 		lifeInsuranceCap,
 		total: 0,
 	};
 	reliefs.total =
-		reliefs.self + reliefs.epf + reliefs.socsoEis + reliefs.lifeInsurance;
+		reliefs.self +
+		reliefs.epf +
+		reliefs.socsoEis +
+		reliefs.lindung +
+		reliefs.lifeInsurance;
 	const chargeable = Math.max(0, afterDonations - reliefs.total);
 
 	const slices = slicesOf(year, chargeable);

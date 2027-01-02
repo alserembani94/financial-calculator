@@ -242,12 +242,13 @@ describe("the Petawang skill", () => {
 			"60": 2,
 			// The scheme's name, LINDUNG 24 Jam.
 			"24": 1,
-			// What a link takes: its limits (checked above), its flags and an earlier year.
+			// What a link takes: its limits (checked above), its flags and the earlier years.
 			"20": 2,
 			"100000": 1,
 			"1": 1,
 			"0": 1,
 			"2025": 1,
+			"2026": 1,
 			// The example: RM800 of a take-home of RM4,000.
 			"800": 1,
 			"800.00": 1,

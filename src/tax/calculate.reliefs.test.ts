@@ -182,7 +182,12 @@ describe("other reliefs, sub-limits and year changes (#328)", () => {
 					kindOf("medical", "learningDisabilityChild", 5_000_000, 2),
 					kindOf("parentsMedical", "parentsFullCheckupVaccination", 150_000, 3),
 					kindOf("educationSelf", "upskilling", 250_000, 4),
-					kindOf("educationSelf", "coursePostgraduate", 600_000, 5),
+					kindOf(
+						"educationSelf",
+						year === 2027 ? "recognisedCourse" : "coursePostgraduate",
+						600_000,
+						5,
+					),
 				],
 				0,
 			);
@@ -200,8 +205,11 @@ describe("other reliefs, sub-limits and year changes (#328)", () => {
 				used: 100_000,
 				over: 50_000,
 			});
-			expect(sub("educationSelf", "upskilling")?.used).toBe(200_000);
-			// RM2,000 of up-skilling and RM6,000 of a master's: RM7,000, the relief's own limit.
+			// RM3,000 from 2027 (Act 890), so all RM2,500 counts.
+			expect(sub("educationSelf", "upskilling")?.used).toBe(
+				year === 2027 ? 250_000 : 200_000,
+			);
+			// That up-skilling and RM6,000 of a master's: RM7,000, the relief's own limit.
 			const course = limits.find((l) => l.relief === "educationSelf");
 			expect(course?.used).toBe(700_000);
 			expect(course?.over).toBe(850_000 - 700_000);
@@ -316,16 +324,18 @@ describe("other reliefs, sub-limits and year changes (#328)", () => {
 			workOut(
 				{
 					...fromSalary(
-						{ ...single(425_000), status },
+						{ ...single(year === 2027 ? 450_000 : 425_000), status },
 						OPTIONS,
 						year as (typeof YEARS)[number],
 					),
 					socsoEis: 0,
+					lindung: 0,
 				},
 				[paid("alimony", alimony)],
 			);
 		for (const year of YEARS) {
 			// RM51,000 less RM9,000 yourself, RM4,000 EPF and RM3,000 alimony: RM35,000 exactly.
+			// 2027: RM54,000 less RM12,000 yourself, and the same.
 			// RM600 at rates, less the RM400 (yourself), less alimony's RM400, as far as the tax goes.
 			const edge = at("single", 300_000, year);
 			expect(edge.working.chargeable, String(year)).toBe(3_500_000);

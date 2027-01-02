@@ -27,7 +27,7 @@ export const EPF_SOURCE: Source = {
 	id: "epf",
 	publisher: "EPF",
 	title: "Third Schedule contribution rates, from 1 October 2025",
-	checkedOn: "2026-10-24",
+	checkedOn: "2027-01-02",
 	href: "https://www.kwsp.gov.my/documents/d/guest/third_schedule_from_-1-october-2025",
 };
 
@@ -36,8 +36,24 @@ export const PERKESO_SOURCE: Source = {
 	id: "perkeso",
 	publisher: "PERKESO",
 	title: "SOCSO (Act 4) and EIS (Act 800) contribution tables",
-	checkedOn: "2026-11-05",
+	checkedOn: "2027-01-02",
 	href: "https://www.perkeso.gov.my/images/lindung/lindung-24-jam/NewContributionRateIncludingSKBBK.pdf",
+};
+
+/** Each year's PCB specification: where it is, and the day it was last checked. */
+const LHDN_SPECS: Record<Year, Pick<Source, "checkedOn" | "href">> = {
+	2025: {
+		checkedOn: "2026-11-05",
+		href: "https://web.archive.org/web/20260118131226/https://www.hasil.gov.my/media/mdahzjwi/spesifikasi-kaedah-pengiraan-berkomputer-pcb-2025.pdf",
+	},
+	2026: {
+		checkedOn: "2026-11-05",
+		href: "https://www.hasil.gov.my/wp-content/uploads/spesifikasi-kaedah-pengiraan-berkomputer-pcb-2026.pdf",
+	},
+	2027: {
+		checkedOn: "2027-01-02",
+		href: "https://www.hasil.gov.my/wp-content/uploads/Spesifikasi-Kaedah-Pengiraan-Berkomputer-PCB-2027.pdf",
+	},
 };
 
 /** LHDN's PCB specification for the year. */
@@ -46,11 +62,7 @@ export function lhdnSource(year: Year): Source {
 		id: "lhdn",
 		publisher: "LHDN",
 		title: `PCB specification for ${year}`,
-		checkedOn: "2026-11-05",
-		href:
-			year === 2025
-				? "https://web.archive.org/web/20260118131226/https://www.hasil.gov.my/media/mdahzjwi/spesifikasi-kaedah-pengiraan-berkomputer-pcb-2025.pdf"
-				: "https://www.hasil.gov.my/wp-content/uploads/spesifikasi-kaedah-pengiraan-berkomputer-pcb-2026.pdf",
+		...LHDN_SPECS[year],
 	};
 }
 
@@ -64,6 +76,6 @@ export const PPZ_SOURCE: Source = {
 	id: "ppz",
 	publisher: "PPZ",
 	title: "Zakat on income, and the nisab for each year",
-	checkedOn: "2026-11-05",
+	checkedOn: "2027-01-02",
 	href: "https://www.zakat.com.my/info-zakat/arkib-nisab-tahunan/",
 };

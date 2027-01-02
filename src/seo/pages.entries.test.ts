@@ -97,7 +97,7 @@ describe("the Your map entry (#68)", () => {
 				alt: "Petawang: Your map. Your figures from the other pages, on one screen, using 2026 rules.",
 			},
 			llms: "Sources: BNM and PIDM (Left after commitments), EPF's dividend record and Retirement Income Adequacy figures and DOSM's consumer price index (EPF retirement savings), and the Income Tax Act 1967, LHDN's Form TP1 notes and Public Ruling 7/2025 (Tax relief this year).",
-			dateModified: "2026-12-21",
+			dateModified: "2027-01-02",
 		});
 		// Indexed: the empty state explains the page, and nothing personal is in the shell.
 		expect(map.robots).toBeUndefined();
@@ -383,7 +383,7 @@ describe("the How tax relief works entry (#334)", () => {
 				line: "Relief, rebate and donation",
 				alt: "Petawang: How tax relief works. Relief, rebate and donation.",
 			},
-			dateModified: "2026-12-13",
+			dateModified: "2027-01-02",
 		});
 		expect(reliefs.robots).toBeUndefined();
 		expect(canonical(reliefs)).toBe(`${ORIGIN}/reliefs`);
@@ -420,28 +420,36 @@ describe("the How tax relief works entry (#334)", () => {
 		]);
 	});
 
-	it("is an Article citing LHDN's four sources, in the page's language, with the days they were checked", () => {
+	it("is an Article citing its five sources, in the page's language, with the days they were checked", () => {
 		expect(article(reliefs)).toMatchObject({
 			"@type": "Article",
 			"@id": `${ORIGIN}/reliefs#article`,
 			headline: "How tax relief works",
 			inLanguage: "en-MY",
 			datePublished: "2026-12-12",
-			dateModified: "2026-12-13",
+			dateModified: "2027-01-02",
 			license: "https://creativecommons.org/licenses/by/4.0/",
 		});
-		const cite = (name: string, url: string, lastReviewed = "2026-12-12") => ({
+		const cite = (
+			name: string,
+			url: string,
+			lastReviewed = "2026-12-12",
+			publisher = "LHDN",
+		) => ({
 			"@type": "WebPage",
 			name,
 			url,
-			publisher: { "@type": "Organization", name: "LHDN" },
+			publisher: { "@type": "Organization", name: publisher },
 			lastReviewed,
 		});
 		const act =
 			"https://www.hasil.gov.my/wp-content/uploads/Income-Tax-Act-1967-online-version-as-at-1-January-2026.pdf";
+		const act890 =
+			"https://lom.agc.gov.my/ilims/upload/portal/akta/outputaktap/3901594_BI/ACT%20890%20-%20FINANCE%20ACT%202026.pdf";
 		const pr = "https://www.hasil.gov.my/wp-content/uploads/pr-7-2025.pdf";
 		expect(article(reliefs).citation).toEqual([
 			cite("Income Tax Act 1967, online version as at 1 January 2026", act),
+			cite("Finance Act 2026 (Act 890)", act890, "2027-01-02", "AGC"),
 			cite("Public Ruling No. 7/2025", pr),
 			cite(
 				"Tax reliefs page",
@@ -462,6 +470,7 @@ describe("the How tax relief works entry (#334)", () => {
 				"Akta Cukai Pendapatan 1967, versi dalam talian setakat 1 Januari 2026",
 				act,
 			),
+			cite("Akta Kewangan 2026 (Akta 890)", act890, "2027-01-02", "AGC"),
 			cite("Ketetapan Umum No. 7/2025", pr),
 			cite(
 				"halaman Pelepasan Cukai",
@@ -491,7 +500,7 @@ describe("the Tax relief entry (#326)", () => {
 				line: "Your tax reliefs against each limit, and a possible refund.",
 				alt: "Petawang: Tax relief. Your tax reliefs against each limit, and a possible refund.",
 			},
-			dateModified: "2026-12-12",
+			dateModified: "2027-01-02",
 			llms: "Sources: the Income Tax Act 1967, LHDN's Form TP1 notes and Public Ruling 7/2025.",
 		});
 		expect(taxRelief.robots).toBeUndefined();
@@ -608,7 +617,7 @@ describe("the Pay changes entry (#586)", () => {
 			expect(entry).toMatchObject({
 				title,
 				path,
-				dateModified: "2026-12-26",
+				dateModified: "2027-01-02",
 			});
 			expect(entry.robots).toBeUndefined();
 			expect(cardFor(entry)).not.toBe(DEFAULT_CARD);

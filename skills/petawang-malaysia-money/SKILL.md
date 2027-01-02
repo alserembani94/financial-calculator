@@ -80,7 +80,7 @@ Amounts are plain ringgit: `8000` or `8000.50`. Make every payment monthly (a ye
 | `status` | `single`, `married`, or `divorced-or-widowed` (also a single person with an adopted child). A parent who never married: `single`, no `kids`, and tell them children aren't counted |
 | `spouse` | `working` or `not-working`, only when married |
 | `kids` | Children under 18, not with `single` |
-| `year` | `2025` only when they ask for it. For any other earlier year leave it out, and say Petawang doesn't have that year |
+| `year` | `2025` or `2026`, only when they ask for it. For any other earlier year leave it out, and say Petawang doesn't have that year |
 | `zakat` | `1` to show the zakat working. On Commitments and Your map it counts as a monthly payment, so use it there only if they pay zakat through their salary |
 | `skbbk` | `0` only when they say they opted out of LINDUNG 24 Jam |
 

@@ -104,8 +104,8 @@ describe("Divorced or widowed in a link, in Malay (#208)", () => {
 		const { container } = await visit(
 			"/ms/salary#gross=8000&age=40&status=divorced-or-widowed&kids=1",
 		);
-		// One child counted: RM482.50 PCB, not single's RM514.20.
-		expect(text(container)).toContain("RM 6,551.20");
+		// One child counted: RM428.35 PCB, not single's RM458.35.
+		expect(text(container)).toContain("RM 6,605.35");
 		const edit = screen
 			.getAllByRole("button", { name: "Edit butiran" })
 			.at(-1) as HTMLElement;
@@ -167,9 +167,9 @@ describe("Salary from a link with commitments, in Malay (#229)", () => {
 			card
 				.querySelector('[data-figure="left-after"]')
 				?.getAttribute("data-sen"),
-		).toBe(String(426_820 - 115_483));
+		).toBe(String(428_320 - 115_483));
 		expect(text(card)).toContain(
-			"Gaji bersih menggunakan peraturan tahun 2026, daripada gaji yang anda simpan.",
+			"Gaji bersih menggunakan peraturan tahun 2027, daripada gaji yang anda simpan.",
 		);
 		expect(englishIn(text(container))).toEqual([]);
 		expect(await axe(container)).toHaveNoViolations();
@@ -180,7 +180,7 @@ describe("Salary from a link with commitments, in Malay (#229)", () => {
 		await waitFor(() =>
 			expect(
 				screen.getByText(
-					"Gaji bersih menggunakan peraturan tahun 2026, daripada gaji dalam pautan.",
+					"Gaji bersih menggunakan peraturan tahun 2027, daripada gaji dalam pautan.",
 				),
 			).toBeInTheDocument(),
 		);

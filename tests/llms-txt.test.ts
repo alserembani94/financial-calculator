@@ -431,15 +431,15 @@ describe("/llms.txt: the examples", () => {
 
 	it("shows the figures the Salary page shows for the first one", () => {
 		expect(links()[0][1]).toBe(SALARY_EXAMPLE);
-		// Read off the page for this link under 2026 rules; a new year of rules changes them.
+		// Read off the page for this link under 2027 rules; a new year of rules changes them.
 		expect(linkFigures(SALARY_EXAMPLE)).toEqual({
-			year: 2026,
+			year: 2027,
 			epf: "RM 880.00",
 			socso: "RM 74.40",
 			eis: "RM 11.90",
-			pcb: "RM 450.85",
-			totalDeductions: "RM 1,417.15",
-			takeHome: "RM 6,582.85",
+			pcb: "RM 398.35",
+			totalDeductions: "RM 1,364.65",
+			takeHome: "RM 6,635.35",
 		});
 	});
 

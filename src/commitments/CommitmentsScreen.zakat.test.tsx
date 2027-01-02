@@ -1,5 +1,5 @@
 // The Zakat row and its sheet (#651): every kind of zakat in one row, Salary's beside them.
-// RM 5,000.00 at 30, single: RM 1,035.00 of zakat a year, RM 86.25 a month (PPZ), and RM 4,268.20
+// RM 5,000.00 at 30, single: RM 1,035.00 of zakat a year, RM 86.25 a month (PPZ), and RM 4,283.20
 // take-home.
 
 import { act, screen, waitFor, within } from "@testing-library/react";
@@ -81,8 +81,8 @@ describe("Commitments: the Zakat row", () => {
 			`Zakat Income (pendapatan) ${ASKS} RM 86.25`,
 		]);
 		expect(total(PAYMENTS)).toBe("RM 986.25");
-		// RM 4,268.20 − RM 706.70 − RM 986.25.
-		expect(text(figureOf("hero-left"))).toBe("RM 2,575.25");
+		// RM 4,283.20 − RM 706.70 − RM 986.25.
+		expect(text(figureOf("hero-left"))).toBe("RM 2,590.25");
 		expect(JSON.stringify(stored())).not.toMatch(/zakat/i);
 		expect(await axe(container)).toHaveNoViolations();
 

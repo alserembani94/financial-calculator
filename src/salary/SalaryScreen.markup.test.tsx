@@ -16,7 +16,7 @@ vi.mock("#/devtools", () => ({ default: () => null }));
 
 beforeEach(() => {
 	vi.useFakeTimers({ toFake: ["Date"] });
-	vi.setSystemTime(new Date("2026-12-07T09:00:00"));
+	vi.setSystemTime(new Date("2027-12-07T09:00:00"));
 });
 afterEach(() => {
 	vi.useRealTimers();
@@ -90,7 +90,7 @@ describe.each(["/salary", "/ms/salary"])("Salary's fields at %s", (path) => {
 			expect(box?.getAttribute("role")).toBe("switch");
 			expect(box?.checked).toBe(true);
 		}
-		expect(input(container, 'input[name="year"]:checked')?.value).toBe("2026");
+		expect(input(container, 'input[name="year"]:checked')?.value).toBe("2027");
 		noDuplicateIds(container);
 	});
 
@@ -212,6 +212,19 @@ describe("Salary's zakat figures below nisab", () => {
 	});
 });
 
+describe("Salary's zakat in a year whose nisab PPZ hasn't announced", () => {
+	const NOTE =
+		/PPZ hasn't announced the nisab for 2027 yet, so this uses 2026's/;
+	it("says whose nisab is used, and nothing in a year with its own", async () => {
+		await visit("/salary#gross=8000&age=30&status=single&zakat=1");
+		expect(screen.getByText(NOTE)).toBeInTheDocument();
+		cleanup();
+		dropUnsaved();
+		await visit("/salary#gross=8000&age=30&status=single&zakat=1&year=2026");
+		expect(screen.queryByText(/hasn't announced the nisab/)).toBeNull();
+	});
+});
+
 describe.each(["/map", "/ms/map"])("Your map's EPF figure at %s", (path) => {
 	// Your map's EPF field and its choice went in #421 (EPF is entered on What you own); a link's
 	// `epf` and `epftype` still give the EPF retirement savings tile its figure, which carries its
@@ -267,7 +280,7 @@ describe.each([
 				skbbk: true,
 				zakat: false,
 				wifeDeduction: false,
-				savedOn: "2026-12-01",
+				savedOn: "2027-12-01",
 			}),
 		);
 		localStorage.setItem(
@@ -279,14 +292,14 @@ describe.each([
 						kind: "car",
 						amount: 115_483,
 						name: "",
-						enteredIn: "2026-12",
+						enteredIn: "2027-12",
 					},
 					{
 						id: 2,
 						kind: "rent",
 						amount: 100_000,
 						name: "",
-						enteredIn: "2026-12",
+						enteredIn: "2027-12",
 					},
 				],
 			}),
@@ -296,7 +309,7 @@ describe.each([
 			onSalary.container.querySelector(`[data-figure="${key}"]`);
 		expect(figure("loans-total")?.getAttribute("data-sen")).toBe("115483");
 		expect(figure("payments-total")?.getAttribute("data-sen")).toBe("100000");
-		expect(figure("left-after")?.getAttribute("data-sen")).toBe("211337");
+		expect(figure("left-after")?.getAttribute("data-sen")).toBe("212837");
 		for (const el of onSalary.container.querySelectorAll("[data-sen]"))
 			expect(el.textContent?.replace(/\s+/g, " ")).toContain(
 				formatRinggit(Number(el.getAttribute("data-sen"))).replace(/\s+/g, " "),
@@ -306,11 +319,11 @@ describe.each([
 
 		const onMap = await visit(map);
 		const dsr = onMap.container.querySelector('[data-figure="dsr"]');
-		expect(dsr?.getAttribute("data-basis-points")).toBe("2706");
-		expect(dsr?.textContent).toContain("27.06%");
+		expect(dsr?.getAttribute("data-basis-points")).toBe("2696");
+		expect(dsr?.textContent).toContain("26.96%");
 		const ndi = onMap.container.querySelector('[data-figure="ndi"]');
-		expect(ndi?.getAttribute("data-sen")).toBe("311337");
-		expect(ndi?.textContent?.replace(/\s+/g, " ")).toContain("RM 3,113.37");
+		expect(ndi?.getAttribute("data-sen")).toBe("312837");
+		expect(ndi?.textContent?.replace(/\s+/g, " ")).toContain("RM 3,128.37");
 		noDuplicateIds(onMap.container);
 	});
 });

@@ -16,6 +16,7 @@ import { visit } from "#/site/test/visit";
 import * as siteMs from "#/site/wording.ms";
 import {
 	TAX_ACT,
+	TAX_ACT_890,
 	TAX_PUBLIC_RULING,
 	TAX_REFUND_PAGE,
 	TAX_RELIEFS_PAGE,
@@ -74,13 +75,13 @@ describe("Memahami pelepasan cukai (#334)", () => {
 			),
 		).toBe(
 			norm(
-				"RM 1,000 yang sama, tiga cara Dengan peraturan tahun 2026 dan hanya pelepasan yang sudah dikira oleh PCB, seorang bujang bergaji RM 6,000 sebulan mempunyai pendapatan bercukai RM 59,000 dan cukai RM 2,490 setahun. Pelepasan cukai tambahan RM 1,000 mengurangkan cukai sebanyak RM 110, kerana kadar bagi bahagian teratas pendapatan bercukai itu ialah 11%. Derma RM 1,000 kepada badan yang diluluskan juga mengurangkannya sebanyak RM 110. Zakat RM 1,000 mengurangkannya sebanyak RM 1,000. Berhampiran RM 35,000, kesannya berbeza. Bagi pendapatan bercukai RM 36,000, cukainya RM 660. Pelepasan RM 1,000 menurunkannya kepada RM 35,000, iaitu had rebat RM 400, jadi cukai turun kepada RM 200: kurang RM 460.",
+				"RM 1,000 yang sama, tiga cara Dengan peraturan tahun 2027 dan hanya pelepasan yang sudah dikira oleh PCB, seorang bujang bergaji RM 6,000 sebulan mempunyai pendapatan bercukai RM 56,000 dan cukai RM 2,160 setahun. Pelepasan cukai tambahan RM 1,000 mengurangkan cukai sebanyak RM 110, kerana kadar bagi bahagian teratas pendapatan bercukai itu ialah 11%. Derma RM 1,000 kepada badan yang diluluskan juga mengurangkannya sebanyak RM 110. Zakat RM 1,000 mengurangkannya sebanyak RM 1,000. Berhampiran RM 35,000, kesannya berbeza. Bagi pendapatan bercukai RM 36,000, cukainya RM 660. Pelepasan RM 1,000 menurunkannya kepada RM 35,000, iaitu had rebat RM 400, jadi cukai turun kepada RM 200: kurang RM 460.",
 			),
 		);
 		expect(main).toContain("sebelum 30 April, seperti yang diumumkan LHDN");
 		expect(main).toContain("cukai muktamad");
 		expect(main).toContain("seksyen 82A(1)");
-		expect(main).toContain("Halaman dikemas kini 13 Disember 2026.");
+		expect(main).toContain("Halaman dikemas kini 2 Januari 2027.");
 		expect(main).toContain("Teks ini dikongsi di bawah CC BY 4.0");
 		// No English from the wording modules is left on the page.
 		const page = text(container);
@@ -102,6 +103,7 @@ describe("Memahami pelepasan cukai (#334)", () => {
 				.map((p) => norm(p.textContent ?? "")),
 		).toEqual([
 			"Sumber: LHDN, Akta Cukai Pendapatan 1967, versi dalam talian setakat 1 Januari 2026 (dalam bahasa Inggeris) (dibuka dalam tab baharu). Disemak 12 Disember 2026.",
+			"Sumber: AGC, Akta Kewangan 2026 (Akta 890) (dalam bahasa Inggeris) (dibuka dalam tab baharu). Disemak 2 Januari 2027.",
 			"Sumber: LHDN, Ketetapan Umum No. 7/2025 (dalam bahasa Inggeris) (dibuka dalam tab baharu). Disemak 12 Disember 2026.",
 			"Sumber: LHDN, halaman Pelepasan Cukai (dibuka dalam tab baharu). Disemak 12 Disember 2026.",
 			"Sumber: LHDN, halaman Cukai Terlebih Bayar (dibuka dalam tab baharu). Disemak 13 Disember 2026.",
@@ -112,6 +114,7 @@ describe("Memahami pelepasan cukai (#334)", () => {
 				.map((a) => a.getAttribute("href")),
 		).toEqual([
 			TAX_ACT.href.ms,
+			TAX_ACT_890.href.ms,
 			TAX_PUBLIC_RULING.href.ms,
 			TAX_RELIEFS_PAGE.href.ms,
 			TAX_REFUND_PAGE.href.ms,

@@ -39,7 +39,7 @@ measuresCases({
 	takeHome: "Take-home pay",
 	commitments: "Commitments",
 	saving: (share) => `Saving and investing (${share} of take-home)`,
-	rulesFromLink: "Take-home uses 2026 rules, from the salary in the link.",
+	rulesFromLink: "Take-home uses 2027 rules, from the salary in the link.",
 	left: "Left after saving and investing",
 	negative:
 		"Your commitments and saving add up to more than your take-\u2060home.",

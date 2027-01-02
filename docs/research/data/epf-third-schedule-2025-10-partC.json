@@ -13,7 +13,7 @@
   "inForce": {
     "verified": "Wage months from July 2022 onward, directly from KWSP's own PDFs: the 'Effective 1 July 2022 to 30 September 2025' edition and the 'Effective 1 October 2025' edition are row-identical for this Part (401/401, 0 mismatches). This covers all of 2025 and 2026.",
     "newestEvidence": "KWSP's Third Schedule page captured 2026-10-24 (last updated 26 May 2026) still lists 1 October 2025 as the latest edition. 27 Oct to 5 Nov 2026 was not observed.",
-    "template2027": "Copy only. The Budget 2027 speech announces no contribution-rate change, but no 2027 schedule exists to check."
+    "2027": "Still the current schedule on KWSP's site on 2027-01-02, with no later amendment gazetted."
   },
   "generatingRule": "Bands: RM0.01-10.00 = NIL; RM10.01-20.00; then RM20 bands up to RM5,000.00; then RM100 bands up to RM20,000.00. Each share = ceil(bandUpperBound x rate) in whole ringgit, computed separately for employer and employee. total = employer + employee. The schedule prints a table and never states this formula. It reproduces all 401 rows of this part in KWSP's own Jul 2022 and Oct 2025 PDFs with 0 mismatches.",
   "source": {

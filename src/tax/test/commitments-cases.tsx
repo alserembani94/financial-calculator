@@ -21,6 +21,7 @@ import { recordState, TELLS_THE_PERSON } from "#/guides/test/names";
 import { clear, salaryStorageKey } from "#/salary/storage";
 import { inEnglish } from "#/site/test/in-english";
 import { visit as openPage } from "#/site/test/visit";
+import { on2026Rules } from "#/tax/test/rules-year";
 import { clearTax, taxStorageKey } from "../storage";
 
 /** The words a language's run expects, typed from the copy. */
@@ -166,6 +167,7 @@ export function commitmentsCases(W: CommitmentsWords) {
 	beforeEach(() => {
 		vi.useFakeTimers({ toFake: ["Date"] });
 		vi.setSystemTime(new Date("2026-12-10T09:00:00"));
+		on2026Rules();
 	});
 	afterEach(() => {
 		vi.useRealTimers();

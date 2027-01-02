@@ -37,7 +37,6 @@ import {
 	avoidedMalayWords,
 	avoidedWords,
 	documentedMalayAvoids,
-	unlawfulYear,
 } from "../src/seo/wording-check.ts";
 
 const SHARED = {
@@ -421,7 +420,7 @@ describe("the guides' check-again-by dates through the build (#225)", () => {
 		// How tax relief works (#334, #372): its four sources.
 		expect(
 			warned.filter((w) => w.startsWith("guides: /reliefs:")),
-		).toHaveLength(4);
+		).toHaveLength(5);
 		// Kinds of savings and investments (#308): sixteen of its sources are due by then.
 		expect(
 			warned.filter((w) => w.startsWith("guides: /savings-and-investments:")),
@@ -438,7 +437,7 @@ describe("the guides' check-again-by dates through the build (#225)", () => {
 		expect(
 			warned.filter((w) => w.startsWith("tools: /what-you-own:")),
 		).toHaveLength(1);
-		expect(warned).toHaveLength(38);
+		expect(warned).toHaveLength(39);
 	});
 
 	it("are checked on Malaysia's day by default", () => {
@@ -453,7 +452,7 @@ describe("the guides' check-again-by dates through the build (#225)", () => {
 });
 
 describe("the real articles", () => {
-	const { articles, warnings } = loadArticles(ARTICLES_DIR, "2026-12-09");
+	const { articles, warnings } = loadArticles(ARTICLES_DIR, "2027-01-02");
 	const budget = articles.find((a) => a.slug === "belanjawan-2027");
 
 	it("pass the loader, with no warning on the day they were written", () => {
@@ -461,13 +460,18 @@ describe("the real articles", () => {
 		expect(warnings).toEqual([]);
 	});
 
-	it("include Budget 2027 as Atif approved it (#165)", () => {
+	it("include Budget 2027, with the law behind its figures", () => {
 		expect(budget).toMatchObject({
 			published: "2026-12-09",
 			tags: ["not-in-effect-yet", "budget-2027", "income-tax", "minimum-wage"],
 			authors: ["atif", "claude"],
-			checkAgainBy: "2027-01-05",
+			checkAgainBy: "2027-05-15",
 			sources: [
+				{
+					title: { en: "Finance Act 2026 (Act 890)" },
+					checked: "2027-01-02",
+				},
+				{ title: { en: "PCB specification for 2027" }, checked: "2027-01-02" },
 				{
 					publisher: {
 						en: "Ministry of Finance Malaysia",
@@ -540,12 +544,10 @@ describe("the real articles", () => {
 		);
 		const ms = articlePages(articles).find((p) => p.lang === "ms");
 		const text = `${ms?.title} ${ms?.description} ${ms?.body?.replace(/<[^>]+>/g, " ")}`;
-		// Only these three, each in a sense the glossary's avoid lists don't mean, in the text Atif
-		// approved (#166): "pendapatan" as taxable income ("pendapatan bercukai", "pendapatan
-		// melebihi RM1 juta"), not gross salary; "cadangan Belanjawan", the Budget's proposals, not
-		// advice; and "slip gaji", the reader's own payslip, not the breakdown. Any other is caught.
+		// Only these two, each in a sense the glossary's avoid lists don't mean: "pendapatan" as
+		// taxable income ("pendapatan bercukai"), not gross salary; and "slip gaji", the reader's own
+		// payslip, not the breakdown. Any other is caught.
 		expect(avoidedMalayWords(text, avoided)).toEqual([
-			"cadangan",
 			"pendapatan",
 			"slip gaji",
 		]);
@@ -558,12 +560,8 @@ describe("the real articles", () => {
 		}
 	});
 
-	it('are exempt from the "2027 next to not law" check, which every other page keeps (spec #163)', () => {
-		// The article discusses 2027 throughout, so the check would fail it. The check skips the
-		// pages `isArticlePage` names, and runs on every other page the build writes
-		// (tests/article-seo.test.ts).
+	it("are the only built pages with their text in the page (spec #163)", () => {
 		const pages = articlePages(articles);
-		for (const page of pages) expect(unlawfulYear(page.body ?? "")).toBe(true);
 		expect(sitePages(true, articles).filter((p) => p.body)).toEqual(pages);
 		// Without the Malay pages, only the English one.
 		expect(articlePages(articles, false).map((p) => p.id)).toEqual([
@@ -608,7 +606,7 @@ describe("an article's built HTML (ADR-0009)", () => {
   </body>
 </html>
 `;
-	const { articles } = loadArticles(ARTICLES_DIR, "2026-12-09");
+	const { articles } = loadArticles(ARTICLES_DIR, "2027-01-02");
 	const [page] = articlePages(articles);
 	let dir: string;
 	let html: string;

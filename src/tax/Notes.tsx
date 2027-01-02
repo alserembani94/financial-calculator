@@ -7,6 +7,9 @@ import { SITE_WORDS } from "#/site/words";
 import {
 	ASNB_ZAKAT_SOURCE,
 	FORM_BE_SOURCE,
+	TAX_2027_SOURCE_IDS,
+	TAX_2027_SOURCE_LINKS,
+	TAX_2027_SOURCES_CHECKED,
 	TAX_SOURCE_IDS,
 	TAX_SOURCE_LINKS,
 	TAX_SOURCES_CHECKED,
@@ -74,6 +77,16 @@ export function Sources({ zakat }: { zakat: boolean }) {
 			</ul>
 			<p className="text-small text-content-secondary">
 				{SOURCES.checked(TAX_SOURCES_CHECKED)}
+			</p>
+			<ul className="flex flex-col gap-2 text-small">
+				{TAX_2027_SOURCE_IDS.map((id) => (
+					<li key={id}>
+						{link(TAX_2027_SOURCE_LINKS[id], SOURCES.titles[id])}
+					</li>
+				))}
+			</ul>
+			<p className="text-small text-content-secondary">
+				{SOURCES.checked(TAX_2027_SOURCES_CHECKED)}
 			</p>
 			{zakat ? (
 				<>

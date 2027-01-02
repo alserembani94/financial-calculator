@@ -67,6 +67,14 @@ export function socsoEisCap(year: Year): Sen {
 }
 
 /**
+ * LINDUNG 24 Jam's own relief limit (ITA s.46(1)(n)(ii)), from the year file: 0 before 2027, when
+ * only the one SOCSO and EIS limit was there. Whether what's above it can use room under the SOCSO
+ * and EIS limit isn't stated, so it doesn't: never overstate the refund.
+ */
+export const lindungCap = (year: Year): Sen =>
+	rm(fileRelief(year, "socsoEis")?.nonEmploymentInjury?.capRm ?? 0);
+
+/**
  * The Salary options the year's figures depend on: SKBBK, and Salary's zakat option with its
  * wife's deduction (#329), both off when not given.
  */
@@ -91,6 +99,8 @@ export interface FromSalary {
 	 * (#294: SKBBK stays out of the RM350 until LHDN confirms it counts).
 	 */
 	socsoEis: Sen;
+	/** The LINDUNG 24 Jam (SKBBK) part of SOCSO a month, which has its own limit from 2027. */
+	lindung: Sen;
 	/** Salary's PCB a month. */
 	pcb: Sen;
 	/**
@@ -121,6 +131,7 @@ export function fromSalary(
 		children: CATEGORY[details.status] === 1 ? 0 : details.children,
 		employeeEpf: b.epf.employee,
 		socsoEis: b.socso.employee - b.socso.skbbk + b.eis.employee,
+		lindung: b.socso.skbbk,
 		pcb: b.pcb.amount,
 		zakat: b.zakat && b.zakat.monthly > 0 ? b.zakat.monthly : null,
 		zakatYear: b.zakat?.annual ?? null,
@@ -142,9 +153,11 @@ export interface AlreadyCounted {
 	children: { count: number; each: Sen; total: Sen } | null;
 	/** EPF from the salary for the year, against the EPF relief's limit. */
 	epf: Used;
-	/** SOCSO and EIS for the year, against the RM350: the one row Salary's PCB leaves out. */
+	/** SOCSO and EIS for the year, against the RM350: Salary's PCB leaves it out. */
 	socsoEis: Used;
-	/** The reliefs above together, as Salary's `reliefs()` counts them with the SOCSO and EIS. */
+	/** LINDUNG 24 Jam for the year, against its own limit: also left out. Null without one. */
+	lindung: Used | null;
+	/** The reliefs above together, as Salary's `reliefs()` counts them with what it leaves out. */
 	total: Sen;
 }
 
@@ -668,6 +681,8 @@ export interface YearPaid {
 	epf: Sen;
 	/** SOCSO without LINDUNG 24 Jam, plus EIS. */
 	socsoEis: Sen;
+	/** The LINDUNG 24 Jam part of SOCSO. */
+	lindung: Sen;
 }
 
 /**
@@ -681,6 +696,7 @@ export function taxWith(
 ) {
 	const cfg = CONFIG[year];
 	const socsoEis = Math.min(paid.socsoEis, socsoEisCap(year));
+	const lindung = Math.min(paid.lindung, lindungCap(year));
 	const epf = Math.min(paid.epf, cfg.epfRelief);
 	const spouse = CATEGORY[status] === 2 ? cfg.spouseRelief : null;
 	const limits = limitsUsed(year, entries, epf, { spouse: spouse ?? 0 });
@@ -688,7 +704,7 @@ export function taxWith(
 	const donations = donationsFrom(year, inYear(year, entries), paid.taxed);
 	/** Every relief, donations apart. */
 	const allReliefs =
-		epf + personalReliefs(year, status, children) + socsoEis + added;
+		epf + personalReliefs(year, status, children) + socsoEis + lindung + added;
 	const income = paid.taxed - donations.counted - allReliefs;
 	const tax = taxOn(income, year, status);
 	const atRates = taxAtRates(year, income);
@@ -706,14 +722,15 @@ export function taxWith(
 			? Math.min(spouseRebate(year), tax)
 			: 0;
 	// What PCB counts of what's entered: with TP1, every relief (each one the page takes, but
-	// donations, has a TP1 item: reliefs.test.ts checks it), and SOCSO and EIS; without, only a
+	// donations, has a TP1 item: reliefs.test.ts checks it), SOCSO, EIS and LINDUNG 24 Jam; without, only a
 	// relief PCB counts anyway.
 	const inPcb = limits.filter(
 		(l) => reliefFor(year, l.relief)?.inPcbWithoutTp1,
 	);
-	const pcbRelief = tp1 ? added + socsoEis : addedRelief(inPcb);
+	const pcbRelief = tp1 ? added + socsoEis + lindung : addedRelief(inPcb);
 	return {
 		socsoEis,
+		lindung,
 		epf,
 		spouse,
 		limits,
@@ -760,6 +777,7 @@ export function workOut(
 	const tp1 = answers.tp1 === "yes";
 	const {
 		socsoEis,
+		lindung,
 		epf,
 		spouse,
 		limits,
@@ -781,6 +799,7 @@ export function workOut(
 			taxed: salary * 12,
 			epf: employeeEpf * 12,
 			socsoEis: from.socsoEis * 12,
+			lindung: from.lindung * 12,
 		},
 		entries,
 		tp1,
@@ -825,7 +844,8 @@ export function workOut(
 					: null,
 			epf: { used: epf, cap: cfg.epfRelief },
 			socsoEis: { used: socsoEis, cap: socsoEisCap(year) },
-			total: reliefs({ ...input, extraRelief: socsoEis }),
+			lindung: lindung > 0 ? { used: lindung, cap: lindungCap(year) } : null,
+			total: reliefs({ ...input, extraRelief: socsoEis + lindung }),
 		},
 		limits,
 		added,

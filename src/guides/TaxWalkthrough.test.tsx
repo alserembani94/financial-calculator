@@ -220,7 +220,7 @@ describe.each([
 		expect(stage.style.height).toBe(height);
 		expect(words("refund-label")).toContain(W.drawing.refund);
 		// What the drawing shows is in the text too: the shares are nowhere else.
-		const share = norm(W.drawing.share("4.0%", "RM 78,000"));
+		const share = norm(W.drawing.share("3.6%", "RM 78,000"));
 		const outside = norm(
 			within(card).getByTestId("walk-key").textContent ?? "",
 		);

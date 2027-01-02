@@ -3,7 +3,7 @@ import { LATEST_YEAR } from "#/breakdown";
 import type { Saved } from "#/salary/storage";
 import { savedTakeHome } from "./take-home";
 
-/** RM 5,000.00 at 30, single, SKBBK on: RM 4,268.20 take-home under the latest rules. */
+/** RM 5,000.00 at 30, single, SKBBK on: RM 4,283.20 take-home under the latest rules. */
 const record: Saved = {
 	salary: 500000,
 	otherPay: [],
@@ -26,10 +26,10 @@ describe("savedTakeHome with storage blocked (CR219-3)", () => {
 				unsaved: null,
 			}),
 		).toEqual({
-			amount: 426820,
+			amount: 428320,
 			year: LATEST_YEAR,
 			// RM 47,000 chargeable: RM 600 + 6% of RM 12,000 = RM 1,320 a year.
-			pcb: 11000,
+			pcb: 9500,
 			zakat: null,
 			zakatYear: null,
 		});

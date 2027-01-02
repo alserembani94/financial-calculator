@@ -160,7 +160,7 @@
             "to": "2027-12-31",
             "amountRM": null,
             "publishedOn": null,
-            "publishedOnNote": "Not announced as of 2026-11-05. Past archive-page dates were 2024-02-02, 2025-02-26 and 2026-02-26, so expect it in February 2027 but do not hard-code a date. The live endpoint /nisab-value?year=2026, which the official calculator calls for haul 2027, returns 33996. That is a placeholder row copied from 2026, not an announcement; /nisab-value?year=2027 returns {}.",
+            "publishedOnNote": "Not announced as of 2027-01-02, when the archive page and /nisab-list showed 2026's RM33,996 against 2027. Past archive-page dates were 2024-02-02, 2025-02-26 and 2026-02-26, so expect it in February 2027 but do not hard-code a date. The live endpoint /nisab-value?year=2026, which the official calculator calls for haul 2027, returns 33996. That is a placeholder row copied from 2026, not an announcement; /nisab-value?year=2027 returns {}.",
             "source": null
           }
         ],
@@ -647,7 +647,7 @@
     }
   },
   "historicalNisabRM": {
-    "$comment": "Per haul year, from the zakat.com.my archive and /nisab-list tahun_nisab, checked 2026-11-05. PPZ's rounding of 85 g x price is inconsistent: 2021, 2023, 2025 and 2026 go to the nearest ringgit, while 2022 and 2024 are truncated. Store the published amount.",
+    "$comment": "Per haul year, from the zakat.com.my archive and /nisab-list tahun_nisab, checked 2026-11-05. PPZ's rounding of 85 g x price is inconsistent: 2021, 2023, 2025 and 2026 go to the nearest ringgit, while 2022 and 2024 are truncated. Store the published amount. 2027 is not announced yet: PPZ's archive page and /nisab-list showed 2026's figure against 2027 on 2027-01-02, as they did with 2025's at the start of 2026, so 33996 is carried forward until PPZ announces it (expected around February). The calculator says so beside the figure (`nisabFrom` in src/breakdown/data.ts).",
     "2015": 11308,
     "2016": 12335,
     "2017": 14083,
@@ -659,7 +659,8 @@
     "2023": 21626,
     "2024": 24198,
     "2025": 29740,
-    "2026": 33996
+    "2026": 33996,
+    "2027": 33996
   },
   "zakatPayingAgencies": {
     "$comment": "The 'Caruman Berzakat' list in the official calculator (Senarai Agensi modal, app.js?v=20260326; 43 entries checked against the live bundle on 2026-11-05). These bodies pay zakat on their members' savings. For haul 2018 onward, 2.5% of the user's annual contribution to them is subtracted from income zakat, under both methods, once the base meets the nisab. This list is a snapshot, so re-check it each year. An August 2026 public dispute over Tabung Haji's zakat has not changed the calculator.",

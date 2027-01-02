@@ -92,7 +92,7 @@ describe("Salary from a prefilled link (#185): nothing saved", () => {
 			`${TITLE} ${LINE_NEW} Save as my details Discard`,
 		);
 		expect(takeHome()).toBeInTheDocument();
-		expect(breakdownText()).toMatch(/RM 4,268\.20/);
+		expect(breakdownText()).toMatch(/RM 4,283\.20/);
 		expect(screen.getByText(FROM_LINK)).toBeInTheDocument();
 		expect(
 			screen.queryByText("Using the details saved on this device."),
@@ -116,15 +116,15 @@ describe("Salary from a prefilled link (#185): nothing saved", () => {
 		await userEvent.setup().click(button("Save as my details") as HTMLElement);
 		expect(record()).not.toHaveProperty("year");
 		await again();
-		expect(button("2026 rules, change the year")).not.toBeNull();
+		expect(button("2027 rules, change the year")).not.toBeNull();
 	});
 
 	it("an unpublished year: the latest rules, with the year note", async () => {
 		await visit("/salary#gross=5000&age=30&year=2023");
 		expect(text(band())).toContain(
-			"This link asked for 2023 rules, which Petawang doesn't have, so it uses 2026 rules.",
+			"This link asked for 2023 rules, which Petawang doesn't have, so it uses 2027 rules.",
 		);
-		expect(button("2026 rules, change the year")).not.toBeNull();
+		expect(button("2027 rules, change the year")).not.toBeNull();
 	});
 
 	it("a partial link asks for the rest, never filling it from saved Details", async () => {
@@ -297,7 +297,7 @@ describe("Salary from a prefilled link (#185): Save, Replace and Discard", () =>
 				"Link details discarded. Showing your saved details.",
 			),
 		);
-		expect(breakdownText()).toMatch(/RM 4,268\.20/);
+		expect(breakdownText()).toMatch(/RM 4,283\.20/);
 		expect(keptText()).toBe(before);
 		await openForm();
 		expect(norm(salaryBox().value)).toBe("RM 5,000.00");
@@ -370,7 +370,7 @@ describe("Salary from a prefilled link (#185): QC round 1", () => {
 		await openForm();
 		expect(button("Clear saved details")).not.toBeNull();
 		await again();
-		expect(button("2026 rules, change the year")).not.toBeNull();
+		expect(button("2027 rules, change the year")).not.toBeNull();
 	});
 
 	it("saves the link's children and wife deduction (F2, F5)", async () => {
@@ -416,7 +416,7 @@ describe("Salary from a prefilled link (#185): QC round 1", () => {
 	it("a year chosen while unsaved stays with them for the tab (Y1)", async () => {
 		await visit("/salary#gross=5000&age=30&status=single");
 		const user = userEvent.setup();
-		await user.click(button("2026 rules, change the year") as HTMLElement);
+		await user.click(button("2027 rules, change the year") as HTMLElement);
 		await user.click(screen.getByRole("radio", { name: "2025" }));
 		await again();
 		expect(button("2025 rules, change the year")).not.toBeNull();
@@ -560,7 +560,7 @@ describe("Salary from a prefilled link (#185): QC re-check", () => {
 		await visit("/salary#gross=8000&age=40&year=2025");
 		expect(button("2025 rules, change the year")).not.toBeNull();
 		await userEvent.setup().click(button("Discard") as HTMLElement);
-		expect(button("2026 rules, change the year")).not.toBeNull();
+		expect(button("2027 rules, change the year")).not.toBeNull();
 	});
 });
 
@@ -602,8 +602,8 @@ describe("Divorced or widowed in a link (#208)", () => {
 		expect(text(band())).toBe(
 			`${TITLE} ${LINE_NEW} Save as my details Discard`,
 		);
-		// Two children counted: RM450.85 PCB, not single's RM514.20.
-		expect(breakdownText()).toContain("RM 6,582.85");
+		// Two children counted: RM398.35 PCB, not single's RM458.35.
+		expect(breakdownText()).toContain("RM 6,635.35");
 		await openForm();
 		expect(
 			screen.getByRole("radio", { name: /^Divorced or widowed/ }),
@@ -638,7 +638,7 @@ describe("Divorced or widowed in a link (#208)", () => {
 		expect(text(band())).toBe(
 			`${TITLE} ${LINE_NEW} ${UNUSABLE} Save as my details Discard`,
 		);
-		expect(breakdownText()).toContain("RM 6,519.50");
+		expect(breakdownText()).toContain("RM 6,575.35");
 	});
 
 	it("single with no children: no note", async () => {
@@ -664,7 +664,7 @@ describe("Divorced or widowed in a link (#208)", () => {
 		expect(
 			screen.getByRole("radio", { name: /^Divorced or widowed/ }),
 		).toBeChecked();
-		expect(breakdownText()).toContain("RM 6,582.85");
+		expect(breakdownText()).toContain("RM 6,635.35");
 	});
 });
 
@@ -699,16 +699,16 @@ describe("Salary from a prefilled link: the commitments card (#228)", () => {
 		lines();
 		await visit("/salary#gross=8000&age=40");
 		expect(takeHome()).toBeInTheDocument();
-		// RM 8,000 at 40, single: take-home RM 6,519.50, this year's rules.
-		expect(left()).toBe(String(651_950 - 115_483));
+		// RM 8,000 at 40, single: take-home RM 6,575.35, this year's rules.
+		expect(left()).toBe(String(657_535 - 115_483));
 		expect(rulesLine()).toBe(
-			"Take-home uses 2026 rules, from the salary in the link.",
+			"Take-home uses 2027 rules, from the salary in the link.",
 		);
 		await userEvent.setup().click(button("Discard") as HTMLElement);
-		// The saved RM 5,000's take-home, RM 4,268.20.
-		await waitFor(() => expect(left()).toBe(String(426_820 - 115_483)));
+		// The saved RM 5,000's take-home, RM 4,283.20.
+		await waitFor(() => expect(left()).toBe(String(428_320 - 115_483)));
 		expect(rulesLine()).toBe(
-			"Take-home uses 2026 rules, from your saved salary.",
+			"Take-home uses 2027 rules, from your saved salary.",
 		);
 	});
 
@@ -738,7 +738,7 @@ describe("Salary from a prefilled link: the commitments card (#228)", () => {
 		await userEvent.setup().click(button("Replace my details") as HTMLElement);
 		await waitFor(() =>
 			expect(rulesLine()).toBe(
-				"Take-home uses 2026 rules, from your saved salary.",
+				"Take-home uses 2027 rules, from your saved salary.",
 			),
 		);
 		expect(left()).toBe(String(262_720 - 115_483));
@@ -777,12 +777,12 @@ describe("Salary from a link with commitments (#229)", () => {
 		expect(text(band())).toBe(
 			`${TITLE} ${LINE_COMMITMENTS} ${REPLACE_NOTE} Replace my details Discard`,
 		);
-		// RM 1,154.83 and the card's RM 150.00 minimum, against the saved RM 4,268.20; no rent.
+		// RM 1,154.83 and the card's RM 150.00 minimum, against the saved RM 4,283.20; no rent.
 		expect(figure("loans-total")).toBe(String(115_483 + 15_000));
 		expect(figure("payments-total")).toBe("0");
-		expect(figure("left-after")).toBe(String(426_820 - 115_483 - 15_000));
+		expect(figure("left-after")).toBe(String(428_320 - 115_483 - 15_000));
 		expect(text(card())).toContain(
-			"Take-home uses 2026 rules, from your saved salary.",
+			"Take-home uses 2027 rules, from your saved salary.",
 		);
 		// The Details are the saved ones, not a link's: no "Using details from a link".
 		expect(screen.queryByText(FROM_LINK)).toBeNull();
@@ -807,7 +807,7 @@ describe("Salary from a link with commitments (#229)", () => {
 				{ id: 2, kind: "car", amount: 115_483, name: "", enteredIn: "2026-12" },
 			],
 		});
-		expect(figure("left-after")).toBe(String(426_820 - 115_483));
+		expect(figure("left-after")).toBe(String(428_320 - 115_483));
 		expect(button("Clear saved details")).not.toBeNull();
 	});
 
@@ -844,9 +844,9 @@ describe("Salary from a link with commitments (#229)", () => {
 		expect(text(band())).toBe(
 			`${TITLE} ${LINE_REPLACE} ${REPLACE_NOTE} Replace my details Discard`,
 		);
-		expect(figure("left-after")).toBe(String(651_950 - 115_483));
+		expect(figure("left-after")).toBe(String(657_535 - 115_483));
 		expect(text(card())).toContain(
-			"Take-home uses 2026 rules, from the salary in the link.",
+			"Take-home uses 2027 rules, from the salary in the link.",
 		);
 	});
 });

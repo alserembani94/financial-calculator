@@ -150,7 +150,7 @@ describe("Commitments: where to learn more (#227)", () => {
 	);
 
 	it.each([
-		// RM 4,268.20 take-home throughout but for the last two (RM 1,489.10).
+		// RM 4,283.20 take-home throughout but for the last two (RM 1,489.10).
 		["no lines", undefined, []],
 		[
 			"no loans: DSR asks for one, no NDI",

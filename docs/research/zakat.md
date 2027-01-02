@@ -2,6 +2,8 @@
 
 Research date: **2026-11-04**. Deep verification pass and revision: **2026-11-05**. Scope: Kuala Lumpur, Putrajaya and Labuan only. The machine-readable data is in [`data/zakat-wp.json`](data/zakat-wp.json).
 
+**2027, checked 2 January 2027:** PPZ hasn't announced the year's nisab. Its page and its API show 2026's RM33,996 against 2027 as a placeholder, so Petawang uses that figure and says it's 2026's.
+
 **How this was verified.** The official PPZ calculator at zakat2u.com.my runs its calculation in the browser, in a Vue component (`Pendapatan.vue`) bundled in `https://zakat2u.com.my/js/app.js?v=20260326`. I downloaded that bundle and read the formula and constants directly. I also called the two JSON endpoints the calculator uses, `/nisab-list` and `/nisab-value?year=…`. The worked examples in §6 were run through a line-by-line transcription of the official formula (§3.1). I did not click through the UI by hand, but the UI only displays the result of this JS.
 
 The deep pass checked 12 key claims through three lenses each, and read the gazettes, the Income Tax Act and both LHDN MTD specs directly. Results are in the [Verification log](#verification-log-deep-pass-2026-11-05). **Two tax claims were wrong and are now corrected (§8). All nisab, rate and deduction amounts held up.**

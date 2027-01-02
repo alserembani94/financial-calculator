@@ -11,7 +11,8 @@ const ROW =
 
 /**
  * "Already counted from Salary" (copy §5, #288): one line with the total, and "See what's included"
- * opening the rows: yourself, your spouse, your children, EPF and SOCSO and EIS, each with its
+ * opening the rows: yourself, your spouse, your children, EPF, SOCSO and EIS, and LINDUNG 24 Jam
+ * from 2027, each with its
  * amount on the right. Shown only with a saved salary (#295).
  */
 export function Counted({ counted }: { counted: AlreadyCounted }) {
@@ -19,7 +20,7 @@ export function Counted({ counted }: { counted: AlreadyCounted }) {
 	const href = usePageHref();
 	const headingId = useId();
 	const [open, setOpen] = useState(false);
-	const { self, spouse, children, epf, socsoEis, total } = counted;
+	const { self, spouse, children, epf, socsoEis, lindung, total } = counted;
 	const amount = (text: string) => (
 		<span className="ms-auto text-end tabular-nums text-content-primary">
 			{text}
@@ -82,6 +83,19 @@ export function Counted({ counted }: { counted: AlreadyCounted }) {
 								{COUNTED.socsoEisNote}
 							</span>
 						</li>
+						{lindung ? (
+							<li
+								className={ROW}
+								data-figure="counted-lindung"
+								data-sen={lindung.used}
+							>
+								<span>{COUNTED.lindung}</span>
+								{amount(COUNTED.usedOf(lindung.used, lindung.cap))}
+								<span className="basis-full text-small text-content-secondary">
+									{COUNTED.lindungNote}
+								</span>
+							</li>
+						) : null}
 					</ul>
 					<p className="mt-3">{COUNTED.inPcb}</p>
 					{/* Only while open, as Commitments' links in a panel: a closed panel's link would be

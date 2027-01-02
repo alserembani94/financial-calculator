@@ -255,6 +255,9 @@ function sequence(c: Context): readonly (readonly (readonly Draft[])[])[] {
 	// Step 3: each relief, off the end of what the donation left, ending at chargeable income.
 	const reliefParts: [string, Sen][] = [
 		["relief-life", f.reliefs.lifeInsurance],
+		...(f.reliefs.lindung > 0
+			? [["relief-lindung", f.reliefs.lindung] as [string, Sen]]
+			: []),
 		["relief-socso-eis", f.reliefs.socsoEis],
 		["relief-epf", f.reliefs.epf],
 		["relief-self", f.reliefs.self],

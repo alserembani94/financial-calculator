@@ -109,8 +109,8 @@ No shaming, no cheerleading and no softening that hides the fact. Point to publi
 ### Talking about sources
 
 - **Name the publisher and the date** each time: "Source: EPF, Basic Savings 2026, checked 6 November 2026."
-- **Rules:** say which year's rules the app uses: "Using 2026 rules."
-- **Things that aren't law yet:** label them plainly as proposals: "Proposed in Budget 2027, not yet law. Not used in this breakdown."
+- **Rules:** say which year's rules the app uses: "Using 2027 rules."
+- **Things that aren't law yet:** label them plainly as proposals: "Proposed in Budget 2028, not yet law. Not used in this breakdown."
 
 ### Words
 
@@ -158,7 +158,7 @@ The rules above apply to the Malay pages too. This section lists only what diffe
 - **A projection:** "Jika gaji dan caruman anda kekal seperti sekarang, simpanan persaraan KWSP anda pada umur 60 lebih kurang RM 310,000 hingga RM 420,000 dalam nilai wang hari ini."
 - **News that isn't good, do:** "Unjuran simpanan persaraan KWSP anda pada umur 60 di bawah Simpanan Asas KWSP untuk umur itu. KWSP menggunakan Simpanan Asas sebagai jumlah yang menyokong persaraan asas. KWSP menerangkan cara ia ditetapkan di halaman kecukupan pendapatan persaraannya."
 - **News that isn't good, don't:** "Anda ketinggalan." "Anda perlu menyimpan lebih." "Jangan risau!"
-- **Sources:** "Sumber: KWSP, Simpanan Asas 2026, disemak 6 November 2026." "Menggunakan peraturan tahun 2026." "Dicadangkan dalam Belanjawan 2027, belum menjadi undang-undang. Tidak digunakan dalam pecahan ini."
+- **Sources:** "Sumber: KWSP, Simpanan Asas 2026, disemak 6 November 2026." "Menggunakan peraturan tahun 2027." "Dicadangkan dalam Belanjawan 2028, belum menjadi undang-undang. Tidak digunakan dalam pecahan ini."
 
 KWSP's Malay names (Simpanan Asas, Simpanan Mencukupi, Simpanan Dipertingkat, Kecukupan Pendapatan Persaraan) were checked against kwsp.gov.my by the owner, 9 December 2026. BNM's Malay title for the Financial Stability Review (Tinjauan Kestabilan Kewangan) and its terms nisbah khidmat hutang and pendapatan boleh guna bersih were checked on bnm.gov.my, 10 December 2026.
 

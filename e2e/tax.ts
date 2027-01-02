@@ -2,8 +2,22 @@
 // page most, shared by stress.spec.ts and a11y.spec.ts. tax-relief.ts has what its own specs save.
 
 import type { Page } from "@playwright/test";
+import { YEARS } from "../src/breakdown/years";
 import { savedRecord } from "./map";
-import { SALARY_KEY } from "./page";
+import { fixClock, SALARY_KEY } from "./page";
+
+/**
+ * The clock fixed, and Tax relief opened on 2026: the year the specs that use this save entries for
+ * and worked their figures out for. Without it the page opens on the latest year with rules.
+ * Kept as a person's choice is, so a test can still change the year.
+ */
+export async function openOn2026(page: Page) {
+	await fixClock(page);
+	await page.addInitScript(() => {
+		if (!sessionStorage.getItem("petawang-tax-year"))
+			sessionStorage.setItem("petawang-tax-year", "2026");
+	});
+}
 
 /** Entries with long names and the largest amounts, over their limits, with donations of each kind. */
 const ENTRIES = [
@@ -99,8 +113,8 @@ export const seedTaxRelief = (page: Page) =>
 				version: 1,
 				lines: [{ line: 1, kind: "insurance", countsAs: "lifeInsurance" }],
 				years: Object.fromEntries(
-					["2025", "2026"].map((year) => [
-						year,
+					YEARS.map((year) => [
+						String(year),
 						{ tp1: "notSure", entries: ENTRIES },
 					]),
 				),

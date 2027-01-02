@@ -221,17 +221,17 @@ describe("the figures compared", () => {
 		const [name, { salary, lines }] = Object.entries(CASES)[0];
 		save(salary, lines);
 		const { shown, onSalary, onMap } = await pages("en");
-		// RM 5,000, single, age 30: take-home RM 4,268.20, Salary's zakat RM 86.25. Loans: the car
+		// RM 5,000, single, age 30: take-home RM 4,283.20, Salary's zakat RM 86.25. Loans: the car
 		// and the card's 5% of RM 3,000; the ended personal loan isn't counted.
 		expect(onSalary, name).toEqual({
 			"loans-total": 130_483,
 			"payments-total": 100_000 + 10_000 + 8_625,
-			"left-after": 426_820 - 130_483 - 118_625,
+			"left-after": 428_320 - 130_483 - 118_625,
 		});
 		expect(onMap.figures).toMatchObject({
-			dsr: 3057,
-			ndi: 296_337,
-			"left-after": 426_820 - 130_483 - 118_625,
+			dsr: 3046,
+			ndi: 297_837,
+			"left-after": 428_320 - 130_483 - 118_625,
 		});
 		expect(shown.dsr).toContain("Below BNM's 60% high-DSR line");
 		expect(shown.ndi).toContain("Outside the group BNM's analysis flags");
@@ -249,14 +249,14 @@ describe("the figures compared", () => {
 		cleanup();
 		const { salary: own, lines: zakat, salaryPaid } = Object.values(CASES)[2];
 		save(own, zakat, salaryPaid);
-		// Salary's RM130.75 is covered by PCB of RM324.20, so only the savings' RM100.00 counts.
+		// Salary's RM130.75 is covered by PCB of RM290.00, so only the savings' RM100.00 counts.
 		const covered = await pages("en");
 		expect(covered.onSalary).toEqual({
 			"loans-total": 100_000,
 			"payments-total": 10_000,
-			"left-after": 581_950 - 110_000,
+			"left-after": 585_370 - 110_000,
 		});
-		expect(covered.onMap.figures["left-after"]).toBe(581_950 - 110_000);
+		expect(covered.onMap.figures["left-after"]).toBe(585_370 - 110_000);
 
 		cleanup();
 		save(Object.values(CASES)[3].salary, Object.values(CASES)[3].lines);
@@ -302,12 +302,12 @@ describe("with a prefilled link in the tab (#229)", () => {
 			load(),
 		);
 		const only = await pages("en");
-		// RM 1,154.83 + RM 150.00 of the saved RM 4,268.20, and RM 100.00 of insurance; the saved
+		// RM 1,154.83 + RM 150.00 of the saved RM 4,283.20, and RM 100.00 of insurance; the saved
 		// personal loan isn't among them.
 		expect(only.onSalary).toEqual({
 			"loans-total": 130_483,
 			"payments-total": 10_000,
-			"left-after": 426_820 - 130_483 - 10_000,
+			"left-after": 428_320 - 130_483 - 10_000,
 		});
 		cleanup();
 		dropUnsaved();

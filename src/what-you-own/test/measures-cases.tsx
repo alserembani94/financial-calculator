@@ -72,7 +72,7 @@ export interface MeasuresWords {
 const figure = (name: string) =>
 	document.querySelector(`[data-figure="${name}"]`);
 
-/** RM 5,000.00 a month at 30, single: take-home RM 4,268.20 under 2026's rules. */
+/** RM 5,000.00 a month at 30, single: take-home RM 4,283.20 under 2026's rules. */
 const saveSalary = (extra: Record<string, unknown> = {}) =>
 	localStorage.setItem(
 		salaryStorageKey,
@@ -178,7 +178,7 @@ export function measuresCases(W: MeasuresWords) {
 			const { container } = await visit();
 			// RM 21,500.50 ÷ RM 3,660.00 = 5.874… → 5.9. Financial RM 75,500.50 ÷ RM 388,200.00 =
 			// 0.194… → 0.2 times; liquid RM 15,500.50 ÷ RM 388,200.00 = 3.99…% → 4.0%.
-			// Take-home RM 4,268.20 − RM 3,660.00 − RM 500.00 = RM 108.20; 500 ÷ 4,268.20 = 11.71%.
+			// Take-home RM 4,283.20 − RM 3,660.00 − RM 500.00 = RM 123.20; 500 ÷ 4,283.20 = 11.67%.
 			expect(read(monthsCard())).toBe(
 				norm(
 					`${W.monthsLabel} ${W.months("5.9")} ${W.monthsWorking("RM 21,500.50", "RM 3,660.00")}`,
@@ -207,18 +207,18 @@ export function measuresCases(W: MeasuresWords) {
 				norm(
 					[
 						W.left,
-						"RM 108.20",
+						"RM 123.20",
 						W.takeHome,
-						"RM 4,268.20",
+						"RM 4,283.20",
 						W.commitments,
 						"RM 3,660.00",
-						W.saving("11.71%"),
+						W.saving("11.67%"),
 						"RM 500.00",
 					].join(" "),
 				),
 			);
 			expect(figure("months")?.getAttribute("data-tenths")).toBe("59");
-			expect(figure("left")?.getAttribute("data-sen")).toBe("10820");
+			expect(figure("left")?.getAttribute("data-sen")).toBe("12320");
 			// The source opens BNM's own document, in a new tab.
 			const source = within(householdsCard()).getByRole("link");
 			expect(source.getAttribute("href")).toMatch(
@@ -245,8 +245,8 @@ export function measuresCases(W: MeasuresWords) {
 				].map(norm),
 			);
 			// The hero's line is the waterfall's last.
-			expect(read(hero())).toContain(norm(`${W.heroLeft} RM 108.20`));
-			expect(figure("hero-left")?.getAttribute("data-sen")).toBe("10820");
+			expect(read(hero())).toContain(norm(`${W.heroLeft} RM 123.20`));
+			expect(figure("hero-left")?.getAttribute("data-sen")).toBe("12320");
 			// No colour says whether any of it is good or bad (#281, 1).
 			for (const card of [monthsCard(), householdsCard(), leftCard()])
 				for (const node of card.querySelectorAll("[class]"))
@@ -300,10 +300,10 @@ export function measuresCases(W: MeasuresWords) {
 			own(ITEMS);
 			commitments([...LINES, { kind: "personal", amount: 60_000 }]);
 			await visit();
-			// RM 4,268.20 − RM 4,260.00 − RM 500.00 = −RM 491.80.
-			expect(read(figure("left"))).toBe(norm("-RM 491.80"));
+			// RM 4,283.20 − RM 4,260.00 − RM 500.00 = −RM 476.80.
+			expect(read(figure("left"))).toBe(norm("-RM 476.80"));
 			expect(within(leftCard()).getByText(W.negative)).toBeInTheDocument();
-			expect(read(hero())).toContain(norm(`${W.heroLeft} -RM 491.80`));
+			expect(read(hero())).toContain(norm(`${W.heroLeft} -RM 476.80`));
 		});
 
 		behaviour(
@@ -332,8 +332,8 @@ export function measuresCases(W: MeasuresWords) {
 			expect(
 				within(monthsCard()).getByText(W.noCommitments),
 			).toBeInTheDocument();
-			// RM 4,268.20 − RM 0.00 − RM 500.00.
-			expect(read(figure("left"))).toBe(norm("RM 3,768.20"));
+			// RM 4,283.20 − RM 0.00 − RM 500.00.
+			expect(read(figure("left"))).toBe(norm("RM 3,783.20"));
 		});
 
 		it("hides the month and the hero's line without a saved salary, with the way to add one; the rest still shows", async () => {
@@ -364,7 +364,7 @@ export function measuresCases(W: MeasuresWords) {
 					new StorageEvent("storage", { key: salaryStorageKey }),
 				);
 			});
-			expect(read(figure("left"))).toBe(norm("RM 108.20"));
+			expect(read(figure("left"))).toBe(norm("RM 123.20"));
 		});
 
 		/** Commitments' hero total, worked out here from what's stored, as Commitments works it. */
@@ -396,8 +396,8 @@ export function measuresCases(W: MeasuresWords) {
 			expect(read(monthsCard())).toContain(
 				norm(W.monthsWorking("RM 21,500.50", "RM 3,746.25")),
 			);
-			// RM 4,268.20 − RM 3,746.25 − RM 500.00.
-			expect(figure("left")?.getAttribute("data-sen")).toBe("2195");
+			// RM 4,283.20 − RM 3,746.25 − RM 500.00.
+			expect(figure("left")?.getAttribute("data-sen")).toBe("3695");
 		});
 
 		behaviour(
@@ -459,7 +459,7 @@ export function measuresCases(W: MeasuresWords) {
 				expect(commitmentsTotal()).toBe(366_000);
 				expect(commitmentsShown()).toBe(366_000);
 				expect(figure("months")?.getAttribute("data-tenths")).toBe("59");
-				expect(figure("left")?.getAttribute("data-sen")).toBe("10820");
+				expect(figure("left")?.getAttribute("data-sen")).toBe("12320");
 			},
 		);
 
@@ -511,18 +511,18 @@ export function measuresCases(W: MeasuresWords) {
 			expect(against.total).toBe(101_588);
 			expect(commitmentsShown()).toBe(against.total);
 			expect(read(figure("commitments"))).toBe(norm("RM 1,015.88"));
-			// The link's take-home, not the saved RM 4,268.20.
+			// The link's take-home, not the saved RM 4,283.20.
 			expect(shown?.amount).not.toBe(savedTakeHome()?.amount);
 			expect(figure("take-home")?.getAttribute("data-sen")).toBe(
 				String(shown?.amount),
 			);
-			expect(read(figure("take-home"))).toBe(norm("RM 6,519.50"));
+			expect(read(figure("take-home"))).toBe(norm("RM 6,575.35"));
 			expect(figure("months")?.getAttribute("data-tenths")).toBe(
 				String(tenths(2_150_050, against.total)),
 			);
-			// RM 6,519.50 − RM 1,015.88 − RM 500.00 = RM 5,003.62, in the card and the hero.
-			expect(figure("left")?.getAttribute("data-sen")).toBe("500362");
-			expect(figure("hero-left")?.getAttribute("data-sen")).toBe("500362");
+			// RM 6,575.35 − RM 1,015.88 − RM 500.00 = RM 5,059.47, in the card and the hero.
+			expect(figure("left")?.getAttribute("data-sen")).toBe("505947");
+			expect(figure("hero-left")?.getAttribute("data-sen")).toBe("505947");
 			expect(within(leftCard()).getByText(W.rulesFromLink)).toBeInTheDocument();
 			const toggle = screen.getByRole("button", { name: W.working });
 			await user.click(toggle);

@@ -2,8 +2,9 @@
 
 import { axeViolations } from "./axe";
 import { expect, test } from "./fixtures";
-import { fixClock, pick, seedOnce, THEME_KEY } from "./page";
+import { pick, seedOnce, THEME_KEY } from "./page";
 import { atRest } from "./settle";
+import { openOn2026 } from "./tax";
 import {
 	ANSWERS,
 	HOUSE_WORDS,
@@ -37,7 +38,7 @@ for (const path of PATHS)
 				// axe is injected as a script, which the policy blocks: this context bypasses it.
 				const context = await browser.newContext({ bypassCSP: true });
 				const page = await context.newPage();
-				await fixClock(page);
+				await openOn2026(page);
 				await page.addInitScript(
 					([key, value]) => localStorage.setItem(key, value),
 					[THEME_KEY, theme],
@@ -64,7 +65,7 @@ for (const path of PATHS)
 			const context = await browser.newContext({ bypassCSP: true });
 			const page = await context.newPage();
 			await page.setViewportSize({ width: 375, height: 740 });
-			await fixClock(page);
+			await openOn2026(page);
 			await page.addInitScript(
 				([key, value]) => localStorage.setItem(key, value),
 				[THEME_KEY, theme],
@@ -106,7 +107,7 @@ for (const path of PATHS)
 			const context = await browser.newContext({ bypassCSP: true });
 			const page = await context.newPage();
 			await page.setViewportSize({ width: 375, height: 740 });
-			await fixClock(page);
+			await openOn2026(page);
 			await page.addInitScript(
 				([key, value]) => localStorage.setItem(key, value),
 				[THEME_KEY, theme],
@@ -158,7 +159,7 @@ for (const path of PATHS)
 			const context = await browser.newContext({ bypassCSP: true });
 			const page = await context.newPage();
 			await page.setViewportSize({ width: 375, height: 740 });
-			await fixClock(page);
+			await openOn2026(page);
 			await page.addInitScript(
 				([key, value]) => localStorage.setItem(key, value),
 				[THEME_KEY, theme],
@@ -215,7 +216,7 @@ for (const path of PATHS)
 			const context = await browser.newContext({ bypassCSP: true });
 			const page = await context.newPage();
 			await page.setViewportSize({ width: 375, height: 740 });
-			await fixClock(page);
+			await openOn2026(page);
 			await page.addInitScript(
 				([key, value]) => localStorage.setItem(key, value),
 				[THEME_KEY, theme],
@@ -248,7 +249,7 @@ for (const path of PATHS)
 			const context = await browser.newContext({ bypassCSP: true });
 			const page = await context.newPage();
 			await page.setViewportSize({ width: 375, height: 740 });
-			await fixClock(page);
+			await openOn2026(page);
 			await page.addInitScript(
 				([key, value]) => localStorage.setItem(key, value),
 				[THEME_KEY, theme],

@@ -206,10 +206,10 @@ describe("the sources' check-again-by dates (#225)", () => {
 		// (#321), due by 31 March 2027.
 		const due = (today: string, guide: string) =>
 			guideWarnings(today).filter((w) => w.startsWith(`guides: /${guide}:`));
-		expect(guideWarnings("2027-04-01")).toHaveLength(37);
+		expect(guideWarnings("2027-04-01")).toHaveLength(38);
 		expect(due("2027-04-01", "check-a-firm")).toHaveLength(10);
 		expect(due("2027-04-01", "epf#your-epf-accounts")).toHaveLength(5);
-		expect(due("2027-04-01", "reliefs")).toHaveLength(4);
+		expect(due("2027-04-01", "reliefs")).toHaveLength(5);
 		expect(due("2027-04-01", "savings-and-investments")).toHaveLength(16);
 		expect(due("2027-04-01", "interest")).toHaveLength(2);
 		expect(due("2027-04-01", "interest")[0]).toContain(

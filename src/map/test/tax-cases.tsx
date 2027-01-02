@@ -25,6 +25,7 @@ import { clear, salaryStorageKey } from "#/salary/storage";
 import { inEnglish } from "#/site/test/in-english";
 import { visit } from "#/site/test/visit";
 import { taxStorageKey } from "#/tax/storage";
+import { on2026Rules } from "#/tax/test/rules-year";
 
 /** The words a language's run expects, typed from the copy. */
 export interface MapTaxWords {
@@ -82,6 +83,7 @@ export interface MapTaxWords {
 const clock = (iso: string) => {
 	vi.useFakeTimers({ toFake: ["Date"] });
 	vi.setSystemTime(new Date(`${iso}T09:00:00`));
+	on2026Rules();
 };
 
 /** RM 5,000.00 a month, 30, single: PCB RM 110.00 a month. */
@@ -431,17 +433,19 @@ export function mapTaxCases(W: MapTaxWords) {
 		);
 
 		behaviour(
-			"the year Tax relief opens on (CR422-1): in the filing season the year filed for, and after it the latest year in Petawang, never empty while a new year's rules aren't law",
+			"the year Tax relief opens on (CR422-1): in the filing season the year filed for, and after it the latest year in Petawang",
 			async () => {
 				salary();
 				saveTax({
 					years: {
 						2025: { entries: [ENTRIES[0]] },
 						2026: { entries: ENTRIES },
+						2027: { entries: ENTRIES.slice(0, 2) },
 					},
 				});
 				// February 2026: Tax relief opens on 2025, the year being filed for.
 				clock("2026-02-10");
+				sessionStorage.clear();
 				const filing = await page();
 				expect(filing.rows).toBe(1);
 				await visit(path);
@@ -452,23 +456,28 @@ export function mapTaxCases(W: MapTaxWords) {
 				);
 				expect(marks()).toEqual(["filled"]);
 				cleanup();
-				// February 2027 and June 2027, 2027's rules not in Petawang: 2026, as the page opens.
-				for (const day of ["2027-02-01", "2027-06-01"]) {
+				// February 2027: 2026, the year being filed for. June 2027: 2027, the latest.
+				for (const [day, year, rows] of [
+					["2027-02-01", 2026, 4],
+					["2027-06-01", 2027, 2],
+				] as const) {
 					clock(day);
+					sessionStorage.clear();
 					const later = await page();
-					expect(later).toMatchObject({ rows: 4, limits: 3, room: 2 });
+					expect(later.rows).toBe(rows);
 					await visit(path);
 					expect(variant()).toBe("plain");
 					expect(sen("refund")).toBe(later.refund);
 					expect(sen("reliefs")).toBe(later.reliefs);
 					expect(text(tile().querySelector('[data-note="refund"]'))).toBe(
-						W.refund(2026),
+						W.refund(year),
 					);
 					cleanup();
 				}
 				// An earlier year, as the page reads it: a first home's interest isn't estimated from today's
 				// loan for 2026 once it's 2027, so the tile's reliefs and rows stay the page's.
 				clock("2027-02-01");
+				sessionStorage.clear();
 				commitments([
 					line({
 						id: 1,
@@ -644,6 +653,7 @@ export function mapTaxCases(W: MapTaxWords) {
 				const expected = await page(hash);
 				dropUnsaved();
 				sessionStorage.clear();
+				on2026Rules();
 				const saved = await page();
 				expect(saved.refund).not.toBe(expected.refund);
 				dropUnsaved();
@@ -741,6 +751,7 @@ export function mapTaxCases(W: MapTaxWords) {
 		);
 
 		it("a link's year: the About line names it beside Take-home's rules while the tiles use it, and not after Save (PM423-2, PM423-3)", async () => {
+			sessionStorage.clear();
 			const about = () => text(document.querySelector("[data-about]")).trim();
 			await visit(`${path}#gross=8000&age=35&year=2025`);
 			expect(text(tile().querySelector('[data-note="refund"]'))).toBe(
@@ -751,18 +762,19 @@ export function mapTaxCases(W: MapTaxWords) {
 				screen.getByRole("button", { name: W.save }).click(),
 			);
 			expect(text(tile().querySelector('[data-note="refund"]'))).toBe(
-				W.refund(2026),
+				W.refund(2027),
 			);
 			expect(about().endsWith(W.aboutYears.latest)).toBe(true);
 			expect(about()).not.toContain("2025");
 		});
 
 		behaviour.each([
-			["the same as Take-home's", 2026],
-			["one Petawang hasn't published", 2027],
+			["the same as Take-home's", 2027],
+			["one Petawang hasn't published", 2028],
 		])(
 			"a link's year %s: the About line names one year, with no second year beside it (PM423-2, RE423-2)",
 			async (_, year) => {
+				sessionStorage.clear();
 				await visit(`${path}#gross=8000&age=35&year=${year}`);
 				const about = text(document.querySelector("[data-about]")).trim();
 				expect(about.endsWith(W.aboutYears.latest)).toBe(true);
@@ -774,7 +786,7 @@ export function mapTaxCases(W: MapTaxWords) {
 			"a link's year Tax relief doesn't offer: this year, as the page opens on (#423)",
 			async () => {
 				salary();
-				await visit(`${path}#gross=8000&age=35&year=2027`);
+				await visit(`${path}#gross=8000&age=35&year=2028`);
 				expect(text(tile().querySelector('[data-note="refund"]'))).toBe(
 					W.refund(2026, true),
 				);

@@ -84,12 +84,12 @@ describe("take-home and zakat, the same on every page", () => {
 	// 5,500 - 572 EPF - 68.10 SOCSO - 10.90 EIS - 130.50 PCB. Zakat: 66,000 - 12,000 - 6,864 EPF
 	// = 47,136, at 2.5%, a twelfth.
 	it.each([
-		["/salary", ["RM 4,718.50", "Zakat a month RM 98.20"]],
+		["/salary", ["RM 4,736.00", "Zakat a month RM 98.20"]],
 		[
 			"/commitments",
-			["From RM 4,718.50 take-home, after RM 98.20 of commitments"],
+			["From RM 4,736.00 take-home, after RM 98.20 of commitments"],
 		],
-		["/map", ["Take-home RM 4,718.50 a month"]],
+		["/map", ["Take-home RM 4,736.00 a month"]],
 	])("%s", async (path, expected) => {
 		const page = await read(path, { salary: 500_000, otherPay: OTHER_PAY });
 		for (const words of expected) expect(page).toContain(words);
@@ -224,7 +224,7 @@ describe("a prefilled link over saved other pay (#565)", () => {
 		await userEvent.click(
 			await screen.findByRole("button", { name: "Discard" }),
 		);
-		expect(text(screen.getByRole("main"))).toContain("RM 4,718.50");
+		expect(text(screen.getByRole("main"))).toContain("RM 4,736.00");
 		expect(stored().otherPay).toEqual(OTHER_PAY);
 	});
 
@@ -292,9 +292,9 @@ describe("says overtime and commission can change (#568)", () => {
 			const section = document.querySelector(`[data-measure="${measure}"]`);
 			return text(section as HTMLElement);
 		};
-		expect(card("dsr")).toMatch(/^Debt service ratio \(DSR\) 21\.19%/);
-		expect(card("dsr")).toContain("In a month without overtime: 22.51%.");
-		expect(card("ndi")).toContain("In a month without overtime: RM 3,443.30.");
+		expect(card("dsr")).toMatch(/^Debt service ratio \(DSR\) 21\.11%/);
+		expect(card("dsr")).toContain("In a month without overtime: 22.43%.");
+		expect(card("ndi")).toContain("In a month without overtime: RM 3,458.30.");
 		expect(card("dsr").match(/BNM's 60% high-DSR line/g)).toHaveLength(1);
 	});
 
@@ -482,10 +482,10 @@ describe("in Malay", () => {
 			otherPay: OTHER_PAY,
 		});
 		expect(page).toContain(
-			"Pada bulan tanpa bayaran kerja lebih masa: 22.51%.",
+			"Pada bulan tanpa bayaran kerja lebih masa: 22.43%.",
 		);
 		expect(page).toContain(
-			"Pada bulan tanpa bayaran kerja lebih masa: RM 3,443.30.",
+			"Pada bulan tanpa bayaran kerja lebih masa: RM 3,458.30.",
 		);
 	});
 });

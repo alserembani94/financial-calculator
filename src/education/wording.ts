@@ -80,22 +80,7 @@ export const PAGE_TEXT = {
 			".",
 		],
 	} satisfies Record<SchemeId, readonly [string, string, string]>,
-	proposal: {
-		title: "Proposed in Budget 2027, not yet law",
-		body: "Not used in Petawang's figures.",
-		/** The link that ends the note, to the article on what the Budget changes (#162, #169). */
-		link: "What Budget 2027 changes",
-	},
 } as const;
-
-/**
- * Proposals that aren't law, by scheme, shown under the label only (CLAUDE.md, spec #27 §7).
- * Budget 2027 changes income tax; it announced no change to EPF, SOCSO or EIS rates
- * (docs/research/reports/Malaysia Budget 2027 tax changes.md), so those pages show none.
- */
-export const PROPOSALS: Partial<Record<SchemeId, string>> = {
-	pcb: "Budget 2027 would raise the relief for yourself and change the rates on some bands of income.",
-};
 
 /**
  * What the scheme is (spec #13 §10.1): the sentences after its term hint. The page opens with the

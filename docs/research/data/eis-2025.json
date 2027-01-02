@@ -83,7 +83,7 @@
       ]
     },
     "2027": {
-      "status": "unconfirmed-carried-forward",
+      "status": "confirmed",
       "periods": [
         {
           "from": "2027-01-01",
@@ -91,7 +91,7 @@
           "tableId": "eis-act800-sched2-2024-10",
           "eligibility": "eis-elig-v1",
           "notes": [
-            "Nothing announced changes contributions as of 2026-11-05; Budget 2027 speech has no EIS measure.",
+            "Checked on lom.agc.gov.my on 2027-01-02: Act A1796 and P.U.(A) 446/2026, the latest changes to Act 800, leave the contribution rates as they are.",
             "A1796 s.11 (ss.45A-45H, vacancy notification) from 2 Jan 2027 has no payroll effect.",
             "Re-check: s.18(3) rate revision; s.84 First Schedule order; s.83 exemption order; Act 753 s.4(2) retirement age (s.20(2) follows it but First Schedule para 8 hard-codes 60); PERKESO gig-worker feasibility study."
           ],

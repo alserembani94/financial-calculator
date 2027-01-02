@@ -91,11 +91,17 @@ export const KIND_IDS = [
 	"dental",
 	"checkupMentalHealthTests",
 	"learningDisabilityChild",
+	"postnatalCare",
+	"breastfeedingEquipment",
 	"parentsCare",
 	"parentsFullCheckupVaccination",
 	"courseLawTechnical",
 	"coursePostgraduate",
 	"upskilling",
+	"recognisedCourse",
+	"otherCourses",
+	"sportsActivities",
+	"sportsShoes",
 ] as const satisfies readonly KindId[];
 
 /** The donation tile's choices (./wording.ts `DONATION_CHOICES`). */
