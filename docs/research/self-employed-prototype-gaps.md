@@ -174,6 +174,8 @@ Three sources agree on 24 months, so use that.
 
 ## 5. Finance Act 2026
 
+**Update, 2 January 2027:** published on 31 December 2026 as Act 890. See [income-page.md §5](income-page.md#5-the-2027-law-is-out).
+
 **No sign of it as of 30 December 2026.** [C] for the list. We read the federal law site at about 7.45 pm Malaysian time. Its newest Acts are 887, 888, 889, A1801, A1802 and A1803, and none is a Finance Act. [G20] A search found no report of gazettal either. [R] Last year's was gazetted on **31 December**. [R] Check again on 31 December and in the first days of January. Keep YA2026 rates until then.
 
 **Also new, and it changes self-employed-deductions.md §5.2:** from **1 January 2027**, a payment to a non-resident for software is exempt when a business uses it "solely for administrative, ancillary, internal management or support functions", cloud software included. No withholding applies to it (s.109 is switched off). It doesn't cover commercial exploitation, or software that is an integral part of what the business sells. [C] P.U.(A) 457/2026 paras 1 to 4 [G23] It replaces a 2019 exemption order, P.U.(A) 147/2019, which we haven't read, so our "10% on software" line may be too broad for 2026 as well. [U] Whether foreign online ads are affected: [U].

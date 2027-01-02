@@ -26,6 +26,8 @@ Last updated: 2026-11-06. **Research only: the owner has asked not to start buil
 
 [employment-types.md](employment-types.md): every type of worker side by side (private employees, government, people who work for themselves, a job plus a business, not working), with who pays EPF, SOCSO, EIS and tax in each. **Research only.**
 
+[income-page.md](income-page.md): one Income page for employees and the self-employed (2027-01-02): the name, what each page takes from Salary, what the January 2027 changes mean for it, and the 2027 tax law now that it is out. **Research only.**
+
 ## Salary by month (researched 2026-12-24)
 
 [salary-by-month.md](salary-by-month.md): working out a year from pay already known plus a flat salary for the rest: how PCB carries earlier months, changing employer with and without Form TP3, comparing an offered salary, what to ask for and what would change in the code. **Research only.**

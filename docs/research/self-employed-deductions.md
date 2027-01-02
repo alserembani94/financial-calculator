@@ -276,7 +276,9 @@ If this person is Muslim and uses PPZ's small-trader method, zakat is RM60,000 ร
 2. **Ask for profit, or for sales and costs?** Profit is simpler. Costs means explaining what's allowed.
 3. **Someone with a job and a business:** in or out of a first version?
 
-### 9.3 Not law yet: YA2027
+### 9.3 YA2027: law since 31 December 2026
+
+**Update, 2 January 2027:** the Finance Act 2026 (Act 890) is published, and the changes for this group are read from the Act in [income-page.md ยง5](income-page.md#5-the-2027-law-is-out). The rest of this section is as it stood on 30 December 2026.
 
 The Finance Bill 2026 (D.R.28/2026) passed the Dewan Rakyat on 30 November. [C] [S37] So did a second tax bill, on collection and enforcement (D.R.29/2026). The Dewan Negara is reported to have passed it on 21 December. We found **no gazetted Act** in the federal law site's latest list on 30 December 2026. [C] for the list, [R] for the Dewan Negara vote. **Last year's Finance Act was gazetted on 31 December [R], so check again this week.** Reported changes that touch this group [S22]:
 
@@ -286,7 +288,7 @@ The Finance Bill 2026 (D.R.28/2026) passed the Dewan Rakyat on 30 November. [C] 
 - Small items claimed in full: from RM2,000 to RM3,000 each, and from RM20,000 to RM30,000 a year. [R] [S45]
 - From YA2028, asking to change a CP500 would have to be done online. LHDN would still send the CP500 itself. [R] [S46]
 
-Don't put any of these into a calculation until they're gazetted.
+These are gazetted now. Use the Act's text, not this list, for a calculation.
 
 ### 9.4 Not confirmed
 
