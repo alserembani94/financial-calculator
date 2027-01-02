@@ -86,7 +86,7 @@ _Avoid in Malay_: gaji bawa pulang, pendapatan bersih
 What someone who works for themselves has in a usual month: income less the costs of the work, and less SOCSO when their work requires a plan. The year's tax hasn't been taken off, because nobody deducts it monthly. EPF or SOCSO they choose to pay isn't taken off either. Decided for the Income page (#679), not built yet.
 _Avoid_: take-home, net income, left after deductions, profit (which is before SOCSO)
 _Malay_: baki sebelum cukai
-_Avoid in Malay_: di tangan, gaji bersih, pendapatan bersih
+_Avoid in Malay_: pendapatan bersih
 
 **Employer's total cost**:
 Total pay plus the employer's EPF, SOCSO and EIS for the month: what employing the person costs the employer.
