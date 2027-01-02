@@ -82,6 +82,12 @@ _Avoid_: net pay, net income, bring-home
 _Malay_: gaji bersih (as defined here: only EPF, SOCSO, EIS and PCB taken off, though common use takes off every payslip deduction)
 _Avoid in Malay_: gaji bawa pulang, pendapatan bersih
 
+**In hand, before tax**:
+What someone who works for themselves has in a usual month: income less the costs of the work, and less SOCSO when their work requires a plan. The year's tax hasn't been taken off, because nobody deducts it monthly. EPF or SOCSO they choose to pay isn't taken off either. Decided for the Income page (#679), not built yet.
+_Avoid_: take-home, net income, left after deductions, profit (which is before SOCSO)
+_Malay_: baki sebulan, belum tolak cukai (draft)
+_Avoid in Malay_: di tangan, gaji bersih, pendapatan bersih
+
 **Employer's total cost**:
 Total pay plus the employer's EPF, SOCSO and EIS for the month: what employing the person costs the employer.
 _Avoid_: cost to company, CTC, total package
