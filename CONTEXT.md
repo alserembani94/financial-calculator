@@ -8,6 +8,10 @@ Each term also gives the Malay term the Malay pages use (_Malay_) and the Malay 
 
 ### Salary
 
+**Income**:
+The page now called Salary, once it also serves people who work for themselves. It names the page, never an amount: in a sentence, "your Income page". An employee's amounts keep their own words below. Decided (#677), not built yet.
+_Malay_: pendapatan (in a sentence, "halaman Pendapatan")
+
 **Details**:
 The facts about the person that a breakdown or projection is worked out from: gross salary, other pay, age, marital status, children under 18, and their EPF retirement savings now (optional; only a projection uses it).
 _Avoid_: inputs, profile, settings
