@@ -23,17 +23,22 @@ import {
 	type Line,
 	type Measures,
 	measures,
+	type SalaryPaid,
 } from "./index";
 
 /** A take-home a month, and the year whose rules gave it: the rules line names the year. */
 export interface TakeHome {
 	amount: Sen;
 	year: Year;
+	/** PCB a month from the same breakdown (#650), before any zakat through the employer lowers it. */
+	pcb: Sen;
 	/**
 	 * Salary's zakat a month, under the same rules, when the saved zakat option is on (#190, #221);
 	 * null when it's off. Salary shows it as information only; Commitments counts it once.
 	 */
 	zakat: Sen | null;
+	/** The same for the year, as Salary shows it (#657): what's paid when it's once a year. */
+	zakatYear: Sen | null;
 	/**
 	 * From a prefilled link's unsaved details, not the saved salary (#229): the rules line says so.
 	 * Absent from the saved salary.
@@ -76,7 +81,9 @@ export function payOf(
 		takeHome: {
 			amount: result.takeHome,
 			year,
+			pcb: result.pcb.amount,
 			zakat: result.zakat?.monthly ?? null,
+			zakatYear: result.zakat?.annual ?? null,
 			...(fromLink && { fromLink: true as const }),
 			...(kinds && {
 				varying: {
@@ -160,31 +167,38 @@ export function shownPay(shown: Shown = shownDetails()): Pay | null {
 
 /**
  * The lines against a take-home (#228, CR221-9): `commitments` with the take-home's amount and
- * Salary's zakat from the same `TakeHome`, and the month the page counts in. Commitments, Salary's
- * card and Your map's DSR and NDI all call this one, so no page can leave Salary's zakat or the
- * month out and show other figures than the rest (PM223-7: without the month, ended lines count).
+ * Salary's zakat and PCB from the same `TakeHome`, the month the page counts in, and how Salary's
+ * zakat is paid. Commitments, Salary's card, Your map and What you own all call this one, so no page
+ * can leave one of them out and show other figures than the rest (PM223-7: without the month, ended
+ * lines count; #654: without how it's paid, zakat PCB covers counts).
  * With a take-home, there's always what's left after the lines.
  */
 export function commitmentsAgainst(
 	lines: readonly Line[],
 	takeHome: TakeHome,
 	month: string,
+	salaryPaid: SalaryPaid | null,
 ): Commitments & { leftAfter: LeftAfter };
 export function commitmentsAgainst(
 	lines: readonly Line[],
 	takeHome: TakeHome | null,
 	month: string,
+	salaryPaid: SalaryPaid | null,
 ): Commitments;
 export function commitmentsAgainst(
 	lines: readonly Line[],
 	takeHome: TakeHome | null,
 	month: string,
+	salaryPaid: SalaryPaid | null,
 ): Commitments {
 	return commitments(
 		lines,
 		takeHome?.amount ?? null,
 		takeHome?.zakat ?? null,
 		month,
+		salaryPaid,
+		takeHome?.pcb ?? null,
+		takeHome?.zakatYear ?? null,
 	);
 }
 

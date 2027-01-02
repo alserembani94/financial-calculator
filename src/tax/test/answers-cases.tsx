@@ -6,17 +6,32 @@
 // docs/research/tax-relief-copy.md (§3, §4, §5, §8, §9, §10) in its language. Every figure is
 // worked by hand (../calculate.test.ts has the working).
 
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
-import { saveCommitments } from "#/commitments/storage";
+import type { Line } from "#/commitments";
+import {
+	commitmentsStorageKey,
+	loadCommitments,
+	saveCommitments,
+	saveSalaryPaid,
+} from "#/commitments/storage";
 import { norm, read } from "#/design-system/test/text";
 import { recordState, TELLS_THE_PERSON } from "#/guides/test/names";
-import { clear, salaryStorageKey } from "#/salary/storage";
+import { shownDetails } from "#/salary/shown";
+import { clear, type Saved, salaryStorageKey, save } from "#/salary/storage";
 import { inEnglish } from "#/site/test/in-english";
 import { visit as openPage } from "#/site/test/visit";
-import { clearTax, taxStorageKey } from "../storage";
+import {
+	clearTax,
+	loadTax,
+	saveTax,
+	taxStorageKey,
+	withOverride,
+	withSalaryZakatYears,
+	withYear,
+} from "../storage";
 
 /** The words a language's run expects, typed from the copy. */
 export interface AnswersWords {
@@ -58,22 +73,36 @@ export interface AnswersWords {
 	pcbSalary: (pcb: string) => string;
 	pcbTp1: (pcb: string) => string;
 	pcbZakat: (pcb: string, zakat: string) => string;
-	zakatAmount: (zakat: string) => string;
+	/** The Zakat card's heading, its line, and its words for how one is paid (zakat-copy.md). */
+	zakat: string;
+	zakatIntro: string;
 	zakatQuestion: string;
 	zakatPayroll: string;
 	zakatSelf: string;
-	zakatOnce: string;
-	/** The card's first line while unanswered: the zakat, not counted yet. */
-	zakatAmountUnanswered: (zakat: string) => string;
-	/** How the year's zakat is made up (#452): a month's figure × the months. */
-	zakatWorking: (monthly: string, months: number) => string;
-	zakatPayrollNote: string;
-	zakatSelfNote: string;
+	/** Salary's zakat as its row reads, and as its question names it. */
+	zakatSalaryRow: string;
+	zakatSalaryName: string;
+	/** The card's totals for Salary's RM1,302, by how it's paid, and while it isn't answered. */
+	zakatTotals: { payroll: string; self: string; unanswered: string };
+	/** The whole card with every kind of row, more than the tax, one through the employer yearly. */
+	zakatMany: string[];
+	/** A zakat's figure changed for one year (#655): Salary's, unless a name is given. */
+	zakatChange: {
+		button: string;
+		field: string;
+		zero: string;
+		doneSalary: string;
+		doneLine: string;
+		toSalary: string;
+		toCommitments: string;
+	};
 	taxAfterNote: string;
 	taxAfterNoteZakat: string;
 	sourcesChecked: string;
 	ppzSource: string;
 	ppzChecked: string;
+	/** LHDN's Form BE notes, as listed, with their checked day (#653). */
+	formBe: string;
 	working: string;
 	/** The rebates row's label, by the rebates in it (CR329-4). */
 	rebates: {
@@ -89,7 +118,7 @@ export interface AnswersWords {
 	englishIn?: (text: string) => string[];
 }
 
-const savedSalary = (record: Record<string, unknown> = {}) =>
+export const savedSalary = (record: Record<string, unknown> = {}) =>
 	localStorage.setItem(
 		salaryStorageKey,
 		JSON.stringify({
@@ -104,7 +133,7 @@ const savedSalary = (record: Record<string, unknown> = {}) =>
 			...record,
 		}),
 	);
-const savedTax = (years: Record<string, unknown>) =>
+export const savedTax = (years: Record<string, unknown>) =>
 	localStorage.setItem(taxStorageKey, JSON.stringify({ version: 1, years }));
 
 /** The golden's entries: RM3,000 of life insurance and RM1,000 to an approved body. */
@@ -119,12 +148,13 @@ const GOLDEN = [
 	},
 ];
 
-const kept = () => JSON.parse(localStorage.getItem(taxStorageKey) ?? "null");
+export const kept = () =>
+	JSON.parse(localStorage.getItem(taxStorageKey) ?? "null");
 const figure = (name: string) =>
 	document.querySelector(`[data-figure="${name}"]`);
-const sen = (name: string) => figure(name)?.getAttribute("data-sen");
+export const sen = (name: string) => figure(name)?.getAttribute("data-sen");
 /** A field's accessible description, with the money's no-break space read as a space. */
-const description = (field: HTMLElement) =>
+export const description = (field: HTMLElement) =>
 	norm(
 		(field.getAttribute("aria-describedby") ?? "")
 			.split(" ")
@@ -149,11 +179,39 @@ export function answersCases(W: AnswersWords) {
 
 	const tp1Group = () =>
 		screen.getByRole("radiogroup", { name: W.tp1Question });
-	const zakatGroup = () =>
-		screen.queryByRole("radiogroup", { name: W.zakatQuestion });
 	/** A radio group's card: the group and the lines beside it. */
 	const cardOf = (group: HTMLElement) =>
 		group.parentElement?.closest("div") as HTMLElement;
+	/** The Zakat card, when it shows. */
+	const zakatCard = () =>
+		screen
+			.queryByRole("heading", { level: 3, name: W.zakat })
+			?.closest("section") ?? null;
+	/** What the card comes to, under its list. */
+	const totals = () =>
+		read(zakatCard()?.querySelector("ul")?.nextElementSibling);
+	/** A zakat's button for how it's paid, by the name it goes by. */
+	const paidButton = (name: string) =>
+		within(zakatCard() as HTMLElement).getByRole("button", {
+			name: new RegExp(`${name}: ${W.zakatQuestion.replace("?", "\\?")}`),
+		});
+	const payBy = async (
+		user: ReturnType<typeof userEvent.setup>,
+		name: string,
+		how: string,
+	) => {
+		await user.click(paidButton(name));
+		await user.click(screen.getByRole("option", { name: how }));
+	};
+	const zakatLine = (more: Partial<Line> = {}): Line => ({
+		id: 1,
+		kind: "otherPayment",
+		amount: 12_000,
+		name: "",
+		enteredIn: "2026-01",
+		purpose: "zakat",
+		...more,
+	});
 	const sheet = () => screen.getByRole("dialog");
 	const pcbNote = () =>
 		read(figure("pcb-year")?.parentElement ?? null).replace(
@@ -452,48 +510,37 @@ export function answersCases(W: AnswersWords) {
 			},
 		);
 
-		it("zakat from Salary: shown once, asked how it's paid; unanswered counts nothing, payroll adds nothing, paid myself comes back", async () => {
+		it("zakat from Salary: unanswered counts nothing, through the employer adds nothing, paid by the person comes back (#653)", async () => {
 			savedSalary({ zakat: true });
 			const { container } = await visit();
-			const group = zakatGroup();
-			if (!group) throw new Error("no zakat question");
-			expect(description(group)).toBe(W.zakatOnce);
-			expect(read(cardOf(group))).toBe(
-				norm(
-					`${W.zakatQuestion} ${W.zakatAmountUnanswered("RM 1,302.00")} ${W.zakatWorking("RM 108.50", 12)} ${W.zakatPayroll} ${W.zakatSelf} ${W.zakatOnce}`,
-				),
-			);
-			expect(
-				screen.getByRole("heading", { level: 3, name: W.zakatQuestion }),
-			).toBeInTheDocument();
+			expect(read(zakatCard())).toContain(W.zakatIntro);
+			expect(read(zakatCard())).toContain(W.zakatSalaryRow);
+			expect(totals()).toBe(W.zakatTotals.unanswered);
 			expect(sen("refund")).toBe("3850");
 			expect(sen("pcb-year")).toBe("249000");
 			// Unanswered, zakat counts nothing, so the note doesn't name it (PM329-1).
 			expect(taxAfterNote()).toBe(W.taxAfterNote);
 			// With zakat, PPZ's source shows, with its own checked day (PM329-3).
 			expect(pageText()).toContain(
-				`${W.sourcesChecked} ${W.ppzSource} ${W.ppzChecked}`,
+				`${W.sourcesChecked} ${W.ppzSource} ${W.ppzChecked} ${W.formBe}`,
 			);
 			const user = userEvent.setup();
-			await user.click(
-				within(group).getByRole("radio", { name: W.zakatPayroll }),
-			);
+			await payBy(user, W.zakatSalaryName, W.zakatPayroll);
 			// (RM207.50 − RM108.50) a month: RM1,188 in the year; RM2,451.50 − RM1,302 = RM1,149.50.
 			expect(sen("pcb-year")).toBe("118800");
 			expect(sen("tax-after")).toBe("114950");
 			expect(sen("refund")).toBe("3850");
 			expect(pcbNote()).toBe(W.pcbZakat("RM 207.50", "RM 108.50"));
 			expect(taxAfterNote()).toBe(W.taxAfterNoteZakat);
-			expect(read(cardOf(group))).toContain(W.zakatAmount("RM 1,302.00"));
-			expect(read(cardOf(group))).toContain(W.zakatPayrollNote);
-			expect(kept().years[2026].zakat).toBe("payroll");
+			expect(totals()).toBe(W.zakatTotals.payroll);
+			expect(loadCommitments().salaryPaid).toBe("payroll");
 			expect(await axe(container)).toHaveNoViolations();
-			await user.click(within(group).getByRole("radio", { name: W.zakatSelf }));
+			await payBy(user, W.zakatSalaryName, W.zakatSelf);
 			expect(sen("pcb-year")).toBe("249000");
 			expect(sen("tax-after")).toBe("114950");
 			expect(sen("refund")).toBe("134050");
-			expect(read(cardOf(group))).toContain(W.zakatSelfNote);
-			expect(kept().years[2026]).toEqual({ entries: [], zakat: "self" });
+			expect(totals()).toBe(W.zakatTotals.self);
+			expect(loadCommitments().salaryPaid).toBe("self");
 			// How this is worked out: the rebates are the zakat, and the row says so.
 			expect(sen("rebates")).toBe("130200");
 			expect(label("rebates")).toBe(W.rebates.zakat);
@@ -502,33 +549,243 @@ export function answersCases(W: AnswersWords) {
 			const page = read(container);
 			expect(page).not.toMatch(TELLS_THE_PERSON);
 			if (W.englishIn) expect(W.englishIn(page)).toEqual([]);
+			// The other year has the same answer, in place of one answer a year.
+			await user.click(screen.getByRole("radio", { name: "2025" }));
+			expect(read(paidButton(W.zakatSalaryName))).toContain(W.zakatSelf);
+		});
+
+		it("lists each zakat, with its year and how it's paid; says so above the tax, and when the employer's isn't monthly (#653)", async () => {
+			savedSalary();
+			// RM3,000 + RM600 + RM120 = RM3,720 a year, above the RM2,451.50 tax.
+			saveCommitments([
+				zakatLine({
+					zakatKind: "savings",
+					name: "Tabung",
+					often: "yearly",
+					amount: 300_000,
+					zakatPaid: "self",
+				}),
+				zakatLine({
+					id: 2,
+					zakatKind: "business",
+					often: "quarterly",
+					amount: 15_000,
+					zakatPaid: "payroll",
+				}),
+				zakatLine({ id: 3, zakatKind: "fitrah", often: "yearly" }),
+			]);
+			const { container } = await visit();
+			expect(read(zakatCard())).toBe(norm(W.zakatMany.join(" ")));
+			// Fitrah is always the person's own, so it isn't asked.
+			expect(
+				within(zakatCard() as HTMLElement).getAllByRole("button", {
+					name: new RegExp(W.zakatQuestion.replace("?", "\\?")),
+				}),
+			).toHaveLength(2);
+			expect(sen("tax-after")).toBe("0");
+			expect(await axe(container)).toHaveNoViolations();
+			if (W.englishIn) expect(W.englishIn(read(container))).toEqual([]);
+		});
+
+		it("a zakat's figure is changed for one year, RM 0 when it wasn't paid, and put back; the other year and what's saved elsewhere don't change (#655)", async () => {
+			const gold = zakatLine({
+				zakatKind: "gold",
+				name: "Tabung",
+				zakatPaid: "self",
+			});
+			savedSalary({ zakat: true });
+			saveSalaryPaid("payroll");
+			saveCommitments([gold]);
+			const kept = localStorage.getItem(commitmentsStorageKey);
+			const { container } = await visit();
+			const user = userEvent.setup();
+			const C = W.zakatChange;
+			const change = (name: string, button: string) =>
+				within(zakatCard() as HTMLElement).getByRole("button", {
+					name: new RegExp(`^${name}: ${button}$`),
+				});
+			const set = async (name: string, ringgit: string) => {
+				await user.click(change(name, C.button));
+				const field = screen.getByRole("textbox", { name: C.field });
+				expect(description(field)).toContain(C.zero);
+				await user.clear(field);
+				await user.type(field, ringgit);
+				expect(await axe(container)).toHaveNoViolations();
+				await user.click(screen.getByRole("button", { name: W.save }));
+			};
+			// RM600 through the employer is RM50 a month: PCB is (RM207.50 − RM50) × 12 = RM1,890. Tax
+			// is RM2,451.50 − RM600 − RM1,440 = RM411.50, so RM1,478.50 comes back.
+			await set(W.zakatSalaryName, "600");
+			expect(sen("zakat-payroll")).toBe("60000");
+			expect(sen("pcb-year")).toBe("189000");
+			expect(sen("refund")).toBe("147850");
+			expect(read(zakatCard())).toContain(C.doneSalary);
+			// The gold wasn't paid: RM1,890 − (RM2,451.50 − RM600) = RM38.50. It stays listed.
+			await set("Tabung", "0");
+			expect(sen("zakat")).toBe("60000");
+			expect(sen("refund")).toBe("3850");
+			expect(read(zakatCard())).toContain(C.doneLine);
+			expect(await axe(container)).toHaveNoViolations();
+			if (W.englishIn) expect(W.englishIn(read(container))).toEqual([]);
+			// The other year is as it was, and so is what Commitments and Salary keep.
+			await user.click(screen.getByRole("radio", { name: "2025" }));
+			expect(sen("zakat")).toBe(String(130_200 + 144_000));
+			expect(localStorage.getItem(commitmentsStorageKey)).toBe(kept);
+			await user.click(screen.getByRole("radio", { name: "2026" }));
+			await user.click(change("Tabung", C.toCommitments));
+			await user.click(change(W.zakatSalaryName, C.toSalary));
+			expect(sen("zakat")).toBe(String(130_200 + 144_000));
+			// PCB RM99 a month; zakat is above the tax, so all of it comes back.
+			expect(sen("refund")).toBe("118800");
 		});
 
 		behaviour(
-			"zakat counted once: a Commitments zakat line is counted, not Salary's as well",
+			"a zakat's own figure for the year goes as soon as the zakat does, so it isn't there when it comes back (#655)",
+			async () => {
+				const gold = zakatLine({ zakatKind: "gold", zakatPaid: "self" });
+				savedSalary({ zakat: true });
+				saveSalaryPaid("self");
+				saveCommitments([gold]);
+				const change = () =>
+					saveTax(
+						withYear(withOverride(loadTax().record, 2026, gold, 0), 2026, {
+							salaryZakat: 50_000,
+						}),
+					);
+				change();
+				const changed = await visit();
+				expect(sen("zakat")).toBe("50000");
+				changed.unmount();
+				// Its option off and on again in Salary, with Tax relief not opened between.
+				const { saved } = shownDetails().saved as { saved: Saved };
+				save({ ...saved, zakat: false });
+				save(saved);
+				const back = await visit();
+				expect(sen("zakat")).toBe("130200");
+				back.unmount();
+				// A zakat pendapatan typed in Commitments and removed again.
+				change();
+				saveCommitments([gold, zakatLine({ id: 2, zakatKind: "pendapatan" })]);
+				saveCommitments([]);
+				const without = await visit();
+				expect(sen("zakat")).toBe("130200");
+				without.unmount();
+				saveCommitments([gold]);
+				await visit();
+				expect(sen("zakat")).toBe(String(130_200 + 144_000));
+			},
+		);
+
+		behaviour(
+			"Salary's zakat paid once a year is worked as the year's figure, and stays so when who pays it is changed and changed back (#657)",
+			async () => {
+				// RM5,100 a month: RM1,061.70 a year, and a month RM88.48.
+				savedSalary({ salary: 510_000, zakat: true });
+				const yearly = {
+					paid: "self",
+					often: "yearly",
+					nextDue: "2027-02",
+				} as const;
+				saveSalaryPaid(yearly);
+				await visit();
+				const worked = () =>
+					read(zakatCard()?.querySelector('[data-note="zakat-worked"]'));
+				expect(worked()).toBe("RM 1,061.70 a year");
+				expect(sen("zakat")).toBe("106170");
+				const user = userEvent.setup();
+				await payBy(user, W.zakatSalaryName, W.zakatPayroll);
+				expect(loadCommitments().salaryPaid).toBe("payroll");
+				await payBy(user, W.zakatSalaryName, W.zakatSelf);
+				expect(loadCommitments().salaryPaid).toEqual(yearly);
+				saveTax(withSalaryZakatYears(loadTax().record, { 2026: 0 }));
+				act(() => {
+					window.dispatchEvent(
+						new StorageEvent("storage", { key: taxStorageKey }),
+					);
+				});
+				await waitFor(() =>
+					expect(worked()).toBe(
+						"Changed here. From your salary, it's RM 1,061.70 a year in 2026.",
+					),
+				);
+			},
+		);
+
+		behaviour(
+			"a zakat pendapatan line is counted, not Salary's as well, and its answer is kept with it in Commitments (#653)",
 			async () => {
 				savedSalary({ zakat: true });
-				saveCommitments([
-					{
-						id: 1,
-						kind: "otherPayment",
-						amount: 12_000,
-						name: "",
-						enteredIn: "2026-01",
-						purpose: "zakat",
-					},
-				]);
-				savedTax({ 2026: { entries: [], zakat: "self" } });
+				saveCommitments([zakatLine({ zakatKind: "pendapatan" })]);
 				await visit();
 				expect(
-					screen.getAllByRole("radiogroup", { name: W.zakatQuestion }),
+					within(zakatCard() as HTMLElement).getAllByRole("listitem"),
 				).toHaveLength(1);
 				expect(sen("zakat")).toBe("144000");
-				// The line's month × 12, not Salary's (#452).
-				expect(read(cardOf(zakatGroup() as HTMLElement))).toContain(
-					W.zakatWorking("RM 120.00", 12),
-				);
+				await payBy(userEvent.setup(), W.zakatSalaryName, W.zakatSelf);
 				expect(sen("tax-after")).toBe(String(245_150 - 144_000));
+				expect(loadCommitments().lines).toEqual([
+					zakatLine({ zakatKind: "pendapatan", zakatPaid: "self" }),
+				]);
+				expect(loadCommitments().salaryPaid).toBeUndefined();
+			},
+		);
+
+		behaviour(
+			"yearly zakat the person pays, beside a monthly one through the employer, says nothing about declaring it late (#653)",
+			async () => {
+				savedSalary();
+				saveCommitments([
+					zakatLine({
+						zakatKind: "gold",
+						often: "yearly",
+						zakatPaid: "self",
+					}),
+					zakatLine({ id: 2, zakatKind: "other", zakatPaid: "payroll" }),
+				]);
+				await visit();
+				expect(sen("zakat-self")).toBe("12000");
+				expect(sen("zakat-payroll")).toBe("144000");
+				expect(read(zakatCard())).not.toContain("declared this late");
+			},
+		);
+
+		behaviour(
+			"yearly zakat through the employer that wasn't paid that year says nothing about declaring it late (#655)",
+			async () => {
+				savedSalary();
+				const yearly = zakatLine({
+					zakatKind: "gold",
+					often: "yearly",
+					zakatPaid: "payroll",
+				});
+				saveCommitments([
+					yearly,
+					zakatLine({ id: 2, zakatKind: "other", zakatPaid: "payroll" }),
+				]);
+				const { unmount } = await visit();
+				expect(read(zakatCard())).toContain("declared this late");
+				unmount();
+				saveTax(withOverride(loadTax().record, 2026, yearly, 0));
+				await visit();
+				expect(read(zakatCard())).not.toContain("declared this late");
+			},
+		);
+
+		behaviour(
+			"an answer the browser won't keep shows, and the page says it isn't kept (#653)",
+			async () => {
+				savedSalary({ zakat: true });
+				saveCommitments([zakatLine({ zakatKind: "gold", zakatPaid: "self" })]);
+				await visit();
+				const write = vi
+					.spyOn(localStorage, "setItem")
+					.mockImplementation(() => {
+						throw new DOMException("Full", "QuotaExceededError");
+					});
+				await payBy(userEvent.setup(), W.zakatSalaryName, W.zakatSelf);
+				expect(sen("zakat-self")).toBe(String(130_200 + 144_000));
+				expect(pageText()).toContain("This browser isn't saving details");
+				write.mockRestore();
 			},
 		);
 
@@ -538,37 +795,20 @@ export function answersCases(W: AnswersWords) {
 				savedSalary();
 				// Paid straight to the zakat body, RM108.50 a month, and declared on Form TP1.
 				saveCommitments([
-					{
-						id: 1,
-						kind: "otherPayment",
-						amount: 10_850,
-						name: "",
-						enteredIn: "2026-01",
-						purpose: "zakat",
-					},
+					zakatLine({ zakatKind: "pendapatan", amount: 10_850 }),
 				]);
 				savedTax({ 2026: { entries: [], tp1: "yes" } });
 				await visit();
 				const before = sen("refund");
-				const group = zakatGroup();
-				if (!group) throw new Error("no zakat question");
-				const user = userEvent.setup();
-				await user.click(
-					within(group).getByRole("radio", { name: W.zakatPayroll }),
-				);
+				await payBy(userEvent.setup(), W.zakatSalaryName, W.zakatPayroll);
 				expect(sen("refund")).toBe(before);
-				expect(kept().years[2026]).toEqual({
-					entries: [],
-					tp1: "yes",
-					zakat: "payroll",
-				});
 			},
 		);
 
-		behaviour("no zakat, no question, and no PPZ source", async () => {
+		behaviour("no zakat, no card, and no PPZ source", async () => {
 			savedSalary();
 			await visit();
-			expect(zakatGroup()).toBeNull();
+			expect(zakatCard()).toBeNull();
 			expect(figure("zakat")).toBeNull();
 			expect(pageText()).not.toContain(W.ppzSource);
 			expect(pageText()).toContain(W.sourcesChecked);
@@ -582,12 +822,12 @@ export function answersCases(W: AnswersWords) {
 			expect(Number(sen("rebates"))).toBeGreaterThan(0);
 		});
 
-		it("without a salary: no TP1 or zakat question, and the donation's limit waits for the salary", async () => {
+		it("without a salary: no TP1 question or Zakat card, and the donation's limit waits for the salary", async () => {
 			const { container } = await visit();
 			expect(
 				screen.queryByRole("radiogroup", { name: W.tp1Question }),
 			).toBeNull();
-			expect(zakatGroup()).toBeNull();
+			expect(zakatCard()).toBeNull();
 			const user = userEvent.setup();
 			await openDonation(user);
 			const form = sheet();

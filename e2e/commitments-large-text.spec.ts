@@ -2,9 +2,11 @@
 // and a list opens in view.
 
 import type { Page } from "@playwright/test";
+import { axeViolations } from "./axe";
 import {
 	addLoan,
 	CCRIS_226,
+	eachZakatStep,
 	FORMS_221,
 	FORMS_222,
 	KEY,
@@ -18,6 +20,7 @@ import {
 	seedSalary,
 	TAGS_226,
 	WORDS_223,
+	ZAKAT_651,
 } from "./commitments";
 import { expect, test } from "./fixtures";
 import {
@@ -267,6 +270,7 @@ for (const width of [314, 320, 375])
 	}) => {
 		await page.setViewportSize({ width, height: 900 });
 		await setTextSize(page, 200);
+		await fixClock(page);
 		await seedSalary(page, 500_000, true);
 		await seedLines(page, [
 			{
@@ -278,12 +282,25 @@ for (const width of [314, 320, 375])
 				paymentsLeft: 60,
 				often: "fortnightly",
 			},
-			{ ...line(3, "insurance", 99_999_999), often: "yearly" },
+			// The longest how often there is (#637).
+			{ ...line(3, "insurance", 99_999_999), often: "halfYearly" },
+			// Its due month too (#638): next year's, or this month's.
+			{
+				...line(5, "insurance", 99_999_999, "Insurans perubatan keluarga"),
+				often: "halfYearly",
+				nextDue: "2026-09",
+			},
+			{
+				...line(6, "insurance", 99_999_999),
+				often: "quarterly",
+				nextDue: "2026-12",
+			},
 			{
 				...line(4, "otherPayment", 99_999_999),
 				often: "yearly",
 				purpose: "property",
 			},
+			...ZAKAT_651,
 		]);
 		const wide: string[] = [];
 		const orphans: string[] = [];
@@ -327,6 +344,17 @@ for (const width of [314, 320, 375])
 				page.locator("[data-fact]").filter({ hasText: "·" }),
 			).not.toHaveCount(0);
 			orphans.push(...(await factsWithLooseDots(page)));
+			// What's due this month shows over the bar, so the check above saw it (#639).
+			await expect(page.locator('[data-note="due-now"]')).toBeVisible();
+			// A form with its due month, and the one after it (#638).
+			await page.locator("#commitment-5-edit").click();
+			await expect(
+				page.locator('[role=dialog] [data-note="due-after"]'),
+			).not.toBeEmpty();
+			await settle(page);
+			await check("due month");
+			await page.keyboard.press("Escape");
+			await expect(page.getByRole("dialog")).toHaveCount(0);
 			for (const kind of [W.card, W.bnpl, W.insurance, W.other]) {
 				await page.locator("#commitment-add").click();
 				const dialog = page.getByRole("dialog");
@@ -359,10 +387,78 @@ for (const width of [314, 320, 375])
 				await page.keyboard.press("Escape");
 				await expect(page.getByRole("dialog")).toHaveCount(0);
 			}
+			await eachZakatStep(page, W, async (at) => {
+				await check(at);
+				orphans.push(...(await factsWithLooseDots(page)));
+			});
 		}
 		expect(wide).toEqual([]);
 		expect(orphans).toEqual([]);
 	});
+
+// #652: Salary's zakat and the person's own in its place, with axe too, as its steps are the same.
+test("no sideways scroll at 320px with 200% text, and axe finds nothing: Salary's zakat or your own amount, in both languages", async ({
+	browser,
+}) => {
+	const own = (id: number, name = "") => ({
+		...line(id, "otherPayment", 99_999_999, name),
+		purpose: "zakat",
+		zakatKind: "pendapatan",
+	});
+	for (const lang of ["en", "ms"] as const) {
+		const context = await browser.newContext({ bypassCSP: true });
+		const page = await context.newPage();
+		await page.setViewportSize({ width: 320, height: 900 });
+		await setTextSize(page, 200);
+		await seedSalary(page, 500_000, true);
+		await seedLines(page, [own(1, "Majlis Agama Islam Negeri"), own(2)]);
+		const W = FORMS_221[lang];
+		await page.goto(W.path);
+		await page.locator("#commitment-zakat-edit").click();
+		const kept = await page.evaluate(
+			() => localStorage.getItem("petawang-commitments") ?? "",
+		);
+		const dialog = page.getByRole("dialog");
+		const check = async (at: string) => {
+			await settle(page);
+			expect(await sideways(page), `${lang} ${at}`).toBe(0);
+			expect(await runsPast(page), `${lang} ${at}`).toEqual([]);
+			expect(await axeViolations(page), `${lang} ${at}`).toEqual([]);
+		};
+		await expect(dialog.locator('[data-note="instead-of-salary"]')).toHaveCount(
+			1,
+		);
+		await check("list");
+		await dialog.locator("#zakat-1-edit").click();
+		await dialog.getByRole("button", { name: W.useSalary }).click();
+		await check("question");
+		await dialog.getByRole("button", { name: W.useSalary }).click();
+		await dialog.locator("#zakat-salary-edit").click();
+		await dialog.getByRole("button", { name: W.typeOwn }).waitFor();
+		await check("Salary's");
+		// With no salary, its form offers Salary's estimate, in one long Malay word. At 314px too:
+		// what a phone leaves with a scroll bar.
+		await page.evaluate((lines) => {
+			localStorage.clear();
+			localStorage.setItem("petawang-commitments", lines);
+		}, kept);
+		await page.goto(W.path);
+		await page.locator("#commitment-zakat-edit").click();
+		await dialog.locator("#zakat-1-edit").click();
+		await dialog.getByRole("link").waitFor();
+		await check("estimate");
+		// How it's paid isn't answered yet, and Save says so (#653).
+		await dialog.locator('button[type="submit"]').click();
+		await expect(dialog.getByRole("radiogroup").last()).toHaveAttribute(
+			"aria-describedby",
+			/./,
+		);
+		await check("how it's paid, not answered");
+		await page.setViewportSize({ width: 314, height: 900 });
+		await check("estimate at 314px");
+		await context.close();
+	}
+});
 
 // A phone's height with 200% text: the list has room for only a few months above or below its
 // button. Before QA221-1 the list ran past its popover, over the page and its own button, so a

@@ -6,7 +6,14 @@ import { axe } from "vitest-axe";
 import { norm, read, text } from "#/design-system/test/text";
 import { englishIn } from "#/site/test/english-in";
 import { FSR_2024_H1, PIDM_DSR } from "./sources";
-import { savedLines, savedSalary, visit } from "./test/commitments-screen.ms";
+import {
+	freshCommitments,
+	savedLines,
+	savedSalary,
+	visit,
+} from "./test/commitments-screen.ms";
+
+freshCommitments();
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
@@ -20,6 +27,30 @@ const bar = (alternative: string) =>
 	});
 
 describe("Commitments in Malay: what's left after them (#219)", () => {
+	// #639. "Now" is 10 December 2026.
+	it("says what's due this month, for one payment and for several", async () => {
+		const door = {
+			kind: "otherPayment",
+			purpose: "property",
+			amount: 30_000,
+			often: "halfYearly",
+			nextDue: "2026-12",
+		} as const;
+		savedSalary();
+		savedLines([door]);
+		const { unmount } = await visit();
+		expect(read(hero())).toContain(
+			"Perlu dibayar bulan ini: Caj hartanah, RM 300.00. Dalam kiraan di atas, RM 50.00 sebulan.",
+		);
+		unmount();
+		savedLines([door, { ...door, often: "yearly", amount: 120_000 }]);
+		await visit();
+		expect(read(hero())).toContain(
+			"Perlu dibayar bulan ini: 2 bayaran, berjumlah RM 1,500.00. Dalam kiraan di atas, RM 150.00 sebulan.",
+		);
+		expect(englishIn(read(hero()))).toEqual([]);
+	});
+
 	it("the figure, the line under it, the bar's text, the legend and the rules line", async () => {
 		savedSalary();
 		savedLines([

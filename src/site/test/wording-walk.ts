@@ -470,6 +470,10 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		smallCard: [{ kind: "card", amount: 4_005 }, 4_005],
 		card: [{ kind: "card", amount: 320_000 }, 16_000],
 		yearly: [{ kind: "insurance", amount: 120_000, often: "yearly" }, 10_000],
+		quarterly: [
+			{ kind: "insurance", amount: 45_000, often: "quarterly" },
+			15_000,
+		],
 		fortnightly: [
 			{ kind: "bnpl", amount: 15_000, often: "fortnightly" },
 			32_500,
@@ -644,7 +648,35 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		saved218: [300_000, undefined],
 	},
 	"commitments.LISTS.facts.bnpl": { one: [1], four: [4] },
-	"commitments.LISTS.facts.yearly": { example: [120_000, 10_000] },
+	"commitments.LISTS.facts.everyMonths": {
+		three: [45_000, 3, 15_000],
+		six: [30_000, 6, 5_000],
+		year: [120_000, 12, 10_000],
+		due: [30_000, 6, null],
+		yearDue: [120_000, 12, null],
+	},
+	// #657.
+	"commitments.ZAKAT.due.next": { february: ["Zakat", "2027-02"] },
+	"commitments.ZAKAT.due.now": { savings: ["Zakat", 120_000] },
+	"commitments.HERO.dueCovered": { one: ["Zakat", 120_000] },
+	"commitments.HERO.dueManyCovered": { three: [3, 159_000] },
+	"commitments.ZAKAT.salaryCounts": { monthly: [8_625] },
+	"commitments.ZAKAT.insteadOf": { monthly: [8_625] },
+	"commitments.ZAKAT.covered.all": { covered: [10_850] },
+	"commitments.ZAKAT.covered.more": { covered: [8_625] },
+	"commitments.ZAKAT.replaces": { monthly: [8_625] },
+	// #652: two read "both", more read their number.
+	"commitments.ZAKAT.backToSalaryConfirm": { two: [2], three: [3] },
+	// #638: months on each side of a year's end, and Ogos.
+	"commitments.LISTS.facts.nextDue": {
+		february: ["2027-02"],
+		august: ["2026-08"],
+	},
+	"commitments.FORM.due.after": {
+		six: ["2027-08", 6],
+		three: ["2027-01", 3],
+		year: ["2028-02", 12],
+	},
 	"commitments.LISTS.facts.flatRate": { example: [300], low: [1] },
 	// #223: months on each side of a year's end, and Ogos.
 	"commitments.LISTS.facts.ends": {
@@ -667,6 +699,8 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"commitments.FORM.interest.onBalance": { example: [557], high: [3_286] },
 	"commitments.HERO.from": { figures: [426_820, 215_483] },
 	"commitments.HERO.over": { over: [30_000] },
+	"commitments.HERO.due": { one: ["Cukai pintu", 30_000, 5_000] },
+	"commitments.HERO.dueMany": { three: [3, 159_000, 19_000] },
 	"commitments.HERO.percent": { share: [4951], below: [-1000] },
 	"commitments.HERO.share": { share: [2706], below: [-1000] },
 	"commitments.HERO.bar": {
@@ -716,10 +750,8 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		withoutTp1Zakat: [19_100, { from: "withoutTp1", payrollZakat: 10_850 }],
 		link: [20_750, { from: "salary", payrollZakat: null, link: true }],
 	},
-	"tax.ZAKAT.amount": { year: [130_200] },
-	"tax.ZAKAT.amountUnanswered": { year: [130_200] },
-	"tax.ZAKAT.working": { year: [10_088, 12], ended: [5_000, 6] },
-	"tax.ZAKAT.workingYearly": { yearly: [100_000] },
+	"tax.ZAKAT.total": { y2026: [2026] },
+	"tax.ZAKAT.unanswered": { year: [130_200] },
 	"tax.WORKING.rebates": {
 		none: [{ personal: null, zakat: false }],
 		zakat: [{ personal: null, zakat: true }],
@@ -1142,18 +1174,31 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		named: ["Takaful Ibu", true],
 		kind: ["Takaful", false],
 	},
+	"tax.ZAKAT_ONCE.addedUnder": { y2026: [2026] },
 	"tax.FROM_COMMITMENTS.toCheck": { one: [1], three: [3] },
 	"tax.FROM_COMMITMENTS.columns.year": { y2026: [2026] },
-	"tax.FROM_COMMITMENTS.monthly": { monthly: [45_000] },
-	"tax.FROM_COMMITMENTS.yearly": { yearly: [120_000] },
+	"tax.FROM_COMMITMENTS.worked": {
+		monthly: [45_000, 1],
+		quarterly: [45_000, 3],
+		halfYearly: [60_000, 6],
+		yearly: [120_000, 12],
+	},
 	"tax.FROM_COMMITMENTS.change": Object.fromEntries(YEARS.map((y) => [y, [y]])),
 	"tax.FROM_COMMITMENTS.changeField": Object.fromEntries(
 		YEARS.map((y) => [y, [y]]),
 	),
-	"tax.FROM_COMMITMENTS.changeDone": { monthly: [45_000] },
-	"tax.FROM_COMMITMENTS.changeDoneYearly": { yearly: [120_000] },
+	"tax.FROM_COMMITMENTS.changeDone": {
+		monthly: [45_000, 1],
+		quarterly: [45_000, 3],
+		halfYearly: [60_000, 6],
+		yearly: [120_000, 12],
+	},
+	"tax.FROM_COMMITMENTS.changeDoneSalary": {
+		month: [13_075, 2026, 1],
+		yearly: [156_900, 2026, 12],
+	},
+	"tax.FROM_COMMITMENTS.zero": { y2025: [2025] },
 	"tax.FROM_COMMITMENTS.today": { y2025: [2025] },
-	"tax.FROM_COMMITMENTS.zakat": { question: ["Zakat?"] },
 	"tax.FROM_COMMITMENTS.notThisYear": { y2025: [2025] },
 	"tax.FROM_COMMITMENTS.donation": {
 		named: ["Derma", "LHDN"],

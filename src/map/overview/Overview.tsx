@@ -17,7 +17,7 @@ import {
 import { type ReactNode, useState } from "react";
 import { countedPay, type Details, type Year } from "#/breakdown";
 import { EPF_STOPS_AT_AGE } from "#/breakdown/details";
-import type { Line } from "#/commitments/index";
+import type { Line, SalaryPaid } from "#/commitments/index";
 import { KIND_ICONS } from "#/commitments/kind-icons";
 import { DSR_TONE } from "#/commitments/MeasureCards";
 import { BENCHMARKS } from "#/commitments/sources";
@@ -63,7 +63,7 @@ import { SALARY_WORDS } from "#/salary/words";
 import { usePageHref, useWords } from "#/site/page-language";
 import { SITE_WORDS } from "#/site/words";
 import { type SalaryShown, withRoom, yearFigures } from "#/tax/figures";
-import type { TaxRecord, YesNo } from "#/tax/storage";
+import { isZakatEntry, type TaxRecord, type YesNo } from "#/tax/storage";
 import { TAX_WORDS } from "#/tax/words";
 import { chosenYear, openingYear } from "#/tax/year";
 import type { WhatYouOwn } from "#/what-you-own/calculate";
@@ -117,6 +117,8 @@ export interface OverviewProps {
 	hasCommitments: boolean;
 	/** What you own's list as shown: the saved one, or a link's while it shows (#320). */
 	ownItems: readonly Item[];
+	/** How Salary's zakat is paid (#653): what commitments and the refund count. */
+	salaryPaid: SalaryPaid | null;
 	/** The age saved with Salary's details, as What you own reads EPF's accounts by it. */
 	age: number | null;
 	/** What the EPF retirement savings tile projects from (#421). */
@@ -172,6 +174,7 @@ export interface RetireInput {
 export function Overview({
 	pay,
 	lines,
+	salaryPaid,
 	hasCommitments,
 	ownItems,
 	age,
@@ -187,15 +190,16 @@ export function Overview({
 		age,
 		lines,
 		takeHome: pay?.takeHome ?? null,
+		salaryPaid,
 		month,
 	});
-	const left = useLeftTile(pay, lines, hasCommitments, month);
+	const left = useLeftTile(pay, lines, salaryPaid, hasCommitments, month);
 	const takehome = useTakeHomeTile(pay);
 	const buffer = useBufferTile(measured.months, hasCommitments);
 	const owe = useOweTile(own, hasCommitments);
 	const networth = useNetWorthTile(own, ownItems.length === 0);
 	const retireTile = useRetireTile(retire, ownItems, Number(month.slice(0, 4)));
-	const taxTile = useTaxTile(tax, lines, ownItems, month);
+	const taxTile = useTaxTile(tax, lines, salaryPaid, ownItems, month);
 	const content: Record<TileId, TileContent> = {
 		left,
 		takehome,
@@ -251,6 +255,7 @@ function VaryingNote({ takeHome }: { takeHome: TakeHome }) {
 function useLeftTile(
 	pay: Pay | null,
 	lines: readonly Line[],
+	salaryPaid: SalaryPaid | null,
 	hasCommitments: boolean,
 	month: string,
 ): TileContent {
@@ -291,6 +296,7 @@ function useLeftTile(
 		lines,
 		takeHome,
 		month,
+		salaryPaid,
 	);
 	const { amounts, over } = leftAfter;
 	// Saved with no loans and credit: RM 0 of them, a DSR of 0% and NDI of all of take-home (story
@@ -997,6 +1003,7 @@ function useRetireTile(
 function useTaxTile(
 	{ salary, salaryFromLink, record, lineRecord, linkYear, ownChild }: TaxInput,
 	lines: readonly Line[],
+	salaryPaid: SalaryPaid | null,
 	ownItems: readonly Item[],
 	month: string,
 ): TileContent {
@@ -1016,6 +1023,7 @@ function useTaxTile(
 		chosen ??
 		openingYear(new Date(calendar, Number(month.slice(5, 7)) - 1, 1)).year;
 	const {
+		entries,
 		figures,
 		limits: all,
 		donations,
@@ -1025,6 +1033,7 @@ function useTaxTile(
 		lineRecord,
 		lines,
 		salary,
+		salaryPaid,
 		// As the page: an earlier year's line figures are the whole year's.
 		earlier: year < calendar,
 		// What you own's figures for the year count there too (#439).
@@ -1070,7 +1079,8 @@ function useTaxTile(
 			</div>
 		) : undefined;
 	if (figures === null)
-		return !added
+		// Zakat paid once (#656) isn't a relief, but it's on Tax relief too, so the tile opens that.
+		return !added && !entries.some(isZakatEntry)
 			? {
 					variant: "prompt",
 					href: href("/salary"),
@@ -1085,7 +1095,7 @@ function useTaxTile(
 					see: SEE.taxRelief,
 					line: (
 						<>
-							{count}
+							{added ? count : null}
 							<p data-note="no-salary">{TAX.needsSalary}</p>
 						</>
 					),

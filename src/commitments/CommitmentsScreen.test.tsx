@@ -19,6 +19,7 @@ import { commitmentsStorageKey } from "./storage";
 import {
 	add,
 	addButton,
+	freshCommitments,
 	LOANS,
 	list,
 	PAYMENTS,
@@ -32,6 +33,8 @@ import {
 	total,
 	visit,
 } from "./test/commitments-screen";
+
+freshCommitments();
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
@@ -102,7 +105,7 @@ describe("Commitments: the page", () => {
 });
 
 describe("Commitments: the picker", () => {
-	it("shows the ten kinds in their two groups, each group's DSR note and each kind's example", async () => {
+	it("shows the kinds in their two groups, each group's DSR note and each kind's example", async () => {
 		const { container } = await visit();
 		const user = userEvent.setup();
 		await user.click(addButton());
@@ -177,6 +180,7 @@ describe("Commitments: the picker", () => {
 			["Rent", "A room, a house or a shop"],
 			["Insurance or takaful", "Life, medical, car"],
 			["Other regular payment", "Childcare, family support, subscriptions"],
+			["Zakat", "Fitrah, savings, gold and other kinds you pay"],
 		]);
 		expect(
 			within(group(LOANS)).getByRole("button", { name: "Credit card" }),

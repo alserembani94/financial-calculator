@@ -764,7 +764,7 @@ export const RELIEFS = (() => {
 		ways: {
 			heading: "Three ways tax comes down",
 			relief: `A tax relief is taken off your income for the year before the tax is worked out, so your chargeable income is lower. Each kind has its own limit, such as ${rm(f.lifeInsuranceCap)} for life insurance.`,
-			rebate: `A rebate is taken off the tax itself, ringgit for ringgit. The common ones are ${rm(f.rebate)} when chargeable income is ${rm(f.rebateUpTo)} or less, and zakat. Rebates can bring the tax down to zero, but not below: the rest isn't refunded.`,
+			rebate: `A rebate is taken off the tax itself, ringgit for ringgit. The common ones are ${rm(f.rebate)} when chargeable income is ${rm(f.rebateUpTo)} or less, and zakat. Rebates can bring the tax down to zero, but not below: the rest isn't refunded. Every kind of zakat you pay in the year counts together, fitrah included, when you have the receipt.`,
 			donation: `A donation to a body LHDN has approved is taken off even earlier, before reliefs, up to ${guideRate(f.donationShareBp)} of your income for the year. A donation to the government has no limit. Donations only count when you file.`,
 		},
 		example: {

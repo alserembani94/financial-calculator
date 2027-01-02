@@ -62,6 +62,8 @@ export function Result({
 }) {
 	const { RESULT } = useWords(TAX_WORDS);
 	const { pcbYear, taxAfter, refund, tp1, zakat } = figures;
+	// A month's, not December's, which takes the sen a yearly payment leaves.
+	const payrollMonthly = zakat?.payrollByMonth[0] ?? 0;
 	return (
 		<ResultFigure
 			label={RESULT.title}
@@ -87,7 +89,8 @@ export function Result({
 							amount={pcbYear}
 							note={RESULT.pcbYearNote(figures.pcb, {
 								from: figures.pcbFrom,
-								payrollZakat: zakat?.paid === "payroll" ? zakat.monthly : null,
+								payrollZakat:
+									zakat && zakat.payroll > 0 ? payrollMonthly : null,
 								link: fromLink,
 							})}
 							figure="pcb-year"

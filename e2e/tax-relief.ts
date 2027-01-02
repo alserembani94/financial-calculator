@@ -108,7 +108,6 @@ export const ANSWERS = {
 		yes: "Yes",
 		tp1Yes:
 			"Your reliefs are already in your monthly PCB through Form TP1, so a refund here comes only from donations and from zakat paid outside payroll.",
-		zakat: "How is your zakat paid?",
 		working: "How this is worked out",
 	},
 	"/ms/tax-relief": {
@@ -119,7 +118,6 @@ export const ANSWERS = {
 		yes: "Ya",
 		tp1Yes:
 			"Pelepasan anda sudah diambil kira dalam PCB bulanan melalui Borang TP1, jadi bayaran balik di sini hanya datang daripada derma dan zakat yang dibayar di luar potongan gaji.",
-		zakat: "Bagaimana zakat anda dibayar?",
 		working: "Cara ia dikira",
 	},
 } satisfies Record<Path, unknown>;
@@ -135,6 +133,33 @@ export const brokenAmounts = (page: Page) =>
 			.map((amount) => amount.textContent ?? ""),
 	);
 
+/**
+ * The Zakat card with every part of it (#653): one through the employer yearly, one the person pays
+ * and one not answered, past the year's tax, beside Salary's own.
+ */
+export const ZAKATS = [
+	{
+		id: 31,
+		kind: "otherPayment",
+		purpose: "zakat",
+		zakatKind: "shares",
+		often: "yearly",
+		zakatPaid: "payroll",
+		amount: 99_999_999,
+		name: "Majlis Agama Islam Negeri",
+	},
+	{
+		id: 32,
+		kind: "otherPayment",
+		purpose: "zakat",
+		zakatKind: "digital",
+		often: "quarterly",
+		zakatPaid: "self",
+		amount: 99_999_999,
+		name: "",
+	},
+];
+
 /** Saved answers and long entries for 2026, on the first load only, for the stress pair. */
 export async function seedAnswers(page: Page) {
 	await seedOnce(
@@ -145,7 +170,6 @@ export async function seedAnswers(page: Page) {
 			years: {
 				2026: {
 					tp1: "notSure",
-					zakat: "payroll",
 					entries: [
 						...LONG,
 						{

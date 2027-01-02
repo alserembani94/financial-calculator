@@ -19,11 +19,12 @@
 // How they're held, and read back, is ./held.ts's (CR320-6); this module reads links and saves.
 
 import { DEFAULT_OPTIONS, type OtherPay, type Sen } from "#/breakdown";
-import type { Line } from "#/commitments";
+import type { Line, SalaryPaid } from "#/commitments";
 import {
 	lastIdKept,
 	loadCommitments,
 	saveCommitments,
+	saveSalaryPaid,
 	thisMonth,
 } from "#/commitments/storage";
 import { saveHeldChanges } from "#/pay-changes/storage";
@@ -39,7 +40,9 @@ import {
 	type LineParts,
 	loadTax,
 	NO_LINE_PARTS,
+	type SalaryZakatYears,
 	saveLineParts,
+	saveSalaryZakatYears,
 	saveTax,
 	withSspnOwnChild,
 	type YesNo,
@@ -126,6 +129,20 @@ export function editUnsaved(change: Partial<LinkValues>, age?: number | null) {
 export function editUnsavedOtherPay(otherPay: readonly OtherPay[]) {
 	const unsaved = readUnsaved();
 	if (unsaved && carriesDetails(unsaved)) keepUnsaved({ ...unsaved, otherPay });
+}
+
+/** How a link's Salary zakat is paid (#653). Nothing if the tab has no details from a link. */
+export function editUnsavedSalaryPaid(salaryPaid: SalaryPaid) {
+	const unsaved = readUnsaved();
+	if (unsaved && carriesDetails(unsaved))
+		keepUnsaved({ ...unsaved, salaryPaid });
+}
+
+/** Each year's own figure for a link's Salary zakat (#655). Nothing without details from a link. */
+export function editUnsavedSalaryZakat(salaryZakat: SalaryZakatYears) {
+	const unsaved = readUnsaved();
+	if (unsaved && carriesDetails(unsaved))
+		keepUnsaved({ ...unsaved, salaryZakat });
 }
 
 /**
@@ -484,6 +501,14 @@ export function saveUnsaved() {
 			unsaved.commitments.map((line, i) => [line, lines[i]] as const),
 			kept ? lines : undefined,
 		);
+	}
+	// The link's salary replaced the saved one, and what was said about its zakat with it: with no
+	// answer given yet, how it's paid is asked again (#653), and a year's own figure goes (#655).
+	// After the lines, so an answer isn't read from the list before. A link that keeps the saved
+	// salary keeps what was said about its zakat too.
+	if (unsaved && carriesDetails(unsaved) && !keepsSavedSalary(unsaved)) {
+		saveSalaryPaid(unsaved.salaryPaid ?? null);
+		saveSalaryZakatYears(unsaved.salaryZakat ?? {});
 	}
 	dropUnsaved();
 }

@@ -12,6 +12,7 @@ import {
 import { useWords } from "#/site/page-language";
 import { ToolLinkLine } from "#/site/ToolLinkLine";
 import { yearFigures } from "#/tax/figures";
+import { isZakatEntry } from "#/tax/storage";
 import type { PayChanges } from "./changes";
 import { samePayslips } from "./months";
 import { type ReliefsRead, settle } from "./settle";
@@ -109,6 +110,7 @@ function Settlement({
 		...reliefs,
 		year,
 		salary: null,
+		salaryPaid: null,
 		earlier: year < new Date().getFullYear(),
 	});
 	const { pcb, tax, back, reliefsInPcb } = settle(
@@ -151,7 +153,9 @@ function Settlement({
 			</div>
 			<p>{CHECK.settled.estimate}</p>
 			<p>{CHECK.settled.sameAllYear}</p>
-			{zakat || reliefs.lines.some(({ purpose }) => purpose === "zakat") ? (
+			{zakat ||
+			reliefs.lines.some(({ purpose }) => purpose === "zakat") ||
+			figures.entries.some(isZakatEntry) ? (
 				<p>{CHECK.settled.noZakat}</p>
 			) : null}
 			<ToolLinkLine page="tax-relief" sentence={CHECK.settled.edit} />

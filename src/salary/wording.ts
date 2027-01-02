@@ -521,6 +521,17 @@ export const BREAKDOWN = {
 		notRefunded: "Not refunded, for the year",
 		explanation:
 			"Zakat paid on your salary reduces your income tax by the same amount, up to your tax for the year. You claim it when you file, or your employer can deduct it each month through PPZ, which lowers your PCB.",
+		/** Where else it counts (#652), its two links in their places, then the rest of the line. */
+		elsewhere: {
+			counts: [
+				"This zakat also counts in ",
+				"Commitments",
+				" and ",
+				"Tax relief",
+				".",
+			] as readonly [string, string, string, string, string],
+			others: "You can add other kinds in Commitments.",
+		},
 	},
 	employer: {
 		heading: "What your employer pays",

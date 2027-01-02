@@ -271,7 +271,7 @@ _Malay_: pinjaman dan kredit
 _Avoid in Malay_: hutang-piutang
 
 **Other monthly payment**:
-A commitment that isn't a loan or credit, such as rent, insurance or takaful, or family support. Counted a month (a yearly payment ÷ 12), and never in the debt service ratio.
+A commitment that isn't a loan or credit, such as rent, insurance or takaful, or family support. Counted a month (a payment every 3 months ÷ 3, every 6 months ÷ 6, a yearly one ÷ 12), and never in the debt service ratio. One that isn't monthly can have the next month it's due, which doesn't change what it counts.
 _Avoid_: expense, bill, regular payment
 _Malay_: bayaran bulanan lain
 _Avoid in Malay_: perbelanjaan, bil
@@ -355,6 +355,31 @@ An amount taken off the tax itself, ringgit for ringgit: the RM400 for chargeabl
 _Avoid_: relief, refund, offset
 _Malay_: rebat
 _Avoid in Malay_: diskaun cukai
+
+**Zakat**:
+An obligatory payment some Muslims make, in one or more kinds. For tax it's a rebate, never a tax relief. Always optional to enter, and Petawang never asks for religion.
+_Avoid_: donation, tax relief, religious tax
+_Malay_: zakat (not *derma* or *sedekah*, which are gifts)
+
+**Kind of zakat**:
+What a zakat is for, such as income, fitrah or savings. "Harta" covers several kinds, so it isn't one itself.
+_Avoid_: type, category
+_Malay_: jenis zakat
+
+**Zakat through the employer**:
+Zakat taken from salary, or declared to the employer on Form TP1. Both lower PCB. The other way is zakat the person pays themselves.
+_Avoid_: payroll zakat
+_Malay_: zakat melalui majikan
+
+**Covered by lower PCB**:
+The part of zakat through the employer that is no more than Salary's PCB. Commitments doesn't count it, because take-home already has the full PCB taken off.
+_Avoid_: refunded, free, offset
+_Malay_: ditampung oleh PCB yang lebih rendah (not *ditolak*, which could read as zakat taken off twice)
+
+**Zakat paid once**:
+Zakat that isn't a regular payment, such as on an EPF withdrawal. It's entered on Tax relief and is never a commitment.
+_Avoid_: one-off zakat
+_Malay_: zakat yang dibayar sekali
 
 **Donation**:
 A gift of money to a body LHDN has approved, taken off the year's income before tax reliefs, up to 10% of it, and only counted when the person files. The law calls it a gift.

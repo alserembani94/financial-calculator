@@ -10,8 +10,10 @@ import { renderInApp } from "#/design-system/test/render";
 import { text } from "#/design-system/test/text";
 import { SalaryScreen } from "./SalaryScreen";
 import { clearSaved } from "./shared/test/clear-saved";
-import { ageBox, salaryBox, saved } from "./test/salary-screen";
+import { ageBox, freshSalary, salaryBox, saved } from "./test/salary-screen";
 import { EMPTY } from "./wording";
+
+freshSalary();
 
 describe("Salary screen: the commitments card (#228, copy §12)", () => {
 	beforeEach(() => {
@@ -276,5 +278,30 @@ describe("Salary screen: the way to Tax relief (#333)", () => {
 		await user.click(screen.getByRole("radio", { name: String(other) }));
 		expect(lineFor(other)).toBeDefined();
 		expect(lineFor(LATEST_YEAR)).toBeUndefined();
+	});
+});
+
+describe("Salary screen: where its zakat also counts (#652)", () => {
+	const line = () =>
+		screen.queryByText(/^This zakat also counts in/, { selector: "p" });
+
+	it("says so with two links while zakat shows, and nothing without it", async () => {
+		saved({ zakat: true });
+		renderInApp(<SalaryScreen />);
+		expect(text(line())).toBe(
+			"This zakat also counts in Commitments and Tax relief. You can add other kinds in Commitments.",
+		);
+		expect(
+			within(line() as HTMLElement)
+				.getAllByRole("link")
+				.map((link) => [link.textContent, link.getAttribute("href")]),
+		).toEqual([
+			["Commitments", "/commitments"],
+			["Tax relief", "/tax-relief"],
+		]);
+		await userEvent
+			.setup()
+			.click(screen.getByRole("switch", { name: /Show zakat/ }));
+		expect(line()).toBeNull();
 	});
 });

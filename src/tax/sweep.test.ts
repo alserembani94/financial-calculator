@@ -12,12 +12,7 @@ import { describe, expect, it } from "vitest";
 import type { Details, Year } from "#/breakdown";
 import file2025 from "../../docs/research/data/tax-ya2025.json";
 import file2026 from "../../docs/research/data/tax-ya2026.json";
-import {
-	type FromSalary,
-	fromSalary,
-	workOut,
-	type ZakatYear,
-} from "./calculate";
+import { type FromSalary, fromSalary, workOut, zakatFor } from "./calculate";
 import type { Source } from "./lines";
 import { firstHomeCap } from "./reliefs";
 
@@ -156,15 +151,21 @@ function moduleTax(year: Year, from: FromSalary, c: Case) {
 		if (cap === null) throw new Error(`No first-home limit in ${year}`);
 		add({ relief: "firstHomeLoanInterest", amount: c.firstHome.interest, cap });
 	}
-	const zakat: ZakatYear | null = c.zakat
-		? {
-				from: "commitments",
-				monthly: c.zakat / 12,
-				byMonth: Array.from({ length: 12 }, () => (c.zakat ?? 0) / 12),
-				year: c.zakat,
-			}
+	const zakat = c.zakat
+		? zakatFor(year, null, [
+				{
+					id: 1,
+					kind: "otherPayment",
+					purpose: "zakat",
+					often: "yearly",
+					amount: c.zakat,
+					zakatPaid: "self",
+					name: "",
+					enteredIn: "2026-01",
+				},
+			])
 		: null;
-	const result = workOut(from, entries, { zakat, zakatPaid: "self" });
+	const result = workOut(from, entries, { zakat });
 	return {
 		chargeable: result.working.chargeable,
 		atRates: result.working.taxAtRates,

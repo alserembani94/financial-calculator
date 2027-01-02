@@ -1,12 +1,13 @@
-# Known weaknesses in the app's packages, once a week (#499): Checks audits only a branch that
+# Known weaknesses in the app's packages, every day (#499): Checks audits only a branch that
 # changes packages, so nothing else would notice one published later. A run that finds one fails,
-# and GitHub tells whoever last changed the schedule.
-name: Weekly audit
+# and GitHub tells whoever last changed the schedule. Daily, not weekly, because Dependabot alerts
+# don't see the packages ours bring in, such as `ws` (#672).
+name: Daily audit
 
 on:
   schedule:
-    # Mondays 01:37 UTC, 09:37 in Malaysia, off the hour as Data upkeep is.
-    - cron: "37 1 * * 1"
+    # Every day at 01:37 UTC, 09:37 in Malaysia, off the hour as Data upkeep is.
+    - cron: "37 1 * * *"
   workflow_dispatch:
 
 permissions:

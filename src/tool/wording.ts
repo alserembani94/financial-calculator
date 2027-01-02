@@ -3,7 +3,12 @@
 // comes from the Salary screen's and the site's wording, so the tool and the page read the same.
 
 import type { Sen } from "#/breakdown";
-import { CARD_MINIMUM_FLOOR, fortnightMonths, type Line } from "#/commitments";
+import {
+	CARD_MINIMUM_FLOOR,
+	fortnightMonths,
+	type Line,
+	monthsApart,
+} from "#/commitments";
 import { FORM, LISTS } from "#/commitments/wording";
 import { formatRinggit } from "#/design-system/lib/money";
 
@@ -77,8 +82,10 @@ export const COMMITMENTS = {
 		if (kind === "card" && amount < CARD_MINIMUM_FLOOR)
 			return `The whole ${formatRinggit(amount)} owed, as it's under the ${formatRinggit(CARD_MINIMUM_FLOOR)} minimum. ${FORM.cardSource}`;
 		if (kind === "card") return `${FORM.hint.card} ${FORM.cardSource}`;
-		if (often === "yearly") return `${LISTS.facts.yearly(amount, monthly)}.`;
-		if (often !== "fortnightly") return undefined;
+		const apart = monthsApart(often);
+		if (apart === 1) return undefined;
+		if (apart !== null)
+			return `${LISTS.facts.everyMonths(amount, apart, monthly)}.`;
 		const months = fortnightMonths(paymentsLeft ?? 0);
 		return paymentsLeft === undefined
 			? `${formatRinggit(amount)} every two weeks, counted as ${formatRinggit(monthly)} a month: 26 payments a year, spread over 12 months.`

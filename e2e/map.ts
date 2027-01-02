@@ -2,6 +2,7 @@
 // that won't keep it, its tiles, and what the stress run measures on the page.
 
 import { expect, type Page } from "@playwright/test";
+import { YEARS } from "../src/breakdown/years";
 import { SALARY_KEY, THEME_KEY, WHAT_YOU_OWN_KEY } from "./page";
 
 /** Ringgit to sen, as the app stores and passes money. */
@@ -92,7 +93,10 @@ export interface Saved {
 	lines?: Record<string, unknown>[];
 	/** What you own's items. */
 	items?: Record<string, unknown>[];
-	/** Tax relief's entries for `month`'s year. */
+	/**
+	 * Tax relief's entries, kept in every year the app has: the one it opens on depends on the day, and
+	 * from January it can be the year before (#641).
+	 */
 	tax?: Record<string, unknown>[];
 	/** The kept arrangement of the tiles. */
 	layout?: object;
@@ -110,6 +114,7 @@ export const seedTiles = (page: Page, saved: Saved = {}) => {
 	const { month = MONTH, salary = rm(5000) } = saved;
 	const numbered = (list: Record<string, unknown>[], more: object) =>
 		list.map((each, i) => ({ id: i + 1, name: "", ...more, ...each }));
+	const tax = saved.tax && numbered(saved.tax, {});
 	const record = {
 		[SALARY_KEY]: savedRecord({ salary, zakat: false }),
 		[COMMITMENTS_KEY]:
@@ -122,10 +127,12 @@ export const seedTiles = (page: Page, saved: Saved = {}) => {
 				items: numbered(saved.items, { asAt: month }),
 			}),
 		[TAX_KEY]:
-			saved.tax &&
+			tax &&
 			JSON.stringify({
 				version: 1,
-				years: { [month.slice(0, 4)]: { entries: numbered(saved.tax, {}) } },
+				years: Object.fromEntries(
+					YEARS.map((year) => [year, { entries: tax }]),
+				),
 			}),
 		[LAYOUT_KEY]: saved.layout && JSON.stringify(saved.layout),
 		[THEME_KEY]: saved.theme,

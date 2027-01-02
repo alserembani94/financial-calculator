@@ -24,6 +24,7 @@ import {
 	TAX_KEY,
 	WORDS,
 	YEAR_CHANGE,
+	ZAKATS,
 } from "./tax-relief";
 
 for (const path of PATHS)
@@ -112,9 +113,16 @@ for (const path of PATHS)
 			);
 			await seedSalary(page, 600_000, { zakat: true });
 			await seedAnswers(page);
+			await seedCommitments(page, ZAKATS);
 			await page.goto(path);
-			await page.getByRole("radiogroup", { name: A.zakat }).waitFor();
+			await page.locator('[data-note="zakat-over-tax"]').waitFor();
 			await page.getByRole("button", { name: A.working }).click();
+			await atRest(page);
+			// A zakat's figure for the year being changed (#655).
+			await page
+				.locator('[data-zakat="31"] button[id]:not([aria-haspopup])')
+				.click();
+			await page.locator('[data-zakat="31"] form').waitFor();
 			await atRest(page);
 			expect(await axeViolations(page), `${theme} page`).toEqual([]);
 			await page.getByRole("button", { name: P.add }).click();
@@ -128,6 +136,15 @@ for (const path of PATHS)
 				.click();
 			await atRest(page);
 			expect(await axeViolations(page), `${theme} donation form`).toEqual([]);
+			// Zakat paid once, with its errors (#656).
+			await page.keyboard.press("Escape");
+			await expect(page.getByRole("dialog")).toHaveCount(0);
+			await page.getByRole("button", { name: P.add }).click();
+			await page.locator('[data-tile="zakat"]').click();
+			await page.locator("#zakat-once-kind").waitFor();
+			await page.keyboard.press("Enter");
+			await atRest(page);
+			expect(await axeViolations(page), `${theme} zakat form`).toEqual([]);
 			await context.close();
 		}
 	});

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { Sen, Year } from "#/breakdown";
-import type { Line } from "#/commitments";
+import { type Line, monthsApart } from "#/commitments";
 import {
 	Card,
 	DataTable,
@@ -59,7 +59,7 @@ export function FromCommitments({
 	thisYear,
 	lines,
 	asked,
-	zakatQuestion,
+	zakatCard,
 	fromLink,
 	setAside,
 	onAnswer,
@@ -74,11 +74,8 @@ export function FromCommitments({
 	/** Every saved line. */
 	lines: readonly Line[];
 	asked: readonly AskedLine[];
-	/**
-	 * The zakat card's question, which zakat lines are counted under; null while that card isn't
-	 * shown (no salary saved), when the note isn't either (PM330-2).
-	 */
-	zakatQuestion: string | null;
+	/** The Zakat card shows, which counts zakat lines: without it, nothing points to it (PM330-2). */
+	zakatCard: boolean;
 	/**
 	 * The lines are a prefilled link's, unsaved: answers to them stay with the link until it's
 	 * saved, which the card says (PM332-2).
@@ -116,7 +113,7 @@ export function FromCommitments({
 	const toCheck = asked.filter((a) => !a.answer);
 	const checked = asked.filter((a) => a.answer);
 	const groups = lines.map(groupOf);
-	const zakat = zakatQuestion !== null && groups.includes("zakat");
+	const zakat = zakatCard && groups.includes("zakat");
 	const noRelief = groups.includes("noRelief");
 	const rider = riderLine(asked);
 	/** A line's answer; a first one moves its row from "to check" to "Checked". */
@@ -242,9 +239,7 @@ export function FromCommitments({
 						{noRelief || zakat ? (
 							<div className="flex flex-col gap-1 border-t border-line-neutral pt-(--gap-stack) text-small text-content-secondary">
 								{noRelief ? <p data-note="no-relief">{W.noRelief}</p> : null}
-								{zakat ? (
-									<p data-note="commitments-zakat">{W.zakat(zakatQuestion)}</p>
-								) : null}
+								{zakat ? <p data-note="commitments-zakat">{W.zakat}</p> : null}
 							</div>
 						) : null}
 					</>
@@ -389,7 +384,7 @@ function Details({
 }) {
 	const { FROM_COMMITMENTS: W, ENTRIES } = useWords(TAX_WORDS);
 	const { line, answer, house, notThisYear } = each;
-	const monthly = line.often !== "yearly";
+	const apart = monthsApart(line.often) ?? 1;
 	const counts = lineCounts(each);
 	const changed = counts && each.override !== null;
 	return (
@@ -397,12 +392,8 @@ function Details({
 			{house ? null : (
 				<p className="text-content-secondary">
 					{changed
-						? monthly
-							? W.changeDone(line.amount)
-							: W.changeDoneYearly(line.amount)
-						: monthly
-							? W.monthly(line.amount)
-							: W.yearly(line.amount)}
+						? W.changeDone(line.amount, apart)
+						: W.worked(line.amount, apart)}
 				</p>
 			)}
 			{notThisYear ? (

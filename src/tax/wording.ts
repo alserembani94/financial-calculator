@@ -12,6 +12,10 @@ import { NAME_MAX } from "#/site/device-list";
 import { formatDate } from "#/site/language";
 import type { TaxSourceId } from "./sources";
 
+/** How often a commitment is paid, after its amount, by the months between payments (#637). */
+const often = (apart: number) =>
+	apart === 1 ? "a month" : apart === 12 ? "a year" : `every ${apart} months`;
+
 /** The page's top (copy §2). */
 export const PAGE = {
 	heading: "Tax relief",
@@ -146,29 +150,48 @@ export const TP1 = {
 } as const;
 
 /**
- * Zakat, a rebate counted once (copy §5), and how it's paid (#329, PM326-1): shown only with
- * zakat. Unanswered, it counts nothing to a refund, and its first line says so (PM329-2). Draft
- * but `amount` and `once`.
+ * The Zakat card (#631, docs/research/zakat-copy.md): each zakat in the year, and the total by how
+ * it's paid. "How is it paid?" and its answers are Commitments' `ZAKAT.paid`.
  */
 export const ZAKAT = {
-	question: "How is your zakat paid?",
-	/** Taken off PCB by the employer: through payroll, or declared on Form TP1 (CR329-1). */
-	payroll: "My employer takes it off my PCB (through payroll or Form TP1)",
-	/** Paid straight to the zakat body, not declared to the employer. */
-	self: "I pay it myself",
-	amount: (zakat: Sen) => `Zakat, as a rebate: ${formatRinggit(zakat)}`,
-	amountUnanswered: (zakat: Sen) =>
-		`Zakat: ${formatRinggit(zakat)}, not counted until you choose how it's paid`,
-	/** Draft (#452): how the year's figure is made up, so a few sen from Salary's explain themselves. */
-	working: (monthly: Sen, months: number) =>
-		`${formatRinggit(monthly)} a month × ${months}`,
-	/** Draft (Atif, 2026-12-21): yearly lines paid all year show the yearly amount, no × 12. */
-	workingYearly: (yearly: Sen) => `${formatRinggit(yearly)} a year`,
-	once: "Zakat comes off the tax itself, once: from Salary or from Commitments, not both.",
-	payrollNote:
-		"Your employer takes it with PCB, so your PCB is already lower by it, and it doesn't add to a refund.",
-	selfNote:
-		"It comes off the tax itself when you file, up to your tax for the year.",
+	heading: "Zakat",
+	intro: "Zakat comes off the tax itself, as a rebate.",
+	total: (year: number) => `Zakat in ${year}`,
+	payroll: "Through your employer",
+	payrollNote: "Already in your lower PCB, so it doesn't add to a refund.",
+	self: "Paid yourself",
+	selfNote: "Comes off your tax when you file, up to your tax for the year.",
+	unanswered: (zakat: Sen) =>
+		`${formatRinggit(zakat)}, not counted until you choose how it's paid`,
+	overTax:
+		"Your zakat is more than your tax for the year. The extra isn't refunded.",
+	/** With zakat through the employer that isn't monthly: it's spread over the year here. */
+	late: "If you declared this late in the year, your refund may be higher.",
+} as const;
+
+/** Zakat paid once (#656): added in the year's list of what was paid, on the Zakat card after that. */
+export const ZAKAT_ONCE = {
+	name: "Zakat paid once",
+	hint: "Such as fitrah, savings or EPF withdrawal zakat",
+	/** In the form while adding, with its link. */
+	regular: {
+		start: "Do you pay this every month or year?",
+		link: "Add it in Commitments instead.",
+	},
+	/** The kinds Commitments doesn't have. */
+	kinds: {
+		epfWithdrawal: "EPF withdrawal (KWSP)",
+		arrears: "Arrears (qadha)",
+		asnb: "ASNB Class B zakat",
+	},
+	asnbHint:
+		"Use the year on the receipt. ASB's zakat for 2026 was taken on 1 January 2027, so it counts in 2027.",
+	/** Only while adding zakat (#631): what these two take isn't counted, and why. */
+	kwsp: "KWSP gives a receipt for zakat it takes from your Simpanan Shariah dividend, but we found no official statement that it lowers your tax, so it isn't counted here.",
+	tabungHaji:
+		"Tabung Haji pays zakat before sharing its profit. We found no official statement that you can claim it, so it isn't counted here.",
+	/** On the Zakat card: where it was added, by the list's heading. */
+	addedUnder: (year: number) => `Added under "Paid in ${year}"`,
 } as const;
 
 /** "How this is worked out", folded (copy §10): every figure from the working-out. */
@@ -334,32 +357,35 @@ export const FROM_COMMITMENTS = {
 	/** The table's columns (#529); the last also names each row's menu, after its line. */
 	columns: { line: "Line", year: (year: number) => `In ${year}` },
 	countsAs: "Counts as",
-	/** Under a monthly line's name: how its figure is worked out. */
-	monthly: (monthly: Sen) => `${formatRinggit(monthly)} a month × 12`,
-	/** Under a yearly line's name (draft: the copy has only the monthly line). */
-	yearly: (amount: Sen) => `${formatRinggit(amount)} a year`,
+	/** Under a line's name: how its figure is worked out, by the months between payments (#637). */
+	worked: (amount: Sen, apart: number) =>
+		apart === 12
+			? `${formatRinggit(amount)} a year`
+			: `${formatRinggit(amount)} ${often(apart)} × ${12 / apart}`,
 	change: (year: number) => `Change the figure for ${year}`,
 	changeField: (year: number) => `Paid in ${year}`,
-	changeDone: (monthly: Sen) =>
-		`Changed here. Commitments still shows ${formatRinggit(monthly)} a month.`,
-	/** For a yearly line (draft: the copy has only the monthly line). */
-	changeDoneYearly: (amount: Sen) =>
-		`Changed here. Commitments still shows ${formatRinggit(amount)} a year.`,
+	changeDone: (amount: Sen, apart: number) =>
+		`Changed here. Commitments still shows ${formatRinggit(amount)} ${often(apart)}.`,
+	/**
+	 * The same for Salary's zakat (#655). Names the year: Salary may be showing another year's, which
+	 * can differ with the nisab. Draft.
+	 */
+	changeDoneSalary: (amount: Sen, year: number, apart: number) =>
+		`Changed here. From your salary, it's ${formatRinggit(amount)} ${often(apart)} in ${year}.`,
+	/** Under a zakat's "Paid in {year}" (#655). */
+	zero: (year: number) =>
+		`Enter ${formatRinggit(0, { whole: true })} if you didn't pay it in ${year}.`,
 	reset: "Use the Commitments figure",
 	/** For an earlier year than this one (#290.5). */
 	today: (year: number) =>
 		`These are your commitments today. If ${year} was different, change the figure for ${year}.`,
 	noRelief:
 		"Car, personal and study loans, cards, buy now pay later, other loans, rent, road tax and property charges have no tax relief.",
-	/**
-	 * Zakat lines (#291.3). Draft: the copy points to "Already counted", but zakat shows in its own
-	 * card (#329), so this names that card's question.
-	 */
-	zakat: (question: string) =>
-		`Zakat lines are counted once, as a rebate, under "${question}".`,
+	/** With zakat and a salary, when the Zakat card shows (#631). */
+	zakat: "Zakat is counted once, as a rebate, in the Zakat card.",
 	/**
 	 * While a prefilled link's lines show (PM332-2, draft): answers here stay with the link, unlike
-	 * the entries and the TP1 and zakat answers, which are saved as they are made.
+	 * the entries and the TP1 answer, which are saved as they are made.
 	 */
 	fromLink:
 		"Answers here are kept with the link's details until you save them.",
@@ -560,6 +586,9 @@ export const SOURCES = {
 	} satisfies Record<TaxSourceId, string>,
 	/** Salary's zakat source, listed only with zakat, under its own checked day (PM329-3). */
 	ppz: "PPZ, Zakat on income, and the nisab for each year",
+	/** With zakat (#653): one box for every kind, fitrah named (B21). */
+	formBe: "LHDN, Form BE 2025 explanatory notes: zakat and fitrah",
+	asnb: "ASNB, Zakat Khultah (Class B)",
 	checked: (iso: string) => `Checked ${formatDate(iso, "en")}.`,
 } as const;
 

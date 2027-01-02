@@ -1,6 +1,5 @@
 // Tests only: Commitments with what's saved in storage, and its lists, sheet and result as a person
-// finds them, in English. Importing this also fakes the date (10 December 2026) and clears what a
-// test saved, after each test. Only `Date` is faked, so timers and typing run as usual.
+// finds them, in English. Only `Date` is faked, so timers and typing run as usual.
 
 import { screen, waitFor, within } from "@testing-library/react";
 import type userEvent from "@testing-library/user-event";
@@ -11,19 +10,24 @@ import { visit as openPage } from "#/site/test/visit";
 import type { Line } from "../index";
 import { clearCommitments, commitmentsStorageKey } from "../storage";
 
-beforeEach(() => {
-	vi.useFakeTimers({ toFake: ["Date"] });
-	vi.setSystemTime(new Date("2026-12-10T09:00:00"));
-});
-
-afterEach(() => {
-	vi.useRealTimers();
-	vi.unstubAllGlobals();
-	clear();
-	clearCommitments();
-	localStorage.clear();
-	sessionStorage.clear();
-});
+/**
+ * Called at the top of each test file: 10 December 2026 before each test, and nothing a test saved
+ * after it. A function, as files share a loaded app: importing this only ran it for the first (#641).
+ */
+export function freshCommitments() {
+	beforeEach(() => {
+		vi.useFakeTimers({ toFake: ["Date"] });
+		vi.setSystemTime(new Date("2026-12-10T09:00:00"));
+	});
+	afterEach(() => {
+		vi.useRealTimers();
+		vi.unstubAllGlobals();
+		clear();
+		clearCommitments();
+		localStorage.clear();
+		sessionStorage.clear();
+	});
+}
 
 export const visit = (path = "/commitments") => openPage(path);
 

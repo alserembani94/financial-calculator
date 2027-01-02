@@ -12,9 +12,14 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import type { Line } from "#/commitments";
-import { commitmentsStorageKey } from "#/commitments/storage";
+import { commitmentsStorageKey, saveSalaryPaid } from "#/commitments/storage";
 import { text } from "#/design-system/test/text";
-import { dropUnsaved, editUnsavedTax } from "#/prefill/unsaved";
+import {
+	dropUnsaved,
+	editUnsavedSalaryPaid,
+	editUnsavedSalaryZakat,
+	editUnsavedTax,
+} from "#/prefill/unsaved";
 import { clearSaved } from "#/salary/shared/test/clear-saved";
 import { clear, salaryStorageKey } from "#/salary/storage";
 import { inEnglish } from "#/site/test/in-english";
@@ -402,6 +407,30 @@ export function mapTaxCases(W: MapTaxWords) {
 		});
 
 		behaviour(
+			"without a salary, zakat paid once still opens Tax relief, where it is (#656)",
+			async () => {
+				saveTax({
+					version: 1,
+					years: {
+						2026: {
+							entries: [
+								{
+									id: 1,
+									relief: "zakat",
+									amount: 1_400,
+									name: "",
+									zakatKind: "fitrah",
+								},
+							],
+						},
+					},
+				});
+				await visit(path);
+				expect(text(tile())).toBe(`${W.heading} ${W.needsSalary} ${W.link} →`);
+			},
+		);
+
+		behaviour(
 			"the year Tax relief opens on (CR422-1): in the filing season the year filed for, and after it the latest year in Petawang, never empty while a new year's rules aren't law",
 			async () => {
 				salary();
@@ -625,6 +654,32 @@ export function mapTaxCases(W: MapTaxWords) {
 				expect(text(tile().querySelector('[data-note="refund"]'))).toBe(
 					W.refund(2026, true),
 				);
+			},
+		);
+
+		behaviour(
+			"a year's own figure for zakat, from the salary shown: a link's while its details show, not the saved one (#655)",
+			async () => {
+				salary({ zakat: true });
+				saveSalaryPaid("self");
+				saveTax({ years: { 2026: { entries: [], salaryZakat: 10_000 } } });
+				await visit(path);
+				const saved = Number(sen("refund"));
+				cleanup();
+				saveTax({ years: { 2026: { entries: [], salaryZakat: 0 } } });
+				await visit(path);
+				expect(Number(sen("refund"))).toBe(saved - 10_000);
+				cleanup();
+				await visit(`${path}#gross=8000&age=35&zakat=1`);
+				cleanup();
+				editUnsavedSalaryPaid("self");
+				editUnsavedSalaryZakat({ 2026: 0 });
+				await visit(path);
+				const none = Number(sen("refund"));
+				cleanup();
+				editUnsavedSalaryZakat({ 2026: 30_000 });
+				await visit(path);
+				expect(Number(sen("refund"))).toBe(none + 30_000);
 			},
 		);
 

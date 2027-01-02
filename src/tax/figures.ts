@@ -8,7 +8,7 @@ import {
 	isComplete,
 	type Year,
 } from "#/breakdown";
-import type { Line } from "#/commitments";
+import type { Line, SalaryPaid } from "#/commitments";
 import type { Loaded as LoadedCommitments } from "#/commitments/storage";
 import { type Shown, shownStatus } from "#/salary/shown";
 import type { Item } from "#/what-you-own";
@@ -42,10 +42,12 @@ import {
 import {
 	answersIn,
 	entriesIn,
+	isZakatEntry,
 	keepMatching,
 	loadTax,
-	type PaidEntry,
+	overrideFor,
 	type TaxRecord,
+	type YearEntry,
 	type YearRecord,
 	type YesNo,
 } from "./storage";
@@ -118,13 +120,15 @@ export function openRecord(saved: LoadedCommitments) {
 /** What `yearFigures` reads: the page's record, the lines shown and the salary shown, for a year. */
 export interface YearInput {
 	year: Year;
-	/** The page's own record: the year's entries and its TP1 and zakat answers. */
+	/** The page's own record: the year's entries, its TP1 answer and its figure for Salary's zakat. */
 	record: TaxRecord;
 	/** The record the answers about lines come from: with a link's lines, their own (#332). */
 	lineRecord: TaxRecord;
 	/** The commitments shown: the saved ones, or a link's while they show. */
 	lines: readonly Line[];
 	salary: SalaryShown | null;
+	/** How Salary's zakat is paid (#653), a link's own answer while its details show; null for none. */
+	salaryPaid: SalaryPaid | null;
 	/** The year is before this calendar year: a line's figure is for the whole year then. */
 	earlier: boolean;
 	/** What you own's list as shown: the saved one, or a link's while it shows (#320, #439). */
@@ -135,10 +139,11 @@ export interface YearInput {
 
 /** The year's figures, as the Tax relief page shows them. */
 export interface YearFigures {
-	entries: PaidEntry[];
+	/** The year's list: reliefs, and zakat paid once (#656), which counts only in `zakat`. */
+	entries: YearEntry[];
 	/** Everything that counts for the year, from every source: Pay changes counts it too (#584). */
 	counting: readonly Source[];
-	answers: Pick<YearRecord, "tp1" | "zakat">;
+	answers: Pick<YearRecord, "tp1">;
 	asked: AskedLine[];
 	/** The answered lines' figures for the year, counted beside the entries. */
 	sources: Source[];
@@ -158,7 +163,7 @@ export interface YearFigures {
 /**
  * The year's figures from what's saved (the Tax relief page's, #326 to #332): the year's entries,
  * the answered Commitments lines' figures and What you own's figures for the year (#439), against
- * Salary's for the year, with the year's TP1 and zakat answers. Where a What you own figure counts,
+ * Salary's for the year, with the year's TP1 answer. Where a What you own figure counts,
  * an entry typed for the same relief, or a line answered as it, stays listed but isn't counted
  * (Atif: never both; CR439-1). Without a salary, Limits used still counts, with no EPF from a
  * salary.
@@ -169,6 +174,7 @@ export function yearFigures({
 	lineRecord,
 	lines,
 	salary,
+	salaryPaid,
 	earlier,
 	ownItems,
 	ownChild,
@@ -180,18 +186,30 @@ export function yearFigures({
 	const setAside = setAsideReliefs(own);
 	const sources = countedEntries(commitmentSources(asked), setAside);
 	const counting = [
-		...countedEntries(entries, setAside),
+		...countedEntries(
+			entries.filter((entry) => !isZakatEntry(entry)),
+			setAside,
+		),
 		...sources,
 		...ownSources(own),
 	];
 	const from = salary ? fromSalary(salary.details, salary.options, year) : null;
-	const zakat = from ? zakatFor(year, from.zakat, lines) : null;
+	const zakat = from
+		? zakatFor(
+				year,
+				from.zakat,
+				lines,
+				salaryPaid,
+				(line) =>
+					line
+						? overrideFor(lineRecord, year, line)?.amount
+						: record.years[year]?.salaryZakat,
+				entries.filter(isZakatEntry),
+				from.zakatYear,
+			)
+		: null;
 	const figures = from
-		? workOut(from, counting, {
-				tp1: answers.tp1,
-				zakat,
-				zakatPaid: answers.zakat,
-			})
+		? workOut(from, counting, { tp1: answers.tp1, zakat })
 		: null;
 	return {
 		entries,

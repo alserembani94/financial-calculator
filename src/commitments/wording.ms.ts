@@ -136,11 +136,27 @@ export const FORM: Words<typeof en.FORM> = {
 		// Not in the copy's columns (its "Field" column names it): written from the meaning.
 		label: "Kekerapan",
 		bnpl: { monthly: "Bulanan", fortnightly: "Setiap dua minggu" },
-		yearly: { monthly: "Setiap bulan", yearly: "Setiap tahun" },
+		byMonths: {
+			monthly: "Setiap bulan",
+			quarterly: "Setiap 3 bulan",
+			halfYearly: "Setiap 6 bulan",
+			yearly: "Setiap tahun",
+		},
+	},
+	// Draft (#638).
+	due: {
+		label: "Bulan bayaran seterusnya (pilihan)",
+		none: "Belum ditetapkan",
+		after: (month, apart) =>
+			apart === 12
+				? "Selepas itu, pada bulan yang sama setiap tahun."
+				: `Selepas itu, ${formatMonth(month, "ms")} dan setiap ${apart} bulan seterusnya.`,
 	},
 	countedAs: (monthly) => `Dikira sebagai ${formatRinggit(monthly)} sebulan.`,
 	purpose: {
 		label: "Untuk apa",
+		// Draft (#637).
+		hint: 'Cukai pintu, cukai tanah dan yuran penyelenggaraan termasuk dalam "Caj hartanah".',
 		names: {
 			zakat: "Zakat yang dibayar sendiri",
 			childcare: "Asuhan anak atau yuran sekolah",
@@ -262,6 +278,10 @@ export const FORM: Words<typeof en.FORM> = {
 	},
 };
 
+/** What a payment that isn't monthly counts a month, after its amount; "" for no share shown (#638). */
+const countedShare = (monthly: number | null) =>
+	monthly === null ? "" : `, dikira sebagai ${formatRinggit(monthly)} sebulan`;
+
 export const LISTS: Words<typeof en.LISTS> = {
 	titles: {
 		loans: "Pinjaman dan kredit",
@@ -273,8 +293,12 @@ export const LISTS: Words<typeof en.LISTS> = {
 		card: (owed, statement) =>
 			`Minimum: 5% daripada ${formatRinggit(owed)}${statement ? `\u00a0· Penyata ${formatMonth(statement, "ms")}` : ""}`,
 		bnpl: (left) => `Tinggal ${left} bayaran`,
-		yearly: (yearly, monthly) =>
-			`${formatRinggit(yearly)} setahun, dikira sebagai ${formatRinggit(monthly)} sebulan`,
+		// Draft (#637).
+		everyMonths: (amount, months, monthly) =>
+			`${formatRinggit(amount)} ${months === 12 ? "setahun" : `setiap ${months} bulan`}${countedShare(monthly)}`,
+		// Draft (#638).
+		nextDue: (month) => `Seterusnya ${formatMonth(month, "ms")}`,
+		dueNow: "Perlu dibayar bulan ini",
 		flatRate: (bp) => `Kadar rata ${percent(bp)}`,
 		ends: (month) => `Tamat ${formatMonth(month, "ms")}`,
 	},
@@ -290,10 +314,80 @@ export const LISTS: Words<typeof en.LISTS> = {
 		statement: (month) =>
 			`Penyata ${formatMonth(month, "ms")}. Penyata yang lebih baharu mungkin menunjukkan jumlah berbeza.`,
 	},
-	zakat: {
-		name: "Zakat, daripada pecahan gaji anda",
-		link: "Ubah di halaman Gaji",
+};
+
+const ZAKAT_KINDS = {
+	pendapatan: "Zakat pendapatan",
+	fitrah: "Zakat fitrah",
+	savings: "Zakat wang simpanan",
+	gold: "Zakat emas",
+	shares: "Zakat saham dan pelaburan",
+	digital: "Zakat aset digital",
+	business: "Zakat perniagaan",
+	other: "Zakat lain",
+};
+
+export const ZAKAT: Words<typeof en.ZAKAT> = {
+	name: "Zakat",
+	hint: "Fitrah, wang simpanan, emas dan zakat lain yang anda bayar",
+	title: "Zakat yang anda bayar",
+	intro:
+		"Tambah setiap jenis yang anda bayar secara berkala. Zakat yang dibayar sekali sahaja dimasukkan di halaman Pelepasan cukai.",
+	add: "Tambah zakat",
+	// Draft (#651).
+	back: "Kembali ke zakat yang anda bayar",
+	backToKinds: "Kembali ke jenis zakat",
+	counted: "Dikira sebulan",
+	year: "Zakat setahun",
+	fromSalary: "Daripada pecahan gaji anda",
+	noneDue: "Tiada zakat, di bawah nisab",
+	change: "Ubah di halaman Gaji",
+	typeOwn: "Taip jumlah saya sendiri",
+	insteadOf: (monthly) =>
+		`Menggantikan ${formatRinggit(monthly)} daripada halaman Gaji`,
+	replaces: (monthly) =>
+		`Jumlah ini menggantikan ${formatRinggit(monthly)} sebulan daripada pecahan gaji anda.`,
+	estimate: "Halaman Gaji boleh menganggarkannya untuk anda",
+	backToSalary: "Guna angka Gaji",
+	// More than two is a draft (#652).
+	backToSalaryConfirm: (count) =>
+		`Buang ${count === 2 ? "kedua-\u2060dua" : `kesemua ${count}`} jumlah yang anda taip dan guna angka Gaji?`,
+	keepOwn: "Kekalkan jumlah saya",
+	paid: {
+		question: "Bagaimana zakat ini dibayar?",
+		payroll: "Melalui majikan (potongan gaji atau Borang TP1)",
+		self: "Saya bayar sendiri",
+		error: "Sila pilih cara zakat ini dibayar",
+		missing: "Pilih cara ia dibayar. Sementara itu, semuanya dikira di sini.",
 	},
+	covered: {
+		all: (covered) =>
+			`${formatRinggit(covered)} sudah ditampung oleh PCB yang lebih rendah`,
+		more: (covered) =>
+			`${formatRinggit(covered)} lagi sudah ditampung oleh PCB yang lebih rendah`,
+		total: "Ditampung oleh PCB yang lebih rendah",
+		noSalary:
+			"Tambah gaji anda untuk melihat jumlah yang ditampung oleh PCB yang lebih rendah.",
+	},
+	chooseKind: "Pilih jenis zakat ini",
+	which: "Zakat jenis apa?",
+	kinds: ZAKAT_KINDS,
+	short: ZAKAT_KINDS,
+	due: {
+		next: (name, month) => `Seterusnya: ${name}, ${formatMonth(month, "ms")}`,
+		now: (name, amount) =>
+			`Perlu dibayar bulan ini: ${name}, ${formatRinggit(amount)}`,
+	},
+	islamic:
+		"Jika anda mengikut kalendar Islam, semak bulan ini setiap tahun, kerana tarikhnya lebih awal kira-\u2060kira 11 hari.",
+	// The kinds' own names already say zakat.
+	inSentence: ZAKAT_KINDS,
+	otherHint:
+		"Seperti zakat perak, tanaman atau ternakan. Sedekah, wakaf, fidyah dan kaffarah bukan zakat, jadi tidak dimasukkan di sini.",
+	// Draft (#651).
+	nameHint: nameHint("Untuk ibu bapa"),
+	salaryCounts: (monthly) =>
+		`Zakat daripada pecahan gaji anda, ${formatRinggit(monthly)} sebulan, akan dikira juga.`,
 };
 
 export const HERO: Words<typeof en.HERO> = {
@@ -302,6 +396,15 @@ export const HERO: Words<typeof en.HERO> = {
 		`Daripada gaji bersih ${formatRinggit(takeHome)}, selepas komitmen ${formatRinggit(total)}`,
 	over: (over) =>
 		`Komitmen anda ${formatRinggit(over)} sebulan lebih daripada gaji bersih.`,
+	// Draft (#639).
+	due: (name, amount, monthly) =>
+		`Perlu dibayar bulan ini: ${name}, ${formatRinggit(amount)}. Dalam kiraan di atas, ${formatRinggit(monthly)} sebulan.`,
+	dueMany: (count, amount, monthly) =>
+		`Perlu dibayar bulan ini: ${count} bayaran, berjumlah ${formatRinggit(amount)}. Dalam kiraan di atas, ${formatRinggit(monthly)} sebulan.`,
+	dueCovered: (name, amount) =>
+		`Perlu dibayar bulan ini: ${name}, ${formatRinggit(amount)}. Sebahagian atau semuanya ditampung oleh PCB yang lebih rendah.`,
+	dueManyCovered: (count, amount) =>
+		`Perlu dibayar bulan ini: ${count} bayaran, berjumlah ${formatRinggit(amount)}. Sebahagian atau semua zakat ditampung oleh PCB yang lebih rendah.`,
 	parts: {
 		loans: "Pinjaman dan kredit",
 		payments: "Bayaran bulanan lain",

@@ -11,6 +11,7 @@ import {
 	add,
 	addButton,
 	figureOf,
+	freshCommitments,
 	LOANS,
 	list,
 	PAYMENTS,
@@ -22,6 +23,8 @@ import {
 	total,
 	visit,
 } from "./test/commitments-screen";
+
+freshCommitments();
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
@@ -445,7 +448,7 @@ describe("Commitments: keeping the list current (#223)", () => {
 		expect(rows(LOANS)).toEqual([]);
 		// Salary's zakat isn't a commitment saved here: it stays, from Salary.
 		expect(rows(PAYMENTS)).toEqual([
-			expect.stringMatching(/^Zakat, from your salary breakdown /),
+			expect.stringMatching(/^Zakat Income \(pendapatan\) .*RM 86\.25$/),
 		]);
 		expect(
 			screen.queryByRole("button", { name: "Remove all commitments" }),

@@ -30,7 +30,12 @@ import { usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
 import { SiteHeader } from "#/site/SiteHeader";
 import { openRecord, salaryFrom } from "#/tax/figures";
-import { NO_LINE_PARTS, taxStorageKey, withLineParts } from "#/tax/storage";
+import {
+	NO_LINE_PARTS,
+	taxStorageKey,
+	withLineParts,
+	withSalaryZakatYears,
+} from "#/tax/storage";
 import { isOffered } from "#/tax/year";
 import {
 	type SharedSavings,
@@ -171,6 +176,8 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 		setLines,
 		fromLink,
 		replacingCommitments,
+		salaryPaid,
+		refresh,
 		reload,
 	} = useShownCommitments();
 	// Tax relief's own record, read as that page reads it (#422), for the Tax relief this year tile:
@@ -228,11 +235,7 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 			// shown (`askedLines`), so a Commitments change needs no new read.
 			if (event.key === null || event.key === taxStorageKey)
 				setTaxRecord(openRecord(loadCommitments()).record);
-			if (
-				!fromLink &&
-				(event.key === null || event.key === commitmentsStorageKey)
-			)
-				setLines(loadCommitments().lines);
+			if (event.key === null || event.key === commitmentsStorageKey) refresh();
 			if (
 				event.key !== null &&
 				event.key !== whatYouOwnStorageKey &&
@@ -253,7 +256,7 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 		};
 		window.addEventListener("storage", onStorage);
 		return () => window.removeEventListener("storage", onStorage);
-	}, [unsaved, fromLink, setLines]);
+	}, [unsaved, refresh]);
 	// Saved Details exist, whole or not: a link's details would replace them.
 	const hasSaved = saved.kind !== "empty" && saved.saved !== null;
 	const [cleared, setCleared] = useState(false);
@@ -359,6 +362,7 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 					<Overview
 						pay={pay}
 						lines={lines}
+						salaryPaid={salaryPaid}
 						hasCommitments={fromLink || othersKept.commitments}
 						ownItems={ownItems}
 						age={own.age}
@@ -372,7 +376,11 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 						tax={{
 							salary: salaryFrom(shown),
 							salaryFromLink: shown.unsaved !== null,
-							record: taxRecord,
+							// Salary's zakat is the link's while its details show, and so are its figures (#655).
+							record:
+								shown.unsaved !== null
+									? withSalaryZakatYears(taxRecord, link?.salaryZakat ?? {})
+									: taxRecord,
 							// A link's answers about its lines while they show, as Tax relief reads them (#332).
 							lineRecord: fromLink
 								? withLineParts(taxRecord, link?.tax ?? NO_LINE_PARTS)

@@ -27,6 +27,7 @@ import {
 	Switch,
 	TermHint,
 } from "#/design-system";
+import type { Words } from "#/site/language";
 import { usePageHref, useWords } from "#/site/page-language";
 import { ToolLinkLine } from "#/site/ToolLinkLine";
 import { SITE_WORDS } from "#/site/words";
@@ -436,6 +437,7 @@ export function BreakdownView({
 								<p className="text-small text-content-secondary">
 									{BREAKDOWN.zakat.explanation}
 								</p>
+								<ZakatElsewhere {...BREAKDOWN.zakat.elsewhere} />
 								{isMarried(status) ? (
 									<Switch
 										id={FIELD_ID.wife}
@@ -548,5 +550,26 @@ export function BreakdownView({
 				end={<SourcesSection year={year} zakat={z !== undefined} />}
 			/>
 		</section>
+	);
+}
+
+/** Where Salary's zakat also counts, and where the other kinds go (#652). */
+function ZakatElsewhere({
+	counts: [before, commitments, and, taxRelief, stop],
+	others,
+}: Words<typeof en.BREAKDOWN>["zakat"]["elsewhere"]) {
+	const href = usePageHref();
+	return (
+		<p className="text-small text-content-secondary">
+			{before}
+			<Link href={href("/commitments")}>{commitments}</Link>
+			{and}
+			{/* Kept together, as in `ToolLinkLine`: a full stop could wrap onto a line of its own. */}
+			<span className="whitespace-nowrap">
+				<Link href={href("/tax-relief")}>{taxRelief}</Link>
+				{stop}
+			</span>{" "}
+			{others}
+		</p>
 	);
 }

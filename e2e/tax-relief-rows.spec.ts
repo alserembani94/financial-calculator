@@ -139,7 +139,7 @@ for (const path of ["/tax-relief", "/ms/tax-relief"])
 		expect(await stuck(page)).toBe(1);
 		const { bottom } = (await sides(page))[3];
 		let held = 0;
-		for (let at = 0; at < bottom - 900; at += 200) {
+		for (let at = 0; at < bottom - 900; at += 100) {
 			await page.evaluate((y) => window.scrollTo(0, y), at);
 			const [refund, below] = [
 				await box(page, result),
@@ -148,8 +148,9 @@ for (const path of ["/tax-relief", "/ms/tax-relief"])
 			expect(below.y, `${at}px down`).toBeGreaterThanOrEqual(refund.bottom);
 			if (Math.abs(refund.y - 32) < 1) held++;
 		}
-		// In view for most of the way down, not for a moment.
-		expect(held).toBeGreaterThan(3);
+		// In view for 500px of the way down or more, not for a moment. In steps of 100px: at 200px, one
+		// line less on the page moved the count (#651).
+		expect(held).toBeGreaterThanOrEqual(5);
 	});
 
 test("at 1920×480 with 150% text: the refund is too tall to stay in view, so Limits used is right under it", async ({

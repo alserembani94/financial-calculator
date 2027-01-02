@@ -36,6 +36,7 @@ import {
 	type Part,
 	type Purpose,
 	type Sen,
+	type ZakatKind,
 } from "./index";
 import { BENCHMARKS, FSR_2024_H1, type LearnMoreId, PIDM_DSR } from "./sources";
 
@@ -167,13 +168,30 @@ export const FORM = {
 	often: {
 		label: "How often",
 		bnpl: { monthly: "Monthly", fortnightly: "Every two weeks" },
-		yearly: { monthly: "Every month", yearly: "Every year" },
+		byMonths: {
+			monthly: "Every month",
+			quarterly: "Every 3 months",
+			halfYearly: "Every 6 months",
+			yearly: "Every year",
+		},
+	},
+	/** The next month it's due, for a payment that isn't monthly (#638). */
+	due: {
+		label: "Next month it's due (optional)",
+		none: "Not set",
+		/** Under it: the one after the month picked, and how it goes on. */
+		after: (month: string, apart: number) =>
+			apart === 12
+				? "Then the same month every year."
+				: `Then ${formatMonth(month, "en")}, and every ${apart} months after that.`,
 	},
 	/** Under how often, when it isn't monthly: what the line counts a month (copy §5.2). */
 	countedAs: (monthly: Sen) => `Counted as ${formatRinggit(monthly)} a month.`,
 	/** What an other regular payment is for (#190, copy §5.2), in the module's order. */
 	purpose: {
 		label: "What it's for",
+		/** Cukai pintu is known by its Malay name, and nobody looks for it under "charges" (#637). */
+		hint: 'Cukai pintu, cukai tanah and maintenance fees go under "Property charges".',
 		names: {
 			zakat: "Zakat paid directly",
 			childcare: "Childcare or school fees",
@@ -318,6 +336,10 @@ export const FORM = {
 	},
 } as const;
 
+/** What a payment that isn't monthly counts a month, after its amount; "" for no share shown (#638). */
+const countedShare = (monthly: Sen | null) =>
+	monthly === null ? "" : `, counted as ${formatRinggit(monthly)} a month`;
+
 /** The two lists (copy §6). */
 export const LISTS = {
 	titles: {
@@ -338,9 +360,12 @@ export const LISTS = {
 		/** A BNPL plan's payments left. "1 payment left" isn't in the copy: its plural is. */
 		bnpl: (left: number) =>
 			left === 1 ? "1 payment left" : `${left} payments left`,
-		/** A payment made once a year. */
-		yearly: (yearly: Sen, monthly: Sen) =>
-			`${formatRinggit(yearly)} a year, counted as ${formatRinggit(monthly)} a month`,
+		/** Every 3, 6 or 12 months (#637). No share a month when its due month shows instead (#638). */
+		everyMonths: (amount: Sen, months: number, monthly: Sen | null) =>
+			`${formatRinggit(amount)} ${months === 12 ? "a year" : `every ${months} months`}${countedShare(monthly)}`,
+		/** The next month it's due, and in that month (#638). */
+		nextDue: (month: string) => `Next in ${formatMonth(month, "en")}`,
+		dueNow: "Due this month",
 		/** A flat-rate loan's rate (#222). */
 		flatRate: (bp: number) => `Flat rate ${percent(bp)}`,
 		/** A loan with months left: its last month, as counted down (#223). */
@@ -365,11 +390,113 @@ export const LISTS = {
 		statement: (month: string) =>
 			`Statement from ${formatMonth(month, "en")}. A newer one may show a different amount.`,
 	},
-	/** Salary's zakat, one line under other monthly payments, with a link to change it (#190). */
-	zakat: {
-		name: "Zakat, from your salary breakdown",
-		link: "Change it on Salary",
+} as const;
+
+/**
+ * Zakat (#651): its choice in the picker, its one row, and the sheet with each kind. Approved in
+ * docs/research/zakat-copy.md; the lines it doesn't have are marked as drafts.
+ */
+export const ZAKAT = {
+	/** The choice, and the row. */
+	name: "Zakat",
+	hint: "Fitrah, savings, gold and other kinds you pay",
+	title: "Zakat you pay",
+	intro:
+		"Add each kind you pay regularly. Zakat you pay once goes on Tax relief.",
+	add: "Add zakat",
+	/** The back button's name for screen readers, from a kind to the sheet's list. Draft. */
+	back: "Back to zakat you pay",
+	/** The same, from a zakat's form to the kinds. Draft. */
+	backToKinds: "Back to the kinds of zakat",
+	counted: "Counted a month",
+	year: "Zakat for the year",
+	/** Salary's zakat in the list. */
+	fromSalary: "From your salary breakdown",
+	noneDue: "None due, below the nisab",
+	change: "Change in Salary",
+	typeOwn: "Type my own amount",
+	/** Typed zakat pendapatan (#652): in the sheet, and in its form before it's saved. */
+	insteadOf: (monthly: Sen) =>
+		`Used instead of Salary's ${formatRinggit(monthly)}`,
+	replaces: (monthly: Sen) =>
+		`This replaces ${formatRinggit(monthly)} a month from your salary breakdown.`,
+	/** With "Show zakat" off in Salary, or no salary saved. */
+	estimate: "Salary can estimate this for you",
+	backToSalary: "Use Salary's figure",
+	/** When more than one of the person's own would go. More than two is a draft: not in the copy. */
+	backToSalaryConfirm: (count: number) =>
+		`Remove ${count === 2 ? "both" : `all ${count}`} amounts you typed and use Salary's figure?`,
+	keepOwn: "Keep mine",
+	/** How each is paid (#653), here and on Tax relief. Fitrah isn't asked. */
+	paid: {
+		question: "How is it paid?",
+		payroll: "Through my employer (from my salary or Form TP1)",
+		self: "I pay it myself",
+		error: "Please choose how it's paid",
+		/** Under the row, and under each one not answered. */
+		missing: "Choose how it's paid. Until then, all of it is counted here.",
 	},
+	/** What lower PCB covers (#654): under the row, all of it or the part left out, and in the sheet. */
+	covered: {
+		all: (covered: Sen) => `${formatRinggit(covered)} is covered by lower PCB`,
+		more: (covered: Sen) =>
+			`${formatRinggit(covered)} more is covered by lower PCB`,
+		total: "Covered by lower PCB",
+		/** With zakat through the employer and no salary, so it all counts. */
+		noSalary: "Add your salary to see how much lower PCB covers.",
+	},
+	/** A line saved before kinds. */
+	chooseKind: "Choose which kind this is",
+	which: "Which kind of zakat?",
+	kinds: {
+		pendapatan: "Income (pendapatan)",
+		fitrah: "Fitrah",
+		savings: "Savings (wang simpanan)",
+		gold: "Gold (emas)",
+		shares: "Shares and investments (saham)",
+		digital: "Digital assets (aset digital)",
+		business: "Business (perniagaan)",
+		other: "Other zakat",
+	} satisfies Record<ZakatKind, string>,
+	/** A kind in the row's due line, under the names above (#657). Drafts, but for savings. */
+	short: {
+		pendapatan: "Income",
+		fitrah: "Fitrah",
+		savings: "Savings",
+		gold: "Gold",
+		shares: "Shares and investments",
+		digital: "Digital assets",
+		business: "Business",
+		other: "Other zakat",
+	} satisfies Record<ZakatKind, string>,
+	/** Under the row: the next zakat that isn't monthly, or what's due this month (#657). */
+	due: {
+		next: (name: string, month: string) =>
+			`Next: ${name}, ${formatMonth(month, "en")}`,
+		now: (name: string, amount: Sen) =>
+			`Due this month: ${name}, ${formatRinggit(amount)}`,
+	},
+	/** By a yearly zakat's due month (#657). */
+	islamic:
+		"If you follow the Islamic calendar, check this month each year, as it comes about 11 days earlier.",
+	/** A kind on its own in a sentence, as in "Due this month". Drafts, but for savings. */
+	inSentence: {
+		pendapatan: "Zakat on income",
+		fitrah: "Zakat fitrah",
+		savings: "Zakat on savings",
+		gold: "Zakat on gold",
+		shares: "Zakat on shares and investments",
+		digital: "Zakat on digital assets",
+		business: "Zakat on business",
+		other: "Other zakat",
+	} satisfies Record<ZakatKind, string>,
+	otherHint:
+		"Such as silver, crops or livestock. Sedekah, wakaf, fidyah and kaffarah aren't zakat, so they don't go here.",
+	/** Draft: an example for its own name. */
+	nameHint: nameHint("For my parents"),
+	/** A saved line given a kind other than zakat pendapatan: Salary's counts again. */
+	salaryCounts: (monthly: Sen) =>
+		`Zakat from your salary breakdown, ${formatRinggit(monthly)} a month, will count as well.`,
 } as const;
 
 /**
@@ -384,6 +511,18 @@ export const HERO = {
 	/** When the commitments are more than take-home, by how much. */
 	over: (over: Sen) =>
 		`Your commitments are ${formatRinggit(over)} a month more than your take-home.`,
+	/** In a month a payment that isn't monthly is due (#639): its amount, and the share counted. */
+	due: (name: string, amount: Sen, monthly: Sen) =>
+		`Due this month: ${name}, ${formatRinggit(amount)}. Counted above as ${formatRinggit(monthly)} a month.`,
+	/** Several due in the month, added up. */
+	dueMany: (count: number, amount: Sen, monthly: Sen) =>
+		`Due this month: ${count} payments, ${formatRinggit(amount)} in all. Counted above as ${formatRinggit(monthly)} a month.`,
+	/** Zakat through the employer that lower PCB covers, due this month (#657). */
+	dueCovered: (name: string, amount: Sen) =>
+		`Due this month: ${name}, ${formatRinggit(amount)}. Lower PCB covers some or all of this.`,
+	/** Several, with that zakat among them. */
+	dueManyCovered: (count: number, amount: Sen) =>
+		`Due this month: ${count} payments, ${formatRinggit(amount)} in all. Lower PCB covers some or all of the zakat.`,
 	/** The legend's rows, in the bar's order. */
 	parts: {
 		loans: "Loans and credit",

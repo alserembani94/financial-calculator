@@ -21,13 +21,15 @@ commitmentsCases({
 	changeField: (year) => `Paid in ${year}`,
 	changeDone: (monthly) =>
 		`Changed here. Commitments still shows ${monthly} a month.`,
+	halfYearly: "RM 600.00 every 6 months × 2",
+	halfYearlyChanged:
+		"Changed here. Commitments still shows RM 600.00 every 6 months.",
 	reset: "Use the Commitments figure",
 	today: (year) =>
 		`These are your commitments today. If ${year} was different, change the figure for ${year}.`,
 	noRelief:
 		"Car, personal and study loans, cards, buy now pay later, other loans, rent, road tax and property charges have no tax relief.",
-	zakat:
-		'Zakat lines are counted once, as a rebate, under "How is your zakat paid?".',
+	zakat: "Zakat is counted once, as a rebate, in the Zakat card.",
 	empty: "Nothing saved in Commitments yet.",
 	emptyLink: "Add your commitments",
 	save: "Save",

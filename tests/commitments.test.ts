@@ -5,9 +5,12 @@
 
 import { describe, expect, it } from "vitest";
 import {
+	addMonths,
 	amountProblem,
 	cardMinimum,
 	commitments,
+	dueMonths,
+	eachZakat,
 	fortnightlyMonthly,
 	fortnightlyToMonthly,
 	GROUP_OF,
@@ -17,6 +20,7 @@ import {
 	LINK_KEY,
 	type Line,
 	monthlyAmount,
+	nextDue,
 	OFTEN_CHOICES,
 	oftenFits,
 	PAYMENTS_LEFT_MAX,
@@ -24,8 +28,10 @@ import {
 	PURPOSES,
 	paymentsLeftProblem,
 	previousMonths,
-	salaryZakatCounted,
-	yearlyToMonthly,
+	yearAmount,
+	ZAKAT_KINDS,
+	zakatDue,
+	zakatInYear,
 } from "../src/commitments";
 import { line } from "./commitments-setup";
 
@@ -145,11 +151,11 @@ describe("how often a payment is made (#221)", () => {
 		every: Line["often"],
 	): Line => ({ ...line(kind, amount), often: every });
 
-	it("is asked for BNPL, monthly or every two weeks, and insurance and other payments, monthly or yearly", () => {
+	it("is asked for BNPL, monthly or every two weeks, and insurance and other payments, every month, 3 months, 6 months or year (#637)", () => {
 		expect(OFTEN_CHOICES).toEqual({
 			bnpl: ["monthly", "fortnightly"],
-			insurance: ["monthly", "yearly"],
-			otherPayment: ["monthly", "yearly"],
+			insurance: ["monthly", "quarterly", "halfYearly", "yearly"],
+			otherPayment: ["monthly", "quarterly", "halfYearly", "yearly"],
 		});
 		// Monthly fits every kind; the rest only where they're offered.
 		expect(KINDS.every((kind) => oftenFits(kind, "monthly"))).toBe(true);
@@ -157,6 +163,8 @@ describe("how often a payment is made (#221)", () => {
 		expect(oftenFits("bnpl", "yearly")).toBe(false);
 		expect(oftenFits("insurance", "fortnightly")).toBe(false);
 		expect(oftenFits("rent", "yearly")).toBe(false);
+		expect(oftenFits("rent", "halfYearly")).toBe(false);
+		expect(oftenFits("bnpl", "quarterly")).toBe(false);
 		expect(oftenFits("card", "fortnightly")).toBe(false);
 		expect(oftenFits("otherPayment", "weekly")).toBe(false);
 	});
@@ -182,22 +190,50 @@ describe("how often a payment is made (#221)", () => {
 
 	it("divides a yearly payment by 12, to the sen, halves up", () => {
 		// RM 1,200.00 a year is RM 100.00 a month.
-		expect(yearlyToMonthly(120_000)).toBe(10_000);
 		expect(monthlyAmount(often("insurance", 120_000, "yearly"))).toBe(10_000);
 		expect(monthlyAmount(often("otherPayment", 120_000, "yearly"))).toBe(
 			10_000,
 		);
+		const month = (amount: number) =>
+			monthlyAmount(often("insurance", amount, "yearly"));
 		// RM 1,000.00 a year is RM 83.333…; RM 1,000.06 is RM 83.338…, so RM 83.34.
-		expect(yearlyToMonthly(100_000)).toBe(8_333);
-		expect(yearlyToMonthly(100_006)).toBe(8_334);
-		expect(yearlyToMonthly(100_005)).toBe(8_334);
-		expect(yearlyToMonthly(100_004)).toBe(8_334);
-		expect(yearlyToMonthly(100_002)).toBe(8_334);
-		expect(yearlyToMonthly(100_001)).toBe(8_333);
+		expect(month(100_000)).toBe(8_333);
+		expect(month(100_006)).toBe(8_334);
+		expect(month(100_002)).toBe(8_334);
+		expect(month(100_001)).toBe(8_333);
 		// 6 sen a year is half a sen a month: up to 1. 5 sen is under half: 0.
-		expect(yearlyToMonthly(6)).toBe(1);
-		expect(yearlyToMonthly(5)).toBe(0);
+		expect(month(6)).toBe(1);
+		expect(month(5)).toBe(0);
 		expect(monthlyAmount(often("insurance", 120_000, "monthly"))).toBe(120_000);
+	});
+
+	it.each([
+		// RM 450.00 every 3 months is RM 150.00 a month; 100 sen is 33.33…; 101 is 33.67, up.
+		["quarterly", 45_000, 15_000],
+		["quarterly", 100, 33],
+		["quarterly", 101, 34],
+		// RM 300.00 every 6 months is RM 50.00 a month; 3 sen is half a sen, up; 2 sen is under.
+		["halfYearly", 30_000, 5_000],
+		["halfYearly", 3, 1],
+		["halfYearly", 2, 0],
+		["halfYearly", 100_000_000, 16_666_667],
+	] as const)(
+		"counts a %s payment of %i sen as %i sen a month (#637)",
+		(every, amount, month) => {
+			expect(monthlyAmount(often("insurance", amount, every))).toBe(month);
+		},
+	);
+
+	it("comes to its amount times the payments in a year, never the month's share × 12 (#637)", () => {
+		const year = (every: Line["often"]) =>
+			yearAmount({ amount: 10_000, often: every });
+		expect(year(undefined)).toBe(120_000);
+		expect(year("monthly")).toBe(120_000);
+		// The share is RM 33.33, which × 12 would be RM 399.96.
+		expect(year("quarterly")).toBe(40_000);
+		expect(year("halfYearly")).toBe(20_000);
+		expect(year("yearly")).toBe(10_000);
+		expect(year("fortnightly")).toBe(260_000);
 	});
 
 	it("counts the converted amounts in the totals and what's left", () => {
@@ -268,6 +304,73 @@ describe("how often a payment is made (#221)", () => {
 	});
 });
 
+describe("the next month a payment is due (#638)", () => {
+	const due = (every: Line["often"], month: string) =>
+		nextDue({ often: every, nextDue: "2027-02" }, month);
+
+	it.each([
+		// Before the month picked, in it, and the month after it.
+		["quarterly", "2026-12", "2027-02"],
+		["quarterly", "2027-02", "2027-02"],
+		["quarterly", "2027-03", "2027-05"],
+		["halfYearly", "2026-09", "2027-02"],
+		["halfYearly", "2027-03", "2027-08"],
+		["halfYearly", "2027-08", "2027-08"],
+		["yearly", "2027-02", "2027-02"],
+		["yearly", "2027-03", "2028-02"],
+		// Across a year's end, and several rounds on.
+		["quarterly", "2027-12", "2028-02"],
+		["halfYearly", "2029-09", "2030-02"],
+		["yearly", "2031-01", "2031-02"],
+	] as const)(
+		"%s, picked as February 2027, seen in %s: %s",
+		(every, month, next) => {
+			expect(due(every, month)).toBe(next);
+		},
+	);
+
+	it("is the same round for round whichever of its months was saved", () => {
+		for (const every of ["quarterly", "halfYearly", "yearly"] as const) {
+			const months = dueMonths(every, "2026-11");
+			for (const saved of months)
+				expect(nextDue({ often: every, nextDue: saved }, "2026-11")).toBe(
+					saved,
+				);
+			// Further on than one round, as when the clock goes back a month: still the one picked.
+			const later = addMonths("2026-11", months.length);
+			expect(nextDue({ often: every, nextDue: later }, "2026-11")).toBe(later);
+		}
+	});
+
+	it("is none without one, or on a payment made every month or two weeks", () => {
+		expect(nextDue({ often: "yearly" }, "2027-02")).toBeNull();
+		expect(due("monthly", "2027-02")).toBeNull();
+		expect(due("fortnightly", "2027-02")).toBeNull();
+		expect(due(undefined, "2027-02")).toBeNull();
+	});
+
+	it("offers this month and the rest of one round", () => {
+		expect(dueMonths("quarterly", "2026-12")).toEqual([
+			"2026-12",
+			"2027-01",
+			"2027-02",
+		]);
+		expect(dueMonths("halfYearly", "2026-12")).toHaveLength(6);
+		expect(dueMonths("yearly", "2026-12").at(-1)).toBe("2027-11");
+		expect(dueMonths("monthly", "2026-12")).toEqual([]);
+	});
+
+	it("changes no total", () => {
+		const insurance: Line = {
+			...line("insurance", 120_000),
+			often: "yearly",
+			nextDue: "2026-12",
+		};
+		const { totals } = commitments([insurance], null, null, "2026-12");
+		expect(totals.payments).toBe(10_000);
+	});
+});
+
 describe("a card's statement month (#221)", () => {
 	it("offers this month and the 11 before it, newest first, across a year's end", () => {
 		expect(previousMonths("2026-12", 12)).toEqual([
@@ -329,7 +432,7 @@ describe("what an other payment is for, and Salary's zakat (#190, #221)", () => 
 	it("counts Salary's zakat once, as an other monthly payment, never in DSR", () => {
 		const lines = [line("car", 70_670), line("rent", 90_000)];
 		const result = commitments(lines, 426_820, 7_500);
-		expect(result.zakat).toBe(7_500);
+		expect(result.zakat?.counted).toBe(7_500);
 		expect(result.totals).toEqual({ loans: 70_670, payments: 97_500 });
 		expect(result.total).toBe(168_170);
 		expect(result.leftAfter?.amounts.left).toBe(426_820 - 168_170);
@@ -347,7 +450,7 @@ describe("what an other payment is for, and Salary's zakat (#190, #221)", () => 
 	it("counts Salary's zakat with no lines, and none when it's under the nisab (PM221-1)", () => {
 		expect(commitments([], 426_820, 7_500).totals.payments).toBe(7_500);
 		// RM 0.00: nothing is due, so no line, and zakat paid directly can be chosen.
-		expect(salaryZakatCounted([], 0)).toBeNull();
+		expect(eachZakat([], 0)).toEqual([]);
 		const under = commitments([line("rent", 90_000)], 426_820, 0);
 		expect(under.zakat).toBeNull();
 		expect(under.totals.payments).toBe(90_000);
@@ -358,9 +461,11 @@ describe("what an other payment is for, and Salary's zakat (#190, #221)", () => 
 			...line("otherPayment", 10_000),
 			purpose: "zakat" as const,
 		};
-		expect(salaryZakatCounted([direct], 7_500)).toBeNull();
+		expect(eachZakat([direct], 7_500)).toEqual([
+			{ line: direct, paid: null, monthly: 10_000 },
+		]);
 		const result = commitments([direct], 426_820, 7_500);
-		expect(result.zakat).toBeNull();
+		expect(result.zakat?.counted).toBe(10_000);
 		expect(result.totals.payments).toBe(10_000);
 		// Another purpose leaves it counted.
 		const family = {
@@ -370,8 +475,102 @@ describe("what an other payment is for, and Salary's zakat (#190, #221)", () => 
 		expect(commitments([family], 426_820, 7_500).totals.payments).toBe(17_500);
 	});
 
+	it("counts Salary's beside every kind but zakat pendapatan, and the same kind each time (#651)", () => {
+		const of = (zakatKind: Line["zakatKind"]): Line => ({
+			...line("otherPayment", 10_000),
+			purpose: "zakat",
+			zakatKind,
+		});
+		const counted = (...kinds: Line["zakatKind"][]) =>
+			commitments(kinds.map(of), 426_820, 7_500).zakat?.counted;
+		for (const kind of ZAKAT_KINDS)
+			expect([kind, counted(kind)]).toEqual([
+				kind,
+				kind === "pendapatan" ? 10_000 : 17_500,
+			]);
+		expect(counted("fitrah", "fitrah")).toBe(27_500);
+		expect(counted("fitrah", "pendapatan")).toBe(20_000);
+		// No kind yet, beside one that has: Salary's still stays out (#632).
+		expect(counted("fitrah", undefined)).toBe(20_000);
+	});
+
+	// The examples on #633: single, RM7,000 a month in 2026, so PCB is RM324.20 a month and Salary's
+	// zakat RM130.75, with savings zakat of RM1,200 a year, RM100 a month.
+	it.each([
+		["employer, and the person", "payroll", "self", 10_000, 13_075],
+		["employer, both", "payroll", "payroll", 0, 23_075],
+		["the person, both", "self", "self", 23_075, 0],
+		["not answered, and the person", null, "self", 23_075, 0],
+	] as const)(
+		"counts only the zakat PCB doesn't cover (#654): %s",
+		(_, salary, savings, counted, covered) => {
+			const lines: Line[] = [
+				{
+					...line("otherPayment", 120_000),
+					purpose: "zakat",
+					zakatKind: "savings",
+					often: "yearly",
+					zakatPaid: savings,
+				},
+			];
+			const result = commitments(lines, 581_950, 13_075, null, salary, 32_420);
+			expect(result.zakat).toMatchObject({ counted, covered });
+			expect(result.totals.payments).toBe(counted);
+			expect(result.leftAfter?.amounts.left).toBe(581_950 - counted);
+		},
+	);
+
+	it("adds up every kind through the employer before PCB covers them, once; without a salary it all counts (#654)", () => {
+		const gold: Line = {
+			...line("otherPayment", 15_000),
+			purpose: "zakat",
+			zakatKind: "gold",
+			zakatPaid: "payroll",
+		};
+		const of = (pcb: number | null) =>
+			commitments([gold], null, 10_850, null, "payroll", pcb).zakat;
+		// RM108.50 + RM150.00 is RM258.50; PCB covers RM207.50 of it.
+		expect(of(20_750)).toMatchObject({ counted: 5_100, covered: 20_750 });
+		expect(of(0)).toMatchObject({ counted: 25_850, covered: 0 });
+		expect(of(null)).toMatchObject({ counted: 25_850, covered: 0 });
+	});
+
+	it("gives each zakat its months of a year, which add up to what's paid (#650)", () => {
+		const zakat = (amount: number, often?: Line["often"]): Line => ({
+			...line("otherPayment", amount),
+			purpose: "zakat",
+			...(often && { often }),
+		});
+		const [salaries] = zakatInYear(
+			eachZakat([], 8_848, { paid: "self", often: "yearly" }, 106_170),
+			2026,
+		);
+		// Salary's, once a year (#657): its own yearly figure, not 12 of the month's RM88.48.
+		expect(salaries).toMatchObject({
+			paid: "self",
+			monthly: 8_848,
+			year: 106_170,
+		});
+		const [monthly, yearly, tiny] = zakatInYear(
+			eachZakat(
+				[zakat(12_000), zakat(100_000, "yearly"), zakat(5, "yearly")],
+				7_500,
+			),
+			2026,
+		);
+		expect(monthly).toMatchObject({ monthly: 12_000, year: 144_000 });
+		// RM1,000 a year: RM83.33 a month, and RM83.37 in December.
+		expect(yearly.byMonth).toEqual([...Array(11).fill(8_333), 8_337]);
+		expect(yearly.year).toBe(100_000);
+		// Five sen a year is nothing a month, and still five sen for the year.
+		expect(tiny).toMatchObject({ monthly: 0, year: 5 });
+		// Salary's, with no line: the same every month.
+		const [salary] = zakatInYear(eachZakat([], 10_088), 2026);
+		expect(salary).toMatchObject({ line: null, year: 121_056 });
+	});
+
 	it("has none with the option off", () => {
-		expect(salaryZakatCounted([], null)).toBeNull();
+		expect(eachZakat([], null)).toEqual([]);
 		expect(commitments([line("rent", 90_000)], 426_820).zakat).toBeNull();
 	});
 });
@@ -385,5 +584,57 @@ describe("an amount's check (copy §5.3)", () => {
 		[100_000_001, "too-large"],
 	] as const)("%s gives %s", (amount, problem) => {
 		expect(amountProblem(amount)).toBe(problem);
+	});
+});
+
+describe("the zakat due next (#657)", () => {
+	const zakat = (id: number, often: Line["often"], nextDue?: string): Line => ({
+		...line("otherPayment", 120_000),
+		id,
+		purpose: "zakat",
+		zakatKind: "savings",
+		often,
+		nextDue,
+	});
+	const due = (
+		lines: Line[],
+		salaryPaid: Parameters<typeof eachZakat>[2] = null,
+	) =>
+		zakatDue(eachZakat(lines, 8_848, salaryPaid, 106_170), "2026-12").map(
+			(each) => [each.line?.id ?? "salary", each.amount, each.due],
+		);
+
+	it("is the earliest, in full, past a year's end, and each one due in that month", () => {
+		expect(
+			due([
+				zakat(1, "yearly", "2027-02"),
+				zakat(2, "yearly", "2027-10"),
+				// Gone by in September, so its next is three months on.
+				zakat(3, "quarterly", "2026-10"),
+			]),
+		).toEqual([[3, 120_000, "2027-01"]]);
+		expect(
+			due([zakat(1, "yearly", "2026-12"), zakat(2, "halfYearly", "2026-06")]),
+		).toEqual([
+			[1, 120_000, "2026-12"],
+			[2, 120_000, "2026-12"],
+		]);
+	});
+
+	it("is none for one paid every month, or with no month said", () => {
+		expect(due([zakat(1, "monthly", "2026-12"), zakat(2, "yearly")])).toEqual(
+			[],
+		);
+		expect(due([], { paid: "self", often: "yearly" })).toEqual([]);
+	});
+
+	it("includes Salary's, once a year: what's paid is its yearly figure", () => {
+		expect(
+			due([zakat(1, "yearly", "2027-06")], {
+				paid: "self",
+				often: "yearly",
+				nextDue: "2025-03",
+			}),
+		).toEqual([["salary", 106_170, "2027-03"]]);
 	});
 });

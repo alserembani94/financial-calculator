@@ -10,19 +10,36 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
+import { YEARS } from "#/breakdown/years";
 import type { Line } from "#/commitments";
 import {
 	clearCommitments,
 	commitmentsStorageKey,
 	loadCommitments,
+	saveSalaryPaid,
 } from "#/commitments/storage";
 import { norm, read } from "#/design-system/test/text";
 import { NO_VALUES } from "#/prefill/link";
-import { dropUnsaved, keepUnsaved, unsavedStorageKey } from "#/prefill/unsaved";
+import {
+	dropUnsaved,
+	editUnsaved,
+	editUnsavedSalaryZakat,
+	keepUnsaved,
+	readUnsaved,
+	saveUnsaved,
+	unsavedStorageKey,
+} from "#/prefill/unsaved";
 import { clear, salaryStorageKey } from "#/salary/storage";
 import { inEnglish } from "#/site/test/in-english";
 import { visit } from "#/site/test/visit";
-import { clearTax, taxStorageKey } from "../storage";
+import {
+	clearTax,
+	emptyRecord,
+	loadTax,
+	saveTax,
+	taxStorageKey,
+	withYear,
+} from "../storage";
 
 /** The words a language's run expects, typed from the copy. */
 export interface PrefillWords {
@@ -46,7 +63,6 @@ export interface PrefillWords {
 	medicalAnswer: string;
 	toCheck: (n: number) => string;
 	tp1Yes: string;
-	zakatQuestion: string;
 	/** The result card's rules line, from the saved salary and from a link's (PM332-1). */
 	rules: (year: number) => string;
 	rulesFromLink: (year: number) => string;
@@ -58,7 +74,7 @@ export interface PrefillWords {
 }
 
 /** Saved Salary details: RM5,000 a month, single. */
-const savedSalary = () =>
+const savedSalary = (zakat = false) =>
 	localStorage.setItem(
 		salaryStorageKey,
 		JSON.stringify({
@@ -67,7 +83,7 @@ const savedSalary = () =>
 			status: "single",
 			children: 0,
 			skbbk: true,
-			zakat: false,
+			zakat,
 			wifeDeduction: false,
 			savedOn: "2026-06-05",
 		}),
@@ -304,6 +320,31 @@ export function prefillCases(W: PrefillWords) {
 		});
 
 		behaviour(
+			"zakat that isn't the link's doesn't hide the way to its commitments (#656)",
+			async () => {
+				savedSalary(true);
+				saveTax({
+					version: 1,
+					years: {
+						2026: {
+							entries: [
+								{
+									id: 1,
+									relief: "zakat",
+									amount: 1_400,
+									name: "",
+									zakatKind: "fitrah",
+								},
+							],
+						},
+					},
+				});
+				await visit(`${W.path}#loan=car:700`);
+				within(band()).getByRole("link", { name: W.seeCommitments });
+			},
+		);
+
+		behaviour(
 			"opens on the link's year when the page offers it, never saved; Discard goes back to the default (CR332-2)",
 			async () => {
 				const { container } = await visit(
@@ -366,28 +407,156 @@ export function prefillCases(W: PrefillWords) {
 			},
 		);
 
-		behaviour("zakat from the link's lines counts, once", async () => {
-			// A link's lines as edited on Commitments in this tab: a zakat payment of RM100 a month.
-			keepUnsaved({
-				values: { ...NO_VALUES, salary: 600_000, age: 30, status: "single" },
-				notes: { unusable: false, askedYear: null },
-				commitments: [
-					{
-						id: 1,
-						kind: "otherPayment",
-						purpose: "zakat",
-						amount: 10_000,
-						name: "",
-						enteredIn: "2026-01",
+		behaviour(
+			"zakat from the link's lines counts, once, and its answer stays with the link until Save (#653)",
+			async () => {
+				// A link's lines as edited on Commitments in this tab: a zakat payment of RM100 a month.
+				keepUnsaved({
+					values: { ...NO_VALUES, salary: 600_000, age: 30, status: "single" },
+					notes: { unusable: false, askedYear: null },
+					commitments: [
+						{
+							id: 1,
+							kind: "otherPayment",
+							purpose: "zakat",
+							amount: 10_000,
+							name: "",
+							enteredIn: "2026-01",
+						},
+					],
+				});
+				await visit(W.path);
+				expect(sen("zakat")).toBe("120000");
+				const user = userEvent.setup();
+				await user.click(
+					screen.getByRole("button", { name: /How is it paid/ }),
+				);
+				await user.click(
+					screen.getByRole("option", { name: "I pay it myself" }),
+				);
+				expect(sen("zakat-self")).toBe("120000");
+				expect(loadCommitments().lines).toEqual([]);
+				await user.click(within(band()).getByRole("button", { name: W.save }));
+				expect(loadCommitments().lines).toMatchObject([{ zakatPaid: "self" }]);
+			},
+		);
+
+		behaviour(
+			"how the link's Salary zakat is paid is asked, and doesn't touch the saved answer until Save (#653)",
+			async () => {
+				saveSalaryPaid("payroll");
+				keepUnsaved({
+					values: {
+						...NO_VALUES,
+						salary: 600_000,
+						age: 30,
+						status: "single",
+						zakat: true,
 					},
-				],
-			});
-			await visit(W.path);
-			expect(
-				screen.getByRole("heading", { level: 3, name: W.zakatQuestion }),
-			).toBeTruthy();
-			expect(sen("zakat")).toBe("120000");
-			expect(band()).toBeTruthy();
-		});
+					notes: { unusable: false, askedYear: null },
+				});
+				await visit(W.path);
+				// RM108.50 a month; the saved answer was about the saved salary's.
+				expect(sen("zakat")).toBe("130200");
+				expect(
+					document.querySelector('[data-note="zakat-unanswered"]'),
+				).toBeTruthy();
+				const user = userEvent.setup();
+				await user.click(
+					screen.getByRole("button", { name: /How is it paid/ }),
+				);
+				await user.click(
+					screen.getByRole("option", { name: "I pay it myself" }),
+				);
+				expect(sen("zakat-self")).toBe("130200");
+				expect(loadCommitments().salaryPaid).toBe("payroll");
+				await user.click(within(band()).getByRole("button", { name: W.save }));
+				expect(loadCommitments().salaryPaid).toBe("self");
+			},
+		);
+
+		behaviour(
+			"a year's own figure for the link's Salary zakat stays with the link until Save, then takes the saved one's place (#655)",
+			async () => {
+				savedSalary(true);
+				const figures = () =>
+					YEARS.map((year) => loadTax().record.years[year]?.salaryZakat);
+				saveTax(
+					YEARS.reduce(
+						(record, year) => withYear(record, year, { salaryZakat: 10_000 }),
+						emptyRecord(),
+					),
+				);
+				keepUnsaved({
+					values: {
+						...NO_VALUES,
+						salary: 600_000,
+						age: 30,
+						status: "single",
+						zakat: true,
+					},
+					notes: { unusable: false, askedYear: null },
+				});
+				const { unmount } = await visit(W.path);
+				// The link's own RM108.50 a month, not the saved figure.
+				expect(sen("zakat")).toBe("130200");
+				const user = userEvent.setup();
+				await user.click(
+					screen.getByRole("button", { name: /: Change the figure/ }),
+				);
+				const field = screen.getByRole("textbox", { name: /^Paid in/ });
+				await user.clear(field);
+				await user.type(field, "500{Enter}");
+				expect(sen("zakat")).toBe("50000");
+				expect(figures()).toEqual([10_000, 10_000]);
+				unmount();
+				await visit(W.path);
+				expect(sen("zakat")).toBe("50000");
+				await user.click(
+					within(band()).getByRole("button", { name: W.replace }),
+				);
+				expect(sen("zakat")).toBe("50000");
+				expect(figures().filter((figure) => figure !== undefined)).toEqual([
+					50_000,
+				]);
+			},
+		);
+
+		behaviour(
+			"a year's own figure for the link's Salary zakat goes when its option is turned off (#655)",
+			async () => {
+				keepUnsaved({
+					values: {
+						...NO_VALUES,
+						salary: 600_000,
+						age: 30,
+						status: "single",
+						zakat: true,
+					},
+					notes: { unusable: false, askedYear: null },
+				});
+				editUnsavedSalaryZakat({ 2026: 50_000 });
+				expect(readUnsaved()?.salaryZakat?.[2026]).toBe(50_000);
+				editUnsaved({ zakat: false });
+				editUnsaved({ zakat: true });
+				expect(readUnsaved()?.salaryZakat).toBeUndefined();
+			},
+		);
+
+		behaviour(
+			"a link that keeps the saved salary keeps what was said about its zakat (#655)",
+			async () => {
+				savedSalary(true);
+				saveSalaryPaid("self");
+				saveTax(withYear(emptyRecord(), 2026, { salaryZakat: 10_000 }));
+				keepUnsaved({
+					values: { ...NO_VALUES, age: 31 },
+					notes: { unusable: false, askedYear: null },
+				});
+				saveUnsaved();
+				expect(loadCommitments().salaryPaid).toBe("self");
+				expect(loadTax().record.years[2026]?.salaryZakat).toBe(10_000);
+			},
+		);
 	});
 }

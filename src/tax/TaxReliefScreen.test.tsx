@@ -210,32 +210,13 @@ describe("Tax relief, with a saved salary (#326)", () => {
 		// Salary's zakat, RM 144.67 a month × 12, shown once, outside "Already counted".
 		expect(text).not.toMatch(/zakat/i);
 		expect(figure("zakat")).toHaveAttribute("data-sen", "173604");
-		expect(read(document.body)).toContain(
-			"How is your zakat paid? Zakat: RM 1,736.04, not counted until you choose how it's paid",
-		);
-		expect(
-			screen.getByRole("heading", {
-				level: 3,
-				name: "How is your zakat paid?",
-			}),
-		).toBeInTheDocument();
-		expect(read(document.querySelector('[data-note="zakat-unanswered"]'))).toBe(
-			"Zakat: RM 1,736.04, not counted until you choose how it's paid",
-		);
 		// The month's figure × 12 (#452): why it can be a few sen from Salary's yearly zakat.
-		expect(read(document.querySelector('[data-note="zakat-working"]'))).toBe(
+		expect(read(document.querySelector('[data-note="zakat-worked"]'))).toBe(
 			"RM 144.67 a month × 12",
 		);
 		// Unanswered, zakat isn't in the tax after reliefs' note (PM329-1).
 		expect(read(figure("tax-after")?.parentElement ?? null)).not.toMatch(
 			/zakat/i,
-		);
-		// With zakat, PPZ's source is listed, apart, with the day it was checked (PM329-3).
-		const sources = screen
-			.getByRole("heading", { name: "Sources" })
-			.closest("section") as HTMLElement;
-		expect(read(sources)).toContain(
-			"Checked 12 December 2026. PPZ, Zakat on income, and the nisab for each year (opens in a new tab) Checked 5 November 2026.",
 		);
 		// Not yet answered, nothing changes. PCB RM 387.50 a month, RM 4,650.00 in the year; the tax after reliefs is RM 4,583.50.
 		expect(figure("pcb-year")).toHaveAttribute("data-sen", "465000");

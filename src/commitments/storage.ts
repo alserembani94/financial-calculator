@@ -15,12 +15,14 @@ import {
 	thisMonth,
 } from "#/site/device-list";
 import { isRecord } from "#/site/device-storage";
+import { earlierZakatPaid, saveSalaryZakatYears } from "#/tax/storage";
 import {
 	AMOUNT_MAX,
 	AMOUNT_MIN,
 	DETAIL_KINDS,
 	flatRateProblem,
 	type Guarantor,
+	hasDueMonth,
 	isAssetKind,
 	isContract,
 	isGuarantor,
@@ -29,13 +31,21 @@ import {
 	isKind,
 	isLender,
 	isPurpose,
+	isZakat,
+	isZakatKind,
+	isZakatPaid,
 	LINES_MAX,
 	type Line,
 	monthsProblem,
 	OFTEN_CHOICES,
 	oftenFits,
 	owedProblem,
+	paidOf,
 	paymentsLeftProblem,
+	replacesSalary,
+	type SalaryPaid,
+	type YearlyPaid,
+	type ZakatPaid,
 } from "./index";
 
 // The name and month helpers are shared with What you own (src/site/device-list.ts, CR307-4);
@@ -60,6 +70,8 @@ export interface Loaded {
 	 * until it's answered. A record saved before #226 has none, and reads as unanswered.
 	 */
 	guarantor?: Guarantor;
+	/** How Salary's zakat is paid (#653): it isn't a line, so it's kept beside them. */
+	salaryPaid?: SalaryPaid;
 	/**
 	 * The record was there but couldn't be read whole: it isn't JSON, isn't a record, or holds a
 	 * line this build can't read (a hand edit, or a kind a newer build added). What shows is what
@@ -90,9 +102,12 @@ function lineFrom(value: unknown): Line | null {
 		name,
 		enteredIn,
 		often,
+		nextDue,
 		statement,
 		paymentsLeft,
 		purpose,
+		zakatKind,
+		zakatPaid,
 		interest,
 		flatRate,
 		agreementMonths,
@@ -121,6 +136,8 @@ function lineFrom(value: unknown): Line | null {
 		enteredIn: pastMonth(enteredIn) ? enteredIn : thisMonth(),
 	};
 	if (OFTEN_CHOICES[kind] && oftenFits(kind, often)) line.often = often;
+	// #638: the next month it's due, only on a payment that isn't monthly.
+	if (hasDueMonth(line.often) && isMonth(nextDue)) line.nextDue = nextDue;
 	if (kind === "card" && pastMonth(statement)) line.statement = statement;
 	if (
 		kind === "bnpl" &&
@@ -129,6 +146,11 @@ function lineFrom(value: unknown): Line | null {
 	)
 		line.paymentsLeft = paymentsLeft;
 	if (kind === "otherPayment" && isPurpose(purpose)) line.purpose = purpose;
+	// #651: a kind this build doesn't know costs the kind only, so it's asked again.
+	if (line.purpose === "zakat" && isZakatKind(zakatKind))
+		line.zakatKind = zakatKind;
+	if (isZakat(line) && line.zakatKind !== "fitrah" && isZakatPaid(zakatPaid))
+		line.zakatPaid = zakatPaid;
 	// #222: how interest is charged, as chosen; a flat rate and its months only with a flat rate.
 	if (isInterestKind(kind) && isInterest(interest)) {
 		line.interest = interest;
@@ -168,11 +190,53 @@ function guarantorKept(): Guarantor | undefined {
 	return isGuarantor(answer) ? answer : undefined;
 }
 
-/** Reads the saved lines, each checked on its own. At most `LINES_MAX`, the first ones. */
+/** What's kept about Salary's zakat; null for a record saved before each zakat had its answer. */
+function salaryZakatKept(): Record<string, unknown> | null {
+	const kept = record.current()?.salaryZakat;
+	return isRecord(kept) ? kept : null;
+}
+
+/**
+ * How Salary's zakat is paid, as kept here or in the tab with a link (#657), checked: the answer
+ * alone, or with once a year and its due month. Anything else reads as not answered.
+ */
+export function salaryPaidFrom(raw: unknown): SalaryPaid | undefined {
+	if (!isRecord(raw)) return isZakatPaid(raw) ? raw : undefined;
+	const { paid, often, nextDue } = raw;
+	if (paid !== "self" || often !== "yearly")
+		return isZakatPaid(paid) ? paid : undefined;
+	return { paid, often, ...(isMonth(nextDue) && { nextDue }) };
+}
+
+/**
+ * Reads the saved lines, each checked on its own. At most `LINES_MAX`, the first ones.
+ *
+ * Until a build that has an answer for each zakat (#653) first saves, the ones given on Tax relief
+ * for all of it go to the zakat they were about (#632): the saved lines, and Salary's unless a line
+ * replaced it. Nothing is written here; the next save keeps them.
+ */
 export function loadCommitments(): Loaded {
 	const { items, ...rest } = record.load();
 	const guarantor = guarantorKept();
-	return { lines: items, ...rest, ...(guarantor && { guarantor }) };
+	const kept = salaryZakatKept();
+	const earlier = kept ? undefined : earlierZakatPaid().paid;
+	const paid = kept
+		? salaryPaidFrom(kept)
+		: replacesSalary(items)
+			? undefined
+			: earlier;
+	return {
+		lines: earlier
+			? items.map((line) =>
+					isZakat(line) && paidOf(line) === null
+						? { ...line, zakatPaid: earlier }
+						: line,
+				)
+			: items,
+		...rest,
+		...(guarantor && { guarantor }),
+		...(paid && { salaryPaid: paid }),
+	};
 }
 
 /** Whether the list holds the most it keeps, counting kept lines this build can't read. */
@@ -184,9 +248,13 @@ export const isFull = ({
 /**
  * Whether a list was ever saved and is still kept, even an empty one (#419): Your map counts a
  * saved Commitments with no lines as RM 0, a DSR of 0%, rather than asking for commitments. This
- * tab's copy counts too, while storage refuses.
+ * tab's copy counts too, while storage refuses. Salary's zakat answered on Tax relief, with no list
+ * (`saveSalaryPaid`), isn't one.
  */
-export const commitmentsSaved = record.isKept;
+export function commitmentsSaved(): boolean {
+	const now = record.current();
+	return record.isKept() && !(now && now.lines === undefined);
+}
 
 /**
  * The largest id ever given to a line on this device (QA330-1). A removed line's id is never given
@@ -204,7 +272,8 @@ export const linesFrom = record.itemsFrom;
 
 /**
  * Saves the list, quietly, keeping lines this build can't read, at most `LINES_MAX` in all, and the
- * guarantor answer: the one given, else the one kept (#226). Returns false when it isn't kept; this
+ * answers beside it, each the one given, else the one kept: the guarantor's (#226), and how
+ * Salary's zakat is paid (#653). Returns false when it isn't kept; this
  * tab's copy still holds it until the page is closed, or until the list changes in another tab.
  *
  * It writes the whole list, so what's passed starts from `loadCommitments()` read just before, never
@@ -213,8 +282,40 @@ export const linesFrom = record.itemsFrom;
 export function saveCommitments(
 	lines: readonly Line[],
 	guarantor: Guarantor | undefined = guarantorKept(),
+	salaryPaid: SalaryPaid | null = loadCommitments().salaryPaid ?? null,
 ): boolean {
-	return record.save(lines, isGuarantor(guarantor) ? { guarantor } : {});
+	const kept = record.save(lines, {
+		...(isGuarantor(guarantor) && { guarantor }),
+		...salaryZakatBeside(salaryPaid),
+	});
+	// Tax relief's figures for Salary's zakat go when the person's own takes its place (#655).
+	if (kept && replacesSalary(lines)) saveSalaryZakatYears({});
+	return kept;
+}
+
+/**
+ * What's written about Salary's zakat. Left out while there's nothing to say; kept empty once an
+ * answer from Tax relief was read or set aside, so that one isn't read again (`loadCommitments`).
+ */
+function salaryZakatBeside(paid: SalaryPaid | null): {
+	salaryZakat?: { paid?: ZakatPaid } | YearlyPaid;
+} {
+	const kept = salaryZakatKept();
+	if (!kept && !paid && !earlierZakatPaid().given) return {};
+	if (!paid) return { salaryZakat: {} };
+	return { salaryZakat: typeof paid === "object" ? paid : { paid } };
+}
+
+/**
+ * Keeps how Salary's zakat is paid (#653), or null to ask again. With no list saved, it's kept
+ * without one, so Your map doesn't take the answer for a saved Commitments with nothing in it
+ * (`commitmentsSaved`).
+ */
+export function saveSalaryPaid(paid: SalaryPaid | null): boolean {
+	if (paid === null && loadCommitments().salaryPaid === undefined) return true;
+	return commitmentsSaved()
+		? saveCommitments(loadCommitments().lines, undefined, paid)
+		: record.saveBeside(salaryZakatBeside(paid));
 }
 
 /** Clears the saved list, and this tab's copy. */

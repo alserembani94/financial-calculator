@@ -10,6 +10,7 @@ import { arrive } from "#/prefill/unsaved";
 import { load } from "#/salary/storage";
 import {
 	EXAMPLE,
+	freshCommitments,
 	HERO,
 	list,
 	PAYMENTS,
@@ -18,6 +19,8 @@ import {
 	taxReliefLine,
 	visit,
 } from "./test/commitments-screen";
+
+freshCommitments();
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 

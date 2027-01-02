@@ -17,19 +17,25 @@ import {
 	AMOUNT_MIN,
 	isKind,
 	isPurpose,
+	isZakat,
+	isZakatPaid,
 	type Kind,
 	type Line,
 	type Purpose,
+	type ZakatPaid,
 } from "#/commitments";
 import { cleanName } from "#/site/device-list";
 import { deviceStorage, isRecord } from "#/site/device-storage";
 import {
+	asksPaid,
 	type HousePrice,
 	isDonationChoiceId,
 	isHousePrice,
 	isKindId,
 	isLineOnly,
+	isOnceKind,
 	isReliefId,
+	type OnceKind,
 	type ReliefId,
 } from "./ids";
 import type { DonationChoiceId, KindId } from "./wording";
@@ -58,16 +64,26 @@ export interface PaidEntry {
 	donation?: DonationChoiceId;
 }
 
+/**
+ * Zakat paid once (#656), in the same list and its limit. A rebate, not a relief: its own type, so
+ * it can't be passed to a relief's sum or limit.
+ */
+export interface ZakatEntry extends Pick<PaidEntry, "id" | "amount" | "name"> {
+	relief: "zakat";
+	zakatKind: OnceKind;
+	/** How it's paid, for a kind that's asked (`asksPaid`); none until it's answered. */
+	zakatPaid?: ZakatPaid;
+}
+
+/** What a year's list holds. */
+export type YearEntry = PaidEntry | ZakatEntry;
+
+export const isZakatEntry = (entry: YearEntry): entry is ZakatEntry =>
+	entry.relief === "zakat";
+
 /** The answer to "Did you give your employer Form TP1 for these?" (#329): Not sure counts as No. */
 export const TP1_ANSWERS = ["yes", "no", "notSure"] as const;
 export type Tp1Answer = (typeof TP1_ANSWERS)[number];
-
-/**
- * The answer to "How is your zakat paid?" (#329): taken from the salary by the employer, through
- * payroll, so PCB is already lower by it; or paid by the person, so it can add to a refund.
- */
-export const ZAKAT_PAID = ["payroll", "self"] as const;
-export type ZakatPaid = (typeof ZAKAT_PAID)[number];
 
 /** A yes or no answer: What you own's SSPN, "For your own child?" (#439). */
 export const YES_NO = ["yes", "no"] as const;
@@ -77,8 +93,6 @@ export const isYesNo = (value: unknown): value is YesNo =>
 
 const isTp1Answer = (value: unknown): value is Tp1Answer =>
 	(TP1_ANSWERS as readonly unknown[]).includes(value);
-const isZakatPaid = (value: unknown): value is ZakatPaid =>
-	(ZAKAT_PAID as readonly unknown[]).includes(value);
 
 /**
  * Which Commitments line something is about (#291.2): its id and kind, and for an other payment
@@ -108,7 +122,10 @@ export interface LineAnswer extends LineKey {
 	price?: HousePrice;
 }
 
-/** "Change the figure for {year}" on an answered Commitments line (#291.5): this year's figure. */
+/**
+ * "Change the figure for {year}" on an answered Commitments line (#291.5) or a zakat (#655): this
+ * year's figure. Only a zakat's can be RM 0: it wasn't paid that year.
+ */
 export interface LineOverride extends LineKey {
 	amount: Sen;
 }
@@ -121,7 +138,7 @@ export type StatementInterest = LineOverride;
  * 2026 (spec story 64), and a year with nothing saved starts empty (no backfill, #297.5).
  */
 export interface YearRecord {
-	entries: PaidEntry[];
+	entries: YearEntry[];
 	/**
 	 * Never saved: the ids of the year's kept entries this build can't read, such as a relief a
 	 * newer build added. They don't show, a save keeps them (`written`), and they count towards
@@ -130,7 +147,7 @@ export interface YearRecord {
 	unread?: number[];
 	/** The TP1 answer (#329); none until it's answered, which counts as No. */
 	tp1?: Tp1Answer;
-	/** How zakat is paid (#329); none until it's answered, when zakat counts nothing to a refund. */
+	/** One answer for all the year's zakat, from before each had its own (#653). Read, never set. */
 	zakat?: ZakatPaid;
 	/** The year's own figures for answered Commitments lines (#330), one per line at most. */
 	overrides?: LineOverride[];
@@ -139,7 +156,15 @@ export interface YearRecord {
 	 * loan line (#331), one per line at most.
 	 */
 	statementInterest?: StatementInterest[];
+	/**
+	 * The year's own figure for Salary's zakat (#655), which has no line for `overrides` to name.
+	 * Null once it's put back, so a save clears the one kept; never read as null.
+	 */
+	salaryZakat?: Sen | null;
 }
+
+/** Each year's own figure for Salary's zakat (#655), for the years that have one. */
+export type SalaryZakatYears = Partial<Record<Year, Sen>>;
 
 /**
  * The whole record: the years, and, once and not per year, `lines`, the answers about Commitments
@@ -193,30 +218,35 @@ const isWhole = (value: unknown): value is number =>
 	typeof value === "number" && Number.isSafeInteger(value);
 
 /** A saved entry, if it passes every check; otherwise null. A bad name or kind costs only itself. */
-function entryFrom(value: unknown): PaidEntry | null {
+function entryFrom(value: unknown): YearEntry | null {
 	if (value === null || typeof value !== "object" || Array.isArray(value))
 		return null;
-	const { id, relief, amount, name, kind, donation } = value as Record<
-		string,
-		unknown
-	>;
+	const { id, relief, amount, kind, donation, zakatKind, zakatPaid } =
+		value as Record<string, unknown>;
 	if (
 		!isWhole(id) ||
 		id < 1 ||
-		!isReliefId(relief) ||
-		// Counted from a Commitments line only, never added on the page (#331).
-		isLineOnly(relief) ||
 		!isWhole(amount) ||
 		amount < AMOUNT_MIN ||
 		amount > AMOUNT_MAX
 	)
 		return null;
-	const entry: PaidEntry = {
-		id,
-		relief,
-		amount,
-		name: typeof name === "string" ? cleanName(name) : "",
-	};
+	const given = (value as Record<string, unknown>).name;
+	const name = typeof given === "string" ? cleanName(given) : "";
+	if (relief === "zakat")
+		return isOnceKind(zakatKind)
+			? {
+					id,
+					relief,
+					amount,
+					name,
+					zakatKind,
+					...(asksPaid(zakatKind) && isZakatPaid(zakatPaid) && { zakatPaid }),
+				}
+			: null;
+	// A line-only relief is counted from a Commitments line, never added on the page (#331).
+	if (!isReliefId(relief) || isLineOnly(relief)) return null;
+	const entry: PaidEntry = { id, relief, amount, name };
 	if (isKindId(kind)) entry.kind = kind;
 	if (relief === "donations" && isDonationChoiceId(donation))
 		entry.donation = donation;
@@ -227,8 +257,8 @@ function entryFrom(value: unknown): PaidEntry | null {
  * A year's entries as kept, each checked on its own: one that fails is dropped, as is a second
  * one with an id already read. At most `ENTRIES_MAX`, the first ones.
  */
-export function entriesFrom(values: readonly unknown[]): PaidEntry[] {
-	const entries: PaidEntry[] = [];
+export function entriesFrom(values: readonly unknown[]): YearEntry[] {
+	const entries: YearEntry[] = [];
 	for (const value of values) {
 		const entry = entryFrom(value);
 		if (entry && !entries.some(({ id }) => id === entry.id))
@@ -244,7 +274,7 @@ export function entriesFrom(values: readonly unknown[]): PaidEntry[] {
  */
 function unreadEntries(
 	values: readonly unknown[],
-	read: readonly PaidEntry[],
+	read: readonly YearEntry[],
 ): Record<string, unknown>[] {
 	const ids = new Set(read.map(({ id }) => id));
 	const unread: Record<string, unknown>[] = [];
@@ -310,6 +340,10 @@ export function lineAnswersFrom(values: readonly unknown[]): LineAnswer[] {
 	return answers;
 }
 
+/** Whether a year's figure can be this: RM 0 only for a zakat, when it wasn't paid (#655). */
+const isYearAmount = (amount: unknown, zakat: boolean): amount is Sen =>
+	isWhole(amount) && amount >= (zakat ? 0 : AMOUNT_MIN) && amount <= AMOUNT_MAX;
+
 /** A year's figure changes as kept, each checked on its own; a second one for a line is dropped. */
 export function overridesFrom(values: readonly unknown[]): LineOverride[] {
 	const overrides: LineOverride[] = [];
@@ -319,9 +353,7 @@ export function overridesFrom(values: readonly unknown[]): LineOverride[] {
 		const { amount } = value;
 		if (
 			!key ||
-			!isWhole(amount) ||
-			amount < AMOUNT_MIN ||
-			amount > AMOUNT_MAX ||
+			!isYearAmount(amount, isZakat(key)) ||
 			overrides.some((o) => o.line === key.line)
 		)
 			continue;
@@ -350,7 +382,7 @@ export function recordFrom(raw: unknown): TaxRecord {
 		const part = (years as Record<string, unknown>)[String(year)];
 		if (part === null || typeof part !== "object" || Array.isArray(part))
 			continue;
-		const { entries, tp1, zakat, overrides, statementInterest } =
+		const { entries, tp1, zakat, overrides, statementInterest, salaryZakat } =
 			part as Record<string, unknown>;
 		const read: YearRecord = {
 			entries: Array.isArray(entries) ? entriesFrom(entries) : [],
@@ -364,12 +396,14 @@ export function recordFrom(raw: unknown): TaxRecord {
 		if (Array.isArray(overrides)) read.overrides = overridesFrom(overrides);
 		if (Array.isArray(statementInterest))
 			read.statementInterest = statementsFrom(statementInterest);
+		if (isYearAmount(salaryZakat, true)) read.salaryZakat = salaryZakat;
 		if (
 			Array.isArray(entries) ||
 			read.tp1 ||
 			read.zakat ||
 			read.overrides ||
-			read.statementInterest
+			read.statementInterest ||
+			read.salaryZakat !== undefined
 		)
 			record.years[year] = read;
 	}
@@ -385,6 +419,18 @@ export function loadTax(): LoadedTax {
 	return { record: recordFrom(store.parsed()), blocked: false };
 }
 
+/**
+ * How zakat is paid, as answered on this page before each zakat had its own answer (#632): `paid`
+ * when the years agree or only one was answered. When they differ, it's asked again: either one
+ * could make the other year's refund wrong. `given`: there was an answer at all.
+ */
+export function earlierZakatPaid(): { paid?: ZakatPaid; given: boolean } {
+	const { years } = loadTax().record;
+	const answers = new Set(YEARS.flatMap((year) => years[year]?.zakat ?? []));
+	const [paid] = answers;
+	return { given: answers.size > 0, ...(answers.size === 1 && { paid }) };
+}
+
 /** What's kept now, as stored, for the fields this build doesn't read; {} for nothing usable. */
 function storedRaw(): Record<string, unknown> {
 	const raw = store.parsed();
@@ -395,7 +441,7 @@ function storedRaw(): Record<string, unknown> {
  * The record as it's written: this tab's entries and answers over what's kept now, so the fields a
  * newer build saved (a year's new field, an entry's own new fields, a year this tab never read, a
  * higher `version`) aren't dropped by an older tab's save (CR327-6). Each year's `entries`, and its
- * `tp1`, `zakat`, `overrides` and `statementInterest` once set here, are this tab's, as are the
+ * `tp1`, `zakat`, `overrides`, `statementInterest` and `salaryZakat` once set here, are this tab's, as are the
  * record's `lines` once read; an entry keeps the stored fields of the entry with its id and relief.
  * Stored entries and figures this build can't read are kept after this tab's (#351).
  *
@@ -428,6 +474,7 @@ function written(record: TaxRecord): Record<string, unknown> {
 			...before,
 			...(part.tp1 && { tp1: part.tp1 }),
 			...(part.zakat && { zakat: part.zakat }),
+			...(part.salaryZakat !== undefined && { salaryZakat: part.salaryZakat }),
 			...(part.overrides && {
 				overrides: figuresOver(part.overrides, storedOverrides, overridesFrom),
 			}),
@@ -541,14 +588,14 @@ export function clearTax() {
 }
 
 /** A year's entries, none when nothing is saved for it. */
-export const entriesIn = (record: TaxRecord, year: Year): PaidEntry[] =>
+export const entriesIn = (record: TaxRecord, year: Year): YearEntry[] =>
 	record.years[year]?.entries ?? [];
 
 /** The record with one year's entries replaced, its answers and the other years as they were. */
 export const withEntries = (
 	record: TaxRecord,
 	year: Year,
-	entries: PaidEntry[],
+	entries: YearEntry[],
 ): TaxRecord => withYear(record, year, { entries });
 
 /** A year's answers (#329): TP1, and how zakat is paid; none while unanswered. */
@@ -584,7 +631,7 @@ export const withSspnOwnChild = (
 
 /** The id for a new entry: one more than the largest in its year's list, read or not. */
 export const nextEntryId = (
-	entries: readonly PaidEntry[],
+	entries: readonly YearEntry[],
 	unread: readonly number[] = [],
 ) =>
 	Math.max(
@@ -650,6 +697,56 @@ export const withOverride = (
 			amount === null ? others : [...others, { ...keyOf(line), amount }],
 	});
 };
+
+/** Each year's own figure for Salary's zakat (#655), as the record has them. */
+export function salaryZakatYears(record: TaxRecord): SalaryZakatYears {
+	const figures: SalaryZakatYears = {};
+	for (const year of YEARS) {
+		const figure = record.years[year]?.salaryZakat;
+		if (figure != null) figures[year] = figure;
+	}
+	return figures;
+}
+
+/** Those figures as kept in the tab with a link (#655), each checked as the saved record's are. */
+export function salaryZakatYearsFrom(raw: unknown): SalaryZakatYears {
+	const figures: SalaryZakatYears = {};
+	if (!isRecord(raw)) return figures;
+	for (const year of YEARS) {
+		const figure = raw[String(year)];
+		if (isYearAmount(figure, true)) figures[year] = figure;
+	}
+	return figures;
+}
+
+/**
+ * The record with these figures for Salary's zakat in place of its own (#655): a link's, while its
+ * details show and as they're saved, or none once Salary's zakat is gone. The same record when it
+ * had them already.
+ */
+export function withSalaryZakatYears(
+	record: TaxRecord,
+	figures: SalaryZakatYears,
+): TaxRecord {
+	let next = record;
+	for (const year of YEARS) {
+		const salaryZakat = figures[year] ?? null;
+		if ((record.years[year]?.salaryZakat ?? null) !== salaryZakat)
+			next = withYear(next, year, { salaryZakat });
+	}
+	return next;
+}
+
+/**
+ * Saves these as the years' own figures for Salary's zakat (#655). With none, once Salary's zakat is
+ * gone: its option is saved off, or a zakat pendapatan saved in Commitments takes its place. At that
+ * save, not when Tax relief next opens: on again by then, the old figure would come back unseen.
+ */
+export function saveSalaryZakatYears(figures: SalaryZakatYears): void {
+	const { record } = loadTax();
+	const next = withSalaryZakatYears(record, figures);
+	if (next !== record) saveTax(next);
+}
 
 /** A house loan's interest for a year from the bank's statement (#331), if typed and still its line's. */
 export const statementFor = (record: TaxRecord, year: Year, line: Line) =>

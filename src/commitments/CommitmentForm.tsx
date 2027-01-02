@@ -10,6 +10,7 @@ import { InlineConfirm } from "#/site/sheet/InlineConfirm";
 import { useFocusOnOpen } from "#/site/sheet/sheet";
 import {
 	AmountField,
+	DueField,
 	FIELD_IDS,
 	InterestChoice,
 	LoanDetails,
@@ -38,7 +39,7 @@ const NAME_ID = "commitment-name";
 /**
  * A kind's form: its one required number first, then the details its kind asks for (#221: a
  * card's statement month, a BNPL plan's payments left and how often, how often insurance and other
- * regular payments are paid, and what an other payment is for), then an optional name. Editing,
+ * regular payments are paid, the next month they're due (#638), and what an other payment is for), then an optional name. Editing,
  * the kind is fixed, Save reads "Save changes", and Remove asks inline before it removes (spec
  * #205, story 45: no pop-up, no timed undo).
  */
@@ -46,7 +47,6 @@ export function CommitmentForm({
 	kind,
 	line,
 	stillPaying,
-	zakatFromSalary,
 	onBack,
 	onCancel,
 	onSave,
@@ -60,18 +60,14 @@ export function CommitmentForm({
 	 * focus starts on months left, or payments left for a plan.
 	 */
 	stillPaying: boolean;
-	/** Salary's zakat is a line: "Zakat paid directly" isn't offered (#190). */
-	zakatFromSalary: boolean;
 	onBack: () => void;
 	onCancel: () => void;
 	onSave: (entry: CommitmentEntry) => void;
 	onRemove: (line: Line) => void;
 }) {
 	const { FORM } = useWords(COMMITMENTS_WORDS);
-	const [months] = useState(() =>
-		statementMonths(thisMonth(), line?.statement),
-	);
-	const [typed, setTyped] = useState(() => openingTyped(line, months[0]));
+	const [month] = useState(() => thisMonth());
+	const [typed, setTyped] = useState(() => openingTyped(line, month));
 	const change = (part: Partial<CommitmentTyped>) =>
 		setTyped((before) => ({ ...before, ...part }));
 	const [detailsOpen, setDetailsOpen] = useState(
@@ -90,7 +86,7 @@ export function CommitmentForm({
 	const submit = (event: FormEvent) => {
 		event.preventDefault();
 		const wrong = firstWrong(problems);
-		const entry = commitmentEntry(kind, typed);
+		const entry = commitmentEntry(kind, typed, month);
 		if (wrong === undefined) {
 			if (entry) onSave(entry);
 			return;
@@ -115,28 +111,26 @@ export function CommitmentForm({
 			{line ? (
 				<p className="text-small text-content-secondary">{FORM.kindFixed}</p>
 			) : (
-				<Button
-					variant="tertiary"
-					aria-label={FORM.back}
-					className="-ms-2 min-w-11 self-start px-0 no-underline"
-					onPress={onBack}
-				>
-					<ArrowLeft aria-hidden="true" />
-				</Button>
+				<BackButton label={FORM.back} onPress={onBack} />
 			)}
-			<AmountField {...fields} />
-			{kind === "card" ? <StatementField {...fields} months={months} /> : null}
-			{kind === "bnpl" ? <PaymentsLeftField {...fields} /> : null}
-			{OFTEN_CHOICES[kind] ? (
-				<OftenChoice {...fields} choices={OFTEN_CHOICES[kind]} />
-			) : null}
-			{kind === "otherPayment" ? (
-				<PurposeField
+			<AmountField
+				{...fields}
+				hint={(FORM.hint as Partial<Record<Kind, string>>)[kind]}
+			/>
+			{kind === "card" ? (
+				<StatementField
 					{...fields}
-					// A line that's already zakat keeps its choice.
-					offerZakat={!zakatFromSalary || line?.purpose === "zakat"}
+					months={statementMonths(month, line?.statement)}
 				/>
 			) : null}
+			{kind === "bnpl" ? <PaymentsLeftField {...fields} /> : null}
+			{OFTEN_CHOICES[kind] ? (
+				<>
+					<OftenChoice {...fields} choices={OFTEN_CHOICES[kind]} />
+					<DueField {...fields} month={month} />
+				</>
+			) : null}
+			{kind === "otherPayment" ? <PurposeField {...fields} /> : null}
 			{isInterestKind(kind) ? <InterestChoice {...fields} kind={kind} /> : null}
 			{asksDetails(kind) ? (
 				<LoanDetails
@@ -145,41 +139,98 @@ export function CommitmentForm({
 					onOpenChange={setDetailsOpen}
 				/>
 			) : null}
-			<TextField
-				id={NAME_ID}
-				label={FORM.name}
-				description={FORM.nameHint[kind]}
+			<NameField
+				hint={FORM.nameHint[kind]}
 				value={typed.name}
-				// Leading spaces don't count towards the limit, typed or pasted (#218).
-				onChange={(name) =>
-					change({ name: name.trimStart().slice(0, NAME_MAX) })
-				}
-				className="max-w-sm"
+				onChange={(name) => change({ name })}
 			/>
-			<div className="flex flex-wrap gap-2">
-				<Button type="submit">{line ? FORM.saveEdit : FORM.saveAdd}</Button>
-				<Button variant="secondary" onPress={onCancel}>
-					{FORM.cancel}
-				</Button>
-			</div>
-			{line ? <RemoveLine line={line} onRemove={onRemove} /> : null}
+			<SaveButtons editing={line !== undefined} onCancel={onCancel} />
+			{line ? (
+				<RemoveLine line={line} name={line.name} onRemove={onRemove} />
+			) : null}
 		</form>
 	);
 }
 
+/** An arrow back to what came before the form, named for screen readers. */
+export function BackButton({
+	label,
+	onPress,
+}: {
+	label: string;
+	onPress: () => void;
+}) {
+	return (
+		<Button
+			variant="tertiary"
+			aria-label={label}
+			className="-ms-2 min-w-11 self-start px-0 no-underline"
+			onPress={onPress}
+		>
+			<ArrowLeft aria-hidden="true" />
+		</Button>
+	);
+}
+
+/** The person's own name for it, optional. */
+export function NameField({
+	hint,
+	value,
+	onChange,
+}: {
+	hint: string;
+	value: string;
+	onChange: (name: string) => void;
+}) {
+	const { FORM } = useWords(COMMITMENTS_WORDS);
+	return (
+		<TextField
+			id={NAME_ID}
+			label={FORM.name}
+			description={hint}
+			value={value}
+			// Leading spaces don't count towards the limit, typed or pasted (#218).
+			onChange={(name) => onChange(name.trimStart().slice(0, NAME_MAX))}
+			className="max-w-sm"
+		/>
+	);
+}
+
+/** Save, worded for a new one or a change, and Cancel. */
+export function SaveButtons({
+	editing,
+	onCancel,
+}: {
+	editing: boolean;
+	onCancel: () => void;
+}) {
+	const { FORM } = useWords(COMMITMENTS_WORDS);
+	return (
+		<div className="flex flex-wrap gap-2">
+			<Button type="submit">{editing ? FORM.saveEdit : FORM.saveAdd}</Button>
+			<Button variant="secondary" onPress={onCancel}>
+				{FORM.cancel}
+			</Button>
+		</div>
+	);
+}
+
 /** "Remove this commitment", then the inline question with Remove and Keep. */
-function RemoveLine({
+export function RemoveLine({
 	line,
+	name,
 	onRemove,
 }: {
 	line: Line;
+	/** What the question calls it; "" for its kind's name. */
+	name: string;
 	onRemove: (line: Line) => void;
 }) {
 	const { FORM } = useWords(COMMITMENTS_WORDS);
 	return (
 		<div className="border-t border-line-neutral pt-4">
 			<InlineConfirm
-				question={FORM.removeConfirm(line.kind, line.name)}
+				question={FORM.removeConfirm(line.kind, name)}
 				notes={() => removeLines(FORM.removeGoes, line)}
 				yes={FORM.removeYes}
 				keep={FORM.removeKeep}

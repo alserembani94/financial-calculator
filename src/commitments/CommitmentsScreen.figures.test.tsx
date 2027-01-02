@@ -1,5 +1,4 @@
-// Commitments' results: what's left of take-home (#219), DSR and NDI (#220), and Salary's zakat
-// counted once (#190, #221).
+// Commitments' results: what's left of take-home (#219), and DSR and NDI (#220).
 
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -8,25 +7,27 @@ import { axe } from "vitest-axe";
 import { norm, read, text } from "#/design-system/test/text";
 import { arrive, readUnsaved } from "#/prefill/unsaved";
 import { load } from "#/salary/storage";
+import type { Line } from ".";
 import {
 	add,
 	addButton,
 	EXAMPLE,
 	figureOf,
+	freshCommitments,
 	HERO,
 	hero,
 	LOANS,
 	list,
 	PAYMENTS,
-	pick,
 	rows,
 	savedLines,
 	savedSalary,
 	sheet,
-	stored,
 	total,
 	visit,
 } from "./test/commitments-screen";
+
+freshCommitments();
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
@@ -35,6 +36,79 @@ const bar = (alternative: string) =>
 	within(hero()).getByRole("img", {
 		name: (name) => norm(name) === alternative,
 	});
+
+// #639. "Now" is 10 December 2026.
+describe("Commitments: what's due this month", () => {
+	const DOOR: Partial<Line> = {
+		kind: "otherPayment",
+		purpose: "property",
+		name: "Cukai pintu",
+		amount: 30_000,
+		often: "halfYearly",
+		nextDue: "2026-12",
+	};
+	const dueNow = () => {
+		const line = document.querySelector('[data-note="due-now"]');
+		return line && norm(line.textContent ?? "");
+	};
+
+	it.each([
+		["by its name", DOOR, "Cukai pintu"],
+		["by what it's for", { ...DOOR, name: "" }, "Property charges"],
+		[
+			"by its kind, when that says nothing",
+			{ ...DOOR, name: "", purpose: "other" },
+			"Other regular payment",
+		],
+	] as const)("names the one payment %s", async (_, line, name) => {
+		savedSalary();
+		savedLines([line, { kind: "rent", amount: 90_000 }]);
+		await visit();
+		expect(dueNow()).toBe(
+			`Due this month: ${name}, RM 300.00. Counted above as RM 50.00 a month.`,
+		);
+		// The figure is the same as in any other month: RM 4,268.20 less RM 950.00.
+		expect(figureOf("left-after")).toHaveAttribute("data-sen", "331820");
+	});
+
+	it("adds up several, each share as it's counted, and leaves out one due another month", async () => {
+		savedSalary();
+		savedLines([
+			DOOR,
+			{
+				kind: "insurance",
+				amount: 10_000,
+				often: "quarterly",
+				nextDue: "2026-09",
+			},
+			{
+				kind: "insurance",
+				amount: 120_000,
+				often: "yearly",
+				nextDue: "2027-01",
+			},
+		]);
+		await visit();
+		expect(dueNow()).toBe(
+			"Due this month: 2 payments, RM 400.00 in all. Counted above as RM 83.33 a month.",
+		);
+	});
+
+	it("says nothing when none is due this month", async () => {
+		savedSalary();
+		savedLines([{ ...DOOR, nextDue: "2027-02" }]);
+		await visit();
+		expect(hero()).toBeInTheDocument();
+		expect(dueNow()).toBeNull();
+	});
+
+	it("with no salary there's no line, and the row still says so", async () => {
+		savedLines([DOOR]);
+		await visit();
+		expect(dueNow()).toBeNull();
+		expect(rows(PAYMENTS)[0]).toContain("Due this month");
+	});
+});
 
 describe("Commitments: what's left after them (#219)", () => {
 	it("leads with what's left of take-home, the line under it, the bar, the legend and the rules line", async () => {
@@ -487,130 +561,5 @@ describe("Commitments: DSR and NDI (#220)", () => {
 		expect(screen.queryByRole("region", { name: DSR })).toBeNull();
 		expect(screen.queryByRole("region", { name: NDI })).toBeNull();
 		expect(screen.queryByText(/DSR above 60%/)).toBeNull();
-	});
-});
-
-describe("Commitments: Salary's zakat (#190, #221)", () => {
-	const ZAKAT_ROW =
-		"Zakat, from your salary breakdown Change it on Salary RM 86.25";
-
-	it("shows once as a read-only line under other monthly payments, counted, linking to Salary, never stored", async () => {
-		// RM 5,000.00 at 30, single: RM 1,035.00 of zakat a year, RM 86.25 a month (PPZ).
-		savedSalary({ zakat: true });
-		savedLines([
-			{ kind: "car", amount: 70_670 },
-			{ kind: "rent", amount: 90_000 },
-		]);
-		const { container } = await visit();
-		expect(rows(PAYMENTS)).toEqual(["Rent RM 900.00", ZAKAT_ROW]);
-		expect(total(PAYMENTS)).toBe("RM 986.25");
-		expect(
-			within(list(PAYMENTS)).getByRole("link", { name: "Change it on Salary" }),
-		).toHaveAttribute("href", "/salary");
-		// Read only: nothing to edit on it.
-		expect(screen.queryByRole("button", { name: /zakat/i })).toBeNull();
-		const row = container.querySelector("#commitment-zakat");
-		expect(row?.querySelector('[data-figure="zakat"]')).toHaveAttribute(
-			"data-sen",
-			"8625",
-		);
-		// Counted in what's left (RM 4,268.20 − RM 706.70 − RM 986.25), not in DSR.
-		expect(
-			norm(
-				hero().querySelector('[data-figure="hero-left"]')?.textContent ?? "",
-			),
-		).toBe("RM 2,575.25");
-		expect(
-			norm(
-				hero().querySelector('[data-figure="hero-payments"]')?.textContent ??
-					"",
-			),
-		).toBe("RM 986.25");
-		expect(container.querySelector("[data-basis-points]")).not.toBeNull();
-		// Never stored as a commitment.
-		expect(stored()?.lines.map((l) => l.kind)).toEqual(["car", "rent"]);
-		const user = userEvent.setup();
-		await add(user, "Rent", "100");
-		expect(stored()?.lines.map((l) => l.kind)).toEqual(["car", "rent", "rent"]);
-		expect(JSON.stringify(stored())).not.toMatch(/zakat/i);
-		expect(await axe(container)).toHaveNoViolations();
-	});
-
-	it("hides zakat paid directly while it shows", async () => {
-		savedSalary({ zakat: true });
-		await visit();
-		const user = userEvent.setup();
-		// With no lines, the lists show for the zakat line alone.
-		expect(rows(PAYMENTS)).toEqual([ZAKAT_ROW]);
-		expect(rows(LOANS)).toEqual([]);
-		expect(screen.queryByText(/^Nothing added yet/)).toBeNull();
-		const form = await pick(user, "Other regular payment");
-		await user.click(
-			within(form).getByRole("button", { name: /What it's for$/ }),
-		);
-		expect(
-			screen.queryByRole("option", { name: "Zakat paid directly" }),
-		).toBeNull();
-		expect(screen.getAllByRole("option")).toHaveLength(7);
-	});
-
-	it("with Salary's zakat off: no line, and zakat paid directly offered", async () => {
-		savedSalary();
-		await visit();
-		expect(screen.queryByText("Zakat, from your salary breakdown")).toBeNull();
-		const user = userEvent.setup();
-		const form = await pick(user, "Other regular payment");
-		await user.click(
-			within(form).getByRole("button", { name: /What it's for$/ }),
-		);
-		expect(
-			screen.getByRole("option", { name: "Zakat paid directly" }),
-		).toBeInTheDocument();
-	});
-
-	it("under the nisab: no RM 0.00 line, and zakat paid directly offered (PM221-1)", async () => {
-		// RM 2,500.00 at 30, single, zakat on: Salary says none is due.
-		savedSalary({ zakat: true, salary: 250_000 });
-		savedLines([{ kind: "rent", amount: 90_000 }]);
-		const { container } = await visit();
-		expect(container.querySelector("#commitment-zakat")).toBeNull();
-		expect(rows(PAYMENTS)).toEqual(["Rent RM 900.00"]);
-		expect(total(PAYMENTS)).toBe("RM 900.00");
-		const user = userEvent.setup();
-		const form = await pick(user, "Other regular payment");
-		await user.click(
-			within(form).getByRole("button", { name: /What it's for$/ }),
-		);
-		expect(
-			screen.getByRole("option", { name: "Zakat paid directly" }),
-		).toBeInTheDocument();
-	});
-
-	it("isn't counted when a line is zakat paid directly: the person's own line is kept, never both", async () => {
-		savedSalary({ zakat: true });
-		savedLines([{ kind: "otherPayment", amount: 10_000, purpose: "zakat" }]);
-		await visit();
-		expect(rows(PAYMENTS)).toEqual(["Other regular payment RM 100.00"]);
-		expect(total(PAYMENTS)).toBe("RM 100.00");
-		// Removing that line brings Salary's back.
-		const user = userEvent.setup();
-		await user.click(
-			screen.getByRole("button", { name: "Edit other regular payment" }),
-		);
-		const form = sheet();
-		// Its own choice is still offered while it's the zakat line.
-		await user.click(
-			within(form).getByRole("button", { name: /What it's for$/ }),
-		);
-		expect(
-			screen.getByRole("option", { name: "Zakat paid directly" }),
-		).toBeInTheDocument();
-		await user.keyboard("{Escape}");
-		await user.click(
-			within(form).getByRole("button", { name: "Remove this commitment" }),
-		);
-		await user.click(within(form).getByRole("button", { name: "Remove" }));
-		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-		expect(rows(PAYMENTS)).toEqual([ZAKAT_ROW]);
 	});
 });

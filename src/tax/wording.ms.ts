@@ -8,6 +8,10 @@ import { NAME_MAX } from "#/site/device-list";
 import { formatDate, type Words } from "#/site/language";
 import type * as en from "./wording";
 
+/** Kekerapan bayaran komitmen, selepas jumlahnya. Draf bagi setiap 3 dan 6 bulan (#637). */
+const often = (apart: number) =>
+	apart === 1 ? "sebulan" : apart === 12 ? "setahun" : `setiap ${apart} bulan`;
+
 export const PAGE: Words<typeof en.PAGE> = {
 	heading: "Pelepasan cukai",
 	intro:
@@ -105,21 +109,39 @@ export const TP1: Words<typeof en.TP1> = {
 };
 
 export const ZAKAT: Words<typeof en.ZAKAT> = {
-	question: "Bagaimana zakat anda dibayar?",
-	payroll:
-		"Majikan menolaknya daripada PCB saya (melalui potongan gaji atau Borang TP1)",
-	self: "Saya bayar sendiri",
-	amount: (zakat) => `Zakat, sebagai rebat: ${formatRinggit(zakat)}`,
-	amountUnanswered: (zakat) =>
-		`Zakat: ${formatRinggit(zakat)}, tidak dikira sehingga anda memilih cara ia dibayar`,
-	// Draf (#452).
-	working: (monthly, months) => `${formatRinggit(monthly)} sebulan × ${months}`,
-	workingYearly: (yearly) => `${formatRinggit(yearly)} setahun`,
-	once: "Zakat ditolak terus daripada cukai, sekali sahaja: daripada Gaji atau Komitmen, bukan kedua-\u2060duanya.",
+	heading: "Zakat",
+	intro: "Zakat ditolak terus daripada cukai, sebagai rebat.",
+	total: (year) => `Zakat pada tahun ${year}`,
+	payroll: "Melalui majikan",
 	payrollNote:
-		"Majikan anda memotongnya bersama PCB, jadi PCB anda sudah berkurang sebanyak itu, dan ia tidak menambah bayaran balik.",
+		"PCB anda sudah berkurang sebanyak itu, jadi ia tidak menambah bayaran balik.",
+	self: "Dibayar sendiri",
 	selfNote:
-		"Ia ditolak terus daripada cukai semasa anda mengisi borang cukai, tetapi tidak melebihi cukai anda bagi tahun itu.",
+		"Ditolak daripada cukai semasa anda mengisi borang cukai, tetapi tidak melebihi cukai setahun.",
+	unanswered: (zakat) =>
+		`${formatRinggit(zakat)}, tidak dikira sehingga anda memilih cara ia dibayar`,
+	overTax: "Zakat anda melebihi cukai setahun. Lebihannya tidak dipulangkan.",
+	late: "Jika anda memaklumkannya kepada majikan pada akhir tahun, bayaran balik anda mungkin lebih tinggi.",
+};
+
+export const ZAKAT_ONCE: Words<typeof en.ZAKAT_ONCE> = {
+	name: "Zakat yang dibayar sekali",
+	hint: "Seperti zakat fitrah, wang simpanan atau pengeluaran KWSP",
+	regular: {
+		start: "Bayar zakat ini setiap bulan atau setiap tahun?",
+		link: "Tambah di halaman Komitmen.",
+	},
+	kinds: {
+		epfWithdrawal: "Zakat pengeluaran KWSP",
+		arrears: "Qadha zakat",
+		asnb: "Zakat ASNB Kelas B",
+	},
+	asnbHint:
+		"Ikut tahun pada resit. Zakat ASB bagi tahun 2026 ditolak pada 1 Januari 2027, jadi ia dikira pada tahun 2027.",
+	kwsp: "KWSP memberikan resit bagi zakat yang ditolak daripada dividen Simpanan Shariah anda, tetapi kami tidak menemui kenyataan rasmi bahawa ia mengurangkan cukai, jadi ia tidak dikira di sini.",
+	tabungHaji:
+		"Tabung Haji membayar zakat sebelum mengagihkan keuntungan. Kami tidak menemui kenyataan rasmi bahawa anda boleh menuntutnya, jadi ia tidak dikira di sini.",
+	addedUnder: (year) => `Ditambah di bawah "Dibayar pada tahun ${year}"`,
 };
 
 export const WORKING: Words<typeof en.WORKING> = {
@@ -246,21 +268,24 @@ export const FROM_COMMITMENTS: Words<typeof en.FROM_COMMITMENTS> = {
 	// Draf (#529).
 	columns: { line: "Baris", year: (year) => `Pada tahun ${year}` },
 	countsAs: "Dikira sebagai",
-	monthly: (monthly) => `${formatRinggit(monthly)} sebulan × 12`,
-	yearly: (amount) => `${formatRinggit(amount)} setahun`,
+	worked: (amount, apart) =>
+		apart === 12
+			? `${formatRinggit(amount)} setahun`
+			: `${formatRinggit(amount)} ${often(apart)} × ${12 / apart}`,
 	change: (year) => `Tukar angka bagi tahun ${year}`,
 	changeField: (year) => `Dibayar pada tahun ${year}`,
-	changeDone: (monthly) =>
-		`Ditukar di sini. Komitmen masih menunjukkan ${formatRinggit(monthly)} sebulan.`,
-	changeDoneYearly: (amount) =>
-		`Ditukar di sini. Komitmen masih menunjukkan ${formatRinggit(amount)} setahun.`,
+	changeDone: (amount, apart) =>
+		`Ditukar di sini. Komitmen masih menunjukkan ${formatRinggit(amount)} ${often(apart)}.`,
+	changeDoneSalary: (amount, year, apart) =>
+		`Ditukar di sini. Berdasarkan gaji anda, jumlahnya ${formatRinggit(amount)} ${often(apart)} pada tahun ${year}.`,
+	zero: (year) =>
+		`Masukkan ${formatRinggit(0, { whole: true })} jika anda tidak membayarnya pada tahun ${year}.`,
 	reset: "Guna angka Komitmen",
 	today: (year) =>
 		`Ini komitmen anda hari ini. Jika tahun ${year} berbeza, tukar angka bagi tahun ${year}.`,
 	noRelief:
 		"Pinjaman kereta, peribadi dan pendidikan, kad kredit, beli sekarang bayar kemudian, pinjaman lain, sewa, cukai jalan dan caj hartanah tidak mempunyai pelepasan cukai.",
-	zakat: (question) =>
-		`Baris zakat dikira sekali, sebagai rebat, di bawah "${question}".`,
+	zakat: "Zakat dikira sekali, sebagai rebat, dalam kad Zakat.",
 	fromLink:
 		"Jawapan di sini kekal bersama butiran pautan sehingga anda menyimpannya.",
 	empty: "Belum ada apa-\u2060apa disimpan dalam Komitmen.",
@@ -411,6 +436,8 @@ export const SOURCES: Words<typeof en.SOURCES> = {
 		reliefs: "LHDN, halaman Pelepasan Cukai",
 	},
 	ppz: "PPZ, Zakat pendapatan dan nisab tahunan",
+	formBe: "LHDN, Nota Penerangan Borang BE 2025: zakat dan fitrah",
+	asnb: "ASNB, Zakat Khultah (Kelas B)",
 	checked: (iso) => `Disemak ${formatDate(iso, "ms")}.`,
 };
 

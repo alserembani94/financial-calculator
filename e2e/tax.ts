@@ -55,7 +55,14 @@ const LINES = [
 		amount: 99_999_999,
 		name: "Taska dan tadika anak-anak berdekatan",
 	},
-	{ id: 3, kind: "otherPayment", purpose: "zakat", amount: 10_000, name: "" },
+	{
+		id: 3,
+		kind: "otherPayment",
+		purpose: "zakat",
+		zakatPaid: "self",
+		amount: 10_000,
+		name: "",
+	},
 ];
 
 /**
@@ -94,7 +101,7 @@ export const seedTaxRelief = (page: Page) =>
 				years: Object.fromEntries(
 					["2025", "2026"].map((year) => [
 						year,
-						{ tp1: "notSure", zakat: "self", entries: ENTRIES },
+						{ tp1: "notSure", entries: ENTRIES },
 					]),
 				),
 			}),

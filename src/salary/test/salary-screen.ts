@@ -1,5 +1,4 @@
-// Tests only: the Salary screen's fields and a saved visit. Importing this also clears what a test
-// saved, after each test.
+// Tests only: the Salary screen's fields and a saved visit.
 
 import { act, screen } from "@testing-library/react";
 import { afterEach, vi } from "vitest";
@@ -29,12 +28,15 @@ export const ageBox = () => screen.getByRole("textbox", { name: "Age" });
 export const takeHome = () =>
 	screen.queryByRole("heading", { name: "Take-home a month", level: 2 });
 
-afterEach(() => {
-	vi.unstubAllGlobals();
-	// The app's own Clear: it also forgets this tab's in-memory copy (#89).
-	clear();
-	localStorage.clear();
-});
+/** Called at the top of each test file: nothing a test saved stays after it (#641). */
+export function freshSalary() {
+	afterEach(() => {
+		vi.unstubAllGlobals();
+		// The app's own Clear: it also forgets this tab's in-memory copy (#89).
+		clear();
+		localStorage.clear();
+	});
+}
 
 export const status = () =>
 	screen

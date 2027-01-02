@@ -7,6 +7,7 @@ import { commitmentsStorageKey } from "./storage";
 import {
 	add,
 	addButton,
+	freshCommitments,
 	list,
 	PAYMENTS,
 	pick,
@@ -16,6 +17,8 @@ import {
 	stored,
 	visit,
 } from "./test/commitments-screen";
+
+freshCommitments();
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
@@ -54,6 +57,20 @@ describe("Commitments: two tabs, and lines this build can't read (#351)", () => 
 			[3, "New"],
 		]);
 		expect(rows(PAYMENTS)).toHaveLength(2);
+	});
+
+	it("touches nothing for a key that isn't its own, so two open tabs don't wake each other without end (#652)", async () => {
+		savedLines([{ name: "Here" }]);
+		await visit();
+		const write = vi.spyOn(localStorage, "setItem");
+		act(() => {
+			// What the other tab writes, and takes away, to see if its storage works.
+			window.dispatchEvent(
+				new StorageEvent("storage", { key: "petawang-salary-probe" }),
+			);
+		});
+		expect(write).not.toHaveBeenCalled();
+		write.mockRestore();
 	});
 
 	it("reads the list again before a save, so one with no word from the other tab brings back nothing removed and loses nothing added", async () => {

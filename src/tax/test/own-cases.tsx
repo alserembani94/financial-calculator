@@ -489,12 +489,13 @@ export function ownCases(W: OwnWords) {
 	});
 
 	describe(`${W.path}: zakat already brings the tax to RM 0 (#439)`, () => {
-		const zakatLine = (amount: number) =>
+		const zakatLine = (amount: number, zakatPaid?: "self") =>
 			saveCommitments([
 				{
 					id: 1,
 					kind: "otherPayment",
 					purpose: "zakat",
+					zakatPaid,
 					amount,
 					name: "",
 					enteredIn: "2026-12",
@@ -505,8 +506,7 @@ export function ownCases(W: OwnWords) {
 		it("says so under the result once zakat is at least the tax before it", async () => {
 			savedSalary();
 			// RM300 a month, RM3,600 a year, above the RM2,451.50 tax.
-			zakatLine(30_000);
-			savedTax({ years: { 2026: { entries: [], zakat: "self" } } });
+			zakatLine(30_000, "self");
 			await visit();
 			expect(sen("tax-after")).toBe("0");
 			expect(note()?.textContent).toBe(W.zakatCoversTax);
@@ -514,13 +514,11 @@ export function ownCases(W: OwnWords) {
 
 		behaviour("not with zakat below the tax, or unanswered", async () => {
 			savedSalary();
-			zakatLine(10_000);
-			savedTax({ years: { 2026: { entries: [], zakat: "self" } } });
+			zakatLine(10_000, "self");
 			const first = await visit();
 			expect(note()).toBeNull();
 			first.unmount();
 			zakatLine(30_000);
-			savedTax({ years: { 2026: { entries: [] } } });
 			await visit();
 			expect(note()).toBeNull();
 		});

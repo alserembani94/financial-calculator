@@ -25,7 +25,14 @@ describe("savedTakeHome with storage blocked (CR219-3)", () => {
 				saved: { kind: "blocked", saved: record },
 				unsaved: null,
 			}),
-		).toEqual({ amount: 426820, year: LATEST_YEAR, zakat: null });
+		).toEqual({
+			amount: 426820,
+			year: LATEST_YEAR,
+			// RM 47,000 chargeable: RM 600 + 6% of RM 12,000 = RM 1,320 a year.
+			pcb: 11000,
+			zakat: null,
+			zakatYear: null,
+		});
 	});
 
 	it("gives none when this tab has no copy", () => {

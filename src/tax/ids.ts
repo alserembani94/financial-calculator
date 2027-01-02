@@ -3,7 +3,38 @@
 // saved details" imports that record, so this stays light: no year file, no wording, so Salary's
 // chunk doesn't carry the relief list.
 
+import type { ZakatKind } from "#/commitments";
 import type { DonationChoiceId, KindId } from "./wording";
+
+/**
+ * The kinds of zakat paid once (#656): Commitments' without zakat pendapatan, which is Salary's or
+ * regular, and three that only come up here. Other zakat is last, for what none of them names.
+ */
+export const ONCE_KINDS = [
+	"fitrah",
+	"savings",
+	"gold",
+	"shares",
+	"digital",
+	"business",
+	"epfWithdrawal",
+	"arrears",
+	"asnb",
+	"other",
+] as const;
+export type OnceKind = (typeof ONCE_KINDS)[number];
+const onceListed: Missing<Exclude<ZakatKind, "pendapatan">, OnceKind> = true;
+void onceListed;
+
+export const isOnceKind = (value: unknown): value is OnceKind =>
+	(ONCE_KINDS as readonly unknown[]).includes(value);
+
+/**
+ * Whether how it's paid is asked (#626): the person always pays fitrah themselves, and ASNB takes
+ * Class B's from the person's own units.
+ */
+export const asksPaid = (kind: OnceKind): boolean =>
+	kind !== "fitrah" && kind !== "asnb";
 
 /** The reliefs the page lists, in any year. */
 export const RELIEF_IDS = [

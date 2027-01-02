@@ -35,6 +35,7 @@ import {
 	TAX_KEY,
 	WORDS,
 	YEAR_CHANGE,
+	ZAKATS,
 } from "./tax-relief";
 
 const resultCard = (page: Page, path: Path) =>
@@ -123,12 +124,13 @@ for (const width of [320, 375] as const)
 		await setTextSize(page, 200);
 		await seedSalary(page, 10_000_000, { zakat: true });
 		await seedAnswers(page);
+		await seedCommitments(page, ZAKATS);
 		const wide: string[] = [];
 		for (const path of PATHS) {
 			const P = PAID[path];
 			const A = ANSWERS[path];
 			await page.goto(path);
-			await page.getByRole("radiogroup", { name: A.zakat }).waitFor();
+			await page.locator('[data-note="zakat-over-tax"]').waitFor();
 			await page.getByRole("button", { name: A.working }).click();
 			await atRest(page);
 			await page.evaluate(() => document.fonts.ready);
@@ -145,6 +147,26 @@ for (const width of [320, 375] as const)
 			await check("page");
 			for (const amount of await brokenAmounts(page))
 				wide.push(`${path}: ${amount} breaks inside`);
+			// How a zakat is paid, its list open (#653).
+			await page.locator('[data-zakat="31"] [aria-haspopup="listbox"]').click();
+			await page.getByRole("listbox").waitFor();
+			await atRest(page);
+			await check("how a zakat is paid");
+			await page.keyboard.press("Escape");
+			await expect(page.getByRole("listbox")).toHaveCount(0);
+			// A figure changed for the year, then being changed again (#655).
+			const row = page.locator('[data-zakat="31"]');
+			const change = row.locator("button[id]:not([aria-haspopup])").first();
+			await change.click();
+			await row.getByRole("textbox").fill("999999.99");
+			await page.keyboard.press("Enter");
+			await expect(row.locator("form")).toHaveCount(0);
+			await atRest(page);
+			await check("a zakat's figure changed");
+			await change.click();
+			await row.locator("form").waitFor();
+			await atRest(page);
+			await check("a zakat's figure being changed");
 			await page.getByRole("button", { name: P.add }).click();
 			await page
 				.getByRole("dialog")
@@ -159,6 +181,21 @@ for (const width of [320, 375] as const)
 			await check("form");
 			await page.keyboard.press("Escape");
 			await expect(page.getByRole("dialog")).toHaveCount(0);
+			// Zakat paid once: its form while adding, with ASNB's hint, then with how it's paid (#656).
+			await page.getByRole("button", { name: P.add }).click();
+			await page.locator('[data-tile="zakat"]').click();
+			const kinds = page.locator("#zakat-once-kind");
+			await kinds.locator("label").nth(8).click();
+			await atRest(page);
+			await check("ASNB's zakat");
+			await kinds.locator("label").nth(6).click();
+			await page.locator("#zakat-once-amount").fill("999999.99");
+			await atRest(page);
+			await check("zakat paid once");
+			await page.keyboard.press("Enter");
+			await expect(page.getByRole("dialog")).toHaveCount(0);
+			await atRest(page);
+			await check("zakat paid once, listed");
 		}
 		expect(wide).toEqual([]);
 	});

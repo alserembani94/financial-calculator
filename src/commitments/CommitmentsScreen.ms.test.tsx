@@ -11,8 +11,9 @@ import { axe } from "vitest-axe";
 import { norm, read } from "#/design-system/test/text";
 import { salaryStorageKey } from "#/salary/storage";
 import { englishIn } from "#/site/test/english-in";
-import { commitmentsStorageKey } from "./storage";
+import { commitmentsStorageKey, saveSalaryPaid } from "./storage";
 import {
+	freshCommitments,
 	LOANS,
 	PAYMENTS,
 	pick,
@@ -20,6 +21,8 @@ import {
 	sheet,
 	visit,
 } from "./test/commitments-screen.ms";
+
+freshCommitments();
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
@@ -378,7 +381,12 @@ describe("Commitments in Malay: card, BNPL, insurance, other payments and zakat 
 			within(often)
 				.getAllByRole("radio")
 				.map((r) => r.closest("label")?.textContent),
-		).toEqual(["Setiap bulan", "Setiap tahun"]);
+		).toEqual([
+			"Setiap bulan",
+			"Setiap 3 bulan",
+			"Setiap 6 bulan",
+			"Setiap tahun",
+		]);
 		await user.type(within(form).getAllByRole("textbox")[0], "1200");
 		await user.click(
 			within(often).getByRole("radio", { name: "Setiap tahun" }),
@@ -392,7 +400,6 @@ describe("Commitments in Malay: card, BNPL, insurance, other payments and zakat 
 		expect(
 			screen.getAllByRole("option").map((o) => norm(o.textContent ?? "")),
 		).toEqual([
-			"Zakat yang dibayar sendiri",
 			"Asuhan anak atau yuran sekolah",
 			"Sara keluarga",
 			"Utiliti dan telefon",
@@ -403,20 +410,64 @@ describe("Commitments in Malay: card, BNPL, insurance, other payments and zakat 
 		]);
 		await user.click(screen.getByRole("option", { name: "Cukai jalan" }));
 		expect(englishIn(read(form))).toEqual([]);
+		expect(read(form)).toContain(
+			'Cukai pintu, cukai tanah dan yuran penyelenggaraan termasuk dalam "Caj hartanah".',
+		);
+		await user.click(
+			within(form).getByRole("radio", { name: "Setiap 6 bulan" }),
+		);
 		await user.type(within(form).getAllByRole("textbox")[0], "90");
 		await save(user, form);
 		await closed();
 		expect(read(list(PAYMENTS))).toBe(
-			"Bayaran bulanan lain Insurans atau takaful RM 1,200.00 setahun, dikira sebagai RM 100.00 sebulan RM 100.00 Bayaran tetap lain RM 90.00 Jumlah sebulan RM 190.00",
+			"Bayaran bulanan lain Insurans atau takaful RM 1,200.00 setahun, dikira sebagai RM 100.00 sebulan RM 100.00 Bayaran tetap lain RM 90.00 setiap 6 bulan, dikira sebagai RM 15.00 sebulan RM 15.00 Jumlah sebulan RM 115.00",
 		);
 		expect(englishIn(read(container))).toEqual([]);
 	});
 
-	it("Salary's zakat: one line linking to Gaji, and Zakat yang dibayar sendiri hidden", async () => {
+	// #638. "Now" is 10 December 2026.
+	it("the next month a payment is due: its field, the one after it, and both rows", async () => {
+		savedLines([
+			{
+				kind: "insurance",
+				amount: 30_000,
+				often: "halfYearly",
+				nextDue: "2027-02",
+			},
+			{
+				kind: "insurance",
+				amount: 120_000,
+				often: "yearly",
+				nextDue: "2026-12",
+			},
+		]);
+		await visit();
+		expect(read(list(PAYMENTS))).toContain(
+			"RM 300.00 setiap 6 bulan · Seterusnya Februari 2027",
+		);
+		expect(read(list(PAYMENTS))).toContain(
+			"RM 1,200.00 setahun · Perlu dibayar bulan ini",
+		);
+		const user = userEvent.setup();
+		await user.click(screen.getAllByRole("button", { name: /^Edit / })[0]);
+		const form = screen.getByRole("dialog");
+		expect(
+			within(form).getByRole("button", {
+				name: /Bulan bayaran seterusnya \(pilihan\)$/,
+			}),
+		).toHaveTextContent("Februari 2027");
+		expect(read(form)).toContain(
+			"Selepas itu, Ogos 2027 dan setiap 6 bulan seterusnya.",
+		);
+		expect(englishIn(read(form))).toEqual([]);
+	});
+
+	// The states with words of their own (#651): Salary's, below the nisab, and a line with no kind.
+	const salary = (amount: number) =>
 		localStorage.setItem(
 			salaryStorageKey,
 			JSON.stringify({
-				salary: 500_000,
+				salary: amount,
 				age: 30,
 				status: "single",
 				children: 0,
@@ -426,23 +477,238 @@ describe("Commitments in Malay: card, BNPL, insurance, other payments and zakat 
 				savedOn: "2026-06-05",
 			}),
 		);
+	const openZakat = async (user: ReturnType<typeof userEvent.setup>) => {
+		await user.click(screen.getByRole("button", { name: "Edit Zakat" }));
+		return sheet();
+	};
+
+	it("the Zakat row and its sheet, from the kinds to the total", async () => {
+		salary(500_000);
 		savedLines([{ kind: "rent", amount: 90_000 }]);
 		const { container } = await visit();
 		expect(read(list(PAYMENTS))).toBe(
-			"Bayaran bulanan lain Sewa RM 900.00 Zakat, daripada pecahan gaji anda Ubah di halaman Gaji RM 86.25 Jumlah sebulan RM 986.25",
+			"Bayaran bulanan lain Sewa RM 900.00 Zakat Zakat pendapatan Pilih cara ia dibayar. Sementara itu, semuanya dikira di sini. RM 86.25 Jumlah sebulan RM 986.25",
+		);
+		expect(englishIn(read(container))).toEqual([]);
+		const user = userEvent.setup();
+		const dialog = await openZakat(user);
+		const press = (name: string) =>
+			user.click(within(dialog).getByRole("button", { name }));
+		await press("Tambah zakat");
+		expect(dialog).toHaveAccessibleName("Zakat jenis apa?");
+		expect(
+			within(dialog)
+				.getAllByRole("listitem")
+				.map((item) => read(item)),
+		).toEqual([
+			"Zakat pendapatan",
+			"Zakat fitrah",
+			"Zakat wang simpanan",
+			"Zakat emas",
+			"Zakat saham dan pelaburan",
+			"Zakat aset digital",
+			"Zakat perniagaan",
+			"Zakat lain Seperti zakat perak, tanaman atau ternakan. Sedekah, wakaf, fidyah dan kaffarah bukan zakat, jadi tidak dimasukkan di sini.",
+		]);
+		await press("Zakat wang simpanan");
+		expect(englishIn(read(dialog))).toEqual([]);
+		await user.type(within(dialog).getAllByRole("textbox")[0], "1200");
+		await save(user, dialog);
+		expect(read(dialog)).toContain(
+			"Zakat yang anda bayar Tambah setiap jenis yang anda bayar secara berkala. Zakat yang dibayar sekali sahaja dimasukkan di halaman Pelepasan cukai. Zakat pendapatan Daripada pecahan gaji anda Pilih cara ia dibayar. Sementara itu, semuanya dikira di sini. RM 86.25 Zakat wang simpanan RM 1,200.00 setahun, dikira sebagai RM 100.00 sebulan RM 100.00 Tambah zakat Dikira sebulan RM 186.25 Zakat setahun RM 2,235.00",
+		);
+		expect(await axe(dialog)).toHaveNoViolations();
+	});
+
+	// #652: Salary's own, then typed in its place, then two typed; and with Salary's option off.
+	it("Salary's zakat or your own amount", async () => {
+		salary(500_000);
+		const { unmount } = await visit();
+		const user = userEvent.setup();
+		const dialog = await openZakat(user);
+		const press = (name: string) =>
+			user.click(within(dialog).getByRole("button", { name }));
+		await press("Zakat pendapatan");
+		expect(read(dialog)).toContain("Daripada pecahan gaji anda RM 86.25");
+		expect(
+			within(dialog).getByRole("link", { name: "Ubah di halaman Gaji" }),
+		).toHaveAttribute("href", "/ms/salary");
+		await press("Taip jumlah saya sendiri");
+		expect(read(dialog)).toContain(
+			"Jumlah ini menggantikan RM 86.25 sebulan daripada pecahan gaji anda.",
+		);
+		await user.type(within(dialog).getAllByRole("textbox")[0], "100");
+		await save(user, dialog);
+		// Not saved until how it's paid is answered (#653).
+		const paid = within(dialog).getByRole("radiogroup", {
+			name: "Bagaimana zakat ini dibayar?",
+		});
+		expect(paid).toHaveAccessibleDescription(
+			"Sila pilih cara zakat ini dibayar",
+		);
+		within(paid).getByRole("radio", {
+			name: "Melalui majikan (potongan gaji atau Borang TP1)",
+		});
+		await user.click(
+			within(paid).getByRole("radio", { name: "Saya bayar sendiri" }),
+		);
+		await save(user, dialog);
+		expect(read(dialog)).toContain(
+			"Menggantikan RM 86.25 daripada halaman Gaji",
+		);
+		await press("Tambah zakat");
+		await press("Zakat pendapatan");
+		await user.type(within(dialog).getAllByRole("textbox")[0], "50");
+		await user.click(
+			within(dialog).getByRole("radio", { name: "Saya bayar sendiri" }),
+		);
+		await save(user, dialog);
+		await user.click(
+			within(dialog).getAllByRole("button", {
+				name: "Edit Zakat pendapatan",
+			})[0],
+		);
+		await press("Guna angka Gaji");
+		const question = within(dialog).getByRole("group", {
+			name: "Buang kedua-\u2060dua jumlah yang anda taip dan guna angka Gaji?",
+		});
+		within(question).getByRole("button", { name: "Kekalkan jumlah saya" });
+		expect(englishIn(read(dialog))).toEqual([]);
+		unmount();
+		localStorage.clear();
+		await visit();
+		const form = await pick(user, "Zakat");
+		await user.click(
+			within(form).getByRole("button", { name: "Zakat pendapatan" }),
 		);
 		expect(
-			within(list(PAYMENTS)).getByRole("link", {
-				name: "Ubah di halaman Gaji",
+			within(form).getByRole("link", {
+				name: "Halaman Gaji boleh menganggarkannya untuk anda",
 			}),
 		).toHaveAttribute("href", "/ms/salary");
+	});
+
+	// #654: all covered, part of it, the sheet's line, and no salary.
+	it("zakat lower PCB covers", async () => {
+		const savings = (zakatPaid: "payroll" | "self") =>
+			savedLines([
+				{
+					kind: "otherPayment",
+					purpose: "zakat",
+					zakatKind: "savings",
+					often: "yearly",
+					amount: 120_000,
+					zakatPaid,
+				},
+			]);
+		const row = () => read(list(PAYMENTS).querySelector('[data-kind="zakat"]'));
+		salary(700_000);
+		savings("self");
+		saveSalaryPaid("payroll");
+		const { container, unmount } = await visit();
 		expect(englishIn(read(container))).toEqual([]);
-		expect(await axe(container)).toHaveNoViolations();
+		expect(row()).toBe(
+			"Zakat Zakat pendapatan · Zakat wang simpanan RM 130.75 lagi sudah ditampung oleh PCB yang lebih rendah RM 100.00",
+		);
+		const dialog = await openZakat(userEvent.setup());
+		expect(read(dialog)).toContain(
+			"Dikira sebulan RM 100.00 Ditampung oleh PCB yang lebih rendah RM 130.75 Zakat setahun RM 2,769.00",
+		);
+		expect(englishIn(read(dialog))).toEqual([]);
+		expect(await axe(dialog)).toHaveNoViolations();
+		unmount();
+		savings("payroll");
+		saveSalaryPaid("payroll");
+		const second = await visit();
+		expect(row()).toBe(
+			"Zakat Zakat pendapatan · Zakat wang simpanan RM 230.75 sudah ditampung oleh PCB yang lebih rendah RM 0.00",
+		);
+		second.unmount();
+		localStorage.clear();
+		savings("payroll");
+		await visit();
+		expect(row()).toBe(
+			"Zakat Zakat wang simpanan Tambah gaji anda untuk melihat jumlah yang ditampung oleh PCB yang lebih rendah. RM 100.00",
+		);
+	});
+
+	// #657: next, this month in the row and under the main total, and Salary's once a year.
+	it("when zakat is due", async () => {
+		const savings = (nextDue: string) => ({
+			kind: "otherPayment",
+			purpose: "zakat",
+			zakatKind: "savings",
+			often: "yearly",
+			amount: 120_000,
+			zakatPaid: "payroll",
+			nextDue,
+		});
+		const note = (name: string) =>
+			norm(document.querySelector(`[data-note="${name}"]`)?.textContent ?? "");
+		salary(700_000);
+		savedLines([savings("2027-02")]);
+		saveSalaryPaid({ paid: "self", often: "yearly", nextDue: "2027-03" });
+		const { unmount } = await visit();
+		expect(note("zakat-due")).toBe(
+			"Seterusnya: Zakat wang simpanan, Februari 2027",
+		);
 		const user = userEvent.setup();
-		const form = await pick(user, "Bayaran tetap lain");
-		await user.click(within(form).getByRole("button", { name: /Untuk apa$/ }));
-		expect(
-			screen.queryByRole("option", { name: "Zakat yang dibayar sendiri" }),
-		).toBeNull();
+		const dialog = await openZakat(user);
+		await user.click(
+			within(dialog).getByRole("button", { name: "Zakat pendapatan" }),
+		);
+		within(dialog).getByRole("radio", { name: "Setiap tahun" });
+		expect(read(dialog)).toContain(
+			"Jika anda mengikut kalendar Islam, semak bulan ini setiap tahun, kerana tarikhnya lebih awal kira-kira 11 hari.",
+		);
+		expect(englishIn(read(dialog))).toEqual([]);
+		expect(await axe(dialog)).toHaveNoViolations();
+		unmount();
+		savedLines([savings("2026-12")]);
+		saveSalaryPaid({ paid: "self", often: "yearly", nextDue: "2027-03" });
+		const second = await visit();
+		expect(note("zakat-due")).toBe(
+			"Perlu dibayar bulan ini: Zakat wang simpanan, RM 1,200.00",
+		);
+		expect(note("due-now")).toBe(
+			"Perlu dibayar bulan ini: Zakat wang simpanan, RM 1,200.00. Sebahagian atau semuanya ditampung oleh PCB yang lebih rendah.",
+		);
+		second.unmount();
+		savedLines([savings("2026-12")]);
+		saveSalaryPaid({ paid: "self", often: "yearly", nextDue: "2026-12" });
+		const { container } = await visit();
+		expect(note("due-now")).toBe(
+			"Perlu dibayar bulan ini: 2 bayaran, berjumlah RM 2,769.00. Sebahagian atau semua zakat ditampung oleh PCB yang lebih rendah.",
+		);
+		expect(englishIn(read(container))).toEqual([]);
+	});
+
+	it("zakat with no kind yet, and none due below the nisab", async () => {
+		salary(500_000);
+		savedLines([{ kind: "otherPayment", purpose: "zakat", amount: 10_000 }]);
+		const { unmount } = await visit();
+		const user = userEvent.setup();
+		const dialog = await openZakat(user);
+		expect(read(within(dialog).getByRole("listitem"))).toContain(
+			"Pilih jenis zakat ini",
+		);
+		await user.click(
+			within(within(dialog).getByRole("listitem")).getByRole("button"),
+		);
+		await user.click(
+			within(dialog).getByRole("button", { name: "Zakat emas" }),
+		);
+		expect(read(dialog)).toContain(
+			"Zakat daripada pecahan gaji anda, RM 86.25 sebulan, akan dikira juga.",
+		);
+		await user.click(
+			within(dialog).getByRole("button", { name: "Simpan perubahan" }),
+		);
+		unmount();
+		salary(250_000);
+		await visit();
+		expect(read(await openZakat(user))).toContain(
+			"Zakat pendapatan Tiada zakat, di bawah nisab",
+		);
 	});
 });

@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useId, useState } from "react";
-import type { Year } from "#/breakdown";
+import type { Sen, Year } from "#/breakdown";
+import type { Line } from "#/commitments";
 import { commitmentsStorageKey, loadCommitments } from "#/commitments/storage";
 import { useShownCommitments } from "#/commitments/useShownCommitments";
 import {
@@ -16,6 +17,7 @@ import {
 	type Arrival,
 	dropUnsaved,
 	editUnsavedOwnChild,
+	editUnsavedSalaryZakat,
 	editUnsavedTax,
 	saveUnsaved,
 } from "#/prefill/unsaved";
@@ -36,6 +38,7 @@ import { openRecord, salaryFrom, yearFigures } from "./figures";
 import type { ReliefId } from "./ids";
 import { LimitsUsed } from "./LimitsUsed";
 import { GoodToKnow, Sources } from "./Notes";
+import type { OnceTyped } from "./OnceForm";
 import {
 	ADD_ID,
 	editId,
@@ -44,17 +47,19 @@ import {
 	ReliefSheet,
 	type Sheet,
 } from "./PaidInYear";
-import { Tp1Choice, YearChoice, ZakatChoice } from "./Questions";
+import { Tp1Choice, YearChoice } from "./Questions";
 import { NoSalary, Result } from "./Result";
 import type { ReliefEntry } from "./relief-form";
 import {
 	entriesIn,
 	isYearFull,
+	isZakatEntry,
 	linePartsOf,
 	loadTax,
 	NO_LINE_PARTS,
 	nextEntryId,
 	type PaidEntry,
+	salaryZakatYears,
 	saveTax,
 	type TaxRecord,
 	taxStorageKey,
@@ -62,14 +67,18 @@ import {
 	withEntries,
 	withLineParts,
 	withOverride,
+	withSalaryZakatYears,
 	withSspnOwnChild,
 	withStatement,
 	withYear,
+	type YearEntry,
 	type YearRecord,
 	type YesNo,
+	type ZakatEntry,
 } from "./storage";
 import { TAX_WORDS } from "./words";
 import { chosenYear, isOffered, keepChosenYear, openingYear } from "./year";
+import { ZakatCard } from "./ZakatCard";
 
 /** Where focus goes after the sheet when its element is gone: Add, or the message in its place. */
 const FOCUS_FALLBACKS = [ADD_ID, FULL_ID] as const;
@@ -82,13 +91,12 @@ const GUIDE_LINK_ID = "tax-relief-to-guide";
  * salary for the financial year chosen. It counts what Salary already knows (yourself, your
  * spouse, your children, EPF, and SOCSO and EIS) and what the person paid in the year, added from
  * the sheet's tiles and kept per year in the page's own record (`petawang-tax`), each relief up to
- * its limit. #329 adds donations, the TP1 question, zakat counted once as a rebate (Salary's zakat
- * option or a Commitments zakat line, by Commitments' rule) with how it's paid, and the folded
- * "How this is worked out". Salary's figures never change.
+ * its limit. #329 adds donations, the TP1 question, zakat as a rebate (every kind once, by
+ * Commitments' rule, #650) with how each is paid, and the folded "How this is worked out". Salary's figures never change.
  *
  * In rows (#528, spec #521): from `lg` the title beside the financial year; then what counts for the
- * year (Paid in the year, From Commitments, From What you own, From Salary) and how the tax was paid
- * (Form TP1, zakat) beside the result, which stays in view, and Limits used, which doesn't; then Good
+ * year (Paid in the year, From Commitments, Zakat, From What you own, From Salary) and how the tax was
+ * paid (Form TP1) beside the result, which stays in view, and Limits used, which doesn't; then Good
  * to know beside the sources. Below it one column in the same order, but the result comes right after
  * the top, so it isn't under a long list. Without a saved salary, the result card asks for it, no row
  * from Salary shows (#295), and the entries and Limits used still work.
@@ -96,7 +104,7 @@ const GUIDE_LINK_ID = "tax-relief-to-guide";
  * From a prefilled link (#332): the band under the header, as on Salary, Commitments and Your map,
  * and the link's unsaved salary and commitments in place of the saved ones. Answers about the
  * link's lines stay in this tab until Save, which keeps them under the ids the lines are saved
- * with, or Discard, which drops them. The entries and the year's TP1 and zakat answers are the
+ * with, or Discard, which drops them. The entries and the year's TP1 answer are the
  * page's own, not the link's: saved as on any visit.
  */
 export function TaxReliefScreen() {
@@ -106,7 +114,7 @@ export function TaxReliefScreen() {
 }
 
 function TaxReliefPage({ arrival }: { arrival: Arrival }) {
-	const { PAGE, ZAKAT } = useWords(TAX_WORDS);
+	const { PAGE } = useWords(TAX_WORDS);
 	const href = usePageHref();
 	/** The Details shown, a link's unsaved ones or the saved salary's (#332). */
 	const [shown, setShown] = useState(shownDetails);
@@ -121,6 +129,8 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 		replacingCommitments,
 		refresh,
 		reload,
+		salaryPaid,
+		payZakat,
 	} = useShownCommitments();
 	// Read once as the page arrives: on a prefilled link's year while its details show and the page
 	// offers it, as Salary and Your map use it (CR332-2), else on the year chosen earlier in this tab
@@ -160,6 +170,11 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 		(link?.own ? linkOwnChild : undefined) ?? record.sspnOwnChild;
 	/** The record the lines are read from: with a link's lines, their own answers, not the saved. */
 	const lineRecord = fromLink ? withLineParts(record, linkParts) : record;
+	// The years' own figures for a link's Salary zakat (#655): with the link until Save, as the
+	// answers about its lines are.
+	const [linkZakat, setLinkZakat] = useState(() => link?.salaryZakat ?? {});
+	const shownRecord =
+		shown.unsaved !== null ? withSalaryZakatYears(record, linkZakat) : record;
 	const [sheet, setSheet] = useState<Sheet>({ at: "closed" });
 	const wide = useMediaQuery(LG_QUERY);
 	// The result moves between its places under the title and beside the sections as the page
@@ -189,10 +204,11 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 		donations,
 	} = yearFigures({
 		year,
-		record,
+		record: shownRecord,
 		lineRecord,
 		lines,
 		salary,
+		salaryPaid,
 		earlier,
 		ownItems,
 		ownChild,
@@ -212,7 +228,7 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 			const now = openRecord(refresh());
 			setRecord(now.record);
 			setBlocked(now.blocked);
-			if (sheet.at !== "form" || !sheet.entry) return;
+			if ((sheet.at !== "form" && sheet.at !== "zakat") || !sheet.entry) return;
 			const { id } = sheet.entry;
 			if (entriesIn(now.record, year).some((entry) => entry.id === id)) return;
 			setSheet({ at: "closed" });
@@ -242,6 +258,17 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 		setLinkParts(parts);
 		editUnsavedTax(parts);
 	};
+	/** A zakat's figure for the year (#655): Salary's, for a null line, has no line to name. */
+	const changeZakat = (line: Line | null, amount: Sen | null) => {
+		if (line) return storeLines((now) => withOverride(now, year, line, amount));
+		if (shown.unsaved === null)
+			return store((now) => withYear(now, year, { salaryZakat: amount }));
+		const figures = salaryZakatYears(
+			withYear(shownRecord, year, { salaryZakat: amount }),
+		);
+		setLinkZakat(figures);
+		editUnsavedSalaryZakat(figures);
+	};
 	/** After Save or Discard: what's saved now shows, as on a return visit. */
 	const showSaved = () => {
 		const now = reload();
@@ -262,32 +289,39 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 		editUnsavedOwnChild(answer);
 	};
 	/** An answer for the year (#329), saved with the rest as it was. */
-	const answer = (change: Pick<YearRecord, "tp1" | "zakat">) =>
+	const answer = (change: Pick<YearRecord, "tp1">) =>
 		store((now) => withYear(now, year, change));
 
 	/** A change to the year's entries, saved with the other years as they were. */
-	const keep = (edit: (entries: PaidEntry[], now: TaxRecord) => PaidEntry[]) =>
+	const keep = (edit: (entries: YearEntry[], now: TaxRecord) => YearEntry[]) =>
 		store((now) => withEntries(now, year, edit(entriesIn(now, year), now)));
-	const onSave = (
-		relief: ReliefId,
-		entry: PaidEntry | undefined,
-		typed: ReliefEntry,
+	/** An entry added, or one changed: `made` gives it with its id. */
+	const saveEntry = (
+		entry: YearEntry | undefined,
+		made: (id: number) => YearEntry,
 	) => {
 		keep((kept, now) => {
 			if (entry)
 				return kept.map((each) =>
-					each.id === entry.id ? { ...each, ...typed } : each,
+					each.id === entry.id ? made(each.id) : each,
 				);
 			// Filled in another tab meanwhile: the message in Add's place says so.
 			if (isYearFull(now, year)) return kept;
 			const id = nextEntryId(kept, now.years[year]?.unread);
-			return [...kept, { id, relief, ...typed }];
+			return [...kept, made(id)];
 		});
 		setSheet({ at: "closed" });
 		if (entry) setFocusTo(editId(entry));
 		else if (isYearFull(loadTax().record, year)) setFocusTo(FULL_ID);
 	};
-	const onRemove = (entry: PaidEntry) => {
+	const onSave = (
+		relief: ReliefId,
+		entry: PaidEntry | undefined,
+		typed: ReliefEntry,
+	) => saveEntry(entry, (id) => ({ ...entry, id, relief, ...typed }));
+	const onSaveZakat = (entry: ZakatEntry | undefined, typed: OnceTyped) =>
+		saveEntry(entry, (id) => ({ id, relief: "zakat", ...typed }));
+	const onRemove = (entry: YearEntry) => {
 		keep((kept) => kept.filter(({ id }) => id !== entry.id));
 		setSheet({ at: "closed" });
 		setFocusTo(ADD_ID);
@@ -342,7 +376,11 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 				notApplied={limits.flatMap((l) => (l.notApplied ? [l.relief] : []))}
 				onAdd={() => setSheet({ at: "pick" })}
 				onEdit={(entry) =>
-					setSheet({ at: "form", relief: entry.relief, entry })
+					setSheet(
+						isZakatEntry(entry)
+							? { at: "zakat", entry }
+							: { at: "form", relief: entry.relief, entry },
+					)
 				}
 			/>
 			<FromCommitments
@@ -351,7 +389,7 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 				thisYear={today.getFullYear()}
 				lines={lines}
 				asked={asked}
-				zakatQuestion={figures?.zakat ? ZAKAT.question : null}
+				zakatCard={figures?.zakat != null}
 				fromLink={fromLink}
 				setAside={setAside}
 				onAnswer={(line, choice, price) =>
@@ -372,6 +410,17 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 					storeLines((now) => withStatement(now, year, line, amount))
 				}
 			/>
+			{figures?.zakat ? (
+				<ZakatCard
+					year={year}
+					zakat={figures.zakat}
+					overTax={figures.zakatOverTax}
+					onPaid={(line, paid) => {
+						if (!payZakat(line, paid)) setBlocked(true);
+					}}
+					onOverride={changeZakat}
+				/>
+			) : null}
 			<FromWhatYouOwn
 				year={year}
 				rows={own}
@@ -385,12 +434,6 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 	const howPaid = figures ? (
 		<Section heading={PAGE.howPaid}>
 			<Tp1Choice tp1={answers.tp1 ?? null} onTp1={(tp1) => answer({ tp1 })} />
-			{figures.zakat ? (
-				<ZakatChoice
-					figures={figures}
-					onPaid={(paid) => answer({ zakat: paid })}
-				/>
-			) : null}
 		</Section>
 	) : null;
 	return (
@@ -406,9 +449,11 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 				arrival={arrival}
 				replacing={hasSavedDetails}
 				replacingCommitments={replacingCommitments}
-				// Nothing here shows the link's lines (none of them asked about, no zakat): the band
-				// points to Commitments, where they show (PM229-1).
-				linesElsewhere={asked.length === 0 && zakat === null}
+				// Nothing here shows the link's lines: none of them asked about, and none zakat, which
+				// Salary's and zakat paid once aren't (#656). The band points to Commitments, where they show.
+				linesElsewhere={
+					asked.length === 0 && !zakat?.each.some(({ line }) => line !== null)
+				}
 				blocked={shown.saved.kind === "blocked"}
 				showingSaved={hasSavedDetails || commitments.lines.length > 0}
 				cleared={false}
@@ -455,7 +500,11 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 				<PageRow
 					split="5/7"
 					start={<GoodToKnow hasResult={figures !== null} />}
-					end={<Sources zakat={figures?.zakat != null} />}
+					end={
+						<Sources
+							zakat={figures?.zakat != null || entries.some(isZakatEntry)}
+						/>
+					}
 				/>
 			</PageRows>
 			<SiteFooter />
@@ -470,6 +519,7 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 				entries={entries}
 				onSheet={setSheet}
 				onSave={onSave}
+				onSaveZakat={onSaveZakat}
 				onRemove={onRemove}
 			/>
 		</div>

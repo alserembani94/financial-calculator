@@ -28,13 +28,15 @@ commitmentsCases({
 	changeField: (year) => `Dibayar pada tahun ${year}`,
 	changeDone: (monthly) =>
 		`Ditukar di sini. Komitmen masih menunjukkan ${monthly} sebulan.`,
+	halfYearly: "RM 600.00 setiap 6 bulan × 2",
+	halfYearlyChanged:
+		"Ditukar di sini. Komitmen masih menunjukkan RM 600.00 setiap 6 bulan.",
 	reset: "Guna angka Komitmen",
 	today: (year) =>
 		`Ini komitmen anda hari ini. Jika tahun ${year} berbeza, tukar angka bagi tahun ${year}.`,
 	noRelief:
 		"Pinjaman kereta, peribadi dan pendidikan, kad kredit, beli sekarang bayar kemudian, pinjaman lain, sewa, cukai jalan dan caj hartanah tidak mempunyai pelepasan cukai.",
-	zakat:
-		'Baris zakat dikira sekali, sebagai rebat, di bawah "Bagaimana zakat anda dibayar?".',
+	zakat: "Zakat dikira sekali, sebagai rebat, dalam kad Zakat.",
 	empty: "Belum ada apa-apa disimpan dalam Komitmen.",
 	emptyLink: "Masukkan komitmen",
 	save: "Simpan",

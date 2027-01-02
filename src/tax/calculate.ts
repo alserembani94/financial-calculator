@@ -4,7 +4,7 @@
 // count. It counts what Salary already knows (#326): yourself, your spouse, your children, EPF,
 // and the SOCSO and EIS relief Salary's PCB leaves out; and what the person paid in the year
 // (#327), each relief up to its limit, joining through `extraRelief` the same way; and (#329)
-// donations, the TP1 answer, and zakat as a rebate, counted once by Commitments' rule; and (#330)
+// donations, the TP1 answer, and zakat as a rebate, counted once by Commitments' calculation; and (#330)
 // the Commitments lines answered on the page, each under its relief beside what's added there; and
 // (#331) a first home's loan interest from a house loan's row, up to its price band's limit; and
 // (#328) Other reliefs, a kind's sub-limit, a registered disabled person's yes, alimony sharing the
@@ -37,12 +37,15 @@ import {
 	taxRow,
 } from "#/breakdown/rules";
 import {
-	countdown,
+	acrossYear,
+	eachZakat,
 	type Line,
-	monthlyAmount,
-	salaryZakatCounted,
+	type SalaryPaid,
+	type ZakatInYear,
+	type ZakatPaid,
+	zakatInYear,
 } from "#/commitments";
-import type { ReliefId } from "./ids";
+import { asksPaid, type ReliefId } from "./ids";
 import type { Source } from "./lines";
 import {
 	fileRelief,
@@ -53,7 +56,7 @@ import {
 	taxBrackets,
 	type YearReliefs,
 } from "./reliefs";
-import type { Tp1Answer, ZakatPaid } from "./storage";
+import type { Tp1Answer, ZakatEntry } from "./storage";
 import type { KindId } from "./wording";
 
 /** The SOCSO and EIS relief's limit for the year (ITA s.46(1)(n)), from the year file (#325). */
@@ -95,6 +98,8 @@ export interface FromSalary {
 	 * counts as Salary's zakat line; null otherwise.
 	 */
 	zakat: Sen | null;
+	/** The same for the year, as Salary shows it: what's paid when it's once a year (#657). */
+	zakatYear: Sen | null;
 }
 
 /** Salary's figures for these Details under `year`'s rules, with the saved options. */
@@ -118,6 +123,7 @@ export function fromSalary(
 		socsoEis: b.socso.employee - b.socso.skbbk + b.eis.employee,
 		pcb: b.pcb.amount,
 		zakat: b.zakat && b.zakat.monthly > 0 ? b.zakat.monthly : null,
+		zakatYear: b.zakat?.annual ?? null,
 	};
 }
 
@@ -460,91 +466,104 @@ function donationsFrom(
 
 // --- Zakat (#329) -----------------------------------------------------------------------------
 
-/** Zakat for the year, counted once (#297.3): a rebate, taken off the tax itself. */
-export interface ZakatYear {
-	/** Where it comes from: Salary's zakat option, or the person's own Commitments zakat lines. */
-	from: "salary" | "commitments";
-	/** A month while it's paid: what payroll takes, when the employer takes it. */
-	monthly: Sen;
-	/** Each month of the year, January first: what's paid in it, 0 once a line has ended. */
-	byMonth: readonly Sen[];
-	/** For the year: the months together, the same figure however it's paid. */
-	year: Sen;
-	/** Every line is yearly and paid all year: the year is the yearly amounts typed (#452). */
-	yearly?: boolean;
+/** A zakat in the year, with the year's own figure in place of Commitments' or Salary's (#655). */
+export interface YearsZakat extends ZakatInYear {
+	/** What it comes to from Commitments, or from Salary for Salary's. */
+	unchanged: Sen;
+	/** Its figure was changed for this year, so RM 0 is an answer: it wasn't paid. */
+	changed: boolean;
 }
 
-const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
+/** Zakat for the year, each kind counted once (#297.3): a rebate, taken off the tax itself. */
+export interface ZakatYear {
+	/** Each zakat with its months of the year, Salary's first. */
+	each: readonly YearsZakat[];
+	/** Zakat paid once in the year (#656), whole. */
+	once: readonly ZakatEntry[];
+	/** All of it: the three parts below together. */
+	year: Sen;
+	/** Through the employer, so PCB is already lower by it. */
+	payroll: Sen;
+	/** The same, in each month of the year, January first. */
+	payrollByMonth: readonly Sen[];
+	/** Paid by the person: it comes off the tax when they file. */
+	self: Sen;
+	/** Not answered yet: it counts nothing to a refund, which is never overstated. */
+	unanswered: Sen;
+}
+
+/** How zakat paid once is paid (#656): by the person where it isn't asked; null until answered. */
+export const oncePaid = ({
+	zakatKind,
+	zakatPaid,
+}: ZakatEntry): ZakatPaid | null =>
+	asksPaid(zakatKind) ? (zakatPaid ?? null) : "self";
 
 /**
- * The year's zakat, counted once by Commitments' rule (`salaryZakatCounted`): the person's own
- * zakat lines when there are any, else Salary's zakat a month; null with neither.
- *
- * Each line counts what Commitments counts a month (`monthlyAmount`), in each month of the year it
- * hasn't ended in (`countdown`'s `ended`, Commitments' rule for its totals): a line with no end
- * counts every month. So the year is a month's figure × 12 for a line paid all year. A yearly line
- * paid all year counts its yearly amount (Atif, 2026-12-21, #452): December takes what the months
- * leave, so RM1,000 a year is RM83.33 a month and RM83.37 in December, never RM999.96. Payroll and
- * "I pay it myself" use the same months, so switching between them never moves the refund (QA329-2).
+ * The year's zakat for the page, from the one calculation every page reads (`eachZakat`, #650),
+ * split by how each is paid (#653); null without any. A zakat comes to the same for the year
+ * however it's paid. `changedTo` gives a zakat's own figure for the year (#655), Salary's for a null
+ * line: spread over the 12 months, as zakat that isn't monthly is. So is zakat paid once (`once`,
+ * #656) through the employer.
  */
 export function zakatFor(
 	year: Year,
 	salaryZakat: Sen | null,
 	lines: readonly Line[],
+	salaryPaid: SalaryPaid | null = null,
+	changedTo: (line: Line | null) => Sen | null | undefined = () => null,
+	once: readonly ZakatEntry[] = [],
+	salaryYear: Sen | null = null,
 ): ZakatYear | null {
-	const fromSalary = salaryZakatCounted(lines, salaryZakat);
-	if (fromSalary !== null)
-		return {
-			from: "salary",
-			monthly: fromSalary,
-			byMonth: MONTHS.map(() => fromSalary),
-			year: fromSalary * 12,
-		};
-	const own = lines.filter((line) => line.purpose === "zakat");
-	const paidIn = (line: Line, month: number) =>
-		!countdown(line, `${year}-${String(month).padStart(2, "0")}`)?.ended;
-	const allYear = (line: Line) => MONTHS.every((month) => paidIn(line, month));
-	const inMonth = (line: Line, month: number) => {
-		if (!paidIn(line, month)) return 0;
-		const monthly = monthlyAmount(line);
-		// A yearly line paid all year: December takes the rest of the yearly amount.
-		return month === 12 && line.often === "yearly" && allYear(line)
-			? line.amount - monthly * 11
-			: monthly;
-	};
-	const byMonth = MONTHS.map((month) =>
-		own.reduce((total, line) => total + inMonth(line, month), 0),
-	);
-	const total = byMonth.reduce((sum, each) => sum + each, 0);
-	if (total === 0) return null;
+	const each = zakatInYear(
+		eachZakat(lines, salaryZakat, salaryPaid, salaryYear),
+		year,
+	)
+		.map((zakat): YearsZakat => {
+			const figure = changedTo(zakat.line) ?? null;
+			if (figure === null)
+				return { ...zakat, unchanged: zakat.year, changed: false };
+			return {
+				...zakat,
+				byMonth: acrossYear(figure),
+				year: figure,
+				unchanged: zakat.year,
+				changed: true,
+			};
+		})
+		.filter((zakat) => zakat.year > 0 || zakat.changed);
+	if (each.length + once.length === 0) return null;
+	const all = [
+		...each,
+		...once.map((entry) => ({
+			paid: oncePaid(entry),
+			byMonth: acrossYear(entry.amount),
+			year: entry.amount,
+		})),
+	];
+	const paid = (how: ZakatPaid | null) =>
+		all.filter((zakat) => zakat.paid === how);
+	const total = (some: readonly Pick<ZakatInYear, "year">[]) =>
+		some.reduce((sum, zakat) => sum + zakat.year, 0);
 	return {
-		from: "commitments",
-		monthly: Math.max(...byMonth.slice(0, 11), 0) || Math.max(...byMonth),
-		byMonth,
-		year: total,
-		...(own.every((line) => line.often === "yearly" && allYear(line))
-			? { yearly: true }
-			: {}),
+		each,
+		once,
+		year: total(all),
+		payroll: total(paid("payroll")),
+		payrollByMonth: Array.from({ length: 12 }, (_, month) =>
+			paid("payroll").reduce((sum, { byMonth }) => sum + byMonth[month], 0),
+		),
+		self: total(paid("self")),
+		unanswered: total(paid(null)),
 	};
 }
 
 /**
- * How the year's zakat is made up, for the page to show (#452): a month's figure and the months
- * it's paid in, when every month paid has the same figure; null when they differ (a line ended
- * mid-year beside one that didn't). Salary's yearly figure is 2.5% of the year, so it can be a few
- * sen from this one, which is what 12 payroll deductions take (QA329-2): the working says why.
+ * A refund under this is rounding, so it's none (#653): each month's PCB is rounded up to 5 sen, the
+ * last one too, and zakat that isn't monthly leaves its odd sen to December (`zakatInYear`). So the
+ * year's PCB can pass the tax by a few sen with nothing to come back.
  */
-export function zakatWorking(
-	zakat: ZakatYear,
-): { monthly: Sen; months: number } | { yearly: Sen } | null {
-	// Yearly lines paid all year show the yearly amount, with no × 12 (Atif, 2026-12-21).
-	if (zakat.yearly) return { yearly: zakat.year };
-	const paid = zakat.byMonth.filter((each) => each > 0);
-	const [monthly] = paid;
-	if (monthly === undefined || paid.some((each) => each !== monthly))
-		return null;
-	return { monthly, months: paid.length };
-}
+const REFUND_MIN: Sen = 10;
 
 // --- The year's figures -----------------------------------------------------------------------
 
@@ -553,8 +572,6 @@ export interface Answers {
 	/** None, No and Not sure all count as No. */
 	tp1?: Tp1Answer;
 	zakat?: ZakatYear | null;
-	/** How zakat is paid; none while unanswered, when zakat counts nothing to a refund. */
-	zakatPaid?: ZakatPaid;
 }
 
 /** "How this is worked out" (copy §10): each step, in whole sen. */
@@ -601,7 +618,7 @@ export interface TaxYear {
 	pcbYear: Sen;
 	/** The year's tax with every relief, donation and rebate counted, never below 0. */
 	taxAfter: Sen;
-	/** PCB for the year less tax after reliefs, never below 0: never "pay more". */
+	/** PCB for the year less tax after reliefs, never below 0 (never "pay more"), nor only rounding. */
 	refund: Sen;
 	counted: AlreadyCounted;
 	/** Each relief what's entered uses, against its limit (Limits used). */
@@ -611,17 +628,17 @@ export interface TaxYear {
 	donations: Donations;
 	/** TP1 answered Yes. */
 	tp1: boolean;
-	/** The year's zakat, counted once, and how it's paid; null without any. */
-	zakat: (ZakatYear & { paid: ZakatPaid | null }) | null;
-	/** Zakat payroll took off PCB for the year: the year's zakat; 0 unless paid through payroll. */
-	zakatInPcb: Sen;
-	/** Zakat taken off the tax as a rebate, before the tax's floor at 0. */
+	/** The year's zakat, each counted once, and how it's paid; null without any. */
+	zakat: ZakatYear | null;
+	/** Zakat taken off the tax as a rebate, before the tax's floor at 0: all that's answered. */
 	zakatRebate: Sen;
 	/**
 	 * The zakat rebate is at least the tax before it (#439): zakat alone brings the tax to RM 0, so
 	 * more reliefs don't change the refund. False with no tax before zakat: zakat isn't why.
 	 */
 	zakatCoversTax: boolean;
+	/** The zakat rebate is more than the tax before it (#631): the rest isn't refunded. */
+	zakatOverTax: boolean;
 	/**
 	 * The spouse rebate alimony earns (s.6A(2)(c), CR328-3) outside category 2, at chargeable income
 	 * of RM35,000 or less, as far as the tax goes; 0 otherwise. Not in PCB: Salary's table has it for
@@ -774,14 +791,11 @@ export function workOut(
 	const pcbFrom = tp1 ? "tp1" : pcbRelief === 0 ? "salary" : "withoutTp1";
 
 	const zakat = answers.zakat ?? null;
-	const paid = zakat ? (answers.zakatPaid ?? null) : null;
-	const payroll = zakat !== null && paid === "payroll";
-	const zakatInPcb = payroll ? zakat.year : 0;
-	const zakatRebate = zakat !== null && paid !== null ? zakat.year : 0;
+	const zakatRebate = zakat ? zakat.payroll + zakat.self : 0;
 	// The 12 deductions as LHDN's method takes them, each month evening out what's been deducted
 	// (`pcbMonths`), so rounding never adds to the refund (CR443-2). Through payroll, each month's
 	// PCB is lower by that month's zakat, never below 0, before the round-up to 5 sen.
-	const pcbYear = pcbMonths(pcbTax, payroll ? zakat.byMonth : undefined).reduce(
+	const pcbYear = pcbMonths(pcbTax, zakat?.payrollByMonth).reduce(
 		(total, month) => total + month,
 		0,
 	);
@@ -790,13 +804,14 @@ export function workOut(
 	const totalIncome = salaryYear - donations.counted;
 	const chargeable = Math.max(0, totalIncome - allReliefs);
 	const taxAfter = Math.max(0, beforeZakat - zakatRebate);
+	const back = pcbYear - taxAfter;
 	return {
 		pcb,
 		pcbFrom,
 		disabledInPcb,
 		pcbYear,
 		taxAfter,
-		refund: Math.max(0, pcbYear - taxAfter),
+		refund: back < REFUND_MIN ? 0 : back,
 		counted: {
 			self: cfg.selfRelief,
 			spouse,
@@ -816,10 +831,10 @@ export function workOut(
 		added,
 		donations,
 		tp1,
-		zakat: zakat ? { ...zakat, paid } : null,
-		zakatInPcb,
+		zakat,
 		zakatRebate,
 		zakatCoversTax: beforeZakat > 0 && zakatRebate >= beforeZakat,
+		zakatOverTax: zakatRebate > beforeZakat,
 		alimonyRebate,
 		working: {
 			salaryYear,

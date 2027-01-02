@@ -3,7 +3,9 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { more, NAV, nav, visit, W } from "./test/header";
+import { freshHeader, more, NAV, nav, visit, W } from "./test/header";
+
+freshHeader();
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
