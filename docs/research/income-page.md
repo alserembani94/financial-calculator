@@ -83,7 +83,7 @@ The Act names paragraphs 1, 9 and 10 of Act 789's schedule. LHDN's PCB document 
 
 **CP500:** from YA2028, a request to change it must be made online. Act 891, s.6. [C] [I4]
 
-**This also affects employees.** LHDN updated its PCB method for 2027 on 1 January 2027, with the RM12,000 relief and the new rates. [C] [I3] Petawang still offers 2025 and 2026 only, so its PCB can be higher than a January 2027 payslip's. That's separate work from this page. We read only the parts above, not the whole method, and didn't check 2027's EPF, SOCSO or EIS tables.
+**This also affects employees.** LHDN updated its PCB method for 2027 on 1 January 2027, with the RM12,000 relief and the new rates. [C] [I3] Petawang has offered 2027 since 2 January 2027 (#675), so this page no longer waits on it.
 
 ## 6. Suggested shape
 
@@ -108,7 +108,7 @@ The Act names paragraphs 1, 9 and 10 of Act 789's schedule. LHDN's PCB document 
 2. **Is a usual month right**, with a year's total as another way to enter it?
 3. **Sales and costs, or just profit?** We suggest both boxes, because zakat on business also starts from sales less costs.
 4. **Should voluntary EPF be taken off before "left after deductions"?** We suggest showing it below that line, so DSR keeps to BNM's definition.
-5. **2027 rules first?** They affect every user now. We suggest doing them before this page.
+5. **2027 rules first?** Yes, the owner decided, and they're live (#675).
 
 ## 8. Not confirmed
 
