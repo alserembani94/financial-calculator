@@ -138,13 +138,13 @@ describe("the article pages' registry entries", () => {
 		});
 		const [en, ms] = withListPages(
 			builtPages(true),
-			[article, older],
+			[variant({ updated: {} }), older],
 			true,
 		).filter((p) => p.id.endsWith("articles"));
 		expect([en.id, ms.id]).toEqual(["articles", "ms-articles"]);
 		expect(en.dateModified).toBe("2026-12-20");
 		expect(ms.dateModified).toBe("2026-12-09");
-		expect(byId("articles").dateModified).toBe(article.published);
+		expect(byId("articles").dateModified).toBe(article.updated.en);
 	});
 });
 
@@ -196,7 +196,7 @@ describe("an article's JSON-LD (spec #163)", () => {
 				description: page.description,
 				inLanguage: locale,
 				datePublished: "2026-12-09T00:00:00+08:00",
-				dateModified: "2026-12-09T00:00:00+08:00",
+				dateModified: "2027-01-02T00:00:00+08:00",
 				author: [{ "@id": PUBLISHER_ID }],
 				publisher: { "@id": PUBLISHER_ID },
 				image: [
@@ -309,7 +309,7 @@ describe("the list pages' JSON-LD", () => {
 				name,
 				description: page.description,
 				inLanguage: locale,
-				dateModified: "2026-12-09T00:00:00+08:00",
+				dateModified: "2027-01-02T00:00:00+08:00",
 				publisher: { "@id": PUBLISHER_ID },
 				isPartOf: { "@id": `${ORIGIN}/#website` },
 			});
@@ -386,15 +386,10 @@ describe("an article's share card", () => {
 	});
 });
 
-describe('the "2027 next to not law" wording check (spec #163)', () => {
-	it("skips the article pages, which discuss 2027 throughout", () => {
+describe('the "next year next to not law" wording check (spec #163)', () => {
+	it("skips the article pages, which may discuss proposals throughout", () => {
 		const skipped = BUILT.filter(isArticlePage);
 		expect(skipped.map((p) => p.id)).toEqual(ARTICLE_IDS);
-		// Without the skip, every article page would fail it.
-		for (const page of skipped)
-			expect(strings({ ...page, card: cardFor(page) }).some(unlawfulYear)).toBe(
-				true,
-			);
 	});
 
 	it("still applies to every other page the build writes, the list pages included", () => {
@@ -415,13 +410,13 @@ describe('the "2027 next to not law" wording check (spec #163)', () => {
 				expect(unlawfulYear(text), `${page.id}: ${text}`).toBe(false);
 	});
 
-	it("catches a 2027 on any page that isn't an article's, an id merely holding 'article' included", () => {
+	it("catches a year with no law yet on any page that isn't an article's, an id merely holding 'article' included", () => {
 		expect(isArticlePage({ id: "articles" })).toBe(false);
 		expect(isArticlePage({ id: "ms-articles" })).toBe(false);
 		expect(isArticlePage({ id: "pcb" })).toBe(false);
 		expect(isArticlePage({ id: "about-article-x" })).toBe(false);
 		expect(isArticlePage({ id: "ms-article-x" })).toBe(true);
-		expect(unlawfulYear("Using 2027 rules.")).toBe(true);
+		expect(unlawfulYear("Using 2028 rules.")).toBe(true);
 	});
 });
 
@@ -583,9 +578,10 @@ describe("the built shells of the article and list pages", () => {
 		expect(sitemap).not.toContain("xhtml:link");
 	});
 
-	it('keeps "2027" next to "not law" in every built shell but the articles\'', () => {
+	it('keeps a year with no law yet next to "not law" in every built shell but the articles\'', () => {
 		for (const page of BUILT) {
 			if (!existsSync(join(out, page.file))) throw new Error(page.file);
+			if (isArticlePage(page)) continue;
 			// What a reader or a crawler reads: the text, the attributes' values and the JSON-LD.
 			const text = decode(
 				read(page.file)
@@ -593,7 +589,7 @@ describe("the built shells of the article and list pages", () => {
 					.replace(/<[^>]*?(?:content|href)="([^"]*)"[^>]*>/g, " $1 ")
 					.replace(/<[^>]+>/g, " "),
 			);
-			expect(unlawfulYear(text), page.file).toBe(isArticlePage(page));
+			expect(unlawfulYear(text), page.file).toBe(false);
 		}
 	});
 });

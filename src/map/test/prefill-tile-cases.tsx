@@ -197,11 +197,11 @@ export function mapPrefillTileCases(W: PrefillTileWords) {
 				networth: "plain",
 				tax: "plain",
 			});
-			// Worked out here from the link (RM 5,000.00 at 30, single: take-home RM 4,268.20; a card
+			// Worked out here from the link (RM 5,000.00 at 30, single: take-home RM 4,283.20; a card
 			// owing RM 3,000.00 is RM 150.00 a month): figures no saved record holds.
 			expect(figures()).toMatchObject({
-				"left.left-after.data-sen": String(426_820 - 70_670 - 15_000),
-				"takehome.take-home.data-sen": "426820",
+				"left.left-after.data-sen": String(428_320 - 70_670 - 15_000),
+				"takehome.take-home.data-sen": "428320",
 				"buffer.available.data-commitments": String(70_670 + 15_000),
 				"retire.retire.data-now": "4500000",
 				"owe.owe.data-sen": "300000",

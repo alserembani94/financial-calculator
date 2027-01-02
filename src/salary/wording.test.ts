@@ -89,25 +89,25 @@ describe("basis lines (§4.3)", () => {
 	});
 
 	it("EIS and PCB", () => {
-		expect(eisBasis(run(5000).b, 2026)).toBe("About 0.2% of your salary");
-		expect(plain(eisBasis(run(6000.01).b, 2026))).toBe(
+		expect(eisBasis(run(5000).b, 2027)).toBe("About 0.2% of your salary");
+		expect(plain(eisBasis(run(6000.01).b, 2027))).toBe(
 			"Stops rising above RM 6,000.00",
 		);
-		expect(eisBasis(run(5000, { age: 17 }).b, 2026)).toBe("None under 18");
-		expect(eisBasis(run(5000, { age: 60 }).b, 2026)).toBe("None from age 60");
-		expect(pcbBasis(run(1700).b, 2026)).toBe("No tax at this salary");
+		expect(eisBasis(run(5000, { age: 17 }).b, 2027)).toBe("None under 18");
+		expect(eisBasis(run(5000, { age: 60 }).b, 2027)).toBe("None from age 60");
+		expect(pcbBasis(run(1700).b, 2027)).toBe("No tax at this salary");
 	});
 
 	// #443: LHDN's rounding (pcb.md §3.6), with its source, in English and Malay.
 	it("PCB: rounded up to 5 sen, and under RM10 a month taken later in the year, with LHDN's specification", () => {
-		expect(pcbBasis(run(5000).b, 2026)).toBe(
-			"Your year's tax ÷ 12, rounded up to the next 5 sen (Source: LHDN, PCB specification for 2026)",
+		expect(pcbBasis(run(5000).b, 2027)).toBe(
+			"Your year's tax ÷ 12, rounded up to the next 5 sen (Source: LHDN, PCB specification for 2027)",
 		);
-		expect(ms.pcbBasis(run(5000).b, 2026)).toBe(
-			"Cukai setahun anda ÷ 12, dibundarkan ke atas kepada 5 sen berikutnya (Sumber: LHDN, Spesifikasi PCB bagi tahun 2026)",
+		expect(ms.pcbBasis(run(5000).b, 2027)).toBe(
+			"Cukai setahun anda ÷ 12, dibundarkan ke atas kepada 5 sen berikutnya (Sumber: LHDN, Spesifikasi PCB bagi tahun 2027)",
 		);
 		// RM3,500: RM20 of tax a year, RM1.66 a month: the average, rounded up, not 0 (CR443-1).
-		const under = run(3500).b;
+		const under = run(3500, {}, { year: 2026 }).b;
 		expect(under.pcb).toMatchObject({
 			amount: 170,
 			reasons: ["under-minimum"],
@@ -118,32 +118,34 @@ describe("basis lines (§4.3)", () => {
 		expect(plain(ms.pcbBasis(under, 2025))).toBe(
 			"Cukai setahun anda ÷ 12, dibundarkan ke atas kepada 5 sen berikutnya (Sumber: LHDN, Spesifikasi PCB bagi tahun 2025). LHDN tidak memotong PCB apabila PCB sebulan kurang daripada RM 10.00, jadi cukai ini dipotong pada bulan-bulan berikutnya.",
 		);
-		// RM3,450: under RM10 of tax for the whole year, so no month reaches the minimum (Atif, 2026-12-21).
-		const year = run(3450).b;
+		// RM3,450: under RM10 of tax for the whole year, so no month reaches the minimum (Atif, 2027-12-21).
+		const year = run(3450, {}, { year: 2026 }).b;
 		expect(year.pcb.annualTax).toBeLessThan(1000);
 		expect(year.pcb.reasons).toEqual(["year-under-minimum"]);
-		expect(plain(pcbBasis(year, 2026))).toBe(
-			"Your year's tax ÷ 12, rounded up to the next 5 sen (Source: LHDN, PCB specification for 2026). LHDN deducts nothing when a month's PCB would be under RM 10.00. Your whole year's tax is under that too, so no PCB is deducted this year. The tax is worked out when you file your return.",
+		expect(plain(pcbBasis(year, 2027))).toBe(
+			"Your year's tax ÷ 12, rounded up to the next 5 sen (Source: LHDN, PCB specification for 2027). LHDN deducts nothing when a month's PCB would be under RM 10.00. Your whole year's tax is under that too, so no PCB is deducted this year. The tax is worked out when you file your return.",
 		);
-		expect(plain(ms.pcbBasis(year, 2026))).toBe(
-			"Cukai setahun anda ÷ 12, dibundarkan ke atas kepada 5 sen berikutnya (Sumber: LHDN, Spesifikasi PCB bagi tahun 2026). LHDN tidak memotong PCB apabila PCB sebulan kurang daripada RM 10.00. Cukai setahun anda pun kurang daripada jumlah itu, jadi tiada PCB dipotong tahun ini. Cukai ini dikira semasa anda mengisi borang cukai.",
+		expect(plain(ms.pcbBasis(year, 2027))).toBe(
+			"Cukai setahun anda ÷ 12, dibundarkan ke atas kepada 5 sen berikutnya (Sumber: LHDN, Spesifikasi PCB bagi tahun 2027). LHDN tidak memotong PCB apabila PCB sebulan kurang daripada RM 10.00. Cukai setahun anda pun kurang daripada jumlah itu, jadi tiada PCB dipotong tahun ini. Cukai ini dikira semasa anda mengisi borang cukai.",
 		);
 		expect(run(1700).b.pcb.reasons).toEqual(["none"]);
-		expect(ms.pcbBasis(run(1700).b, 2026)).toBe("Tiada cukai pada gaji ini");
+		expect(ms.pcbBasis(run(1700).b, 2027)).toBe("Tiada cukai pada gaji ini");
 		expect(run(5000).b.pcb.reasons).toEqual([]);
 	});
 });
 
 describe("notes that change this result (§5)", () => {
-	const ids = (salary: number, more = {}, opts = {}, calendar = 2026) => {
+	const ids = (salary: number, more = {}, opts = {}, calendar = 2027) => {
 		const { b, options } = run(salary, more, opts);
 		return notes(b, options, calendar).map((n) => n.id);
 	};
 
 	it("appear only when they apply, in §5's order", () => {
 		expect(ids(5000, {}, { year: 2025 })).toEqual([]);
-		expect(ids(5000)).toEqual(["skbbk"]);
-		expect(ids(20000.01, { age: 17 }, {}, 2027)).toEqual([
+		// LINDUNG 24 Jam began in June 2026, so only 2026 has months without it.
+		expect(ids(5000, {}, { year: 2026 }, 2026)).toEqual(["skbbk"]);
+		expect(ids(5000)).toEqual([]);
+		expect(ids(20000.01, { age: 17 }, { year: 2026 }, 2028)).toEqual([
 			"calendar",
 			"under-18",
 			"skbbk",
@@ -158,7 +160,7 @@ describe("notes that change this result (§5)", () => {
 	it("warn about pay below the minimum wage, but not about no pay at all", () => {
 		const below = (salary: number, more = {}) => {
 			const { b, options } = run(salary, more);
-			const note = notes(b, options, 2026).find(
+			const note = notes(b, options, 2027).find(
 				(n) => n.id === "below-minimum-wage",
 			);
 			return note && plain(`${note.title}. ${note.sentence}`);
@@ -182,7 +184,7 @@ describe("notes that change this result (§5)", () => {
 		expect(alone(1700)).toBeUndefined();
 		// The Malay notes decide this themselves, so they're checked too.
 		const paid = run(0, { otherPay: [{ ...commission, amount: rm(1700) }] });
-		expect(ms.notes(paid.b, paid.options, 2026).map((n) => n.id)).not.toContain(
+		expect(ms.notes(paid.b, paid.options, 2027).map((n) => n.id)).not.toContain(
 			"below-minimum-wage",
 		);
 		expect(alone(1699.99)).toBe(warning);
@@ -197,23 +199,19 @@ describe("notes that change this result (§5)", () => {
 
 	it("say when the deductions are more than the pay", () => {
 		// SOCSO and EIS take a few sen from any pay at all.
-		expect(ids(0.2)).toEqual([
-			"below-minimum-wage",
-			"take-home-below-zero",
-			"skbbk",
-		]);
+		expect(ids(0.2)).toEqual(["below-minimum-wage", "take-home-below-zero"]);
 		expect(ids(100)).not.toContain("take-home-below-zero");
 		expect(ids(0)).toEqual([]);
 	});
 
 	it("name the calendar year when it has passed the latest", () => {
 		const { b, options } = run(5000);
-		expect(notes(b, options, 2027)[0]).toMatchObject({
-			title: "2027's rules aren't in Petawang yet",
-			sentence: "This uses 2026's rules, so your 2027 payslip may differ.",
+		expect(notes(b, options, 2028)[0]).toMatchObject({
+			title: "2028's rules aren't in Petawang yet",
+			sentence: "This uses 2027's rules, so your 2028 payslip may differ.",
 		});
-		expect(yearHelp(2026)).not.toMatch(/2027/);
-		expect(yearHelp(2027)).toMatch(/2027 will be added once/);
+		expect(yearHelp(2027)).not.toMatch(/2028/);
+		expect(yearHelp(2028)).toMatch(/2028 will be added once/);
 	});
 });
 
@@ -232,7 +230,7 @@ describe("other lines", () => {
 			}),
 		).toBe("Divorced or widowed · 1 child under 18 · Without LINDUNG 24 Jam");
 		expect(takeHomeSecondLine("single", 3, DEFAULT_OPTIONS)).toBeUndefined();
-		expect(percent(rm(4268.2), rm(5000))).toBe("85.4%");
+		expect(percent(rm(4283.2), rm(5000))).toBe("85.7%");
 		// A half rounds away from zero, as the bar's labels do.
 		expect(percent(-8825, 10_000)).toBe("-88.3%");
 		expect(percent(-1, 10_000)).toBe("0%");
@@ -246,20 +244,20 @@ describe("other lines", () => {
 		);
 	});
 
-	it("zakat's RM 0.00 reason (§11: RM 3,000, single, 2026)", () => {
+	it("zakat's RM 0.00 reason (§11: RM 3,000, single, 2027)", () => {
 		const { b } = run(3000, {}, { zakat: true });
 		const z = b.zakat;
 		expect(z?.monthly).toBe(0);
-		expect(plain(zakatNoneBasis(z?.counted ?? 0, z?.nisab ?? 0, 2026))).toBe(
-			"None. PPZ counts RM 20,040.00 of your year's salary, after EPF and its allowances. That's below the nisab, the least zakat is due on: RM 33,996.00 for 2026.",
+		expect(plain(zakatNoneBasis(z?.counted ?? 0, z?.nisab ?? 0, 2027))).toBe(
+			"None. PPZ counts RM 20,040.00 of your year's salary, after EPF and its allowances. That's below the nisab, the least zakat is due on: RM 33,996.00 for 2027.",
 		);
 	});
 });
 
 describe("the empty state's explanation (#36)", () => {
 	it("is the owner's approved text, word for word (spec #13 §4.1)", () => {
-		expect(EMPTY.explanation(2026).join(" ")).toBe(
-			"Petawang works out what a monthly salary in Malaysia turns into, using 2026 rules. It shows the Employees Provident Fund (EPF, or KWSP), Social Security (SOCSO, or PERKESO), Employment Insurance (EIS, or SIP) and income tax (PCB). It also shows what an employer pays. Each figure comes with the rule behind it. The sources are below.",
+		expect(EMPTY.explanation(2027).join(" ")).toBe(
+			"Petawang works out what a monthly salary in Malaysia turns into, using 2027 rules. It shows the Employees Provident Fund (EPF, or KWSP), Social Security (SOCSO, or PERKESO), Employment Insurance (EIS, or SIP) and income tax (PCB). It also shows what an employer pays. Each figure comes with the rule behind it. The sources are below.",
 		);
 	});
 
@@ -301,10 +299,10 @@ describe("with allowances, overtime or commission (#566)", () => {
 		expect(plain(socsoBasis(b, options))).toMatch(
 			/^Includes LINDUNG 24 Jam, RM \d+\.\d\d\. Worked out on RM 4,300\.00, the pay SOCSO counts$/,
 		);
-		expect(plain(eisBasis(b, 2026))).toBe(
+		expect(plain(eisBasis(b, 2027))).toBe(
 			"About 0.2% of RM 4,300.00, the pay EIS counts",
 		);
-		expect(plain(pcbBasis(b, 2026))).toMatch(
+		expect(plain(pcbBasis(b, 2027))).toMatch(
 			/^Worked out on RM 4,400\.00 a month, the pay that's taxed\. Your year's tax/,
 		);
 		const old = run(4000, { otherPay: [travel] }, { year: 2025 });
@@ -325,20 +323,20 @@ describe("with allowances, overtime or commission (#566)", () => {
 		const { b, options } = run(0, { otherPay: [travel] });
 		expect(plain(epfBasis(b))).toBe("None on RM 0.00, the pay EPF counts");
 		expect(socsoBasis(b, options)).toBe("None, as there's no pay SOCSO counts");
-		expect(eisBasis(b, 2026)).toBe("None, as there's no pay EIS counts");
+		expect(eisBasis(b, 2027)).toBe("None, as there's no pay EIS counts");
 	});
 
 	it("when all of it counts, the usual lines on the whole pay", () => {
 		const { b, options } = run(5000, { otherPay: [commission] });
 		expect(plain(epfBasis(b))).toBe("11% of RM 5,100.00");
 		expect(socsoBasis(b, options)).not.toMatch(/counts/);
-		expect(eisBasis(b, 2026)).toBe("About 0.2% of your pay");
-		expect(pcbBasis(b, 2026)).toMatch(/^Your year's tax/);
+		expect(eisBasis(b, 2027)).toBe("About 0.2% of your pay");
+		expect(pcbBasis(b, 2027)).toMatch(/^Your year's tax/);
 	});
 
 	it("each other pay says what isn't deducted from it", () => {
 		const basis = (pay: Parameters<typeof otherPayBasis>[0]) => {
-			const line = otherPayBasis(pay, 2026);
+			const line = otherPayBasis(pay, 2027);
 			return line && plain(line);
 		};
 		expect(basis(travel)).toBe("No EPF, SOCSO or EIS. Taxed above RM 500.00");

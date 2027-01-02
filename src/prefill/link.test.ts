@@ -90,7 +90,7 @@ describe("readLink (#130)", () => {
 		["gross=&age=", { unusable: true, askedYear: null }],
 		["gross&age=", { unusable: true, askedYear: null }],
 		["year=2019", { unusable: false, askedYear: 2019 }],
-		["age=300&year=2027&v=1", { unusable: true, askedYear: 2027 }],
+		["age=300&year=2028&v=1", { unusable: true, askedYear: 2028 }],
 	])("%s has nothing usable: only its notes (CR183-1)", (hash, notes) => {
 		expect(readLink(hash)).toEqual({ kind: "empty", notes } satisfies Link);
 	});
@@ -278,9 +278,9 @@ describe("readLink (#130)", () => {
 			expect(values("gross=8000&year=2025").notes.askedYear).toBeNull();
 		});
 		it("notes a year Petawang hasn't published, and uses the latest", () => {
-			const read = values("gross=8000&year=2027");
+			const read = values("gross=8000&year=2028");
 			expect(read.values.year).toBeNull();
-			expect(read.notes).toEqual({ unusable: false, askedYear: 2027 });
+			expect(read.notes).toEqual({ unusable: false, askedYear: 2028 });
 			expect(values("year=2019").notes.askedYear).toBe(2019);
 		});
 		it.each(["next", "0999", "20250", "2025.0"])(

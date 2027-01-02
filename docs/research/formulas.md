@@ -104,6 +104,6 @@ Each year has its own set of numbers. A policy change edits that year's set, and
 | **A mid-year start** | LINDUNG 24 Jam from June 2026; minimum wage RM2,000 from June 2027 | A dated period inside the year. v1 uses the year-end rule (N1); a 12-month simulation would switch in the right month |
 | **A new item** | LINDUNG 24 Jam added to SOCSO; the proposed RM150 relief | **A new term in the formula**, plus its number. This is the only kind that changes a formula |
 | **Temporary** | EPF 9% that ended June 2022; tourism relief for one year | A period with an end date |
-| **Proposed, not law** | Budget 2027 | Stays out until gazetted (owner's rule). Its numbers wait in a template file: [data/tax-ya2027-proposed.json](data/tax-ya2027-proposed.json), and the report [reports/Malaysia Budget 2027 tax changes.md](reports/Malaysia%20Budget%202027%20tax%20changes.md) |
+| **Proposed, not law** | Budget 2027, until Act 890 | Stays out until gazetted (owner's rule). Its numbers waited in a file nothing reads: [data/tax-ya2027-proposed.json](data/tax-ya2027-proposed.json), and the report [reports/Malaysia Budget 2027 tax changes.md](reports/Malaysia%20Budget%202027%20tax%20changes.md) |
 
 **Published tables stay the source.** For EPF, SOCSO and EIS, the calculator uses the gazetted tables. The formulas above are for checking them and for building a table when a rate changes, before a new table is out.

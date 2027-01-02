@@ -593,6 +593,7 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		none: [1000000, 2000000, 2026],
 		otherPay: [1000000, 2000000, 2026, true],
 	},
+	"salary.nisabNote": { carried: [3399600, 2026, 2027] },
 	"salary.DETAILS.savedOn": { day: ["2026-06-05"] },
 	"salary.BREAKDOWN.share": { share: [426820, 500000] },
 	"salary.BREAKDOWN.employer.intoEpf": { epf: [120000, 55000, 65000] },
@@ -1132,6 +1133,10 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	},
 	"tax.KINDS.parentsFullCheckupVaccination.name": { cap: [100_000] },
 	"tax.KINDS.upskilling.name": { cap: [200_000] },
+	"tax.KINDS.postnatalCare.name": { cap: [300_000] },
+	"tax.KINDS.breastfeedingEquipment.name": { cap: [100_000] },
+	"tax.KINDS.otherCourses.name": { cap: [200_000] },
+	"tax.KINDS.sportsShoes.name": { cap: [30_000] },
 	"tax.DONATION_CHOICES.approvedBody": { tenth: [10] },
 	// The list, the add sheet and Limits used (#327).
 	"tax.ENTRIES.heading": Object.fromEntries(YEARS.map((y) => [y, [y]])),

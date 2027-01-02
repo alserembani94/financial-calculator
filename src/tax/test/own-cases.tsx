@@ -15,6 +15,7 @@ import { dropUnsaved, keepUnsaved, unsavedStorageKey } from "#/prefill/unsaved";
 import { clear, salaryStorageKey } from "#/salary/storage";
 import { inEnglish } from "#/site/test/in-english";
 import { visit as openPage } from "#/site/test/visit";
+import { on2026Rules } from "#/tax/test/rules-year";
 import type { EpfItem, ValueItem } from "#/what-you-own/index";
 import { clearWhatYouOwn, saveWhatYouOwn } from "#/what-you-own/storage";
 import { clearTax, taxStorageKey } from "../storage";
@@ -114,6 +115,7 @@ export function ownCases(W: OwnWords) {
 	beforeEach(() => {
 		vi.useFakeTimers({ toFake: ["Date"] });
 		vi.setSystemTime(new Date("2026-12-10T09:00:00"));
+		on2026Rules();
 	});
 	afterEach(() => {
 		vi.useRealTimers();

@@ -404,7 +404,7 @@ export function notes(
 		});
 	if (b.epf.reasons.includes("age-75"))
 		list.push({ id: "age-75", title: "EPF stops from age 75" });
-	if (b.socso.skbbk > 0)
+	if (b.socso.skbbk > 0 && facts.skbbkBegan)
 		list.push({
 			id: "skbbk",
 			title: "LINDUNG 24 Jam is counted for all 12 months",
@@ -428,6 +428,10 @@ export function zakatNoneBasis(
 ) {
 	return `None. PPZ counts ${formatRinggit(counted)} of your year's ${otherPay ? "pay" : "salary"}, after EPF and its allowances. That's below the nisab, the least zakat is due on: ${formatRinggit(nisab)} for ${year}.`;
 }
+
+/** Under the zakat, until PPZ announces the year's own nisab, usually around February. Draft. */
+export const nisabNote = (nisab: Sen, from: Year, year: Year) =>
+	`PPZ hasn't announced the nisab for ${year} yet, so this uses ${from}'s: ${formatRinggit(nisab)}.`;
 
 export const OPTIONS_TEXT = {
 	skbbk: {

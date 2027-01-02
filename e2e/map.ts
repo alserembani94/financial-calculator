@@ -151,7 +151,7 @@ export const seedTiles = (page: Page, saved: Saved = {}) => {
 	);
 };
 
-/** A car loan and rent on RM 5,000 at 30: RM 2,113.37 left. */
+/** A car loan and rent on RM 5,000 at 30: RM 2,128.37 left. */
 export const SOME = [
 	{ kind: "car", amount: 115_483 },
 	{ kind: "rent", amount: 100_000 },

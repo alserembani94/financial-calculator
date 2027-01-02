@@ -3,7 +3,7 @@
 
 /** One amount as laid out on the page. */
 export interface MeasuredAmount {
-	/** As shown, with a plain space: "RM 4,268.20". */
+	/** As shown, with a plain space: "RM 4,283.20". */
 	text: string;
 	/** Where it is: the nearest row, table or figure, for the report. */
 	where: string;

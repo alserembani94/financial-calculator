@@ -186,6 +186,9 @@ export const COUNTED: Words<typeof en.COUNTED> = {
 	socsoEis: "PERKESO dan SIP",
 	usedOf: (used, cap) =>
 		`${formatRinggit(used)} daripada ${formatRinggit(cap)}`,
+	lindung: "LINDUNG 24 Jam",
+	lindungNote:
+		"Bahagian LINDUNG 24 Jam dalam PERKESO ada had sendiri mulai tahun 2027. Di sini, ia dikira seperti PERKESO dan SIP.",
 	socsoEisNote:
 		"Caruman PERKESO dan SIP anda bagi setahun, tanpa LINDUNG 24 Jam. Kebanyakan majikan tidak memasukkan pelepasan ini dalam PCB, jadi ia dikira di sini kecuali anda menyerahkan Borang TP1.",
 	inPcb:
@@ -434,6 +437,10 @@ export const SOURCES: Words<typeof en.SOURCES> = {
 		tp1: "LHDN, Nota Penerangan Borang TP1, 2026",
 		pr: "LHDN, Ketetapan Umum No. 7/2025, Pencukaian Individu Bermastautin Bahagian I, 5 Disember 2025",
 		reliefs: "LHDN, halaman Pelepasan Cukai",
+		act890:
+			"Akta Kewangan 2026 (Akta 890), yang mengubah pelepasan dan kadar cukai bagi tahun 2027 (dalam bahasa Inggeris)",
+		pcb2027:
+			"LHDN, Spesifikasi PCB bagi tahun 2027, termasuk pelepasan dalam Borang TP1",
 	},
 	ppz: "PPZ, Zakat pendapatan dan nisab tahunan",
 	formBe: "LHDN, Nota Penerangan Borang BE 2025: zakat dan fitrah",
@@ -456,6 +463,10 @@ export const RELIEFS: Words<typeof en.RELIEFS> = {
 		name: "Rawatan perubatan",
 		hint: "Untuk anda, pasangan atau anak: penyakit serius, rawatan kesuburan, vaksinasi, pergigian, pemeriksaan dan kesihatan mental, serta masalah pembelajaran anak.",
 	},
+	healthCosts: {
+		name: "Kos kesihatan dan perubatan",
+		hint: "Untuk anda, pasangan atau anak: penyakit serius, rawatan kesuburan, vaksinasi, pergigian, pemeriksaan dan kesihatan mental, masalah pembelajaran anak, penjagaan selepas bersalin, serta peralatan penyusuan susu ibu.",
+	},
 	parentsMedical: {
 		name: "Penjagaan ibu bapa dan datuk nenek",
 		hint: "Rawatan perubatan, keperluan khas dan kos penjaga. Wang sara hidup mereka tidak dikira.",
@@ -464,13 +475,25 @@ export const RELIEFS: Words<typeof en.RELIEFS> = {
 		name: "Yuran pengajian sendiri",
 		hint: "Yuran pengajian anda sendiri di institusi atau badan yang diiktiraf.",
 	},
+	educationWithClasses: {
+		name: "Yuran kursus dan kelas",
+		hint: "Pengajian anda sendiri di institusi yang diiktiraf, kursus kemahiran dan kelas di luar bidang kerja untuk anda atau pasangan, serta kelas STEM, seni, bahasa atau agama untuk anak.",
+	},
 	lifestyle: {
 		name: "Buku, gajet dan internet",
 		hint: "Buku, majalah dan akhbar, komputer, telefon pintar atau tablet untuk kegunaan sendiri, internet atas nama anda, dan kursus peningkatan diri. Untuk anda, pasangan atau anak.",
 	},
+	lifestyleWithPets: {
+		name: "Buku, gajet, internet dan haiwan peliharaan",
+		hint: "Buku, majalah dan akhbar, komputer, telefon pintar atau tablet untuk kegunaan sendiri, internet atas nama anda, langganan aplikasi AI, serta kos mengambil haiwan peliharaan daripada pusat perlindungan, vaksinasi dan pemandulannya. Untuk anda, pasangan atau anak.",
+	},
 	sports: {
 		name: "Sukan",
 		hint: "Peralatan, sewa kemudahan, yuran pertandingan, dan yuran gimnasium atau latihan. Untuk anda, pasangan, anak atau ibu bapa.",
+	},
+	sportsWithShoes: {
+		name: "Sukan",
+		hint: "Peralatan, kasut sukan, sewa kemudahan, yuran pertandingan, dan yuran gimnasium atau latihan. Untuk anda, pasangan, anak atau ibu bapa.",
 	},
 	childcareTaskaTadika: {
 		name: "Asuhan anak",
@@ -579,6 +602,16 @@ export const KINDS: Words<typeof en.KINDS> = {
 			`Masalah pembelajaran anak berumur 18 tahun dan ke bawah: diagnosis, intervensi awal atau terapi, sehingga ${ringgit(cap)}`,
 		short: "Masalah pembelajaran anak",
 	},
+	postnatalCare: {
+		name: (cap) =>
+			`Penjagaan selepas bersalin, di pusat jagaan atau oleh penjaga berdaftar, sehingga ${ringgit(cap)}`,
+		short: "Penjagaan selepas bersalin",
+	},
+	breastfeedingEquipment: {
+		name: (cap) =>
+			`Peralatan penyusuan susu ibu, bagi anak berumur 2 tahun dan ke bawah, sehingga ${ringgit(cap)}`,
+		short: "Peralatan penyusuan susu ibu",
+	},
 	parentsCare: {
 		name: "Rawatan, keperluan khas atau penjaga",
 		short: "Rawatan, keperluan khas atau penjaga",
@@ -599,6 +632,23 @@ export const KINDS: Words<typeof en.KINDS> = {
 		name: (cap) =>
 			`Kursus peningkatan kemahiran yang diiktiraf oleh Jabatan Pembangunan Kemahiran, sehingga ${ringgit(cap)}`,
 		short: "Kursus peningkatan kemahiran",
+	},
+	recognisedCourse: {
+		name: "Sijil, diploma, ijazah, sarjana atau doktor falsafah anda sendiri, apa-\u2060apa bidang",
+		short: "Kursus sendiri yang diiktiraf",
+	},
+	otherCourses: {
+		name: (cap) =>
+			`Kelas di luar bidang kerja untuk anda atau pasangan, atau kelas STEM, seni, bahasa atau agama untuk anak, sehingga ${ringgit(cap)}`,
+		short: "Kelas di luar bidang kerja dan kelas anak",
+	},
+	sportsActivities: {
+		name: "Peralatan, kemudahan, pertandingan, gimnasium atau latihan",
+		short: "Peralatan, kemudahan, pertandingan, gimnasium atau latihan",
+	},
+	sportsShoes: {
+		name: (cap) => `Kasut sukan, sehingga ${ringgit(cap)}`,
+		short: "Kasut sukan",
 	},
 };
 

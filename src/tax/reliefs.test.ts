@@ -87,7 +87,7 @@ function unmappedKinds(from: YearReliefs, to: YearReliefs): string[] {
 describe.each(YEARS)("the relief list for %i (#325)", (year) => {
 	const list = reliefsFor(year);
 
-	it("has the 12 main tiles, the 7 other reliefs that the year file has (#293), and a first home's loan interest from a house loan only (#331)", () => {
+	it("has the 12 main tiles, the other reliefs that the year file has (#293), and a first home's loan interest from a house loan only (#331)", () => {
 		const tier = (t: string) => list.filter((r) => r.tier === t);
 		expect(tier("main").map((r) => r.id)).toEqual(MAIN);
 		expect(tier("other").map((r) => r.id)).toEqual(
@@ -95,7 +95,8 @@ describe.each(YEARS)("the relief list for %i (#325)", (year) => {
 				.filter(([, dataId]) => fileRelief(year, dataId) !== undefined)
 				.map(([id]) => id),
 		);
-		expect(tier("other")).toHaveLength(year === 2025 ? 6 : 7);
+		// 2026 adds tourist attractions; 2027 moves breastfeeding equipment under medical (Act 890).
+		expect(tier("other")).toHaveLength(year === 2026 ? 7 : 6);
 		expect(tier("line").map((r) => [r.id, r.input])).toEqual([
 			["firstHomeLoanInterest", "line"],
 		]);
@@ -174,8 +175,10 @@ describe.each(YEARS)("the relief list for %i (#325)", (year) => {
 		}
 	});
 
-	it("every carried-over kind maps somewhere, in each direction", () => {
-		for (const other of YEARS)
+	it("every carried-over kind maps somewhere, in each direction, between years with the same kinds", () => {
+		// 2027 has kinds of its own (Act 890). Each year keeps its own entries, so none is carried over.
+		const same = year === 2027 ? [] : YEARS.filter((y) => y !== 2027);
+		for (const other of same)
 			if (other !== year)
 				expect(
 					unmappedKinds(RELIEF_LISTS[year], RELIEF_LISTS[other]),

@@ -30,7 +30,7 @@ afterEach(() => {
 	sessionStorage.clear();
 });
 
-/** Saved Salary details: RM 5,000.00 at 30, single: RM 4,268.20 take-home on 2026 rules. */
+/** Saved Salary details: RM 5,000.00 at 30, single: RM 4,283.20 take-home on 2027 rules. */
 const SALARY = {
 	salary: 500_000,
 	age: 30,
@@ -159,12 +159,12 @@ describe("Commitments from a prefilled link (#229): nothing saved", () => {
 			"Save as my details",
 			"Discard",
 		]);
-		// RM 4,268.20 − (RM 706.70 + RM 178.13 + RM 150.00 + RM 900.00).
+		// RM 4,283.20 − (RM 706.70 + RM 178.13 + RM 150.00 + RM 900.00).
 		expect(heroFigure("left-after")).toBe(
-			String(426_820 - 70_670 - 17_813 - 15_000 - 90_000),
+			String(428_320 - 70_670 - 17_813 - 15_000 - 90_000),
 		);
 		expect(
-			screen.getByText("Take-home uses 2026 rules, from your saved salary."),
+			screen.getByText("Take-home uses 2027 rules, from your saved salary."),
 		).toBeInTheDocument();
 		// The header's Edit details: saved Details, not a link's.
 		expect(
@@ -185,11 +185,11 @@ describe("Commitments from a prefilled link (#229): nothing saved", () => {
 			"Replace my details",
 			"Discard",
 		]);
-		// RM 8,000 at 40: RM 6,519.50 take-home.
-		expect(heroFigure("left-after")).toBe(String(651_950 - 181_940));
+		// RM 8,000 at 40: RM 6,575.35 take-home.
+		expect(heroFigure("left-after")).toBe(String(657_535 - 181_940));
 		expect(
 			screen.getByText(
-				"Take-home uses 2026 rules, from the salary in the link.",
+				"Take-home uses 2027 rules, from the salary in the link.",
 			),
 		).toBeInTheDocument();
 	});
@@ -374,7 +374,7 @@ describe("Commitments from a prefilled link (#229): Save, Replace and Discard", 
 			["rent", 90_000],
 		]);
 		expect(
-			screen.getByText("Take-home uses 2026 rules, from your saved salary."),
+			screen.getByText("Take-home uses 2027 rules, from your saved salary."),
 		).toBeInTheDocument();
 	});
 

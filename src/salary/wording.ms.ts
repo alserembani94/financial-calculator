@@ -376,7 +376,7 @@ export const notes: Words<typeof en.notes> = (b, options, calendarYear) => {
 		});
 	if (b.epf.reasons.includes("age-75"))
 		list.push({ id: "age-75", title: "KWSP berhenti mulai umur 75" });
-	if (b.socso.skbbk > 0)
+	if (b.socso.skbbk > 0 && facts.skbbkBegan)
 		list.push({
 			id: "skbbk",
 			title: "LINDUNG 24 Jam dikira untuk kesemua 12 bulan",
@@ -398,6 +398,9 @@ export const zakatNoneBasis: Words<typeof en.zakatNoneBasis> = (
 	otherPay = false,
 ) =>
 	`Tiada. Selepas ditolak KWSP dan potongan lain yang dibenarkan PPZ, ${otherPay ? "jumlah gaji" : "gaji"} setahun anda yang dikira untuk zakat ialah ${formatRinggit(counted)}. Jumlah ini di bawah nisab tahun ${year}, iaitu ${formatRinggit(nisab)}, had paling rendah yang dikenakan zakat.`;
+
+export const nisabNote: Words<typeof en.nisabNote> = (nisab, from, year) =>
+	`PPZ belum mengumumkan nisab tahun ${year}, jadi kiraan ini menggunakan nisab tahun ${from}, iaitu ${formatRinggit(nisab)}.`;
 
 export const OPTIONS_TEXT: Words<typeof en.OPTIONS_TEXT> = {
 	skbbk: {

@@ -289,15 +289,15 @@ describe("saving and investing, and what's left after it (#281, 7, 10, 11)", () 
 	});
 
 	it("takes commitments and saving off take-home, with saving's share of it", () => {
-		// RM 4,268.20 − RM 1,500.00 − RM 500.00 = RM 2,268.20; 500 ÷ 4,268.20 = 11.714…% → 11.71%.
+		// RM 4,283.20 − RM 1,500.00 − RM 500.00 = RM 2,283.20; 500 ÷ 4,283.20 = 11.673…% → 11.67%.
 		expect(
-			of([EPF], { commitments: 150_000, takeHome: 426_820 }).waterfall,
+			of([EPF], { commitments: 150_000, takeHome: 428_320 }).waterfall,
 		).toEqual({
-			takeHome: 426_820,
+			takeHome: 428_320,
 			commitments: 150_000,
 			saving: 50_000,
-			savingShare: 1171,
-			left: 226_820,
+			savingShare: 1167,
+			left: 228_320,
 		});
 	});
 
@@ -321,12 +321,12 @@ describe("saving and investing, and what's left after it (#281, 7, 10, 11)", () 
 	});
 
 	it("works with no commitments and no saving: all of take-home is left", () => {
-		expect(of([], { takeHome: 426_820 }).waterfall).toEqual({
-			takeHome: 426_820,
+		expect(of([], { takeHome: 428_320 }).waterfall).toEqual({
+			takeHome: 428_320,
 			commitments: 0,
 			saving: 0,
 			savingShare: 0,
-			left: 426_820,
+			left: 428_320,
 		});
 	});
 });

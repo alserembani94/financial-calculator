@@ -17,7 +17,7 @@ const plain = (s: string | null | undefined) => (s ?? "").replace(nbsp, " ");
 
 describe("the breakdown's sentences", () => {
 	it("puts the take-home's share before the gross salary", () => {
-		expect(plain(BREAKDOWN.share(426820, 500000))).toBe("85.4% of RM 5,000.00");
+		expect(plain(BREAKDOWN.share(428320, 500000))).toBe("85.7% of RM 5,000.00");
 	});
 
 	it("names what goes into EPF, then each side's part, in that order", () => {

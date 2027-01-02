@@ -61,7 +61,7 @@ describe("Golden cases from the research script", () => {
 			"wifeDeduction",
 		]);
 		expect(golden.outputs).toHaveLength(16);
-		expect(cases.length).toBe(4169);
+		expect(cases.length).toBe(6759);
 	});
 
 	golden.outputs.forEach((field, i) => {

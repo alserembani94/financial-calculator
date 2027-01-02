@@ -40,7 +40,7 @@ import {
 } from "./shared";
 import { TOOL_WORDS } from "./words";
 
-const YEAR = `a four-digit year. Petawang has the rules for ${YEARS.join(" and ")}; another year gets the ${LATEST_YEAR} rules, with a note`;
+const YEAR = `a four-digit year. Petawang has the rules for ${YEARS.slice(0, -1).join(", ")} and ${LATEST_YEAR}; another year gets the ${LATEST_YEAR} rules, with a note`;
 const ZAKAT = "true or false";
 const WIFE = "true or false, and true only when status is married";
 const LANGUAGE = "en (English) or ms (Malay)";
@@ -251,6 +251,12 @@ export const salaryBreakdownOutput = z.looseObject({
 			),
 			counted: amount.describe("What PPZ counts of the year's pay."),
 			nisab: amount.describe("The year's nisab, the least zakat is due on."),
+			nisabNote: z
+				.string()
+				.optional()
+				.describe(
+					"When PPZ hasn't announced the year's own nisab yet: whose is used. Pass it on.",
+				),
 			reasons: z.array(z.string()).describe("below-nisab, or empty."),
 			basis: z
 				.string()
@@ -449,12 +455,15 @@ export function salaryBreakdown(
 					basis: words.zakatNoneBasis(
 						zakat.counted,
 						zakat.nisab,
-						year,
+						zakat.nisabFrom,
 						hasOtherPay,
 					),
 				}),
 				...(zakat.notRefunded > 0 && {
 					overTax: { ...words.zakat.overTax },
+				}),
+				...(zakat.nisabFrom !== year && {
+					nisabNote: words.nisabNote(zakat.nisab, zakat.nisabFrom, year),
 				}),
 				explanation: words.zakat.explanation,
 			},

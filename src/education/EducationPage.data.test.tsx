@@ -26,7 +26,7 @@ vi.mock("#/breakdown/data", async (original) => {
 		employee: share(row.to, 0.09),
 		employer: share(row.to, row.to <= 400000 ? 0.14 : 0.1),
 	}));
-	const socso = real.CONFIG[2026].socso.map((band, i, all) =>
+	const socso = real.CONFIG[2027].socso.map((band, i, all) =>
 		i === all.length - 1
 			? {
 					...band,
@@ -34,9 +34,9 @@ vi.mock("#/breakdown/data", async (original) => {
 				}
 			: band,
 	);
-	const year = (y: 2025 | 2026) => ({
+	const year = (y: 2025 | 2026 | 2027) => ({
 		...real.CONFIG[y],
-		...(y === 2026 && { socso, socsoCeiling: 650000 }),
+		...(y === 2027 && { socso, socsoCeiling: 650000 }),
 		epfWageFloor: 190000,
 		eisCeiling: 700000,
 		selfRelief: 1234500,
@@ -53,7 +53,7 @@ vi.mock("#/breakdown/data", async (original) => {
 		...real,
 		EIS_BANDS: eisBands,
 		EPF_PART_A: partA,
-		CONFIG: { 2025: year(2025), 2026: year(2026) },
+		CONFIG: { 2025: year(2025), 2026: year(2026), 2027: year(2027) },
 		LINDUNG_24_JAM_FROM: "2026-07-15",
 		LINDUNG_24_JAM_OPT_OUT_CLOSED: "2026-09-30",
 	};

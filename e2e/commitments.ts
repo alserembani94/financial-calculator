@@ -51,7 +51,7 @@ export async function seedLines(page: Page, lines: Record<string, unknown>[]) {
 export const region = (page: Page, name: string) =>
 	page.getByRole("region", { name });
 
-/** Saved Salary details, on the first load only: RM 5,000.00 at 30 is RM 4,268.20 take-home. */
+/** Saved Salary details, on the first load only: RM 5,000.00 at 30 is RM 4,283.20 take-home. */
 export const seedSalary = (page: Page, salary = 500_000, zakat = false) =>
 	seedOnce(
 		page,

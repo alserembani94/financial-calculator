@@ -284,8 +284,8 @@ describe("Your map from a prefilled link: saved Details", () => {
 
 	it.each([
 		[
-			"gross=5000&year=2027",
-			"This link asked for 2027 rules, which Petawang doesn't have, so it uses 2026 rules.",
+			"gross=5000&year=2028",
+			"This link asked for 2028 rules, which Petawang doesn't have, so it uses 2027 rules.",
 		],
 		["gross=5000&age=300", "Some values in the link couldn't be used."],
 	])(
@@ -405,9 +405,9 @@ describe("Your map from a prefilled link: the notes", () => {
 	});
 
 	it("notes a rules year Petawang doesn't have, and uses the latest", async () => {
-		await visit("/map#gross=5000&age=30&epf=45000&year=2027");
+		await visit("/map#gross=5000&age=30&epf=45000&year=2028");
 		expect(text(band())).toBe(
-			`${TITLE} ${LINE_NEW} This link asked for 2027 rules, which Petawang doesn't have, so it uses 2026 rules. Save as my details Discard`,
+			`${TITLE} ${LINE_NEW} This link asked for 2028 rules, which Petawang doesn't have, so it uses 2027 rules. Save as my details Discard`,
 		);
 	});
 
@@ -443,7 +443,7 @@ describe("Your map from a prefilled link: the notes", () => {
 		["gross=5,000", UNUSABLE],
 		[
 			"year=2019",
-			"This link asked for 2019 rules, which Petawang doesn't have, so it uses 2026 rules.",
+			"This link asked for 2019 rules, which Petawang doesn't have, so it uses 2027 rules.",
 		],
 	])(
 		"a link with nothing usable: a band of its note only, and the hash cleared: %s (CR183-1)",
@@ -476,10 +476,10 @@ describe("Your map from a prefilled link: the notes", () => {
 	});
 
 	it("both notes of a link with nothing usable, the first as the title", async () => {
-		await visit("/map#age=300&year=2027");
+		await visit("/map#age=300&year=2028");
 		const region = screen.getByRole("region", { name: UNUSABLE });
 		expect(text(region)).toBe(
-			`${UNUSABLE} This link asked for 2027 rules, which Petawang doesn't have, so it uses 2026 rules.`,
+			`${UNUSABLE} This link asked for 2028 rules, which Petawang doesn't have, so it uses 2027 rules.`,
 		);
 	});
 
@@ -595,7 +595,7 @@ describe("Your map from a prefilled link: the year at Save and Discard (RE185-3)
 		expect(rulesYear()).toBe("2025");
 		await userEvent.setup().click(saveButton() as HTMLElement);
 		await waitFor(() => expect(saveButton()).toBeNull());
-		expect(rulesYear()).toBe("2026");
+		expect(rulesYear()).toBe("2027");
 	});
 
 	it("Discard drops the link's year (Y5)", async () => {
@@ -603,7 +603,7 @@ describe("Your map from a prefilled link: the year at Save and Discard (RE185-3)
 		await visit("/map#gross=8000&age=40&epf=120000&year=2025");
 		expect(rulesYear()).toBe("2025");
 		await userEvent.setup().click(discard() as HTMLElement);
-		await waitFor(() => expect(rulesYear()).toBe("2026"));
+		await waitFor(() => expect(rulesYear()).toBe("2027"));
 	});
 });
 
@@ -651,7 +651,7 @@ describe("Save and Replace (#184)", () => {
 		await again(view);
 		expect(band()).toBeNull();
 		expect(norm(field().value)).toBe("RM 45,000.00");
-		expect(rulesYear()).toBe("2026");
+		expect(rulesYear()).toBe("2027");
 	});
 
 	it("Replace my details: replaces the whole record, clearing what the link didn't carry but What you own's EPF (#311)", async () => {
@@ -791,9 +791,9 @@ describe("Your map from a link with commitments (#229)", () => {
 		expect(text(band())).toBe(
 			`${TITLE} This page shows commitments from a link. They aren't saved yet. Saving replaces your whole commitments list. Replace my details Discard`,
 		);
-		// RM 1,154.83 of RM 4,268.20: 27.06%.
-		expect(dsr()).toBe("2706");
-		expect(ndi()).toBe(String(426_820 - 115_483));
+		// RM 1,154.83 of RM 4,283.20: 26.96%.
+		expect(dsr()).toBe("2696");
+		expect(ndi()).toBe(String(428_320 - 115_483));
 		// The projection is the saved Details', not a link's: no Clear while the link's lines show.
 		expect(measure()).not.toBeNull();
 		expect(
@@ -802,8 +802,8 @@ describe("Your map from a link with commitments (#229)", () => {
 		expect(await axeOpen(container)).toHaveNoViolations();
 		await userEvent.setup().click(discard() as HTMLElement);
 		await screen.findByText("Link details discarded.");
-		// RM 2,000.00 of RM 4,268.20: 46.86%.
-		expect(dsr()).toBe("4686");
+		// RM 2,000.00 of RM 4,283.20: 46.69%.
+		expect(dsr()).toBe("4669");
 	});
 
 	it.each([
@@ -843,6 +843,6 @@ describe("Your map from a link with commitments (#229)", () => {
 		).toEqual([
 			{ id: 1, kind: "bnpl", amount: 12_000, name: "", enteredIn: "2026-12" },
 		]);
-		expect(dsr()).toBe("281");
+		expect(dsr()).toBe("280");
 	});
 });

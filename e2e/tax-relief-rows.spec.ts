@@ -4,8 +4,8 @@
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { fixClock, setTextSize, sideways } from "./page";
-import { seedTaxRelief } from "./tax";
+import { setTextSize, sideways } from "./page";
+import { openOn2026, seedTaxRelief } from "./tax";
 
 /** Lines with long names and the largest amounts, a first home's loan among them. */
 const LINES = [
@@ -37,7 +37,7 @@ const ANSWERS = [
 ];
 
 async function open(page: Page, path: string, width: number, height = 900) {
-	await fixClock(page);
+	await openOn2026(page);
 	await seedTaxRelief(page);
 	await page.addInitScript(
 		([lines, answers]) => {

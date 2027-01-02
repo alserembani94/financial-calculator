@@ -11,6 +11,7 @@ import { read } from "#/design-system/test/text";
 import { clear } from "#/salary/storage";
 import { inEnglish } from "#/site/test/in-english";
 import { visit as openPage } from "#/site/test/visit";
+import { on2026Rules } from "#/tax/test/rules-year";
 import { clearTax, taxStorageKey } from "../storage";
 import {
 	type AnswersWords,
@@ -54,6 +55,7 @@ export function onceCases(W: OnceWords) {
 	beforeEach(() => {
 		vi.useFakeTimers({ toFake: ["Date"] });
 		vi.setSystemTime(new Date("2026-12-10T09:00:00"));
+		on2026Rules();
 	});
 	afterEach(() => {
 		vi.useRealTimers();

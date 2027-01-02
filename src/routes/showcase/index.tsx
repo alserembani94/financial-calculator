@@ -1500,8 +1500,8 @@ function LayoutFeedbackShowcase() {
 				note="System states only, with an icon shape per tone. Never for a measure's signal or for praise."
 			>
 				<div className="grid gap-4 md:grid-cols-2">
-					<InlineAlert title="Proposed in Budget 2027, not yet law">
-						Budget 2027 proposes changes to income tax. They aren't law yet, so
+					<InlineAlert title="Proposed in Budget 2028, not yet law">
+						Budget 2028 proposes changes to income tax. They aren't law yet, so
 						this breakdown doesn't use them.
 					</InlineAlert>
 					<InlineAlert

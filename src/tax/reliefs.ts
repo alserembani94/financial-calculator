@@ -22,6 +22,14 @@ import {
 	reliefSources as reliefSources2026,
 	reliefs as reliefs2026,
 } from "../../docs/research/data/tax-ya2026.json";
+import {
+	residentBrackets as brackets2027,
+	giftDeductions as gifts2027,
+	legalSources as legalSources2027,
+	rebates as rebates2027,
+	reliefSources as reliefSources2027,
+	reliefs as reliefs2027,
+} from "../../docs/research/data/tax-ya2027.json";
 import { rm, type Sen } from "../breakdown/money";
 import { YEARS, type Year } from "../breakdown/years";
 import type { Lang } from "../site/language";
@@ -129,6 +137,8 @@ interface RawRelief {
 	mtd: { treatment: string; tp1Item: string | null };
 	legalRef: string;
 	validUntilYa?: number;
+	/** LINDUNG 24 Jam's own limit, beside the SOCSO and EIS relief's, from 2027. */
+	nonEmploymentInjury?: { capRm: number };
 }
 
 interface RawGifts {
@@ -187,6 +197,16 @@ const FILES: Record<Year, YearFile> = {
 		rebateThresholdRm: rebates2026.chargeableIncomeThresholdRm,
 		legalSources: legalSources2026,
 		reliefSources: reliefSources2026,
+	},
+	2027: {
+		reliefs: reliefs2027,
+		brackets: brackets2027,
+		rebates: rebates2027,
+		gifts: gifts2027,
+		spouseRebateRm: rebates2027.spouse.amountRm,
+		rebateThresholdRm: rebates2027.chargeableIncomeThresholdRm,
+		legalSources: legalSources2027,
+		reliefSources: reliefSources2027,
 	},
 };
 
@@ -277,14 +297,107 @@ const FIRST_HOME: Row = {
 	input: "line",
 };
 
+/** What a year's page lists: its main tiles, "Other reliefs", and those on a Commitments line. */
+interface Rows {
+	main: readonly Row[];
+	other: readonly Row[];
+	line: readonly Row[];
+}
+
+const ROWS_2026: Rows = {
+	main: [
+		{ id: "medical", from: "medical", text: "medical", kinds: MEDICAL_KINDS },
+		{
+			id: "parentsMedical",
+			from: "parentsMedical",
+			text: "parentsMedical",
+			kinds: PARENTS_KINDS,
+		},
+		{
+			id: "educationSelf",
+			from: "educationSelf",
+			text: "educationSelf",
+			kinds: COURSE_KINDS,
+		},
+		{ id: "lifestyle", from: "lifestyle", text: "lifestyle" },
+		{ id: "sports", from: "sports", text: "sports" },
+		{ id: "childcare", from: "childcare", text: "childcareWithCareCentres" },
+		{
+			id: "lifeInsurance",
+			from: "lifeInsurance",
+			text: "lifeInsuranceWithChild",
+		},
+		{
+			id: "educationMedicalInsurance",
+			from: "educationMedicalInsurance",
+			text: "educationMedicalInsurance",
+		},
+		{ id: "sspn", from: "sspn", text: "sspn" },
+		{
+			id: "prsDeferredAnnuity",
+			from: "prsDeferredAnnuity",
+			text: "prsDeferredAnnuity",
+		},
+		{
+			id: "voluntaryEpf",
+			from: "epf",
+			text: "voluntaryEpf",
+			overflowInto: "lifeInsurance",
+		},
+		{ id: "donations", from: null, text: "donations", input: "donation" },
+	],
+	other: [
+		{
+			id: "disabledSelf",
+			from: "disabledSelf",
+			text: "disabledSelf",
+			input: "yesNo",
+		},
+		{
+			id: "disabledSpouse",
+			from: "disabledSpouse",
+			text: "disabledSpouse",
+			input: "yesNo",
+		},
+		{
+			id: "supportingEquipment",
+			from: "supportingEquipment",
+			text: "supportingEquipment",
+		},
+		{ id: "breastfeeding", from: "breastfeeding", text: "breastfeeding" },
+		{
+			id: "evChargingCompost",
+			from: "evChargingCompost",
+			text: "evCompostGrinderCctv",
+		},
+		{
+			id: "tourismAdmission",
+			from: "tourismAdmission",
+			text: "tourismAdmission",
+		},
+		{ id: "alimony", from: "spouse", text: "alimony" },
+	],
+	line: [FIRST_HOME],
+};
+
+/**
+ * The year before's rows with what a Finance Act changed: a new row in place of the old one, or
+ * null for a relief it ended.
+ */
+const withChanges = (
+	rows: readonly Row[],
+	changes: Partial<Record<ReliefId, Row | null>>,
+): Row[] =>
+	rows.flatMap((row) => {
+		const change = changes[row.id];
+		return change === undefined ? [row] : change === null ? [] : [change];
+	});
+
 /**
  * Each year's main tiles (12), "Other reliefs", in the page's order (#293), and the reliefs asked
  * only on a Commitments line (#331).
  */
-const ROWS: Record<
-	Year,
-	{ main: readonly Row[]; other: readonly Row[]; line: readonly Row[] }
-> = {
+const ROWS: Record<Year, Rows> = {
 	2025: {
 		main: [
 			{ id: "medical", from: "medical", text: "medical", kinds: MEDICAL_KINDS },
@@ -351,87 +464,48 @@ const ROWS: Record<
 		],
 		line: [FIRST_HOME],
 	},
-	2026: {
-		main: [
-			{ id: "medical", from: "medical", text: "medical", kinds: MEDICAL_KINDS },
-			{
-				id: "parentsMedical",
-				from: "parentsMedical",
-				text: "parentsMedical",
-				kinds: PARENTS_KINDS,
+	2026: ROWS_2026,
+	// The Finance Act 2026 (Act 890), s.6.
+	2027: {
+		main: withChanges(ROWS_2026.main, {
+			medical: {
+				id: "medical",
+				from: "medical",
+				text: "healthCosts",
+				kinds: [...MEDICAL_KINDS, "postnatalCare", "breastfeedingEquipment"],
 			},
-			{
+			educationSelf: {
 				id: "educationSelf",
 				from: "educationSelf",
-				text: "educationSelf",
-				kinds: COURSE_KINDS,
+				text: "educationWithClasses",
+				kinds: ["recognisedCourse", "upskilling", "otherCourses"],
 			},
-			{ id: "lifestyle", from: "lifestyle", text: "lifestyle" },
-			{ id: "sports", from: "sports", text: "sports" },
-			{ id: "childcare", from: "childcare", text: "childcareWithCareCentres" },
-			{
-				id: "lifeInsurance",
-				from: "lifeInsurance",
-				text: "lifeInsuranceWithChild",
+			lifestyle: {
+				id: "lifestyle",
+				from: "lifestyle",
+				text: "lifestyleWithPets",
 			},
-			{
-				id: "educationMedicalInsurance",
-				from: "educationMedicalInsurance",
-				text: "educationMedicalInsurance",
+			sports: {
+				id: "sports",
+				from: "sports",
+				text: "sportsWithShoes",
+				kinds: ["sportsActivities", "sportsShoes"],
 			},
-			{ id: "sspn", from: "sspn", text: "sspn" },
-			{
-				id: "prsDeferredAnnuity",
-				from: "prsDeferredAnnuity",
-				text: "prsDeferredAnnuity",
-			},
-			{
-				id: "voluntaryEpf",
-				from: "epf",
-				text: "voluntaryEpf",
-				overflowInto: "lifeInsurance",
-			},
-			{ id: "donations", from: null, text: "donations", input: "donation" },
-		],
-		other: [
-			{
-				id: "disabledSelf",
-				from: "disabledSelf",
-				text: "disabledSelf",
-				input: "yesNo",
-			},
-			{
-				id: "disabledSpouse",
-				from: "disabledSpouse",
-				text: "disabledSpouse",
-				input: "yesNo",
-			},
-			{
-				id: "supportingEquipment",
-				from: "supportingEquipment",
-				text: "supportingEquipment",
-			},
-			{ id: "breastfeeding", from: "breastfeeding", text: "breastfeeding" },
-			{
-				id: "evChargingCompost",
-				from: "evChargingCompost",
-				text: "evCompostGrinderCctv",
-			},
-			{
-				id: "tourismAdmission",
-				from: "tourismAdmission",
-				text: "tourismAdmission",
-			},
-			{ id: "alimony", from: "spouse", text: "alimony" },
-		],
-		line: [FIRST_HOME],
+		}),
+		// Breastfeeding equipment is now a kind of health cost.
+		other: withChanges(ROWS_2026.other, { breastfeeding: null }),
+		line: ROWS_2026.line,
 	},
 };
 
-/** Kinds that moved to another relief, by the year they moved in. None so far. */
+/**
+ * Kinds that moved to another relief, by the year they moved in. None so far: 2027's new kinds
+ * are entered afresh, as each year keeps its own entries.
+ */
 const KIND_MOVES: Record<Year, Partial<Record<KindId, ReliefId>>> = {
 	2025: {},
 	2026: {},
+	2027: {},
 };
 
 // --- Building it ----------------------------------------------------------------------------
@@ -615,4 +689,5 @@ export function firstHomeCap(year: Year, price: HousePrice): Sen | null {
 export const FIRST_HOME_SIGNED_FROM: Record<Year, string> = {
 	2025: "2025-01-01",
 	2026: "2025-01-01",
+	2027: "2025-01-01",
 };

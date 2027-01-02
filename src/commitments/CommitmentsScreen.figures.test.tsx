@@ -67,8 +67,8 @@ describe("Commitments: what's due this month", () => {
 		expect(dueNow()).toBe(
 			`Due this month: ${name}, RM 300.00. Counted above as RM 50.00 a month.`,
 		);
-		// The figure is the same as in any other month: RM 4,268.20 less RM 950.00.
-		expect(figureOf("left-after")).toHaveAttribute("data-sen", "331820");
+		// The figure is the same as in any other month: RM 4,283.20 less RM 950.00.
+		expect(figureOf("left-after")).toHaveAttribute("data-sen", "333320");
 	});
 
 	it("adds up several, each share as it's counted, and leaves out one due another month", async () => {
@@ -120,24 +120,24 @@ describe("Commitments: what's left after them (#219)", () => {
 		).toBeInTheDocument();
 		expect(norm(figureOf("left-after")?.textContent ?? "")).toBe(
 			// Shown once, and read once.
-			"RM 2,113.37RM 2,113.37",
+			"RM 2,128.37RM 2,128.37",
 		);
-		expect(figureOf("left-after")).toHaveAttribute("data-sen", "211337");
+		expect(figureOf("left-after")).toHaveAttribute("data-sen", "212837");
 		expect(
 			within(hero()).getByText(
-				"From RM 4,268.20 take-home, after RM 2,154.83 of commitments",
+				"From RM 4,283.20 take-home, after RM 2,154.83 of commitments",
 			),
-		).toHaveAttribute("data-sen", "426820");
+		).toHaveAttribute("data-sen", "428320");
 		expect(
 			bar(
-				"Of RM 4,268.20 take-home: loans and credit RM 1,154.83 (27.06%), other monthly payments RM 1,000.00 (23.43%), left after these RM 2,113.37 (49.51%).",
+				"Of RM 4,283.20 take-home: loans and credit RM 1,154.83 (26.96%), other monthly payments RM 1,000.00 (23.35%), left after these RM 2,128.37 (49.69%).",
 			),
 		).toBeInTheDocument();
 		// Three legend lines, each amount and its share; the share is read as a share of take-home.
 		expect(within(hero()).getAllByRole("listitem").map(text)).toEqual([
-			"Loans and credit RM 1,154.83 · 27.06% 27.06% of take-home",
-			"Other monthly payments RM 1,000.00 · 23.43% 23.43% of take-home",
-			"Left after these RM 2,113.37 · 49.51% 49.51% of take-home",
+			"Loans and credit RM 1,154.83 · 26.96% 26.96% of take-home",
+			"Other monthly payments RM 1,000.00 · 23.35% 23.35% of take-home",
+			"Left after these RM 2,128.37 · 49.69% 49.69% of take-home",
 		]);
 		expect(
 			[...hero().querySelectorAll("[data-figure^='hero-']")].map((f) => [
@@ -146,19 +146,19 @@ describe("Commitments: what's left after them (#219)", () => {
 			]),
 		).toEqual([
 			["hero-loans", "115483"],
-			["hero-loans-share", "2706"],
+			["hero-loans-share", "2696"],
 			["hero-payments", "100000"],
-			["hero-payments-share", "2343"],
-			["hero-left", "211337"],
-			["hero-left-share", "4951"],
+			["hero-payments-share", "2335"],
+			["hero-left", "212837"],
+			["hero-left-share", "4969"],
 		]);
-		for (const share of ["27.06%", "23.43%", "49.51%"])
+		for (const share of ["26.96%", "23.35%", "49.69%"])
 			expect(within(hero()).getByText(`${share} of take-home`)).toHaveClass(
 				"sr-only",
 			);
 		expect(
 			within(hero()).getByText(
-				"Take-home uses 2026 rules, from your saved salary.",
+				"Take-home uses 2027 rules, from your saved salary.",
 			),
 		).toBeInTheDocument();
 		// Three segments, in the legend's order; no "Add your salary" card; nothing over.
@@ -183,11 +183,11 @@ describe("Commitments: what's left after them (#219)", () => {
 		await visit();
 		const user = userEvent.setup();
 		// No lines yet: all of take-home is left.
-		expect(figureOf("left-after")).toHaveAttribute("data-sen", "426820");
+		expect(figureOf("left-after")).toHaveAttribute("data-sen", "428320");
 		expect(within(hero()).getAllByRole("listitem").map(text)).toEqual([
 			"Loans and credit RM 0.00 · 0.00% 0.00% of take-home",
 			"Other monthly payments RM 0.00 · 0.00% 0.00% of take-home",
-			"Left after these RM 4,268.20 · 100.00% 100.00% of take-home",
+			"Left after these RM 4,283.20 · 100.00% 100.00% of take-home",
 		]);
 		expect(
 			[...hero().querySelectorAll("[role=img] [data-part]")].map((b) =>
@@ -195,10 +195,10 @@ describe("Commitments: what's left after them (#219)", () => {
 			),
 		).toEqual(["left"]);
 		await add(user, "House loan", "1500");
-		expect(figureOf("left-after")).toHaveAttribute("data-sen", "276820");
+		expect(figureOf("left-after")).toHaveAttribute("data-sen", "278320");
 		expect(
 			within(hero()).getByText(
-				"From RM 4,268.20 take-home, after RM 1,500.00 of commitments",
+				"From RM 4,283.20 take-home, after RM 1,500.00 of commitments",
 			),
 		).toBeInTheDocument();
 		await user.click(screen.getByRole("button", { name: "Edit house loan" }));
@@ -209,7 +209,7 @@ describe("Commitments: what's left after them (#219)", () => {
 			within(sheet()).getByRole("button", { name: "Save changes" }),
 		);
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-		expect(figureOf("left-after")).toHaveAttribute("data-sen", "326820");
+		expect(figureOf("left-after")).toHaveAttribute("data-sen", "328320");
 		await user.click(screen.getByRole("button", { name: "Edit house loan" }));
 		await user.click(
 			within(sheet()).getByRole("button", { name: "Remove this commitment" }),
@@ -220,7 +220,7 @@ describe("Commitments: what's left after them (#219)", () => {
 			}),
 		);
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-		expect(figureOf("left-after")).toHaveAttribute("data-sen", "426820");
+		expect(figureOf("left-after")).toHaveAttribute("data-sen", "428320");
 	});
 
 	it("states commitments above take-home as an amount, and the figure goes below zero", async () => {
@@ -262,13 +262,13 @@ describe("Commitments: what's left after them (#219)", () => {
 	});
 
 	it("uses this year's rules and the saved SKBBK choice, whatever year Salary showed last", async () => {
-		// Without SKBBK, RM 5,000.00 gives RM 4,305.35. The year isn't saved: 2026 is the latest.
+		// Without SKBBK, RM 5,000.00 gives RM 4,320.35. The year isn't saved: 2026 is the latest.
 		savedSalary({ skbbk: false, year: 2025 });
 		await visit();
-		expect(figureOf("left-after")).toHaveAttribute("data-sen", "430535");
+		expect(figureOf("left-after")).toHaveAttribute("data-sen", "432035");
 		expect(
 			within(hero()).getByText(
-				"Take-home uses 2026 rules, from your saved salary.",
+				"Take-home uses 2027 rules, from your saved salary.",
 			),
 		).toBeInTheDocument();
 	});
@@ -278,22 +278,22 @@ describe("Commitments: what's left after them (#219)", () => {
 		arrive("#gross=8000&age=40&status=single", load());
 		expect(readUnsaved()?.values.salary).toBe(800_000);
 		await visit();
-		// RM 8,000 at 40, single: take-home RM 6,519.50, this year's rules.
-		expect(figureOf("left-after")).toHaveAttribute("data-sen", "651950");
+		// RM 8,000 at 40, single: take-home RM 6,575.35, this year's rules.
+		expect(figureOf("left-after")).toHaveAttribute("data-sen", "657535");
 		expect(
 			within(hero()).getByText(
-				"Take-home uses 2026 rules, from the salary in the link.",
+				"Take-home uses 2027 rules, from the salary in the link.",
 			),
 		).toBeInTheDocument();
 		await userEvent
 			.setup()
 			.click(screen.getByRole("button", { name: "Discard" }));
 		await waitFor(() =>
-			expect(figureOf("left-after")).toHaveAttribute("data-sen", "426820"),
+			expect(figureOf("left-after")).toHaveAttribute("data-sen", "428320"),
 		);
 		expect(
 			within(hero()).getByText(
-				"Take-home uses 2026 rules, from your saved salary.",
+				"Take-home uses 2027 rules, from your saved salary.",
 			),
 		).toBeInTheDocument();
 	});
@@ -374,15 +374,15 @@ describe("Commitments: DSR and NDI (#220)", () => {
 		expect(
 			within(dsr).getByRole("heading", { level: 2, name: DSR }),
 		).toBeInTheDocument();
-		expect(figureIn(DSR, "dsr")?.textContent).toBe("27.06%");
-		expect(figureIn(DSR, "dsr")).toHaveAttribute("data-basis-points", "2706");
+		expect(figureIn(DSR, "dsr")?.textContent).toBe("26.96%");
+		expect(figureIn(DSR, "dsr")).toHaveAttribute("data-basis-points", "2696");
 		// The folded working is in the page, though not read until it opens.
 		for (const words of [
-			"27.06% of your take-home goes to loans and credit.",
+			"26.96% of your take-home goes to loans and credit.",
 			"Below BNM's 60% high-DSR line",
 			"PIDM, Malaysia's deposit insurer, calls a DSR of 30% to 40% \"advisable\". It isn't a lending limit: lenders set their own.",
 			"Lenders usually work this out from the loans in your CCRIS report.",
-			`Loans and credit a month (RM 1,154.83) divided by take-home (RM 4,268.20). ${DSR_WORKING}`,
+			`Loans and credit a month (RM 1,154.83) divided by take-home (RM 4,283.20). ${DSR_WORKING}`,
 			SOURCES,
 		])
 			expect(text(dsr)).toContain(words);
@@ -396,7 +396,7 @@ describe("Commitments: DSR and NDI (#220)", () => {
 		// The scale: one image, its text alternative giving every figure on it.
 		expect(
 			within(dsr).getByRole("img", {
-				name: "27.06% of your take-home goes to loans and credit. BNM 60%. PIDM 30% to 40%.",
+				name: "26.96% of your take-home goes to loans and credit. BNM 60%. PIDM 30% to 40%.",
 			}),
 		).toBeInTheDocument();
 		expect(within(dsr).queryByText(/stress tests/)).toBeNull();
@@ -417,14 +417,14 @@ describe("Commitments: DSR and NDI (#220)", () => {
 		expect(
 			within(ndi).getByRole("heading", { level: 2, name: NDI }),
 		).toBeInTheDocument();
-		expect(norm(figureIn(NDI, "ndi")?.textContent ?? "")).toBe("RM 3,113.37");
-		expect(figureIn(NDI, "ndi")).toHaveAttribute("data-sen", "311337");
+		expect(norm(figureIn(NDI, "ndi")?.textContent ?? "")).toBe("RM 3,128.37");
+		expect(figureIn(NDI, "ndi")).toHaveAttribute("data-sen", "312837");
 		expect(text(ndi)).toContain(
 			[
-				"RM 3,113.37 a month left after loans and credit.",
+				"RM 3,128.37 a month left after loans and credit.",
 				"Outside the group BNM's analysis flags",
 				"How this is worked out",
-				"Take-home (RM 4,268.20) minus loans and credit a month (RM 1,154.83). It's Bank Negara Malaysia's measure, so other monthly payments such as rent aren't taken off. That's what \"Left after commitments\" does.",
+				"Take-home (RM 4,283.20) minus loans and credit a month (RM 1,154.83). It's Bank Negara Malaysia's measure, so other monthly payments such as rent aren't taken off. That's what \"Left after commitments\" does.",
 				"BNM also notes that RM 1,000 is well below what EPF's Belanjawanku (2023) guides a single person in a major city to spend: RM 1,840 to RM 2,440 a month. Those amounts are for one person, not a household. Belanjawanku has figures for other households too.",
 				"Lenders set their own minimum NDI. That's their practice, not a benchmark.",
 				"Source: BNM, Financial Stability Review, first half 2024 (opens in a new tab). Checked 10 December 2026.",
@@ -534,10 +534,10 @@ describe("Commitments: DSR and NDI (#220)", () => {
 		const user = userEvent.setup();
 		expect(read(card(DSR))).toContain("Add a loan or card to see your DSR.");
 		await add(user, "Car or motorbike loan", "2600");
-		// RM 2,600.00 of RM 4,268.20 is 60.92%; NDI RM 1,668.20.
-		expect(figureIn(DSR, "dsr")).toHaveAttribute("data-basis-points", "6092");
+		// RM 2,600.00 of RM 4,283.20 is 60.70%; NDI RM 1,683.20.
+		expect(figureIn(DSR, "dsr")).toHaveAttribute("data-basis-points", "6070");
 		expect(read(card(DSR))).toContain("Above BNM's 60% high-DSR line");
-		expect(figureIn(NDI, "ndi")).toHaveAttribute("data-sen", "166820");
+		expect(figureIn(NDI, "ndi")).toHaveAttribute("data-sen", "168320");
 		expect(read(card(NDI))).toContain("Outside the group BNM's analysis flags");
 		await user.click(
 			screen.getByRole("button", { name: "Edit car or motorbike loan" }),

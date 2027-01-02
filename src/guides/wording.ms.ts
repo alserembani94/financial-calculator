@@ -468,6 +468,14 @@ function walkWords(f: WalkthroughFigures): Words<typeof en.RELIEFS.walk> {
 					label: `PERKESO dan SIP, had ${rm(f.reliefs.socsoEisCap)}`,
 					value: less(rm(f.reliefs.socsoEis)),
 				},
+				...(f.reliefs.lindung > 0
+					? [
+							{
+								label: `LINDUNG 24 Jam, had ${rm(f.reliefs.lindungCap)}`,
+								value: less(rm(f.reliefs.lindung)),
+							},
+						]
+					: []),
 				{
 					label: `Insurans hayat, had ${rm(f.reliefs.lifeInsuranceCap)}`,
 					value: less(rm(f.reliefs.lifeInsurance)),

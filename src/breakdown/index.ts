@@ -1,7 +1,14 @@
 // The app's one calculator (spec #13 §7). Amounts are whole sen. It returns figures and reason
 // codes; the screen supplies the words. Locked by tests/ to the research script.
 
-import { CONFIG, isYear, LATEST_YEAR, YEARS, type Year } from "./data";
+import {
+	CONFIG,
+	isYear,
+	LATEST_YEAR,
+	LINDUNG_24_JAM_FROM,
+	YEARS,
+	type Year,
+} from "./data";
 import {
 	AGE_60,
 	CATEGORY,
@@ -131,6 +138,8 @@ export interface Zakat {
 	/** What PPZ counts in the year, and the year's nisab it's measured against. */
 	counted: Sen;
 	nisab: Sen;
+	/** The year that nisab was announced for: the year before, until PPZ announces this one's. */
+	nisabFrom: Year;
 	reasons: "below-nisab"[];
 }
 
@@ -269,6 +278,7 @@ export function breakdown(details: Details, options: Options): Breakdown {
 			notRefunded: annual - rebate,
 			counted: zakatCounted(pay.total, e.employee, year, children, wife),
 			nisab: cfg.zakatNisab,
+			nisabFrom: cfg.nisabFrom,
 			reasons: annual === 0 ? ["below-nisab"] : [],
 		};
 	}
@@ -285,6 +295,8 @@ export interface YearFacts {
 	eisCeiling: Sen;
 	/** Whether SOCSO includes LINDUNG 24 Jam (SKBBK), and so whether it can be switched off. */
 	hasSkbbk: boolean;
+	/** LINDUNG 24 Jam began partway through the year, so its early payslips didn't have it. */
+	skbbkBegan: boolean;
 }
 
 /** The facts for a year. The thresholds live with the rules; the words live in the screen. */
@@ -296,5 +308,6 @@ export function yearFacts(year: Year): YearFacts {
 		socsoCeiling: cfg.socsoCeiling,
 		eisCeiling: cfg.eisCeiling,
 		hasSkbbk: cfg.hasSkbbk,
+		skbbkBegan: LINDUNG_24_JAM_FROM.startsWith(`${year}-`),
 	};
 }

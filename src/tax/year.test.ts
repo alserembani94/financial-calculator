@@ -80,7 +80,7 @@ describe("the year chosen in this tab (#449)", () => {
 	it("ignores a stored year the page doesn't offer, or anything that isn't a year", () => {
 		for (const text of [
 			"2024",
-			"2027",
+			"2028",
 			"abc",
 			"",
 			"2025.0",

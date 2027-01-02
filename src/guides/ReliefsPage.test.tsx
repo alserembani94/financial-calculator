@@ -23,6 +23,7 @@ import * as siteEn from "#/site/wording";
 import * as siteMs from "#/site/wording.ms";
 import {
 	TAX_ACT,
+	TAX_ACT_890,
 	TAX_PUBLIC_RULING,
 	TAX_REFUND_PAGE,
 	TAX_RELIEFS_PAGE,
@@ -59,8 +60,8 @@ describe("the copy (#334, tax-relief-copy.md §15)", () => {
 		(_lang, words, tax, i) => {
 			const R = words.RELIEFS;
 			const same = (built: string, id: string) =>
-				expect(asInCopy(built), id).toBe(row(id)[i].replace("{year}", "2026"));
-			expect(LATEST_YEAR).toBe(2026);
+				expect(asInCopy(built), id).toBe(row(id)[i].replace("{year}", "2027"));
+			expect(LATEST_YEAR).toBe(2027);
 			same(R.title, "guide.title");
 			same(R.ways.heading, "guide.ways.heading");
 			same(R.ways.relief, "guide.ways.relief");
@@ -187,7 +188,7 @@ describe("the copy (#334, tax-relief-copy.md §15)", () => {
 		},
 	);
 
-	it("says the year's figures, worked out, never typed: RM 59,000, RM 2,490, RM 110, RM 660 and RM 200 for 2026", () => {
+	it("says the year's figures, worked out, never typed: RM 56,000, RM 2,160, RM 110, RM 660 and RM 200 for 2027", () => {
 		const f = reliefsGuideFigures(LATEST_YEAR);
 		for (const words of [en, ms]) {
 			const R = words.RELIEFS;
@@ -206,7 +207,7 @@ describe("the copy (#334, tax-relief-copy.md §15)", () => {
 				expect(R.example.edge).toContain(guideMoney(figure));
 		}
 		expect(RELIEFS.example.base).toBe(
-			"With 2026 rules, and counting only the reliefs PCB already counts, someone single earning RM 6,000 a month has chargeable income of RM 59,000 and tax of RM 2,490 for the year.",
+			"With 2027 rules, and counting only the reliefs PCB already counts, someone single earning RM 6,000 a month has chargeable income of RM 56,000 and tax of RM 2,160 for the year.",
 		);
 		expect(RELIEFS.example.edge).toBe(
 			"Near RM 35,000 it's different. On chargeable income of RM 36,000 the tax is RM 660. RM 1,000 of relief brings it to RM 35,000, where the RM 400 rebate applies, so the tax falls to RM 200: RM 460 less.",
@@ -249,7 +250,7 @@ describe("the copy (#334, tax-relief-copy.md §15)", () => {
 				/\b(?:you should|we recommend|best|anda perlu|sebaiknya|sepatutnya)\b/i,
 			);
 			// Nothing from a Budget that isn't law.
-			expect(all).not.toMatch(/2027|Belanjawan|Budget/);
+			expect(all).not.toMatch(/2028|Belanjawan|Budget/);
 		}
 	});
 });
@@ -258,6 +259,7 @@ describe("the sources' check-again-by dates (#334)", () => {
 	it("are real days, by the time LHDN opens e-Filing for the 2026 return", () => {
 		expect(GUIDE_SOURCES.reliefs).toEqual([
 			TAX_ACT,
+			TAX_ACT_890,
 			TAX_PUBLIC_RULING,
 			TAX_RELIEFS_PAGE,
 			TAX_REFUND_PAGE,
@@ -266,9 +268,10 @@ describe("the sources' check-again-by dates (#334)", () => {
 			expect(source.checkAgainBy).toBe("2027-03-31");
 			expect(isRealDay(source.checkAgainBy ?? ""), source.title.en).toBe(true);
 		}
-		// The refund page (#372) was checked a day after the others.
+		// The refund page (#372) was checked a day after the others, and Act 890 with 2027's rules.
 		expect(GUIDE_SOURCES.reliefs.map((s) => s.checkedOn)).toEqual([
 			"2026-12-12",
+			"2027-01-02",
 			"2026-12-12",
 			"2026-12-12",
 			"2026-12-13",
@@ -283,6 +286,7 @@ describe("the sources' check-again-by dates (#334)", () => {
 		expect(mine("2027-04-01")).toEqual(
 			[
 				"Income Tax Act 1967, online version as at 1 January 2026",
+				"Finance Act 2026 (Act 890)",
 				"Public Ruling No. 7/2025",
 				"Tax reliefs page",
 				"Tax refund page",
@@ -324,7 +328,7 @@ describe("the How tax relief works page (#334)", () => {
 		);
 		expect(section(RELIEFS.example.heading)).toBe(
 			norm(
-				"The same RM 1,000, three ways With 2026 rules, and counting only the reliefs PCB already counts, someone single earning RM 6,000 a month has chargeable income of RM 59,000 and tax of RM 2,490 for the year. RM 1,000 more of tax relief lowers the tax by RM 110, because the rate on the top part of their chargeable income is 11%. RM 1,000 to an approved body lowers it by the same RM 110. RM 1,000 of zakat lowers it by RM 1,000. Near RM 35,000 it's different. On chargeable income of RM 36,000 the tax is RM 660. RM 1,000 of relief brings it to RM 35,000, where the RM 400 rebate applies, so the tax falls to RM 200: RM 460 less.",
+				"The same RM 1,000, three ways With 2027 rules, and counting only the reliefs PCB already counts, someone single earning RM 6,000 a month has chargeable income of RM 56,000 and tax of RM 2,160 for the year. RM 1,000 more of tax relief lowers the tax by RM 110, because the rate on the top part of their chargeable income is 11%. RM 1,000 to an approved body lowers it by the same RM 110. RM 1,000 of zakat lowers it by RM 1,000. Near RM 35,000 it's different. On chargeable income of RM 36,000 the tax is RM 660. RM 1,000 of relief brings it to RM 35,000, where the RM 400 rebate applies, so the tax falls to RM 200: RM 460 less.",
 			),
 		);
 		// The walkthrough (#371) replaces the order list: step 1, its note, the text version and the
@@ -385,7 +389,7 @@ describe("the How tax relief works page (#334)", () => {
 		expect(router.state.location.pathname).toBe("/tax-relief");
 	});
 
-	it("lists LHDN's four sources, each linked in a new tab with the day it was checked", async () => {
+	it("lists its five sources, each linked in a new tab with the day it was checked", async () => {
 		await visit("/reliefs");
 		const sources = screen.getByRole("region", {
 			name: siteEn.READING.sources,
@@ -396,6 +400,7 @@ describe("the How tax relief works page (#334)", () => {
 				.map((p) => norm(p.textContent ?? "")),
 		).toEqual([
 			"Source: LHDN, Income Tax Act 1967, online version as at 1 January 2026 (opens in a new tab). Checked 12 December 2026.",
+			"Source: AGC, Finance Act 2026 (Act 890) (opens in a new tab). Checked 2 January 2027.",
 			"Source: LHDN, Public Ruling No. 7/2025 (opens in a new tab). Checked 12 December 2026.",
 			"Source: LHDN, Tax reliefs page (opens in a new tab). Checked 12 December 2026.",
 			"Source: LHDN, Tax refund page (opens in a new tab). Checked 13 December 2026.",
@@ -405,12 +410,18 @@ describe("the How tax relief works page (#334)", () => {
 				.getAllByRole("link")
 				.map((a) => [a.getAttribute("href"), a.getAttribute("target")]),
 		).toEqual(
-			[TAX_ACT, TAX_PUBLIC_RULING, TAX_RELIEFS_PAGE, TAX_REFUND_PAGE].map(
-				(s) => [s.href.en, "_blank"],
-			),
+			[
+				TAX_ACT,
+				TAX_ACT_890,
+				TAX_PUBLIC_RULING,
+				TAX_RELIEFS_PAGE,
+				TAX_REFUND_PAGE,
+			].map((s) => [s.href.en, "_blank"]),
 		);
 		for (const source of GUIDE_SOURCES.reliefs)
-			expect(source.href.en).toMatch(/^https:\/\/www\.hasil\.gov\.my\//);
+			expect(source.href.en).toMatch(
+				/^https:\/\/(?:www\.hasil|lom\.agc)\.gov\.my\//,
+			);
 	});
 
 	it("ends with the licence and the day the page was updated", async () => {
@@ -419,8 +430,8 @@ describe("the How tax relief works page (#334)", () => {
 		expect(text(licence.closest("p"))).toBe(
 			"This text is shared under CC BY 4.0 (opens in a new tab).",
 		);
-		expect(screen.getByText("Page updated 13 December 2026.")).toBeVisible();
-		expect(entry("reliefs").dateModified).toBe("2026-12-13");
+		expect(screen.getByText("Page updated 2 January 2027.")).toBeVisible();
+		expect(entry("reliefs").dateModified).toBe("2027-01-02");
 	});
 
 	it("sets its title, and is marked in the header's More and the footer's Guides", async () => {

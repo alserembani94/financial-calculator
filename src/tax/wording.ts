@@ -10,7 +10,7 @@ import { AMOUNT_MAX } from "#/commitments";
 import { formatRinggit, type Sen } from "#/design-system";
 import { NAME_MAX } from "#/site/device-list";
 import { formatDate } from "#/site/language";
-import type { TaxSourceId } from "./sources";
+import type { Tax2027SourceId, TaxSourceId } from "./sources";
 
 /** How often a commitment is paid, after its amount, by the months between payments (#637). */
 const often = (apart: number) =>
@@ -245,6 +245,10 @@ export const COUNTED = {
 	/** A relief's amount used against its limit, in the rows' amount column. */
 	usedOf: (used: Sen, cap: Sen) =>
 		`${formatRinggit(used)} of ${formatRinggit(cap)}`,
+	/** From 2027, LINDUNG 24 Jam has a limit of its own (s.46(1)(n)(ii)). Draft. */
+	lindung: "LINDUNG 24 Jam",
+	lindungNote:
+		"The LINDUNG 24 Jam part of SOCSO has its own limit from 2027. It's treated like SOCSO and EIS here.",
 	socsoEisNote:
 		"Your SOCSO and EIS for the year, without LINDUNG 24 Jam. Most employers leave this relief out of PCB, so it's counted here unless you gave Form TP1.",
 	inPcb:
@@ -583,7 +587,10 @@ export const SOURCES = {
 		tp1: "LHDN, Explanatory notes for Form TP1, 2026",
 		pr: "LHDN, Public Ruling No. 7/2025, Taxation of a Resident Individual Part I, 5 December 2025",
 		reliefs: "LHDN, Tax reliefs page",
-	} satisfies Record<TaxSourceId, string>,
+		act890:
+			"Finance Act 2026 (Act 890), which changed 2027's reliefs and rates",
+		pcb2027: "LHDN, PCB specification for 2027, with Form TP1's reliefs",
+	} satisfies Record<TaxSourceId | Tax2027SourceId, string>,
 	/** Salary's zakat source, listed only with zakat, under its own checked day (PM329-3). */
 	ppz: "PPZ, Zakat on income, and the nisab for each year",
 	/** With zakat (#653): one box for every kind, fitrah named (B21). */
@@ -631,6 +638,11 @@ export const RELIEFS = {
 		name: "Medical treatment",
 		hint: "For you, your spouse or your child: serious illness, fertility, vaccination, dental, check-ups and mental health, and a child's learning disability.",
 	},
+	/** Medical from 2027: care after a birth and breastfeeding equipment too. Draft. */
+	healthCosts: {
+		name: "Health and medical costs",
+		hint: "For you, your spouse or your child: serious illness, fertility, vaccination, dental, check-ups and mental health, a child's learning disability, care after giving birth, and breastfeeding equipment.",
+	},
 	parentsMedical: {
 		name: "Parents' and grandparents' care",
 		hint: "Medical treatment, special needs and carer costs. Money for their living costs doesn't count.",
@@ -639,13 +651,28 @@ export const RELIEFS = {
 		name: "Course fees for yourself",
 		hint: "Fees for your own studies at a recognised institution or body.",
 	},
+	/** Education from 2027: any field, a spouse's courses, and a child's classes too. Draft. */
+	educationWithClasses: {
+		name: "Course and class fees",
+		hint: "Your own studies at a recognised institution, skills courses and classes outside work for you or your spouse, and your child's STEM, arts, language or religion classes.",
+	},
 	lifestyle: {
 		name: "Books, gadgets and internet",
 		hint: "Books, magazines and newspapers, a computer, phone or tablet for your own use, internet in your name, and self-enrichment courses. For you, your spouse or your child.",
 	},
+	/** Lifestyle from 2027: AI subscriptions and pets, without courses. Draft. */
+	lifestyleWithPets: {
+		name: "Books, gadgets, internet and pets",
+		hint: "Books, magazines and newspapers, a computer, phone or tablet for your own use, internet in your name, AI app subscriptions, and a pet's adoption, vaccination or neutering. For you, your spouse or your child.",
+	},
 	sports: {
 		name: "Sports",
 		hint: "Equipment, facility rental, competition fees, and gym or training fees. For you, your spouse, your child or your parents.",
+	},
+	/** Sports from 2027: sports shoes, with their own limit. Draft. */
+	sportsWithShoes: {
+		name: "Sports",
+		hint: "Equipment, sports shoes, facility rental, competition fees, and gym or training fees. For you, your spouse, your child or your parents.",
 	},
 	/** Childcare to 2025: TASKA and TADIKA only. */
 	childcareTaskaTadika: {
@@ -774,6 +801,16 @@ export const KINDS = {
 			`A child's learning disability, 18 or under: diagnosis, early intervention or therapy, up to ${ringgit(cap)}`,
 		short: "A child's learning disability",
 	},
+	postnatalCare: {
+		name: (cap: Sen) =>
+			`Care after giving birth, at a care centre or by a registered carer, up to ${ringgit(cap)}`,
+		short: "Care after giving birth",
+	},
+	breastfeedingEquipment: {
+		name: (cap: Sen) =>
+			`Breastfeeding equipment, for a child 2 or under, up to ${ringgit(cap)}`,
+		short: "Breastfeeding equipment",
+	},
 	parentsCare: {
 		name: "Treatment, special needs or a carer",
 		short: "Treatment, special needs or a carer",
@@ -794,6 +831,23 @@ export const KINDS = {
 		name: (cap: Sen) =>
 			`An up-skilling course recognised by the Department of Skills Development, up to ${ringgit(cap)}`,
 		short: "Up-skilling courses",
+	},
+	recognisedCourse: {
+		name: "Your own certificate, diploma, degree, master's or doctorate, any field",
+		short: "A recognised course of your own",
+	},
+	otherCourses: {
+		name: (cap: Sen) =>
+			`A class outside work for you or your spouse, or a child's STEM, arts, language or religion class, up to ${ringgit(cap)}`,
+		short: "Classes outside work, and a child's classes",
+	},
+	sportsActivities: {
+		name: "Equipment, facilities, competitions, gym or training",
+		short: "Equipment, facilities, competitions, gym or training",
+	},
+	sportsShoes: {
+		name: (cap: Sen) => `Sports shoes, up to ${ringgit(cap)}`,
+		short: "Sports shoes",
 	},
 } as const;
 

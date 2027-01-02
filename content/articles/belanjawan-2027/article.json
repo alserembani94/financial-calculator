@@ -1,8 +1,34 @@
 {
 	"published": "2026-12-09",
+	"updated": { "en": "2027-01-02", "ms": "2027-01-02" },
 	"tags": ["not-in-effect-yet", "budget-2027", "income-tax", "minimum-wage"],
 	"authors": ["atif", "claude"],
+	"note": {
+		"en": "The tax changes are now law, and Petawang uses them for 2027. The higher minimum wage isn't law yet.",
+		"ms": "Perubahan cukai kini sudah menjadi undang-undang dan digunakan dalam kiraan Petawang bagi tahun 2027. Kenaikan gaji minimum pula belum diwartakan."
+	},
 	"sources": [
+		{
+			"publisher": {
+				"en": "Attorney General's Chambers",
+				"ms": "Jabatan Peguam Negara"
+			},
+			"title": {
+				"en": "Finance Act 2026 (Act 890)",
+				"ms": "Akta Kewangan 2026 (Akta 890)"
+			},
+			"href": "https://lom.agc.gov.my/ilims/upload/portal/akta/outputaktap/3901594_BI/ACT%20890%20-%20FINANCE%20ACT%202026.pdf",
+			"checked": "2027-01-02"
+		},
+		{
+			"publisher": { "en": "LHDN", "ms": "LHDN" },
+			"title": {
+				"en": "PCB specification for 2027",
+				"ms": "Spesifikasi PCB bagi tahun 2027"
+			},
+			"href": "https://www.hasil.gov.my/wp-content/uploads/Spesifikasi-Kaedah-Pengiraan-Berkomputer-PCB-2027.pdf",
+			"checked": "2027-01-02"
+		},
 		{
 			"publisher": {
 				"en": "Ministry of Finance Malaysia",
@@ -16,6 +42,6 @@
 			"checked": "2026-12-09"
 		}
 	],
-	"checkAgainBy": "2027-01-05",
+	"checkAgainBy": "2027-05-15",
 	"related": ["salary", "pcb", "epf"]
 }

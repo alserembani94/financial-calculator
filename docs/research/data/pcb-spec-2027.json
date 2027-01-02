@@ -1,7 +1,7 @@
 {
-  "$comment": "TEMPLATE - LHDN has not published the 2027 MTD specification or TP1 as of 2026-11-05 (the 2026 spec is dated 1 Jan 2026). Formula and rounding assumed unchanged. Table 1 B values DERIVED by us from Budget 2027 Lampiran 1 rates with the 400/800 rebate below P 35,000 carried forward. D = 12,000 per Lampiran 2. Table 1 needs a new amendment to the Rules, effective date unknown: do not assume 1 Jan 2027.",
+  "$comment": "LHDN MTD computerised calculation parameters for 2027. Status: confirmed. From the official 2027 specification (updated 1 January 2027), which says the formula is unchanged, and Table 1 as gazetted in P.U.(A) 436/2026, in effect 1 January 2027; both read on 2027-01-02. Rounding details follow LHDN's calculator (see rounding.provenance).",
   "specYear": 2027,
-  "status": "unconfirmed-template",
+  "status": "confirmed",
   "formula": {
     "normal": "stepC = trunc2([ trunc2((P - M) * R) + B - (Z + X) ] / (n + 1)); stepC = 0 if below RM10 or negative; netMTD = stepC - zakat_current - levy_current; payable = 0 if netMTD <= 0, else round up to next 5 sen",
     "P": "P = [ sum(Y - K) + (Y1 - K1) + (Y2 - K2) * n + (Yt - Kt)** ] - [ D + S + Du + Su + Q*C + (sumLP + LP1) ]   (** only in additional-remuneration step 2)",
@@ -186,6 +186,11 @@
     },
     "halfShareNote": "s.48(4): two or more people entitled to the same child get 50% each, so C can be fractional. Calculator tested at under-18 only."
   },
+  "taxFreeAllowances": {
+    "$comment": "Spec section E.9: left out of PCB remuneration up to these amounts a year, and what's above them is taxed. Travel is petrol, travel or toll for official duties. Childcare is up to age 12 in the spec; P.U.(A) 113/2025 widens it to parents and grandparents, with one combined limit, from YA2025. The 2027 specification has the same amounts (printed pages 26 and 27). Checked 2027-01-02.",
+    "travelAnnualRm": 6000,
+    "childcareAnnualRm": 3000
+  },
   "epf": {
     "annualCapRm": 4000,
     "voluntaryEpfViaTp1": "LP1. Mandatory + voluntary under s.49(1)(b) <= 4,000. With no mandatory EPF, the 7,000 total needs voluntary EPF of at least 4,000; life insurance alone stays at 3,000.",
@@ -248,51 +253,50 @@
     },
     {
       "item": "C7",
-      "relief": "breastfeeding",
-      "status": "unconfirmed: separate relief proposed to end; line may disappear and later lines may renumber"
-    },
-    {
-      "item": "C8",
       "relief": "childcare"
     },
     {
-      "item": "C9",
+      "item": "C8",
       "relief": "sspn"
     },
     {
-      "item": "C10",
+      "item": "C9",
       "relief": "alimony (spouse relief id)"
     },
     {
-      "item": "C11(a)",
+      "item": "C10(a)",
       "relief": "epf (voluntary EPF, within 4,000 incl. mandatory)"
     },
     {
-      "item": "C11(b)",
+      "item": "C10(b)",
       "relief": "lifeInsurance"
     },
     {
-      "item": "C12",
+      "item": "C11",
       "relief": "prsDeferredAnnuity"
     },
     {
-      "item": "C13",
+      "item": "C12",
       "relief": "educationMedicalInsurance"
     },
     {
-      "item": "C14",
+      "item": "C13(a)",
       "relief": "socsoEis"
     },
     {
-      "item": "C15",
+      "item": "C13(b)",
+      "relief": "socsoEis.nonEmploymentInjury"
+    },
+    {
+      "item": "C14",
       "relief": "evChargingCompost"
     },
     {
-      "item": "C16",
+      "item": "C15",
       "relief": "firstHomeLoanInterest"
     },
     {
-      "item": "C17",
+      "item": "C16",
       "relief": "tourismAdmission"
     },
     {
@@ -305,17 +309,9 @@
     }
   ],
   "sources": [
-    "https://belanjawan.mof.gov.my/pdf/belanjawan2027/ucapan/ub27.pdf",
-    "https://belanjawan.mof.gov.my/pdf/belanjawan2027/ucapan/tax-measures.pdf"
-  ],
-  "tp1ExpectedChanges": [
-    "C3 education: restructured (TVET 3,000 self/spouse; 2,000 non-work courses or child tuition)",
-    "C4 medical -> health & well-being: + post-natal care 3,000; breastfeeding equipment merged in (C7 fate unknown until TP1 2027)",
-    "C5 lifestyle: + AI subscriptions, pet adoption/vet; course fees moved out",
-    "C6 sports: + sports shoes up to 300",
-    "C1 parents: all care expenses, no doctor certification",
-    "C14 SOCSO: + LINDUNG KENDIRI mandatory; + extra 150 for voluntary LINDUNG",
-    "C17 tourism: extended for YA2027"
+    "https://www.hasil.gov.my/wp-content/uploads/Spesifikasi-Kaedah-Pengiraan-Berkomputer-PCB-2027.pdf",
+    "P.U.(A) 436/2026, Income Tax (Deduction from Remuneration) (Amendment) Rules 2026 (lom.agc.gov.my)",
+    "http://calcpcb.hasil.gov.my/pcb_calc_2024.php (rounding behaviour; 2024 page only)"
   ],
   "table1RowRule": "Choose the row on floor(P), the whole-ringgit part of P: M < floor(P) <= next M. (P - M) * R still uses the fractional P. So P = 35,000.99 uses M 20,000 and P = 35,001.00 uses M 35,000. floorPFromExclusive and floorPTo must never be compared with raw P. Source: spec integer ranges; LHDN Kalkulator PCB 2024 page at 20,000.50, 35,000.50, 35,000.99, 35,001.00, 50,000.50, 70,000.50, 100,000.50.",
   "remunerationClassification": {
@@ -356,7 +352,7 @@
     "overtimeSource": "Kalkulator PCB form note: 'Effective from 1 January 2013, overtime is categorised as current month remuneration'; P.U.(A) 314/2013; LHDN 2024 slides p13"
   },
   "workerPcbPaths": {
-    "$comment": "PCB path by worker type. The same for 2025 and 2026; carried forward in the 2027 template. K comes from the EPF module.",
+    "$comment": "PCB path by worker type. The same for 2025, 2026 and 2027. K comes from the EPF module.",
     "private": {
       "mtd": "normal",
       "K": "actual EPF"
@@ -399,17 +395,20 @@
       "confidence": "unverified (LTAT s.150 approval not confirmed)"
     }
   },
-  "specStatus": "not-published",
-  "specStatusStages": [
-    "not-published",
-    "spec-published"
-  ],
-  "taxStatus": "proposed",
-  "bSource": "derived",
-  "table1LegalRef": "needs a new amendment to the Rules 1994 Schedule; effective date unknown",
+  "specUpdated": "2027-01-01",
+  "tp1Form": "MTD/TP1 (1/2027)",
+  "table1LegalRef": "Rules 1994 Sch. para 4(1), Table 1, substituted by P.U.(A) 436/2026 from 1 Jan 2027",
+  "minimumMtdLegalRef": "Rules 1994 Sch. para 5(4), inserted by P.U.(A) 123/2021 from 1 Jan 2021",
   "eJadualOnly": {
     "monthlyEpfCapRm": 333,
-    "note": "e-Jadual schedule method only. Do not use in this engine."
+    "note": "e-Jadual schedule method only; not in the computerised spec text. Do not use in this engine."
   },
-  "tp1MappingNote": "Map TP1 lines by relief id, not by C number, until TP1 2027 is published."
+  "tp1ChangesFrom2026": [
+    "C3 three lines: any-field study, technical or vocational courses 3,000, other courses or child classes 2,000",
+    "C4 adds breastfeeding equipment 1,000 and postnatal care 3,000",
+    "C5 adds AI subscriptions and pet adoption; courses leave",
+    "C6 adds sports footwear 300",
+    "old C7 (breastfeeding) removed, so every later item moves up one",
+    "C13 SOCSO split: 350 and 150"
+  ]
 }

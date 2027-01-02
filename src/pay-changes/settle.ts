@@ -55,7 +55,7 @@ export function settle(
 	const { year } = options;
 	const { months } = workOutYear(details, changes, options);
 	const sum = totals(months);
-	// The relief leaves LINDUNG 24 Jam out, as Tax relief does (#294).
+	// LINDUNG 24 Jam apart, as Tax relief has it: no relief before 2027, then its own limit (#294).
 	const socsoAlone = months.reduce(
 		(t, m) => t + socso(m.socsoEisPay, details.age, year, true).employee,
 		0,
@@ -69,6 +69,7 @@ export function settle(
 			taxed: sum.taxed,
 			epf: sum.epf,
 			socsoEis: socsoAlone + sum.eis,
+			lindung: sum.socso - socsoAlone,
 		},
 		counting,
 		tp1,

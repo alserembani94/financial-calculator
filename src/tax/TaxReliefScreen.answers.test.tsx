@@ -102,7 +102,7 @@ answersCases({
 	sourcesChecked: "Checked 12 December 2026.",
 	ppzSource:
 		"PPZ, Zakat on income, and the nisab for each year (opens in a new tab)",
-	ppzChecked: "Checked 5 November 2026.",
+	ppzChecked: "Checked 2 January 2027.",
 	formBe:
 		"LHDN, Form BE 2025 explanatory notes: zakat and fitrah (opens in a new tab) ASNB, Zakat Khultah (Class B) (opens in a new tab) Checked 1 January 2027.",
 	working: "How this is worked out",

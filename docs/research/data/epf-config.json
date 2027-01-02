@@ -111,7 +111,7 @@
         "smallEmployer": { "appliesWhen": "Fewer than 5 employees and not a MASCO professional activity", "monthly": 1500, "hourly": 7.21, "daily": { "6": 57.69, "5": 69.23, "4": 86.54 }, "pieceRateMonthly": 1500 },
         "note": "That the small-employer rate also defers the EPF floor is a statutory reading; no KWSP statement found."
       },
-      { "from": "2025-08", "to": "2027-05", "status": "confirmed to 2026-12; carried forward after that", "instrument": "P.U.(A) 376/2024 paras 3 and 5", "monthly": 1700, "hourly": 8.72, "daily": { "6": 65.38, "5": 78.46, "4": 98.08 }, "pieceRateMonthly": 1700 },
+      { "from": "2025-08", "to": "2027-05", "status": "confirmed: still the latest order on lom.agc.gov.my on 2027-01-02", "instrument": "P.U.(A) 376/2024 paras 3 and 5", "monthly": 1700, "hourly": 8.72, "daily": { "6": 65.38, "5": 78.46, "4": 98.08 }, "pieceRateMonthly": 1700 },
       {
         "from": "2027-06",
         "to": null,
@@ -209,7 +209,7 @@
     "2027": {
       "status": "template",
       "periods": [
-        { "from": "2027-01", "to": "2027-05", "status": "template", "parts": ["A", "C", "E", "F"], "selection": "same as 2025-10", "source": "Carried forward. Budget 2027 announces no contribution-rate change." },
+        { "from": "2027-01", "to": "2027-05", "status": "confirmed", "parts": ["A", "C", "E", "F"], "selection": "same as 2025-10", "source": "KWSP's site still gives the Third Schedule 'Effective 1 October 2025' as the current one, and no later amendment is gazetted (both checked 2027-01-02)." },
         { "from": "2027-06", "to": "2027-12", "status": "template", "parts": ["A", "C", "E", "F"], "selection": "same as 2025-10", "changes": "Minimum-wage floor period only (see minimumWageFloor). Not gazetted.", "source": "Budget 2027 speech" }
       ],
       "matchSchemesUnconfirmed": "Keep i-Saraan RM500/RM5,000, i-Suri RM300/RM3,000 and i-Saraan Plus RM600/RM6,000. The Budget 2027 annex groups all three under 'up to RM600 / RM6,000', which conflicts with the speech and with KWSP's i-Saraan page of 2026-10-23.",

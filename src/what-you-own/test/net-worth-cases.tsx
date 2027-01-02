@@ -151,8 +151,8 @@ export function netWorthCases(W: NetWorthWords) {
 			const { container } = await visit();
 			expect(read(hero())).toBe(
 				norm(
-					// Take-home RM 4,268.20 less RM 4,080.00 of commitments a month (#313).
-					`${W.hero} RM 154,300.50 ${W.heroLine("RM 542,500.50", "RM 388,200.00")} ${W.withoutEpf} RM 94,300.50 ${W.uncounted(1)} ${W.heroLeft} RM 188.20`,
+					// Take-home RM 4,283.20 less RM 4,080.00 of commitments a month (#313).
+					`${W.hero} RM 154,300.50 ${W.heroLine("RM 542,500.50", "RM 388,200.00")} ${W.withoutEpf} RM 94,300.50 ${W.uncounted(1)} ${W.heroLeft} RM 203.20`,
 				),
 			);
 			expect(sen("net-worth")).toBe("15430050");

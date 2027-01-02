@@ -2,7 +2,7 @@
 // through the router, from saved Salary and Commitments records. Every expected word is typed
 // here from the spec, CONTEXT.md and Commitments' copy, never imported from a wording module, so a
 // change of wording fails a test. Figure checks carried over from #228's DSR and NDI cards: the
-// tile shows the same figures Commitments does (RM 5,000 at 30, single: take-home RM 4,268.20).
+// tile shows the same figures Commitments does (RM 5,000 at 30, single: take-home RM 4,283.20).
 
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -14,6 +14,7 @@ import { dropUnsaved } from "#/prefill/unsaved";
 import { clearSaved } from "#/salary/shared/test/clear-saved";
 import { clear, salaryStorageKey } from "#/salary/storage";
 import { visit } from "#/site/test/visit";
+import { on2026Rules } from "#/tax/test/rules-year";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
@@ -48,6 +49,7 @@ const lines = (...each: Record<string, unknown>[]) =>
 beforeEach(() => {
 	vi.useFakeTimers({ toFake: ["Date"] });
 	vi.setSystemTime(new Date("2026-12-07T09:00:00"));
+	on2026Rules();
 });
 afterEach(() => {
 	vi.useRealTimers();
@@ -218,7 +220,7 @@ describe("Your map's overview: the grid (#419)", () => {
 		await visit("/map");
 		expect(
 			screen.getByText(
-				"About you: age 41 · Married, spouse works · 2 children · 2026 rules",
+				"About you: age 41 · Married, spouse works · 2 children · 2027 rules",
 			),
 		).toBeInTheDocument();
 	});
@@ -230,7 +232,7 @@ describe("Your map's overview: the grid (#419)", () => {
 		saved({ children });
 		await visit("/map");
 		expect(
-			screen.getByText(`About you: age 30 · Single · ${words} · 2026 rules`),
+			screen.getByText(`About you: age 30 · Single · ${words} · 2027 rules`),
 		).toBeInTheDocument();
 	});
 });
@@ -245,23 +247,23 @@ describe("Your map's overview: Left after commitments (stories 8 to 16)", () => 
 			"data-tile-variant",
 			"hero",
 		);
-		// Take-home RM 4,268.20 less RM 1,154.83 of loans and RM 1,000.00 rent.
-		expect(sen("left", "left-after")).toBe(String(426_820 - 215_483));
+		// Take-home RM 4,283.20 less RM 1,154.83 of loans and RM 1,000.00 rent.
+		expect(sen("left", "left-after")).toBe(String(428_320 - 215_483));
 		expect(sen("left", "dsr")).toBeNull();
-		expect(dsrBasisPoints()).toBe("2706");
-		expect(sen("left", "ndi")).toBe("311337");
+		expect(dsrBasisPoints()).toBe("2696");
+		expect(sen("left", "ndi")).toBe("312837");
 		expect(text(left)).toBe(
 			[
 				"Left after commitments",
-				"RM 2,113.37 a month",
-				"From RM 4,268.20 take-home, after RM 2,154.83 of commitments",
+				"RM 2,128.37 a month",
+				"From RM 4,283.20 take-home, after RM 2,154.83 of commitments",
 				"Commitments Left",
 				"Debt service ratio (DSR)",
-				"27.06%",
+				"26.96%",
 				"Below BNM's 60% high-DSR line",
-				"27.06% BNM 60%",
+				"26.96% BNM 60%",
 				"Sources: BNM, PIDM",
-				"BNM's net disposable income (NDI), loans and credit only: RM 3,113.37 a month",
+				"BNM's net disposable income (NDI), loans and credit only: RM 3,128.37 a month",
 				"See Commitments →",
 			].join(" "),
 		);
@@ -269,13 +271,13 @@ describe("Your map's overview: Left after commitments (stories 8 to 16)", () => 
 		expect(
 			img(
 				left,
-				"Of RM 4,268.20 take-home: loans and credit RM 1,154.83 (27.06%), other monthly payments RM 1,000.00 (23.43%), left after these RM 2,113.37 (49.51%).",
+				"Of RM 4,283.20 take-home: loans and credit RM 1,154.83 (26.96%), other monthly payments RM 1,000.00 (23.35%), left after these RM 2,128.37 (49.69%).",
 			),
 		).toBeTruthy();
 		// The scale: BNM's 60% tick, PIDM's 30% to 40% shaded, named only in the text alternative.
 		const scale = img(
 			left,
-			"27.06% of your take-home goes to loans and credit. BNM 60%. PIDM 30% to 40%.",
+			"26.96% of your take-home goes to loans and credit. BNM 60%. PIDM 30% to 40%.",
 		) as HTMLElement;
 		const band = scale.querySelector("[data-band]") as HTMLElement;
 		expect([band.style.left, band.style.right]).toEqual(["30%", "60%"]);
@@ -335,10 +337,10 @@ describe("Your map's overview: Left after commitments (stories 8 to 16)", () => 
 		saved();
 		lines();
 		await visit("/map");
-		expect(sen("left", "left-after")).toBe("426820");
+		expect(sen("left", "left-after")).toBe("428320");
 		expect(dsrBasisPoints()).toBe("0");
 		expect(text(tile("left"))).toContain("0.00% Below BNM's 60% high-DSR line");
-		expect(sen("left", "ndi")).toBe("426820");
+		expect(sen("left", "ndi")).toBe("428320");
 		expect(text(tile("left"))).not.toContain("Add commitments");
 	});
 
@@ -346,9 +348,9 @@ describe("Your map's overview: Left after commitments (stories 8 to 16)", () => 
 		saved();
 		lines({ kind: "rent", amount: 100_000 });
 		await visit("/map");
-		expect(sen("left", "left-after")).toBe("326820");
+		expect(sen("left", "left-after")).toBe("328320");
 		expect(dsrBasisPoints()).toBe("0");
-		// The split draws the payments as commitments (QA419-4, Q10): RM 1,000.00 against RM 3,268.20.
+		// The split draws the payments as commitments (QA419-4, Q10): RM 1,000.00 against RM 3,283.20.
 		const parts = [
 			...(tile("left") as HTMLElement).querySelectorAll<HTMLElement>(
 				"[data-part]",
@@ -356,7 +358,7 @@ describe("Your map's overview: Left after commitments (stories 8 to 16)", () => 
 		].map((part) => [part.dataset.part, part.style.flexGrow]);
 		expect(parts).toEqual([
 			["Commitments", "100000"],
-			["Left", "326820"],
+			["Left", "328320"],
 		]);
 	});
 
@@ -366,12 +368,12 @@ describe("Your map's overview: Left after commitments (stories 8 to 16)", () => 
 		saved();
 		lines({ kind: "rent", amount: 500_000 });
 		await visit("/map");
-		expect(sen("left", "left-after")).toBe("-73180");
-		expect(sen("left", "over")).toBe("73180");
+		expect(sen("left", "left-after")).toBe("-71680");
+		expect(sen("left", "over")).toBe("71680");
 		expect(dsrBasisPoints()).toBe("0");
 		const left = text(tile("left"));
 		expect(left).toContain(
-			"Your commitments are RM 731.80 a month more than your take-home.",
+			"Your commitments are RM 716.80 a month more than your take-home.",
 		);
 		expect(left).not.toContain("Your loans and credit are");
 		expect(left).not.toContain("Add a loan or card");
@@ -387,9 +389,9 @@ describe("Your map's overview: Left after commitments (stories 8 to 16)", () => 
 		await visit("/map");
 		const left = tile("left") as HTMLElement;
 		expect(text(left)).toBe(
-			"Left after commitments RM 4,268.20 a month Take-home, before commitments Add commitments to see what's left. See Commitments →",
+			"Left after commitments RM 4,283.20 a month Take-home, before commitments Add commitments to see what's left. See Commitments →",
 		);
-		expect(sen("left", "take-home")).toBe("426820");
+		expect(sen("left", "take-home")).toBe("428320");
 		expect(figure("left", "dsr")).toBeFalsy();
 		expect(left.querySelector("[data-tile-variant]")).toHaveAttribute(
 			"data-tile-variant",
@@ -453,7 +455,7 @@ describe("Your map's overview: Left after commitments (stories 8 to 16)", () => 
 		await visit("/map");
 		// From 60 EPF is 4%, so take-home is more: the DSR is Commitments' sum on it.
 		const takeHome = Number(sen("left", "take-home"));
-		expect(takeHome).toBeGreaterThan(426_820);
+		expect(takeHome).toBeGreaterThan(428_320);
 		expect(dsrBasisPoints()).toBe(
 			String(Math.round((115_483 * 10_000) / takeHome)),
 		);
@@ -463,14 +465,14 @@ describe("Your map's overview: Left after commitments (stories 8 to 16)", () => 
 		saved();
 		lines({ kind: "car", amount: 115_483 });
 		await visit("/map#gross=8000&age=40&epf=45000");
-		// RM 8,000 at 40, single: take-home RM 6,519.50 (PCB rounded up to 5 sen, #443).
-		expect(dsrBasisPoints()).toBe("1771");
-		expect(sen("takehome", "take-home")).toBe("651950");
+		// RM 8,000 at 40, single: take-home RM 6,575.35 (PCB rounded up to 5 sen, #443).
+		expect(dsrBasisPoints()).toBe("1756");
+		expect(sen("takehome", "take-home")).toBe("657535");
 		await userEvent
 			.setup()
 			.click(screen.getByRole("button", { name: "Discard" }));
-		await waitFor(() => expect(dsrBasisPoints()).toBe("2706"));
-		expect(sen("takehome", "take-home")).toBe("426820");
+		await waitFor(() => expect(dsrBasisPoints()).toBe("2696"));
+		expect(sen("takehome", "take-home")).toBe("428320");
 	});
 
 	it("after Save of a link's details: the figures from the salary just saved (CR228-4)", async () => {
@@ -480,28 +482,28 @@ describe("Your map's overview: Left after commitments (stories 8 to 16)", () => 
 			.setup()
 			.click(screen.getByRole("button", { name: "Save as my details" }));
 		await screen.findByText("Saved as your details on this device");
-		expect(dsrBasisPoints()).toBe("1771");
-		expect(sen("left", "ndi")).toBe(String(651_950 - 115_483));
+		expect(dsrBasisPoints()).toBe("1756");
+		expect(sen("left", "ndi")).toBe(String(657_535 - 115_483));
 	});
 
 	it("Save of a link's commitments with none saved before: still counted, now saved", async () => {
 		saved();
 		await visit("/map#loan=car:1154.83");
-		expect(dsrBasisPoints()).toBe("2706");
+		expect(dsrBasisPoints()).toBe("2696");
 		await userEvent
 			.setup()
 			.click(screen.getByRole("button", { name: /^Save/ }));
 		await waitFor(() =>
 			expect(localStorage.getItem("petawang-commitments")).not.toBeNull(),
 		);
-		await waitFor(() => expect(dsrBasisPoints()).toBe("2706"));
+		await waitFor(() => expect(dsrBasisPoints()).toBe("2696"));
 		expect(text(tile("left"))).not.toContain("Add commitments");
 	});
 
 	it("a link's commitments with no saved ones: counted, unsaved", async () => {
 		saved();
 		await visit("/map#loan=car:1154.83");
-		expect(dsrBasisPoints()).toBe("2706");
+		expect(dsrBasisPoints()).toBe("2696");
 	});
 
 	it("follows another tab: an empty Commitments list saved there counts as RM 0, a DSR of 0%", async () => {
@@ -551,16 +553,16 @@ describe("Your map's overview: Take-home (stories 20 to 22)", () => {
 			"data-tile-variant",
 			"plain",
 		);
-		expect(sen("takehome", "take-home")).toBe("426820");
+		expect(sen("takehome", "take-home")).toBe("428320");
 		expect(sen("takehome", "gross")).toBe("500000");
 		expect(text(takehome)).toMatch(
-			/^Take-home RM 4,268\.20 a month From RM 5,000\.00 gross /,
+			/^Take-home RM 4,283\.20 a month From RM 5,000\.00 gross /,
 		);
 		// The strip's text alternative gives every part, with Salary's names.
 		expect(
 			img(
 				takehome,
-				"Of RM 5,000.00 gross: Take-home RM 4,268.20, EPF RM 550.00, SOCSO RM 61.90, EIS RM 9.90, PCB RM 110.00.",
+				"Of RM 5,000.00 gross: Take-home RM 4,283.20, EPF RM 550.00, SOCSO RM 61.90, EIS RM 9.90, PCB RM 95.00.",
 			),
 		).toBeTruthy();
 		// The large tile's picture is Salary's BreakdownBar (shown from tile-lg by CSS).
@@ -569,7 +571,7 @@ describe("Your map's overview: Take-home (stories 20 to 22)", () => {
 		) as HTMLElement;
 		expect(breakdown.className).toContain("@tile-lg/tile:block");
 		expect(text(breakdown)).toMatch(
-			/^Take-home RM 4,268\.20 · 85\.4% EPF RM 550\.00/,
+			/^Take-home RM 4,283\.20 · 85\.7% EPF RM 550\.00/,
 		);
 		// PCB, SOCSO, EIS, employer's cost and zakat details stay on Salary.
 		expect(text(takehome)).not.toMatch(/employer|zakat/i);

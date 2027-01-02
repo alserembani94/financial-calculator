@@ -1,11 +1,9 @@
 import { type ReactNode, useState } from "react";
-import { articlePath } from "#/articles/article";
 import type { Year } from "#/breakdown";
 import {
 	AmountRow,
 	AmountTable,
 	Card,
-	InlineAlert,
 	Link,
 	Radio,
 	RadioGroup,
@@ -274,44 +272,6 @@ function PcbRates({ rules }: { rules: YearRules }) {
 	);
 }
 
-/**
- * The article a scheme's proposal links to, by slug (#162): the link sits inside the note and goes
- * when the note goes. Only PCB's; no other page gets a link.
- */
-const PROPOSAL_ARTICLES: Partial<Record<SchemeId, string>> = {
-	pcb: "belanjawan-2027",
-};
-
-/**
- * A proposal, only where one exists and is useful (#38). Never in a table, never in a figure. It
- * ends with a link to its article where there is one (#162): the link goes when the note goes.
- */
-function Proposal({ scheme }: { scheme: SchemeId }) {
-	const { PAGE_TEXT, PROPOSALS } = useWords(EDUCATION_WORDS);
-	const href = usePageHref();
-	const proposal = PROPOSALS[scheme];
-	if (!proposal) return null;
-	const article = PROPOSAL_ARTICLES[scheme];
-	return (
-		<InlineAlert title={PAGE_TEXT.proposal.title}>
-			<p>
-				{proposal} {PAGE_TEXT.proposal.body}
-			</p>
-			{article ? (
-				<p>
-					{/* On its own line, so it can be the 44px target the other links are. */}
-					<Link
-						href={href(articlePath(article))}
-						className="min-h-11 items-center"
-					>
-						{PAGE_TEXT.proposal.link}
-					</Link>
-				</p>
-			) : null}
-		</InlineAlert>
-	);
-}
-
 /** A list of names, each with its sentence: the EPF accounts, or the voluntary contributions. */
 function NamedLines({
 	items,
@@ -423,8 +383,6 @@ export function EducationPage({ scheme }: { scheme: SchemeId }) {
 						<RulesFileLine scheme={scheme} />
 					</Card>
 				</Section>
-
-				<Proposal scheme={scheme} />
 
 				{scheme === "epf" ? <EpfAccounts /> : null}
 
