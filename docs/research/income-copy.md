@@ -1,6 +1,6 @@
 # Income: every new or changed string in English and Malay
 
-Ticket: [Income: English and Malay copy](https://github.com/alserembani94/financial-calculator/issues/688), on the map [one Income page for everyone](https://github.com/alserembani94/financial-calculator/issues/676). **Draft for Atif's review.** What strings exist comes from the map's closed tickets.
+Ticket: [Income: English and Malay copy](https://github.com/alserembani94/financial-calculator/issues/688), on the map [one Income page for everyone](https://github.com/alserembani94/financial-calculator/issues/676). Approved by Atif on 3 January 2027, with no changes to the draft. What strings exist comes from the map's closed tickets.
 
 The Malay is written from the meaning, not line by line (brand.md, Malay voice). `{x}` marks a value the app fills in. Lines not listed stay as they are today. An employee sees today's words, apart from the page's name and the first question.
 

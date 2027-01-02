@@ -92,6 +92,21 @@ _Avoid_: take-home, net income, left after deductions, profit (which is before S
 _Malay_: baki sebelum cukai
 _Avoid in Malay_: pendapatan bersih
 
+**Works for themselves**:
+Someone whose income comes from their own business, freelance work, trade or gig work, not from an employer. On the Income page they choose "I work for myself", for each year. Decided (#688), not built yet.
+_Avoid_: self-employed user, non-employee, side hustler
+_Malay_: bekerja sendiri
+
+**Costs of the work**:
+What someone who works for themselves spends to earn their income, the work part only. Loan payments are Commitments, and what they pay themselves isn't a cost. Decided (#688), not built yet.
+_Avoid_: expenses, deductions, overheads
+_Malay_: kos kerja
+
+**SOCSO plan**:
+One of the four plans in SOCSO's self-employed scheme (LINDUNG Kendiri), each with its own yearly price. Some kinds of work require one; for the rest, PERKESO treats it as voluntary. Decided (#688), not built yet.
+_Avoid_: SOCSO package, SOCSO tier, insurance
+_Malay_: pelan PERKESO
+
 **Employer's total cost**:
 Total pay plus the employer's EPF, SOCSO and EIS for the month: what employing the person costs the employer.
 _Avoid_: cost to company, CTC, total package
